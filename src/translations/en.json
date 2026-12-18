@@ -440,6 +440,8 @@
       "zonesSubtitle": "Select your home zone and monitored zones for geolocation rules",
       "homeZoneLabel": "Reference home zone",
       "monitoredZonesLabel": "Selected zones for tracking",
+      "addZoneOption": "Add zone...",
+      "noZonesSelected": "No zones selected",
       "personsTitle": "Home Assistant Persons",
       "personsSubtitle": "Select persons tracked for geolocation auto-arm and auto-disarm",
       "personHome": "Home",

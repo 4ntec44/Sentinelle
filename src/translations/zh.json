@@ -440,6 +440,8 @@
       "zonesSubtitle": "选择家庭区域及用于地理围栏监控的区域",
       "homeZoneLabel": "默认家庭参考区域",
       "monitoredZonesLabel": "已选追踪区域",
+      "addZoneOption": "添加区域...",
+      "noZonesSelected": "未选择区域",
       "personsTitle": "Home Assistant 人员",
       "personsSubtitle": "选择用于地理位置自动布防与撤防的人员",
       "personHome": "在家",

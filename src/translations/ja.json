@@ -440,6 +440,8 @@
       "zonesSubtitle": "位置情報連動に使用する自宅ゾーンと監視ゾーンを選択してください",
       "homeZoneLabel": "基準の自宅ゾーン",
       "monitoredZonesLabel": "追跡対象ゾーン",
+      "addZoneOption": "ゾーンを追加...",
+      "noZonesSelected": "ゾーンが選択されていません",
       "personsTitle": "Home Assistant 人物",
       "personsSubtitle": "ジオロケーション自動警戒・解除の対象となる人物を選択してください",
       "personHome": "在宅",

@@ -135,6 +135,8 @@ class SentinelleCoordinator:
         self.siren_durations: dict[str, int] = {}
         self.camera_overrides: dict[str, dict[str, Any]] = {}
         self.custom_speakers: list[dict[str, Any]] | None = None
+        self.custom_cameras: list[dict[str, Any]] | None = None
+        self.custom_sirens: list[dict[str, Any]] | None = None
         self.custom_zones: list[str] | None = None
         self.custom_persons: list[str] | None = None
         self.custom_home_zone: str | None = None
@@ -165,6 +167,8 @@ class SentinelleCoordinator:
 
     @property
     def interior_sirens(self) -> list[str]:
+        if self.custom_sirens is not None:
+            return [s["entity_id"] for s in self.custom_sirens if s.get("entity_id") and s.get("location") == "interior"]
         configured = _as_str_list(self._merged_opt(CONF_INTERIOR_SIRENS, PRESET_EXPORT_CONFIG.get("interior_sirens", [])))
         if configured:
             return configured
@@ -172,6 +176,8 @@ class SentinelleCoordinator:
 
     @property
     def exterior_sirens(self) -> list[str]:
+        if self.custom_sirens is not None:
+            return [s["entity_id"] for s in self.custom_sirens if s.get("entity_id") and s.get("location") == "exterior"]
         return _as_str_list(self._merged_opt(CONF_EXTERIOR_SIRENS, PRESET_EXPORT_CONFIG.get("exterior_sirens", [])))
 
     @property
@@ -204,6 +210,8 @@ class SentinelleCoordinator:
 
     @property
     def cameras(self) -> list[str]:
+        if self.custom_cameras is not None:
+            return [c["entity_id"] for c in self.custom_cameras if c.get("entity_id")]
         configured = _as_str_list(self._merged_opt(CONF_CAMERAS, PRESET_EXPORT_CONFIG.get("cameras", [])))
         if configured:
             return configured
@@ -271,25 +279,6 @@ class SentinelleCoordinator:
             if eid not in self.deleted_sensors:
                 self.sensor_categories[eid] = meta.get("category", CATEGORY_OPENING)
 
-        # Découverte automatique lors d'une installation zéro-config sans capteurs restreints
-        if not self.sensor_categories:
-            own_ids = self._own_entity_ids()
-            for st in self.hass.states.async_all("binary_sensor"):
-                if st.entity_id in own_ids or st.entity_id.startswith("binary_sensor.sentinelle_") or st.entity_id in self.deleted_sensors:
-                    continue
-                dc = str(st.attributes.get("device_class", "")).lower()
-                if dc in _TAMPER_DEVICE_CLASSES:
-                    cat = CATEGORY_TAMPER
-                elif dc in _TECHNICAL_DEVICE_CLASSES:
-                    cat = CATEGORY_TECHNICAL
-                elif dc in _MOTION_DEVICE_CLASSES:
-                    cat = CATEGORY_MOTION
-                elif dc in _OPENING_DEVICE_CLASSES:
-                    cat = CATEGORY_OPENING
-                else:
-                    continue
-                self.sensor_categories[st.entity_id] = cat
-
         for eid in list(self.deleted_sensors):
             self.sensor_categories.pop(eid, None)
 
@@ -317,6 +306,8 @@ class SentinelleCoordinator:
         self.siren_durations = deepcopy(saved.get("siren_durations", {}))
         self.camera_overrides = deepcopy(saved.get("camera_overrides", {}))
         self.custom_speakers = deepcopy(saved.get("custom_speakers")) if "custom_speakers" in saved else None
+        self.custom_cameras = deepcopy(saved.get("custom_cameras")) if "custom_cameras" in saved else None
+        self.custom_sirens = deepcopy(saved.get("custom_sirens")) if "custom_sirens" in saved else None
         self.custom_zones = list(saved["custom_zones"]) if "custom_zones" in saved else None
         self.custom_persons = list(saved["custom_persons"]) if "custom_persons" in saved else None
         self.custom_home_zone = saved.get("custom_home_zone")
@@ -479,6 +470,10 @@ class SentinelleCoordinator:
         }
         if self.custom_speakers is not None:
             payload["custom_speakers"] = self.custom_speakers
+        if self.custom_cameras is not None:
+            payload["custom_cameras"] = self.custom_cameras
+        if self.custom_sirens is not None:
+            payload["custom_sirens"] = self.custom_sirens
         if self.custom_zones is not None:
             payload["custom_zones"] = self.custom_zones
         if self.custom_persons is not None:
@@ -1015,7 +1010,37 @@ class SentinelleCoordinator:
             )
         return items
 
+    def _get_cameras_detail(self) -> list[dict[str, Any]]:
+        if self.custom_cameras is not None:
+            return deepcopy(self.custom_cameras)
+        items: list[dict[str, Any]] = []
+        for cam in self.cameras:
+            items.append(
+                {
+                    "id": cam,
+                    "name": self._friendly_name(cam),
+                    "entity_id": cam,
+                    "zone": "Domicile",
+                }
+            )
+        return items
+
     def _get_sirens_detail(self) -> list[dict[str, Any]]:
+        if self.custom_sirens is not None:
+            items: list[dict[str, Any]] = []
+            for s in deepcopy(self.custom_sirens):
+                eid = s.get("entity_id", "")
+                st = self.hass.states.get(eid)
+                s["active"] = bool(st and st.state == "on")
+                s["strobeActive"] = s["active"]
+                s["duration_sec"] = int(self.siren_durations.get(eid, s.get("duration_sec", 180)))
+                s["durationSec"] = s["duration_sec"]
+                s["volume_db"] = int(s.get("volume_db", 95 if s.get("location") == "interior" else 110))
+                s["volumeDb"] = s["volume_db"]
+                s["battery"] = int(s.get("battery", 100))
+                s["tamperOk"] = True
+                items.append(s)
+            return items
         items: list[dict[str, Any]] = []
         for eid in self.interior_sirens:
             st = self.hass.states.get(eid)
@@ -1026,9 +1051,13 @@ class SentinelleCoordinator:
                     "entity_id": eid,
                     "location": "interior",
                     "active": bool(st and st.state == "on"),
+                    "strobeActive": bool(st and st.state == "on"),
                     "duration_sec": int(self.siren_durations.get(eid, 180)),
+                    "durationSec": int(self.siren_durations.get(eid, 180)),
                     "volume_db": 95,
+                    "volumeDb": 95,
                     "battery": 100,
+                    "tamperOk": True,
                 }
             )
         for eid in self.exterior_sirens:
@@ -1040,9 +1069,13 @@ class SentinelleCoordinator:
                     "entity_id": eid,
                     "location": "exterior",
                     "active": bool(st and st.state == "on"),
+                    "strobeActive": bool(st and st.state == "on"),
                     "duration_sec": int(self.siren_durations.get(eid, 180)),
+                    "durationSec": int(self.siren_durations.get(eid, 180)),
                     "volume_db": 110,
+                    "volumeDb": 110,
                     "battery": 100,
+                    "tamperOk": True,
                 }
             )
         return items
@@ -1390,6 +1423,105 @@ class SentinelleCoordinator:
             await self._async_save()
             return True, "OK"
 
+        if action == "add_camera":
+            cameras = self._get_cameras_detail()
+            cid = str(payload.get("entityId") or payload.get("id") or f"camera_{int(datetime.now().timestamp() * 1000)}")
+            cameras.append(
+                {
+                    "id": cid,
+                    "name": str(payload.get("name") or self._friendly_name(cid)),
+                    "entity_id": str(payload.get("entityId") or cid),
+                    "zone": str(payload.get("zone") or "Domicile"),
+                }
+            )
+            self.custom_cameras = cameras
+            self._register_ha_listeners()
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_camera":
+            cid = str(payload.get("id") or "")
+            patch = payload.get("patch") or payload
+            cameras = self._get_cameras_detail()
+            for cam in cameras:
+                if cam.get("id") == cid or cam.get("entity_id") == cid:
+                    if "name" in patch:
+                        cam["name"] = str(patch["name"])
+                    if "entityId" in patch or "entity_id" in patch:
+                        cam["entity_id"] = str(patch.get("entityId") or patch.get("entity_id"))
+                    if "zone" in patch:
+                        cam["zone"] = str(patch["zone"])
+            self.custom_cameras = cameras
+            self._register_ha_listeners()
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "delete_camera":
+            cid = str(payload.get("id") or "")
+            self.custom_cameras = [c for c in self._get_cameras_detail() if c.get("id") != cid and c.get("entity_id") != cid]
+            self._register_ha_listeners()
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "add_siren":
+            sirens = self._get_sirens_detail()
+            sid = str(payload.get("entityId") or payload.get("id") or f"siren_{int(datetime.now().timestamp() * 1000)}")
+            dur = max(10, min(1800, int(payload.get("durationSec") or payload.get("duration_sec") or 180)))
+            vol = int(payload.get("volumeDb") or payload.get("volume_db") or (95 if payload.get("location") == "interior" else 110))
+            sirens.append(
+                {
+                    "id": sid,
+                    "name": str(payload.get("name") or self._friendly_name(sid)),
+                    "entity_id": str(payload.get("entityId") or sid),
+                    "location": str(payload.get("location") or "interior"),
+                    "duration_sec": dur,
+                    "durationSec": dur,
+                    "volume_db": vol,
+                    "volumeDb": vol,
+                    "battery": 100,
+                    "active": False,
+                }
+            )
+            self.custom_sirens = sirens
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_siren":
+            sid = str(payload.get("id") or "")
+            patch = payload.get("patch") or payload
+            sirens = self._get_sirens_detail()
+            for s in sirens:
+                if s.get("id") == sid or s.get("entity_id") == sid:
+                    if "name" in patch:
+                        s["name"] = str(patch["name"])
+                    if "entityId" in patch or "entity_id" in patch:
+                        s["entity_id"] = str(patch.get("entityId") or patch.get("entity_id"))
+                    if "location" in patch:
+                        s["location"] = str(patch["location"])
+                    if "durationSec" in patch or "duration_sec" in patch:
+                        dur = max(10, min(1800, int(patch.get("durationSec") or patch.get("duration_sec") or 180)))
+                        s["duration_sec"] = dur
+                        s["durationSec"] = dur
+                        self.siren_durations[s["entity_id"]] = dur
+                    if "volumeDb" in patch or "volume_db" in patch:
+                        s["volume_db"] = int(patch.get("volumeDb") or patch.get("volume_db"))
+                        s["volumeDb"] = s["volume_db"]
+            self.custom_sirens = sirens
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "delete_siren":
+            sid = str(payload.get("id") or "")
+            self.custom_sirens = [s for s in self._get_sirens_detail() if s.get("id") != sid and s.get("entity_id") != sid]
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
         if action == "update_zones_persons":
             if "homeZoneId" in payload:
                 self.custom_home_zone = str(payload["homeZoneId"])
@@ -1476,17 +1608,18 @@ class SentinelleCoordinator:
                 }
             )
         cameras_payload = []
-        for cam in self.cameras:
+        for cam_meta in self._get_cameras_detail():
+            cam = str(cam_meta.get("entity_id") or cam_meta.get("id") or "")
             st = self.hass.states.get(cam)
             attrs = st.attributes if (st and st.attributes) else {}
             ov = self.camera_overrides.get(cam, {})
             last_motion = st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at
             cameras_payload.append(
                 {
-                    "id": cam,
+                    "id": str(cam_meta.get("id") or cam),
                     "entity_id": cam,
-                    "name": self._friendly_name(cam),
-                    "zone": str(attrs.get("area_name") or "Domicile"),
+                    "name": str(cam_meta.get("name") or self._friendly_name(cam)),
+                    "zone": str(cam_meta.get("zone") or attrs.get("area_name") or "Domicile"),
                     "state": str(st.state) if st else "idle",
                     "entity_picture": str(attrs.get("entity_picture") or ""),
                     "online": (st.state != "unavailable") if st else True,

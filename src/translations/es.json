@@ -440,6 +440,8 @@
       "zonesSubtitle": "Selecciona la zona del hogar y las zonas supervisadas por geolocalización",
       "homeZoneLabel": "Zona de referencia del hogar",
       "monitoredZonesLabel": "Zonas seleccionadas para seguimiento",
+      "addZoneOption": "Añadir zona...",
+      "noZonesSelected": "Ninguna zona seleccionada",
       "personsTitle": "Personas de Home Assistant",
       "personsSubtitle": "Selecciona las personas consideradas para el armado y desarmado geolocalizados",
       "personHome": "En casa",

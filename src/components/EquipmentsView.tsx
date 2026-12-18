@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   BellRing,
   Camera,
+  ChevronDown,
   Clock,
   DoorOpen,
   Droplets,
@@ -51,6 +52,12 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
   const { t, formatDateTime } = useI18n();
   const [groupFilter, setGroupFilter] = useState<EquipmentGroupKey>('all');
   const [query, setQuery] = useState('');
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  const toggleGroupCollapse = (key: string) => {
+    if (effectiveFilter !== 'all') return;
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const q = query.trim().toLowerCase();
 
@@ -157,34 +164,78 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
     system.sirens.length +
     system.speakers.length;
 
+  const activeGroupKeys = useMemo(() => {
+    const list: string[] = [];
+    if (sensorGroups.opening.length > 0) list.push('opening');
+    if (sensorGroups.motion.length > 0) list.push('motion');
+    if (sensorGroups.tamper.length > 0) list.push('tamper');
+    if (sensorGroups.technical.length > 0) list.push('technical');
+    if (filteredCameras.length > 0) list.push('cameras');
+    if (filteredSirens.length > 0) list.push('sirens');
+    if (filteredSpeakers.length > 0) list.push('speakers');
+    return list;
+  }, [sensorGroups, filteredCameras.length, filteredSirens.length, filteredSpeakers.length]);
+
+  const allCollapsed =
+    activeGroupKeys.length > 0 && activeGroupKeys.every((k) => !!collapsedGroups[k]);
+
+  const toggleCollapseAll = () => {
+    if (allCollapsed) {
+      setCollapsedGroups({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const k of activeGroupKeys) next[k] = true;
+      setCollapsedGroups(next);
+    }
+  };
+
   const renderGroupHeader = (
+    groupKey: string,
     title: string,
     subtitle: string,
     icon: React.ReactNode,
     count: number,
     accentClass: string
-  ) => (
-    <div
-      className={`bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-3 border-l-4 ${accentClass}`}
-    >
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0 text-white">
-          {icon}
+  ) => {
+    const isCollapsible = effectiveFilter === 'all';
+    const isCollapsed = isCollapsible && !!collapsedGroups[groupKey];
+
+    return (
+      <div
+        onClick={isCollapsible ? () => toggleGroupCollapse(groupKey) : undefined}
+        className={`bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between gap-3 border-l-4 ${accentClass} ${
+          isCollapsible ? 'cursor-pointer hover:bg-slate-800 transition-colors select-none' : ''
+        }`}
+        title={isCollapsible ? t('equipments.clickToToggle') : undefined}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0 text-white">
+            {icon}
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm md:text-base font-bold tracking-wide uppercase text-white truncate">
+              {title}
+            </h2>
+            <p className="text-xs text-slate-300 truncate">{subtitle}</p>
+          </div>
         </div>
-        <div className="min-w-0">
-          <h2 className="text-sm md:text-base font-bold tracking-wide uppercase text-white truncate">
-            {title}
-          </h2>
-          <p className="text-xs text-slate-300 truncate">{subtitle}</p>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <span className="px-2.5 py-1 rounded-md bg-white/12 border border-white/15 text-xs font-mono font-semibold text-white tabular-nums">
+            {count > 1
+              ? t('equipments.equipmentCountMany', { count })
+              : t('equipments.equipmentCountOne', { count })}
+          </span>
+          {isCollapsible && (
+            <ChevronDown
+              className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                isCollapsed ? '-rotate-90' : 'rotate-0'
+              }`}
+            />
+          )}
         </div>
       </div>
-      <span className="px-2.5 py-1 rounded-md bg-white/12 border border-white/15 text-xs font-mono font-semibold text-white tabular-nums shrink-0">
-        {count > 1
-          ? t('equipments.equipmentCountMany', { count })
-          : t('equipments.equipmentCountOne', { count })}
-      </span>
-    </div>
-  );
+    );
+  };
 
   const renderSensorSection = (
     key: SensorCategory,
@@ -196,97 +247,101 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
   ) => {
     if (effectiveFilter !== 'all' && effectiveFilter !== key) return null;
     if (items.length === 0) return null;
+    const isCollapsed = effectiveFilter === 'all' && !!collapsedGroups[key];
 
     return (
       <section
         key={key}
         className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs"
       >
-        {renderGroupHeader(title, subtitle, icon, items.length, accentClass)}
+        {renderGroupHeader(key, title, subtitle, icon, items.length, accentClass)}
 
-        <div className="divide-y divide-slate-100 px-5">
-          {items.map((sensor) => {
-            const isOnline = sensor.online !== false;
-            return (
-              <div
-                key={sensor.id}
-                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="mt-0.5 w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
-                    {sensorCategoryIcon(sensor.category, sensor.technicalSubtype)}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-slate-900">{sensor.name}</span>
-                      <span className="text-xs font-medium text-slate-600">· {sensor.room}</span>
-                      {sensor.technicalSubtype && (
-                        <span className="text-[11px] font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
-                          {techSubtypeLabel(sensor.technicalSubtype)}
-                        </span>
-                      )}
+        {!isCollapsed && (
+          <div className="divide-y divide-slate-100 px-5">
+            {items.map((sensor) => {
+              const isOnline = sensor.online !== false;
+              return (
+                <div
+                  key={sensor.id}
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="mt-0.5 w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
+                      {sensorCategoryIcon(sensor.category, sensor.technicalSubtype)}
                     </div>
-                    <div className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="font-mono">{sensor.entityId}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">
-                        {t('equipments.battery', { pct: sensor.battery })}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">{sensor.signalStrength} dBm</span>
-                    </div>
-                    <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1.5 tabular-nums">
-                      <Clock className="w-3 h-3 text-slate-400 shrink-0" />
-                      <span>
-                        {t('equipments.lastPolled')}{' '}
-                        <span className="font-mono text-slate-700">
-                          {formatDateTime(sensor.lastPolledAt || sensor.lastChanged)}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-slate-900">{sensor.name}</span>
+                        <span className="text-xs font-medium text-slate-600">· {sensor.room}</span>
+                        {sensor.technicalSubtype && (
+                          <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
+                            {techSubtypeLabel(sensor.technicalSubtype)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="font-mono">{sensor.entityId}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">
+                          {t('equipments.battery', { pct: sensor.battery })}
                         </span>
-                      </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {t('equipments.lastPolled')}{' '}
+                          <span className="font-mono text-slate-700 tabular-nums">
+                            {sensor.lastPolledAt ? formatDateTime(sensor.lastPolledAt) : t('equipments.unknown')}
+                          </span>
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
-                  <span
-                    className={`text-xs font-medium px-2.5 py-1 rounded-md border ${
-                      sensor.triggered
-                        ? 'bg-red-50 border-red-200 text-red-700'
-                        : sensor.bypassed
-                        ? 'bg-amber-50 border-amber-200 text-amber-800'
-                        : 'bg-slate-50 border-slate-200 text-slate-700'
-                    }`}
-                  >
-                    {sensor.triggered
-                      ? t('equipments.triggered')
-                      : sensor.bypassed
-                      ? t('equipments.bypassed')
-                      : t('equipments.normal')}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md border ${
-                      isOnline
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        : 'bg-red-50 border-red-300 text-red-800'
-                    }`}
-                  >
-                    {isOnline ? (
-                      <>
-                        <Wifi className="w-3.5 h-3.5" />
-                        <span>{t('equipments.accessible')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <WifiOff className="w-3.5 h-3.5" />
-                        <span>{t('equipments.inaccessible')}</span>
-                      </>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+                    <span
+                      className={`text-xs font-medium px-2.5 py-1 rounded-md border ${
+                        sensor.tampered
+                          ? 'bg-amber-100 border-amber-300 text-amber-900'
+                          : sensor.triggered
+                          ? 'bg-rose-50 border-rose-200 text-rose-700'
+                          : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      }`}
+                    >
+                      {sensor.tampered
+                        ? t('equipments.tamperAlert')
+                        : sensor.triggered
+                        ? t('equipments.triggered')
+                        : t('equipments.normal')}
+                    </span>
+                    {sensor.bypassed && (
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-700">
+                        {t('equipments.bypassed')}
+                      </span>
                     )}
-                  </span>
+                    <span
+                      className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md border ${
+                        isOnline
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-red-50 border-red-300 text-red-800'
+                      }`}
+                    >
+                      {isOnline ? (
+                        <>
+                          <Wifi className="w-3.5 h-3.5" />
+                          <span>{t('equipments.accessible')}</span>
+                        </>
+                      ) : (
+                        <>
+                          <WifiOff className="w-3.5 h-3.5" />
+                          <span>{t('equipments.inaccessible')}</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     );
   };
@@ -354,6 +409,20 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                 {f.label}
               </button>
             ))}
+            {effectiveFilter === 'all' && activeGroupKeys.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleCollapseAll}
+                className="ml-1 sm:ml-2 min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+              >
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    allCollapsed ? '-rotate-90' : 'rotate-0'
+                  }`}
+                />
+                <span>{allCollapsed ? t('equipments.expandAll') : t('equipments.collapseAll')}</span>
+              </button>
+            )}
           </div>
 
           <div className="relative w-full lg:w-72">
@@ -416,6 +485,7 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
           {showCameras && (
             <section className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
               {renderGroupHeader(
+                'cameras',
                 t('equipments.groups.camerasTitle'),
                 t('equipments.groups.camerasSub'),
                 <Camera className="w-4 h-4" />,
@@ -423,81 +493,83 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                 'border-l-indigo-400'
               )}
 
-              <div className="divide-y divide-slate-100 px-5">
-                {filteredCameras.map((cam) => (
-                  <div
-                    key={cam.id}
-                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div className="mt-0.5 w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
-                        <Camera className="w-4 h-4 text-slate-700" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-medium text-slate-900">{cam.name}</span>
-                          <span className="text-xs font-medium text-slate-600">· {cam.zone}</span>
+              {!(effectiveFilter === 'all' && collapsedGroups['cameras']) && (
+                <div className="divide-y divide-slate-100 px-5">
+                  {filteredCameras.map((cam) => (
+                    <div
+                      key={cam.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="mt-0.5 w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
+                          <Camera className="w-4 h-4 text-slate-700" />
                         </div>
-                        <div className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="font-mono">{cam.entityId}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {cam.nightVision
-                              ? t('equipments.nightVisionOn')
-                              : t('equipments.nightVisionOff')}
-                          </span>
-                        </div>
-                        <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1.5 tabular-nums">
-                          <Clock className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span>
-                            {t('equipments.lastMotion')}{' '}
-                            <span className="font-mono text-slate-700">
-                              {formatDateTime(cam.lastMotionAt)}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-medium text-slate-900">{cam.name}</span>
+                            <span className="text-xs font-medium text-slate-600">· {cam.zone}</span>
+                          </div>
+                          <div className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="font-mono">{cam.entityId}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                              {cam.nightVision
+                                ? t('equipments.nightVisionOn')
+                                : t('equipments.nightVisionOff')}
                             </span>
-                          </span>
+                          </div>
+                          <div className="mt-1 text-[11px] text-slate-500 flex items-center gap-1.5 tabular-nums">
+                            <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span>
+                              {t('equipments.lastMotion')}{' '}
+                              <span className="font-mono text-slate-700">
+                                {formatDateTime(cam.lastMotionAt)}
+                              </span>
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
-                      <span
-                        className={`text-xs font-medium px-2.5 py-1 rounded-md border ${
-                          cam.motionDetected
-                            ? 'bg-red-50 border-red-200 text-red-700'
+                      <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+                        <span
+                          className={`text-xs font-medium px-2.5 py-1 rounded-md border ${
+                            cam.motionDetected
+                              ? 'bg-red-50 border-red-200 text-red-700'
+                              : cam.recording
+                              ? 'bg-slate-900 border-slate-900 text-white'
+                              : 'bg-slate-50 border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {cam.motionDetected
+                            ? t('equipments.motionDetected')
                             : cam.recording
-                            ? 'bg-slate-900 border-slate-900 text-white'
-                            : 'bg-slate-50 border-slate-200 text-slate-700'
-                        }`}
-                      >
-                        {cam.motionDetected
-                          ? t('equipments.motionDetected')
-                          : cam.recording
-                          ? t('equipments.recording')
-                          : t('equipments.standby')}
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md border ${
-                          cam.online
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                            : 'bg-red-50 border-red-300 text-red-800'
-                        }`}
-                      >
-                        {cam.online ? (
-                          <>
-                            <Wifi className="w-3.5 h-3.5" />
-                            <span>{t('equipments.accessible')}</span>
-                          </>
-                        ) : (
-                          <>
-                            <WifiOff className="w-3.5 h-3.5" />
-                            <span>{t('equipments.inaccessible')}</span>
-                          </>
-                        )}
-                      </span>
+                            ? t('equipments.recording')
+                            : t('equipments.standby')}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md border ${
+                            cam.online
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : 'bg-red-50 border-red-300 text-red-800'
+                          }`}
+                        >
+                          {cam.online ? (
+                            <>
+                              <Wifi className="w-3.5 h-3.5" />
+                              <span>{t('equipments.accessible')}</span>
+                            </>
+                          ) : (
+                            <>
+                              <WifiOff className="w-3.5 h-3.5" />
+                              <span>{t('equipments.inaccessible')}</span>
+                            </>
+                          )}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 
@@ -505,6 +577,7 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
           {showSirens && (
             <section className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
               {renderGroupHeader(
+                'sirens',
                 t('equipments.groups.sirensTitle'),
                 t('equipments.groups.sirensSub'),
                 <BellRing className="w-4 h-4" />,
@@ -512,56 +585,58 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                 'border-l-rose-400'
               )}
 
-              <div className="divide-y divide-slate-100 px-5">
-                {filteredSirens.map((siren) => (
-                  <div
-                    key={siren.id}
-                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div className="mt-0.5 w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
-                        <BellRing className="w-4 h-4 text-slate-700" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-medium text-slate-900">{siren.name}</span>
-                          <span className="text-xs font-medium text-slate-600">
-                            ·{' '}
-                            {siren.location === 'interior'
-                              ? t('equipments.interior')
-                              : t('equipments.exterior')}
-                          </span>
+              {!(effectiveFilter === 'all' && collapsedGroups['sirens']) && (
+                <div className="divide-y divide-slate-100 px-5">
+                  {filteredSirens.map((siren) => (
+                    <div
+                      key={siren.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="mt-0.5 w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">
+                          <BellRing className="w-4 h-4 text-slate-700" />
                         </div>
-                        <div className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="font-mono">{siren.entityId}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">{siren.volumeDb} dB</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">
-                            {t('equipments.battery', { pct: siren.battery })}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {siren.tamperOk ? t('equipments.tamperOk') : t('equipments.tamperAlert')}
-                          </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-medium text-slate-900">{siren.name}</span>
+                            <span className="text-xs font-medium text-slate-600">
+                              ·{' '}
+                              {siren.location === 'interior'
+                                ? t('equipments.interior')
+                                : t('equipments.exterior')}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="font-mono">{siren.entityId}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">{siren.volumeDb} dB</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">
+                              {t('equipments.battery', { pct: siren.battery })}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                              {siren.tamperOk ? t('equipments.tamperOk') : t('equipments.tamperAlert')}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
-                      <span
-                        className={`text-xs font-medium px-2.5 py-1 rounded-md border ${
-                          siren.active
-                            ? 'bg-red-600 border-red-700 text-white'
-                            : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        }`}
-                      >
-                        {siren.active ? t('equipments.sirenActive') : t('equipments.standby')}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+                        <span
+                          className={`text-xs font-medium px-2.5 py-1 rounded-md border ${
+                            siren.active
+                              ? 'bg-red-600 border-red-700 text-white'
+                              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          }`}
+                        >
+                          {siren.active ? t('equipments.sirenActive') : t('equipments.standby')}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 
@@ -569,6 +644,7 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
           {showSpeakers && (
             <section className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
               {renderGroupHeader(
+                'speakers',
                 t('equipments.groups.speakersTitle'),
                 t('equipments.groups.speakersSub'),
                 <Megaphone className="w-4 h-4" />,
@@ -576,7 +652,8 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                 'border-l-violet-400'
               )}
 
-              <div className="divide-y divide-slate-100 px-5">
+              {!(effectiveFilter === 'all' && collapsedGroups['speakers']) && (
+                <div className="divide-y divide-slate-100 px-5">
                 {filteredSpeakers.map((sp) => (
                   <div
                     key={sp.id}
@@ -629,8 +706,9 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                   </div>
                 ))}
               </div>
-            </section>
-          )}
+            )}
+          </section>
+        )}
         </div>
       )}
     </div>

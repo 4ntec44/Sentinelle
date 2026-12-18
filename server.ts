@@ -14,6 +14,7 @@ import type {
   AlarmSystemState,
   ArmMode,
   ArmModeConfig,
+  CameraDevice,
   DuressConfig,
   EventSeverity,
   HaAvailableEntity,
@@ -168,6 +169,17 @@ const SIMULATED_HA_SPEAKERS_CATALOG: HaAvailableEntity[] = [
   { entityId: 'media_player.google_home_bureau', name: 'Google Nest Audio Bureau', domain: 'media_player', state: 'idle', room: 'Bureau' },
   { entityId: 'media_player.echo_dot_salon', name: 'Alexa Echo Salon', domain: 'media_player', state: 'idle', room: 'Salon' },
   { entityId: 'media_player.nest_hub_cuisine', name: 'Google Nest Hub Cuisine', domain: 'media_player', state: 'idle', room: 'Cuisine' },
+];
+
+const SIMULATED_HA_CAMERAS_CATALOG: HaAvailableEntity[] = [
+  { entityId: 'camera.garage', name: 'Caméra Garage', domain: 'camera', state: 'idle', room: 'Garage' },
+  { entityId: 'camera.allee_entree', name: 'Caméra Allée Entrée', domain: 'camera', state: 'idle', room: 'Extérieur' },
+  { entityId: 'camera.piscine', name: 'Caméra Piscine', domain: 'camera', state: 'idle', room: 'Jardin' },
+];
+
+const SIMULATED_HA_SIRENS_CATALOG: HaAvailableEntity[] = [
+  { entityId: 'siren.sirene_garage', name: 'Sirène Déportée Garage', domain: 'siren', state: 'off', room: 'Garage' },
+  { entityId: 'siren.sirene_etage', name: 'Sirène Intérieure Étage', domain: 'siren', state: 'off', room: 'Étage' },
 ];
 
 function createDefaultArmModeConfigs(): Record<ArmMode, ArmModeConfig> {
@@ -2227,6 +2239,90 @@ async function startServer() {
     res.json({ ok: true, cam, state: sanitizeStateForClient(state) });
   });
 
+  app.post('/api/cameras', (req: Request, res: Response) => {
+    const { name, entityId, zone } = req.body as { name?: string; entityId?: string; zone?: string };
+    if (!entityId) {
+      res.status(400).json({ error: 'entityId requis.' });
+      return;
+    }
+    const id = entityId.replace(/[^a-zA-Z0-9_]/g, '_') || `camera_${Date.now()}`;
+    const existing = state.cameras.find((c) => c.id === id || c.entityId === entityId);
+    if (existing) {
+      res.status(400).json({ error: 'Cette caméra existe déjà.' });
+      return;
+    }
+    const newCam: CameraDevice = {
+      id,
+      name: name?.trim() || entityId,
+      entityId: entityId.trim(),
+      zone: zone?.trim() || 'Domicile',
+      snapshotUrl: `/api/cameras/${encodeURIComponent(entityId)}/snapshot`,
+      online: true,
+      motionDetected: false,
+      recording: false,
+      nightVision: true,
+      lastMotionAt: nowIso(),
+    };
+    state.cameras.push(newCam);
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Caméra ajoutée : ${newCam.name}`,
+      `Entité ${newCam.entityId} liée à la zone ${newCam.zone}.`,
+      'Caméras & Sirènes',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, camera: newCam, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/cameras/:id', (req: Request, res: Response) => {
+    const cam = state.cameras.find((c) => c.id === req.params.id || c.entityId === req.params.id);
+    if (!cam) {
+      res.status(404).json({ error: 'Caméra introuvable.' });
+      return;
+    }
+    const { name, entityId, zone } = req.body as { name?: string; entityId?: string; zone?: string };
+    if (name) cam.name = name.trim();
+    if (entityId) cam.entityId = entityId.trim();
+    if (zone) cam.zone = zone.trim();
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Caméra modifiée : ${cam.name}`,
+      `Configuration mise à jour sur ${cam.entityId}.`,
+      'Caméras & Sirènes',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, camera: cam, state: sanitizeStateForClient(state) });
+  });
+
+  app.delete('/api/cameras/:id', (req: Request, res: Response) => {
+    const idx = state.cameras.findIndex((c) => c.id === req.params.id || c.entityId === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Caméra introuvable.' });
+      return;
+    }
+    const [deleted] = state.cameras.splice(idx, 1);
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Caméra supprimée : ${deleted.name}`,
+      `Entité ${deleted.entityId} détachée du système.`,
+      'Caméras & Sirènes',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, deleted, state: sanitizeStateForClient(state) });
+  });
+
   // Sirens actions
   app.post('/api/sirens/:id/toggle', (req: Request, res: Response) => {
     const siren = state.sirens.find((s) => s.id === req.params.id);
@@ -2294,6 +2390,108 @@ async function startServer() {
       'user'
     );
     res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/sirens', (req: Request, res: Response) => {
+    const { name, entityId, location, durationSec, volumeDb } = req.body as {
+      name?: string;
+      entityId?: string;
+      location?: 'interior' | 'exterior';
+      durationSec?: number;
+      volumeDb?: number;
+    };
+    if (!entityId) {
+      res.status(400).json({ error: 'entityId requis.' });
+      return;
+    }
+    const id = entityId.replace(/[^a-zA-Z0-9_]/g, '_') || `siren_${Date.now()}`;
+    const existing = state.sirens.find((s) => s.id === id || s.entityId === entityId);
+    if (existing) {
+      res.status(400).json({ error: 'Cette sirène existe déjà.' });
+      return;
+    }
+    const loc = location === 'exterior' ? 'exterior' : 'interior';
+    const dur = Math.max(5, Math.min(900, Math.round(Number(durationSec) || 180)));
+    const vol = Math.max(70, Math.min(130, Math.round(Number(volumeDb) || (loc === 'interior' ? 95 : 110))));
+    const newSiren: SirenDevice = {
+      id,
+      name: name?.trim() || entityId,
+      entityId: entityId.trim(),
+      location: loc,
+      active: false,
+      strobeActive: false,
+      volumeDb: vol,
+      durationSec: dur,
+      tamperOk: true,
+      battery: 100,
+    };
+    state.sirens.push(newSiren);
+    appendEvent(
+      'info',
+      'siren',
+      `Sirène ajoutée : ${newSiren.name}`,
+      `Entité ${newSiren.entityId} (${loc}) · ${vol} dB.`,
+      'Caméras & Sirènes',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, siren: newSiren, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/sirens/:id', (req: Request, res: Response) => {
+    const siren = state.sirens.find((s) => s.id === req.params.id || s.entityId === req.params.id);
+    if (!siren) {
+      res.status(404).json({ error: 'Sirène introuvable.' });
+      return;
+    }
+    const { name, entityId, location, durationSec, volumeDb } = req.body as {
+      name?: string;
+      entityId?: string;
+      location?: 'interior' | 'exterior';
+      durationSec?: number;
+      volumeDb?: number;
+    };
+    if (name) siren.name = name.trim();
+    if (entityId) siren.entityId = entityId.trim();
+    if (location) siren.location = location === 'exterior' ? 'exterior' : 'interior';
+    if (durationSec) siren.durationSec = Math.max(5, Math.min(900, Math.round(Number(durationSec))));
+    if (volumeDb) siren.volumeDb = Math.max(70, Math.min(130, Math.round(Number(volumeDb))));
+    appendEvent(
+      'info',
+      'siren',
+      `Sirène modifiée : ${siren.name}`,
+      `Configuration mise à jour sur ${siren.entityId}.`,
+      'Caméras & Sirènes',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, siren, state: sanitizeStateForClient(state) });
+  });
+
+  app.delete('/api/sirens/:id', (req: Request, res: Response) => {
+    const idx = state.sirens.findIndex((s) => s.id === req.params.id || s.entityId === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Sirène introuvable.' });
+      return;
+    }
+    const [deleted] = state.sirens.splice(idx, 1);
+    clearSirenTimer(deleted.id);
+    appendEvent(
+      'info',
+      'siren',
+      `Sirène supprimée : ${deleted.name}`,
+      `Entité ${deleted.entityId} détachée du système.`,
+      'Caméras & Sirènes',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, deleted, state: sanitizeStateForClient(state) });
   });
 
   // TTS speakers CRUD & announcements
@@ -2849,6 +3047,26 @@ async function startServer() {
               room: 'Maison',
             }));
 
+          const cameras: HaAvailableEntity[] = haStates
+            .filter((e) => e.entity_id.startsWith('camera.'))
+            .map((e) => ({
+              entityId: e.entity_id,
+              name: String(e.attributes?.friendly_name || e.entity_id),
+              domain: 'camera',
+              state: e.state,
+              room: typeof e.attributes?.area_name === 'string' ? e.attributes.area_name : 'Domicile',
+            }));
+
+          const sirens: HaAvailableEntity[] = haStates
+            .filter((e) => e.entity_id.startsWith('siren.'))
+            .map((e) => ({
+              entityId: e.entity_id,
+              name: String(e.attributes?.friendly_name || e.entity_id),
+              domain: 'siren',
+              state: e.state,
+              room: typeof e.attributes?.area_name === 'string' ? e.attributes.area_name : 'Maison',
+            }));
+
           const zones: HaAvailableEntity[] = haStates
             .filter((e) => e.entity_id.startsWith('zone.'))
             .map((e) => ({
@@ -2875,7 +3093,7 @@ async function startServer() {
           if (zones.length > 0) state.haZones = zones;
           if (persons.length > 0) state.haPersons = persons;
 
-          res.json({ ok: true, source: 'home_assistant', sensors, speakers, zones, persons });
+          res.json({ ok: true, source: 'home_assistant', sensors, speakers, cameras, sirens, zones, persons });
           return;
         }
       } catch {
@@ -2885,14 +3103,20 @@ async function startServer() {
 
     const configuredSensorIds = new Set(state.sensors.map((s) => s.entityId));
     const configuredSpeakerIds = new Set(state.speakers.map((s) => s.entityId));
+    const configuredCameraIds = new Set(state.cameras.map((c) => c.entityId));
+    const configuredSirenIds = new Set(state.sirens.map((s) => s.entityId));
     const sensors = SIMULATED_HA_SENSORS_CATALOG.filter((s) => !configuredSensorIds.has(s.entityId));
     const speakers = SIMULATED_HA_SPEAKERS_CATALOG.filter((s) => !configuredSpeakerIds.has(s.entityId));
+    const cameras = SIMULATED_HA_CAMERAS_CATALOG.filter((c) => !configuredCameraIds.has(c.entityId));
+    const sirens = SIMULATED_HA_SIRENS_CATALOG.filter((s) => !configuredSirenIds.has(s.entityId));
 
     res.json({
       ok: true,
       source: 'simulator',
       sensors,
       speakers,
+      cameras,
+      sirens,
       zones: state.haZones,
       persons: state.haPersons,
     });
@@ -3095,12 +3319,7 @@ async function startServer() {
   const HA_ROOT_FILES = ['hacs.json', 'README.md'];
 
   const buildPresetPayload = (maskCodes = false) => ({
-    sensors: state.sensors.map((s) => ({
-      name: s.name,
-      entity_id: s.entityId,
-      category: s.category,
-      mode_rules: s.modeRules,
-    })),
+    sensors: [],
     pin_users: state.pinUsers
       .filter((u) => u.active)
       .map((u) => ({

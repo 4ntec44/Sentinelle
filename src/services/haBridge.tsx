@@ -58,6 +58,8 @@ export interface HaBridgeValue {
   getCatalogEntities: () => {
     sensors: HaAvailableEntity[];
     speakers: HaAvailableEntity[];
+    cameras: HaAvailableEntity[];
+    sirens: HaAvailableEntity[];
   };
   subscribeUpdates: (onState: (next: AlarmSystemState) => void) => () => void;
 }
@@ -136,10 +138,14 @@ function inferSensorClassification(
 export function readHaCatalogFromStates(hass: HassLike | null): {
   sensors: HaAvailableEntity[];
   speakers: HaAvailableEntity[];
+  cameras: HaAvailableEntity[];
+  sirens: HaAvailableEntity[];
 } {
-  if (!hass?.states) return { sensors: [], speakers: [] };
+  if (!hass?.states) return { sensors: [], speakers: [], cameras: [], sirens: [] };
   const sensors: HaAvailableEntity[] = [];
   const speakers: HaAvailableEntity[] = [];
+  const cameras: HaAvailableEntity[] = [];
+  const sirens: HaAvailableEntity[] = [];
 
   for (const st of Object.values(hass.states)) {
     const entityId = st.entity_id;
@@ -168,12 +174,30 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
         state: st.state,
         room: attrs.area_name ? String(attrs.area_name) : 'Maison',
       });
+    } else if (domain === 'camera') {
+      cameras.push({
+        entityId,
+        name,
+        domain,
+        state: st.state,
+        room: attrs.area_name ? String(attrs.area_name) : 'Domicile',
+      });
+    } else if (domain === 'siren') {
+      sirens.push({
+        entityId,
+        name,
+        domain,
+        state: st.state,
+        room: attrs.area_name ? String(attrs.area_name) : 'Maison',
+      });
     }
   }
 
   sensors.sort((a, b) => a.name.localeCompare(b.name));
   speakers.sort((a, b) => a.name.localeCompare(b.name));
-  return { sensors, speakers };
+  cameras.sort((a, b) => a.name.localeCompare(b.name));
+  sirens.sort((a, b) => a.name.localeCompare(b.name));
+  return { sensors, speakers, cameras, sirens };
 }
 
 export function mapHaPayloadToAlarmState(
@@ -539,6 +563,28 @@ export async function dispatchHaApiCall(
     const m = url.match(/^\/api\/cameras\/(.+)\/toggle$/);
     action = 'toggle_camera';
     payload = { id: decodeURIComponent(m![1]), ...obj };
+  } else if (url === '/api/cameras' && method === 'POST') {
+    action = 'add_camera';
+    payload = obj;
+  } else if (url.match(/^\/api\/cameras\/([^/]+)$/) && method === 'DELETE') {
+    const m = url.match(/^\/api\/cameras\/([^/]+)$/);
+    action = 'delete_camera';
+    payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.match(/^\/api\/cameras\/([^/]+)$/) && method === 'POST') {
+    const m = url.match(/^\/api\/cameras\/([^/]+)$/);
+    action = 'update_camera';
+    payload = { id: decodeURIComponent(m![1]), patch: obj };
+  } else if (url === '/api/sirens' && method === 'POST') {
+    action = 'add_siren';
+    payload = obj;
+  } else if (url.match(/^\/api\/sirens\/([^/]+)$/) && method === 'DELETE') {
+    const m = url.match(/^\/api\/sirens\/([^/]+)$/);
+    action = 'delete_siren';
+    payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.match(/^\/api\/sirens\/([^/]+)$/) && method === 'POST') {
+    const m = url.match(/^\/api\/sirens\/([^/]+)$/);
+    action = 'update_siren';
+    payload = { id: decodeURIComponent(m![1]), patch: obj };
   } else if (url.match(/^\/api\/sirens\/(.+)\/toggle$/)) {
     const m = url.match(/^\/api\/sirens\/(.+)\/toggle$/);
     action = 'toggle_siren';
