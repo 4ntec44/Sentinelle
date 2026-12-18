@@ -3089,8 +3089,9 @@ async function startServer() {
     res.json({ ok: true, state: sanitizeStateForClient(state) });
   });
 
-  // Home Assistant Custom Integration (Python + JS Lovelace) Explorer & ZIP Export
-  const HA_INTEGRATION_DIR = path.join(__dirname, 'ha_integration');
+  // Home Assistant Custom Integration (Python + JS Lovelace) Explorer & ZIP Export (at repo root)
+  const HA_CUSTOM_COMPONENTS_DIR = path.join(__dirname, 'custom_components');
+  const HA_ROOT_FILES = ['hacs.json', 'README.md'];
 
   const buildPresetPayload = (maskCodes = false) => ({
     sensors: state.sensors.map((s) => ({
@@ -3168,9 +3169,51 @@ async function startServer() {
       language: string;
       isBinary?: boolean;
     }> = [];
-    if (!fs.existsSync(HA_INTEGRATION_DIR)) {
-      return results;
-    }
+
+    const pushFile = (full: string) => {
+      if (!fs.existsSync(full)) return;
+      const rel = path.relative(__dirname, full).split(path.sep).join('/');
+      const ext = path.extname(rel).toLowerCase();
+      const isBin = ['.png', '.jpg', '.jpeg', '.ico', '.webp'].includes(ext);
+
+      if (isBin) {
+        if (includeBinary) {
+          results.push({
+            path: rel,
+            content: '',
+            rawBuffer: fs.readFileSync(full),
+            language: 'binary',
+            isBinary: true,
+          });
+        }
+        return;
+      }
+
+      let content = fs.readFileSync(full, 'utf-8');
+
+      if (rel === 'custom_components/sentinelle/const.py') {
+        const presetJson = JSON.stringify(buildPresetPayload(maskCodes), null, 2);
+        const marker = 'PRESET_EXPORT_CONFIG: Final[dict] = ';
+        const idx = content.indexOf(marker);
+        if (idx !== -1) {
+          content =
+            content.slice(0, idx) +
+            `${marker}json.loads(${JSON.stringify(presetJson)})\n`;
+        }
+      }
+
+      const language =
+        ext === '.py'
+          ? 'python'
+          : ext === '.js'
+          ? 'javascript'
+          : ext === '.json'
+          ? 'json'
+          : ext === '.yaml' || ext === '.yml'
+          ? 'yaml'
+          : 'markdown';
+      results.push({ path: rel, content, language });
+    };
 
     const walk = (dir: string) => {
       const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
@@ -3180,52 +3223,18 @@ async function startServer() {
         if (entry.isDirectory()) {
           walk(full);
         } else {
-          const rel = path.relative(HA_INTEGRATION_DIR, full).split(path.sep).join('/');
-          const ext = path.extname(rel).toLowerCase();
-          const isBin = ['.png', '.jpg', '.jpeg', '.ico', '.webp'].includes(ext);
-
-          if (isBin) {
-            if (includeBinary) {
-              results.push({
-                path: rel,
-                content: '',
-                rawBuffer: fs.readFileSync(full),
-                language: 'binary',
-                isBinary: true,
-              });
-            }
-            continue;
-          }
-
-          let content = fs.readFileSync(full, 'utf-8');
-
-          if (rel === 'custom_components/sentinelle/const.py') {
-            const presetJson = JSON.stringify(buildPresetPayload(maskCodes), null, 2);
-            const marker = 'PRESET_EXPORT_CONFIG: Final[dict] = ';
-            const idx = content.indexOf(marker);
-            if (idx !== -1) {
-              content =
-                content.slice(0, idx) +
-                `${marker}json.loads(${JSON.stringify(presetJson)})\n`;
-            }
-          }
-
-          const language =
-            ext === '.py'
-              ? 'python'
-              : ext === '.js'
-              ? 'javascript'
-              : ext === '.json'
-              ? 'json'
-              : ext === '.yaml' || ext === '.yml'
-              ? 'yaml'
-              : 'markdown';
-          results.push({ path: rel, content, language });
+          pushFile(full);
         }
       }
     };
 
-    walk(HA_INTEGRATION_DIR);
+    if (fs.existsSync(HA_CUSTOM_COMPONENTS_DIR)) {
+      walk(HA_CUSTOM_COMPONENTS_DIR);
+    }
+    for (const rootFile of HA_ROOT_FILES) {
+      pushFile(path.join(__dirname, rootFile));
+    }
+
     return results;
   };
 

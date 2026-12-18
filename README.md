@@ -39,10 +39,31 @@ Elle expose une entité officielle `alarm_control_panel.sentinelle`, un bouton d
 
 ---
 
-## Installation rapide dans Home Assistant
+## Installation dans Home Assistant
 
-1. Téléchargez le package `.zip` depuis l’onglet **Home Assistant** de l’application (ou copiez ce dépôt via HACS).
-2. Placez le dossier `custom_components/sentinelle/` dans `/config/custom_components/sentinelle/`.
-3. Redémarrez Home Assistant.
-4. Allez dans **Paramètres → Appareils et services → Ajouter une intégration → Sentinelle** (installation immédiate sans formulaire préalable).
-5. Ouvrez **Configurer** sur l’intégration pour ajuster vos capteurs, caméras, zones, personnes, logiques ou badges RFID, et utilisez le panneau latéral **Sentinelle** ou la carte `custom:sentinelle-card`.
+### Via HACS (recommandé)
+L’intégration `custom_components/sentinelle/` et le fichier `hacs.json` se trouvent directement à la racine du dépôt :
+1. Ouvrez **HACS → Intégrations → Menu (⋮) → Dépôts personnalisés**.
+2. Ajoutez l’URL de ce dépôt GitHub avec la catégorie **Intégration**.
+3. Recherchez **Sentinelle**, installez l’intégration et redémarrez Home Assistant.
+
+### Installation manuelle
+1. Copiez le dossier `custom_components/sentinelle/` dans `/config/custom_components/sentinelle/` (ou téléchargez le package `.zip` depuis l’onglet **Home Assistant** de l’application compagnon).
+2. Redémarrez Home Assistant.
+
+### Configuration initiale
+1. Allez dans **Paramètres → Appareils et services → Ajouter une intégration → Sentinelle** (installation immédiate sans formulaire préalable).
+2. Ouvrez **Configurer** sur l’intégration pour ajuster vos capteurs, caméras, zones, personnes, logiques ou badges RFID, et utilisez le panneau latéral **Sentinelle** ou la carte `custom:sentinelle-card`.
+
+---
+
+## Application web compagnon (optionnelle)
+
+Le dépôt inclut également l’interface web compagnon (`src/`, `server.ts`) permettant de concevoir vos règles, générer vos exports YAML/PDF et pré-injecter votre configuration dans le package de l’intégration :
+
+```bash
+npm install
+npm run dev      # Développement (port 3000)
+npm run build    # Build production
+npm start        # Serveur production
+```
