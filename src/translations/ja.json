@@ -374,8 +374,8 @@
       "noKeypadsSelected": "物理キーパッドが選択されていません"
     },
     "broadcastersSection": {
-      "title": "遅延設定・Mobile App 通知・ブラウザ音声",
-      "subtitle": "入退室遅延、Home Assistant notify.mobile_app によるリアルタイム通知、ローカル音声通知",
+      "title": "遅延設定と Mobile App 通知",
+      "subtitle": "入退室遅延と、notify.mobile_app または Home Assistant スクリプトによるリアルタイム通知",
       "pushAllowed": "プッシュ許可済み",
       "pushBlocked": "プッシュ拒否",
       "pushInactive": "プッシュ未設定",
@@ -406,7 +406,22 @@
       "mobileAppInvalidService": "形式: notify.mobile_app_デバイス名",
       "mobileAppTestSent": "notify.mobile_app 経由でテスト通知を送信しました。",
       "mobileAppTestError": "テスト通知を送信できませんでした。",
-      "refreshDevices": "更新"
+      "refreshDevices": "更新",
+      "pushModeLabel": "モバイルプッシュ通知モード",
+      "pushModeDefault": "デフォルト通知",
+      "pushModeDefaultHint": "カスタムパラメータなしで notify.mobile_app の標準通知を送信します。",
+      "pushModeCustomScript": "カスタム通知スクリプト",
+      "pushModeCustomScriptHint": "選択した Home Assistant スクリプトを実行して通知を送信します。",
+      "customScriptSelectLabel": "Home Assistant スクリプト",
+      "customScriptPlaceholder": "スクリプトを選択…",
+      "noScriptsAvailable": "Home Assistant スクリプトが見つかりません",
+      "customScriptNoParams": "このスクリプトはパラメータを必要としません。",
+      "customScriptConfigureBtn": "パラメータを設定",
+      "customScriptParamsTitle": "スクリプトのパラメータ",
+      "customScriptParamsSubtitle": "必要なパラメータを入力してください。メッセージに $TEXTE$、タイトルに {title} が使えます。",
+      "customScriptSaveBtn": "保存",
+      "customScriptCancelBtn": "キャンセル",
+      "customScriptTestSent": "カスタムスクリプトでテストを送信しました。"
     },
     "usersSection": {
       "pinTitle": "ユーザー PIN コード",

@@ -136,6 +136,11 @@ class SentinelleCoordinator:
 
         self.tts_enabled: bool = True
         self.push_enabled: bool = True
+        self.push_notification_mode: str = "default"
+        self.push_custom_script_entity_id: str = ""
+        self.push_custom_script_params: dict[str, Any] = {}
+        self._available_scripts: list[dict[str, Any]] = []
+        self.sidebar_enabled: bool = True
         self.language: str = "fr"
         self.bypassed_sensors: set[str] = set()
         self.simulated_open_sensors: set[str] = set()
@@ -361,6 +366,12 @@ class SentinelleCoordinator:
         self.sensor_rules = deepcopy(saved.get("sensor_rules") or self._merged_opt(CONF_SENSOR_RULES) or {})
         self.tts_enabled = bool(saved.get("tts_enabled", self._merged_opt(CONF_TTS_ENABLED, True)))
         self.push_enabled = bool(saved.get("push_enabled", self._merged_opt(CONF_PUSH_ENABLED, True)))
+        saved_push_mode = str(saved.get("push_notification_mode", "default"))
+        self.push_notification_mode = "custom_script" if saved_push_mode == "custom_script" else "default"
+        self.push_custom_script_entity_id = str(saved.get("push_custom_script_entity_id", "") or "")
+        saved_script_params = saved.get("push_custom_script_params")
+        self.push_custom_script_params = deepcopy(saved_script_params) if isinstance(saved_script_params, dict) else {}
+        self.sidebar_enabled = bool(saved.get("sidebar_enabled", True))
         self.language = str(saved.get("language", "fr") or "fr")
         self.tts_rules = deepcopy(saved.get("tts_rules") or self._merged_opt(CONF_TTS_RULES) or DEFAULT_TTS_RULES)
         self.bypassed_sensors = set(saved.get("bypassed_sensors", []))
@@ -559,6 +570,10 @@ class SentinelleCoordinator:
             "sensor_rules": self.sensor_rules,
             "tts_enabled": self.tts_enabled,
             "push_enabled": self.push_enabled,
+            "push_notification_mode": self.push_notification_mode,
+            "push_custom_script_entity_id": self.push_custom_script_entity_id,
+            "push_custom_script_params": self.push_custom_script_params,
+            "sidebar_enabled": self.sidebar_enabled,
             "language": self.language,
             "tts_rules": self.tts_rules,
             "bypassed_sensors": sorted(self.bypassed_sensors),
@@ -1322,15 +1337,98 @@ class SentinelleCoordinator:
                     blocking=False,
                 )
 
-    def _resolve_alerte_destinataires(self, targets: list[str]) -> str:
-        joined = " ".join(targets).lower()
-        has_xavier = "xavier" in joined
-        has_chrys = "chrys" in joined
-        if has_xavier and not has_chrys:
-            return "Xavier uniquement"
-        if has_chrys and not has_xavier:
-            return "Chrys uniquement"
-        return "Les deux"
+    async def async_refresh_scripts(self) -> list[dict[str, Any]]:
+        """Découvre les scripts Home Assistant et leurs paramètres d'entrée."""
+        scripts_map: dict[str, dict[str, Any]] = {}
+        try:
+            from homeassistant.helpers.service import async_get_all_descriptions
+
+            descriptions = await async_get_all_descriptions(self.hass)
+            script_descs = descriptions.get("script", {}) if isinstance(descriptions, dict) else {}
+            for srv_name, meta in script_descs.items():
+                if srv_name in ("turn_on", "turn_off", "toggle", "reload"):
+                    continue
+                eid = f"script.{srv_name}"
+                st = self.hass.states.get(eid)
+                friendly = str(
+                    (meta or {}).get("name")
+                    or ((st.attributes or {}).get("friendly_name") if st else None)
+                    or srv_name.replace("_", " ")
+                )
+                raw_fields = (meta or {}).get("fields") or {}
+                fields_out: list[dict[str, Any]] = []
+                if isinstance(raw_fields, dict):
+                    for f_key, f_meta in raw_fields.items():
+                        if not isinstance(f_meta, dict):
+                            continue
+                        selector = f_meta.get("selector") if isinstance(f_meta.get("selector"), dict) else {}
+                        f_type = "text"
+                        options: list[str] = []
+                        if "boolean" in selector:
+                            f_type = "boolean"
+                        elif "number" in selector:
+                            f_type = "number"
+                        elif "select" in selector and isinstance(selector.get("select"), dict):
+                            raw_opts = selector["select"].get("options")
+                            if isinstance(raw_opts, list):
+                                f_type = "select"
+                                for opt in raw_opts:
+                                    if isinstance(opt, str):
+                                        options.append(opt)
+                                    elif isinstance(opt, dict) and "value" in opt:
+                                        options.append(str(opt["value"]))
+                        default_val = f_meta.get("default")
+                        fields_out.append(
+                            {
+                                "name": str(f_key),
+                                "label": str(f_meta.get("name") or f_key),
+                                "description": str(f_meta.get("description") or "") or None,
+                                "required": bool(f_meta.get("required", False)),
+                                "default_value": str(default_val) if default_val is not None else None,
+                                "options": options or None,
+                                "type": f_type,
+                            }
+                        )
+                scripts_map[eid] = {"entity_id": eid, "name": friendly, "fields": fields_out}
+        except Exception as err:
+            _LOGGER.debug("Impossible de récupérer la description des scripts: %s", err)
+
+        for st in self.hass.states.async_all("script"):
+            if st.entity_id not in scripts_map:
+                scripts_map[st.entity_id] = {
+                    "entity_id": st.entity_id,
+                    "name": str((st.attributes or {}).get("friendly_name") or st.entity_id),
+                    "fields": [],
+                }
+
+        self._available_scripts = sorted(
+            scripts_map.values(), key=lambda item: str(item.get("name") or "").lower()
+        )
+        return self._available_scripts
+
+    def _build_custom_script_payload(self, title: str, message: str) -> dict[str, Any]:
+        payload: dict[str, Any] = {}
+        for key, val in (self.push_custom_script_params or {}).items():
+            if val is None:
+                continue
+            if isinstance(val, str):
+                trimmed = val.strip()
+                if not trimmed:
+                    low = key.lower()
+                    if "message" in low or "texte" in low or "text" in low:
+                        payload[key] = message
+                    elif "titre" in low or "title" in low:
+                        payload[key] = title
+                    continue
+                payload[key] = (
+                    trimmed.replace("$TEXTE$", message)
+                    .replace("{message}", message)
+                    .replace("$TITRE$", title)
+                    .replace("{title}", title)
+                )
+            else:
+                payload[key] = val
+        return payload
 
     async def async_send_push_to_targets(
         self,
@@ -1345,34 +1443,21 @@ class SentinelleCoordinator:
     ) -> None:
         if not self.push_enabled and not force:
             return
-        effective_targets = [t for t in (targets or []) if t] or list(self.notify_services)
-        destinataires = self._resolve_alerte_destinataires(effective_targets)
-        if self.hass.services.has_service("script", "1797211866457"):
-            script_data: dict[str, Any] = {
-                "message_alerte": message,
-                "destinataires": destinataires,
-                "tag_alerte": tag_alerte,
-                "titre": title or "Notification de l'alarme",
-            }
-            if enceinte:
-                script_data["enceinte"] = enceinte
-            if notification_uniquement is not None:
-                script_data["notification_uniquement"] = bool(notification_uniquement)
-            await self.hass.services.async_call(
-                "script", "1797211866457", script_data, blocking=False
-            )
-            return
 
+        if self.push_notification_mode == "custom_script" and self.push_custom_script_entity_id:
+            script_id = self.push_custom_script_entity_id.strip()
+            srv = script_id.removeprefix("script.")
+            if srv and self.hass.services.has_service("script", srv):
+                script_data = self._build_custom_script_payload(title, message)
+                await self.hass.services.async_call("script", srv, script_data, blocking=False)
+                return
+
+        # Mode par défaut : notification mobile_app standard sans paramètres additionnels
+        effective_targets = [t for t in (targets or []) if t] or list(self.notify_services)
         payload: dict[str, Any] = {"title": title, "message": message}
-        if critical:
-            payload["data"] = {
-                "priority": "high",
-                "ttl": 0,
-                "push": {"sound": {"name": "default", "critical": 1, "volume": 1.0}},
-            }
         for srv_full in effective_targets:
             if srv_full.startswith("notify."):
-                srv = srv_full.replace("notify.", "")
+                srv = srv_full.removeprefix("notify.")
                 if self.hass.services.has_service("notify", srv):
                     await self.hass.services.async_call("notify", srv, payload, blocking=False)
 
@@ -2156,14 +2241,44 @@ class SentinelleCoordinator:
                 self.custom_notify_services = [
                     str(s).strip() for s in payload["notifyServices"] if str(s).strip()
                 ]
+            if payload.get("pushNotificationMode") in ("default", "custom_script"):
+                self.push_notification_mode = str(payload["pushNotificationMode"])
+            if "pushCustomScriptEntityId" in payload:
+                self.push_custom_script_entity_id = str(payload.get("pushCustomScriptEntityId") or "").strip()
+            if isinstance(payload.get("pushCustomScriptParams"), dict):
+                self.push_custom_script_params = deepcopy(payload["pushCustomScriptParams"])
             self._notify_entities()
             await self._async_save()
             return True, "OK"
 
         if action == "test_push":
-            await self.async_send_push("Test Sentinelle", "Notification notify.mobile_app de test envoyée depuis Home Assistant.", force=True)
-            targets = ", ".join(self.notify_services) if self.notify_services else "aucun périphérique sélectionné"
-            self._append_event("info", "Notification mobile_app de test envoyée", f"Cibles : {targets}.", "notify.mobile_app", "push_sent")
+            if self.push_notification_mode == "custom_script" and self.push_custom_script_entity_id:
+                await self.async_send_push(
+                    "Test Sentinelle",
+                    "Test de notification envoyé via le script personnalisé.",
+                    force=True,
+                )
+                self._append_event(
+                    "info",
+                    "Notification de test envoyée",
+                    f"Script : {self.push_custom_script_entity_id}.",
+                    self.push_custom_script_entity_id,
+                    "push_sent",
+                )
+            else:
+                await self.async_send_push(
+                    "Test Sentinelle",
+                    "Notification notify.mobile_app de test envoyée depuis Home Assistant.",
+                    force=True,
+                )
+                targets = ", ".join(self.notify_services) if self.notify_services else "aucun périphérique sélectionné"
+                self._append_event(
+                    "info",
+                    "Notification mobile_app de test envoyée",
+                    f"Cibles : {targets}.",
+                    "notify.mobile_app",
+                    "push_sent",
+                )
             self._notify_entities()
             await self._async_save()
             return True, "OK"
@@ -2315,6 +2430,11 @@ class SentinelleCoordinator:
             "language": self.language,
             "tts_enabled": self.tts_enabled,
             "push_enabled": self.push_enabled,
+            "push_notification_mode": self.push_notification_mode,
+            "push_custom_script_entity_id": self.push_custom_script_entity_id,
+            "push_custom_script_params": self.push_custom_script_params,
+            "available_scripts": self._available_scripts,
+            "sidebar_enabled": self.sidebar_enabled,
             "notify_services": self.notify_services,
             "available_notify_services": self._get_available_notify_services(),
             "physical_keypads_enabled": self.physical_keypads_enabled,

@@ -55,7 +55,7 @@
     }
   },
   "triggerReason": null,
-  "lastUpdatedAt": "2026-12-18T22:55:57.115Z",
+  "lastUpdatedAt": "2026-12-18T23:51:40.031Z",
   "lastAuthBy": "Xavier (Code PIN)",
   "sensors": [
     {
@@ -80,7 +80,7 @@
       "signalStrength": -58,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_patio_door",
@@ -104,7 +104,7 @@
       "signalStrength": -62,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_garage_door",
@@ -128,7 +128,7 @@
       "signalStrength": -71,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_win_kitchen",
@@ -152,7 +152,7 @@
       "signalStrength": -60,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_mot_hall",
@@ -176,7 +176,7 @@
       "signalStrength": -55,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_mot_living",
@@ -200,7 +200,7 @@
       "signalStrength": -57,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_mot_garden",
@@ -224,7 +224,7 @@
       "signalStrength": -74,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_tamp_panel",
@@ -248,7 +248,7 @@
       "signalStrength": -42,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_tamp_rfid",
@@ -272,7 +272,7 @@
       "signalStrength": -49,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_tamp_siren",
@@ -296,7 +296,7 @@
       "signalStrength": -67,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_tech_smoke_living",
@@ -321,7 +321,7 @@
       "signalStrength": -54,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_tech_no_boiler",
@@ -346,7 +346,7 @@
       "signalStrength": -64,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_tech_gas_kitchen",
@@ -371,7 +371,7 @@
       "signalStrength": -51,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     },
     {
       "id": "sen_tech_flood_laundry",
@@ -396,7 +396,7 @@
       "signalStrength": -69,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T22:55:57.115Z"
+      "lastPolledAt": "2026-12-18T23:51:40.031Z"
     }
   ],
   "cameras": [
@@ -410,7 +410,13 @@
       "motionDetected": false,
       "recording": true,
       "nightVision": true,
-      "lastMotionAt": "2026-12-16T22:11:30.353Z"
+      "lastMotionAt": "2026-12-16T22:11:30.353Z",
+      "recordingModes": {
+        "armed_home": false,
+        "armed_away": true,
+        "armed_night": true,
+        "disarmed": true
+      }
     },
     {
       "id": "cam_garden",
@@ -422,7 +428,13 @@
       "motionDetected": false,
       "recording": true,
       "nightVision": true,
-      "lastMotionAt": "2026-12-16T22:11:30.353Z"
+      "lastMotionAt": "2026-12-16T22:11:30.353Z",
+      "recordingModes": {
+        "armed_home": false,
+        "armed_away": true,
+        "armed_night": true,
+        "disarmed": true
+      }
     },
     {
       "id": "cam_living",
@@ -434,7 +446,13 @@
       "motionDetected": false,
       "recording": false,
       "nightVision": false,
-      "lastMotionAt": "2026-12-16T22:11:30.353Z"
+      "lastMotionAt": "2026-12-16T22:11:30.353Z",
+      "recordingModes": {
+        "armed_home": false,
+        "armed_away": true,
+        "armed_night": true,
+        "disarmed": false
+      }
     }
   ],
   "sirens": [
@@ -753,7 +771,50 @@
     "bypassOpenSensors": false,
     "geoAutoArmEnabled": false,
     "geoReminderDistanceMeters": 250,
-    "geoAutoDisarmEnabled": false
+    "geoAutoDisarmEnabled": false,
+    "schedules": {
+      "armed_home": {
+        "enabled": false,
+        "armTime": "22:00",
+        "disarmTime": "07:00",
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          0
+        ]
+      },
+      "armed_away": {
+        "enabled": false,
+        "armTime": "08:30",
+        "disarmTime": "18:00",
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "armed_night": {
+        "enabled": false,
+        "armTime": "23:00",
+        "disarmTime": "06:30",
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          0
+        ]
+      }
+    },
+    "geoLeaveNotifyEnabled": false
   },
   "haZones": [
     {
@@ -812,5 +873,130 @@
       "longitude": 2.365,
       "distanceMeters": 1580
     }
-  ]
+  ],
+  "pushNotificationMode": "default",
+  "pushCustomScriptEntityId": "",
+  "pushCustomScriptParams": {},
+  "availableScripts": [
+    {
+      "entityId": "script.1797211866457",
+      "name": "Alerte Habitant",
+      "fields": [
+        {
+          "name": "destinataires",
+          "label": "Destinataires",
+          "description": "Personnes qui recevront l’alerte",
+          "required": false,
+          "defaultValue": "Les deux",
+          "options": [
+            "Les deux",
+            "Xavier uniquement",
+            "Chrys uniquement"
+          ],
+          "type": "select"
+        },
+        {
+          "name": "enceinte",
+          "label": "Enceinte (optionnel)",
+          "description": "Enceinte pour l’annonce vocale éventuelle",
+          "required": false,
+          "defaultValue": "Maison Cast",
+          "options": [
+            "Maison Cast",
+            "Paire Salon Cast",
+            "Paire Chambre Cast"
+          ],
+          "type": "select"
+        },
+        {
+          "name": "message_alerte",
+          "label": "Message d'alerte",
+          "description": "Texte de l’alerte ($TEXTE$ sera remplacé automatiquement)",
+          "required": true,
+          "defaultValue": "$TEXTE$",
+          "type": "text"
+        },
+        {
+          "name": "notification_uniquement",
+          "label": "Notification uniquement",
+          "description": "Si activé, aucune annonce vocale : notification mobile même si quelqu’un est présent",
+          "required": false,
+          "defaultValue": "false",
+          "type": "boolean"
+        },
+        {
+          "name": "tag_alerte",
+          "label": "Tag de la notification",
+          "description": "Permet de cibler ou remplacer la notification",
+          "required": false,
+          "defaultValue": "AlarmAlerte",
+          "type": "text"
+        },
+        {
+          "name": "titre",
+          "label": "Titre de la notification",
+          "description": "Titre affiché dans la notification mobile",
+          "required": false,
+          "defaultValue": "Notification de l'alarme",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "entityId": "script.notification_silencieuse",
+      "name": "Notification silencieuse",
+      "fields": []
+    }
+  ],
+  "notifyServices": [],
+  "availableNotifyServices": [
+    {
+      "entityId": "notify.mobile_app_iphone_xavier",
+      "name": "iPhone Xavier",
+      "domain": "notify",
+      "state": "available",
+      "room": "Application mobile"
+    },
+    {
+      "entityId": "notify.mobile_app_pixel_camille",
+      "name": "Pixel Camille",
+      "domain": "notify",
+      "state": "available",
+      "room": "Application mobile"
+    },
+    {
+      "entityId": "notify.mobile_app_ipad_salon",
+      "name": "iPad Salon",
+      "domain": "notify",
+      "state": "available",
+      "room": "Application mobile"
+    }
+  ],
+  "physicalKeypadsEnabled": false,
+  "selectedKeypads": [],
+  "availableKeypads": [
+    {
+      "entityId": "alarm_control_panel.clavier_entree",
+      "name": "Clavier Entrée Zigbee",
+      "domain": "alarm_control_panel",
+      "state": "disarmed",
+      "room": "Entrée"
+    },
+    {
+      "entityId": "alarm_control_panel.clavier_garage",
+      "name": "Clavier Garage RFID",
+      "domain": "alarm_control_panel",
+      "state": "disarmed",
+      "room": "Garage"
+    },
+    {
+      "entityId": "alarm_control_panel.clavier_terrasse",
+      "name": "Clavier Extérieur Terrasse",
+      "domain": "alarm_control_panel",
+      "state": "disarmed",
+      "room": "Terrasse"
+    }
+  ],
+  "guestUsers": [],
+  "guestAlertRecipients": []
 }

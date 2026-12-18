@@ -1,4 +1,4 @@
-"""Capteurs d'état diagnostiques et états des caméras Sentinelle."""
+"""Capteur Journal Sentinelle (expose uniquement le dernier évènement du journal)."""
 from __future__ import annotations
 
 from typing import Any
@@ -19,89 +19,20 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: SentinelleCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[SensorEntity] = [
-        SentinelleCountdownSensor(coordinator, entry),
-        SentinelleOpenCountSensor(coordinator, entry),
-        SentinelleTriggerReasonSensor(coordinator, entry),
-    ]
-    for cam_entity_id in coordinator.cameras:
-        entities.append(SentinelleCameraStateSensor(coordinator, entry, cam_entity_id))
-
-    async_add_entities(entities)
+    async_add_entities([SentinelleJournalSensor(coordinator, entry)])
 
 
-class _BaseSentinelleSensor(SensorEntity):
-    _attr_has_entity_name = True
-
-    def __init__(self, coordinator: SentinelleCoordinator, entry: ConfigEntry, suffix: str, name: str) -> None:
-        self.coordinator = coordinator
-        self._attr_unique_id = f"{entry.entry_id}_{suffix}"
-        self._attr_name = name
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
-
-    async def async_added_to_hass(self) -> None:
-        self.async_on_remove(self.coordinator.async_add_listener(self._handle_update))
-
-    @callback
-    def _handle_update(self) -> None:
-        self.async_write_ha_state()
-
-
-class SentinelleCountdownSensor(_BaseSentinelleSensor):
-    _attr_native_unit_of_measurement = "s"
-    _attr_icon = "mdi:timer-outline"
-
-    def __init__(self, coordinator: SentinelleCoordinator, entry: ConfigEntry) -> None:
-        super().__init__(coordinator, entry, "countdown", "Compte à rebours")
-
-    @property
-    def native_value(self) -> int:
-        return self.coordinator.countdown_remaining
-
-
-class SentinelleOpenCountSensor(_BaseSentinelleSensor):
-    _attr_icon = "mdi:door-open"
-
-    def __init__(self, coordinator: SentinelleCoordinator, entry: ConfigEntry) -> None:
-        super().__init__(coordinator, entry, "open_sensors", "Capteurs ouverts")
-
-    @property
-    def native_value(self) -> int:
-        return sum(1 for eid in self.coordinator.all_sensor_entities if self.coordinator.is_sensor_open(eid))
-
-
-class SentinelleTriggerReasonSensor(_BaseSentinelleSensor):
-    _attr_icon = "mdi:shield-alert-outline"
-
-    def __init__(self, coordinator: SentinelleCoordinator, entry: ConfigEntry) -> None:
-        super().__init__(coordinator, entry, "trigger_reason", "Raison déclenchement")
-
-    @property
-    def native_value(self) -> str:
-        return self.coordinator.trigger_reason or "Aucune"
-
-
-class SentinelleCameraStateSensor(SensorEntity):
-    """Expose l'état en direct de chaque caméra connectée sous Capteurs."""
+class SentinelleJournalSensor(SensorEntity):
+    """Expose le dernier évènement du journal des évènements Sentinelle."""
 
     _attr_has_entity_name = True
-    _attr_icon = "mdi:cctv"
+    _attr_name = "Journal"
+    _attr_icon = "mdi:text-box-outline"
 
-    def __init__(
-        self,
-        coordinator: SentinelleCoordinator,
-        entry: ConfigEntry,
-        camera_entity_id: str,
-    ) -> None:
+    def __init__(self, coordinator: SentinelleCoordinator, entry: ConfigEntry) -> None:
         self.coordinator = coordinator
-        self._camera_entity_id = camera_entity_id
-        slug = camera_entity_id.replace(".", "_")
-        self._attr_unique_id = f"{entry.entry_id}_camera_{slug}"
+        self._attr_unique_id = f"{entry.entry_id}_journal"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
-
-    @property
-    def name(self) -> str:
-        return self.coordinator._friendly_name(self._camera_entity_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self.coordinator.async_add_listener(self._handle_update))
@@ -112,14 +43,25 @@ class SentinelleCameraStateSensor(SensorEntity):
 
     @property
     def native_value(self) -> str:
-        st = self.coordinator.hass.states.get(self._camera_entity_id)
-        return st.state if st else "unavailable"
+        if not self.coordinator.events:
+            return "Aucun évènement"
+        latest = self.coordinator.events[0]
+        title = str(latest.get("title") or "").strip()
+        detail = str(latest.get("detail") or "").strip()
+        text = title or detail or "Évènement enregistré"
+        return text[:250]
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        st = self.coordinator.hass.states.get(self._camera_entity_id)
+        if not self.coordinator.events:
+            return {"count": 0}
+        latest = self.coordinator.events[0]
         return {
-            "camera_entity_id": self._camera_entity_id,
-            "friendly_name": self.coordinator._friendly_name(self._camera_entity_id),
-            "entity_picture": st.attributes.get("entity_picture") if st else None,
+            "title": latest.get("title", ""),
+            "detail": latest.get("detail", ""),
+            "timestamp": latest.get("timestamp", ""),
+            "severity": latest.get("severity", "info"),
+            "source": latest.get("source", ""),
+            "type": latest.get("type", ""),
+            "count": len(self.coordinator.events),
         }

@@ -374,8 +374,8 @@
       "noKeypadsSelected": "Nessuna tastiera fisica selezionata"
     },
     "broadcastersSection": {
-      "title": "Ritardi, Notifiche Mobile App e Sintesi vocale",
-      "subtitle": "Ritardi globali, avvisi in tempo reale tramite notify.mobile_app (Home Assistant) e audio locale",
+      "title": "Ritardi e Notifiche Mobile App",
+      "subtitle": "Ritardi globali e avvisi in tempo reale tramite notify.mobile_app o uno script di Home Assistant",
       "pushAllowed": "Push consentite",
       "pushBlocked": "Push bloccate",
       "pushInactive": "Push non attive",
@@ -406,7 +406,22 @@
       "mobileAppInvalidService": "Formato atteso: notify.mobile_app_dispositivo",
       "mobileAppTestSent": "Notifica di test inviata tramite notify.mobile_app.",
       "mobileAppTestError": "Impossibile inviare la notifica di test.",
-      "refreshDevices": "Aggiorna"
+      "refreshDevices": "Aggiorna",
+      "pushModeLabel": "Modalità notifica push mobile",
+      "pushModeDefault": "Notifica predefinita",
+      "pushModeDefaultHint": "Invia una notifica standard tramite notify.mobile_app senza parametri personalizzati.",
+      "pushModeCustomScript": "Script personalizzato di notifica",
+      "pushModeCustomScriptHint": "Esegue uno script di Home Assistant selezionato per inviare gli avvisi.",
+      "customScriptSelectLabel": "Script di Home Assistant",
+      "customScriptPlaceholder": "Seleziona uno script…",
+      "noScriptsAvailable": "Nessuno script di Home Assistant rilevato",
+      "customScriptNoParams": "Questo script non richiede parametri.",
+      "customScriptConfigureBtn": "Configura parametri",
+      "customScriptParamsTitle": "Parametri dello script",
+      "customScriptParamsSubtitle": "Compila i parametri richiesti. Puoi usare $TEXTE$ per il messaggio e {title} per il titolo.",
+      "customScriptSaveBtn": "Salva",
+      "customScriptCancelBtn": "Annulla",
+      "customScriptTestSent": "Test inviato tramite lo script personalizzato."
     },
     "usersSection": {
       "pinTitle": "Codici PIN utenti",

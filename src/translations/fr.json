@@ -374,8 +374,8 @@
       "noKeypadsSelected": "Aucun clavier physique sélectionné"
     },
     "broadcastersSection": {
-      "title": "Temporisations, Notifications Mobile App & Retour vocal navigateur",
-      "subtitle": "Délais globaux d’entrée/sortie, alertes temps réel via notify.mobile_app (Home Assistant) et retour audio local",
+      "title": "Temporisations & Notifications Mobile App",
+      "subtitle": "Délais globaux d’entrée/sortie et alertes temps réel via notify.mobile_app ou script Home Assistant",
       "pushAllowed": "Push autorisé",
       "pushBlocked": "Push bloqué",
       "pushInactive": "Push non activé",
@@ -406,7 +406,22 @@
       "mobileAppInvalidService": "Format attendu : notify.mobile_app_nom_du_périphérique",
       "mobileAppTestSent": "Notification de test envoyée via notify.mobile_app.",
       "mobileAppTestError": "Impossible d’envoyer la notification de test.",
-      "refreshDevices": "Actualiser"
+      "refreshDevices": "Actualiser",
+      "pushModeLabel": "Mode de notification push mobile",
+      "pushModeDefault": "Notification par défaut",
+      "pushModeDefaultHint": "Envoie une notification standard via notify.mobile_app sans paramètres personnalisés.",
+      "pushModeCustomScript": "Script personnalisé de notification",
+      "pushModeCustomScriptHint": "Exécute un script Home Assistant choisi pour envoyer vos alertes.",
+      "customScriptSelectLabel": "Script Home Assistant",
+      "customScriptPlaceholder": "Sélectionnez un script…",
+      "noScriptsAvailable": "Aucun script Home Assistant détecté",
+      "customScriptNoParams": "Ce script ne demande aucun paramètre.",
+      "customScriptConfigureBtn": "Configurer les paramètres",
+      "customScriptParamsTitle": "Paramètres du script",
+      "customScriptParamsSubtitle": "Renseignez les paramètres attendus par ce script. Vous pouvez utiliser $TEXTE$ pour le message et {title} pour le titre.",
+      "customScriptSaveBtn": "Enregistrer",
+      "customScriptCancelBtn": "Annuler",
+      "customScriptTestSent": "Test envoyé via le script personnalisé."
     },
     "usersSection": {
       "pinTitle": "Codes PIN utilisateurs",

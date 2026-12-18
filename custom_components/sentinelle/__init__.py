@@ -11,7 +11,7 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 
 from .const import (
     ARM_MODES,
@@ -75,6 +75,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_initialize()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+
+    # Supprime automatiquement du registre HA les anciennes entités obsolètes (capteurs, sélecteurs, switches)
+    allowed_unique_ids = {
+        f"{entry.entry_id}_alarm_panel",
+        f"{entry.entry_id}_panic_button",
+        f"{entry.entry_id}_journal",
+        f"{entry.entry_id}_sidebar_enabled",
+    }
+    ent_reg = er.async_get(hass)
+    for reg_entry in list(er.async_entries_for_config_entry(ent_reg, entry.entry_id)):
+        if reg_entry.unique_id not in allowed_unique_ids:
+            ent_reg.async_remove(reg_entry.entity_id)
+
+    # Respecte l'état mémorisé du switch "Panneau Latéral"
+    if not coordinator.sidebar_enabled:
+        try:
+            frontend.async_remove_panel(hass, PANEL_URL_PATH)
+        except Exception:
+            pass
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     _register_services(hass)
@@ -211,8 +231,8 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
     hass.data[DOMAIN]["_ws_registered"] = True
 
     @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get_state"})
-    @callback
-    def ws_get_state(
+    @websocket_api.async_response
+    async def ws_get_state(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
     ) -> None:
         coord = _get_first_coordinator(hass)
@@ -220,6 +240,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
         try:
+            await coord.async_refresh_scripts()
             connection.send_result(msg["id"], coord.serialize_for_frontend())
         except Exception as err:
             _LOGGER.exception("Erreur lors de la sérialisation de l'état Sentinelle")

@@ -374,8 +374,8 @@
       "noKeypadsSelected": "未选择物理键盘"
     },
     "broadcastersSection": {
-      "title": "延时设置、Mobile App 通知与浏览器语音",
-      "subtitle": "全局进出延时、通过 Home Assistant notify.mobile_app 实时告警及本地语音播报",
+      "title": "延时设置与 Mobile App 通知",
+      "subtitle": "全局进出延时，以及通过 notify.mobile_app 或 Home Assistant 脚本的实时告警",
       "pushAllowed": "推送已允许",
       "pushBlocked": "推送被拦截",
       "pushInactive": "推送未启用",
@@ -406,7 +406,22 @@
       "mobileAppInvalidService": "格式要求: notify.mobile_app_设备名",
       "mobileAppTestSent": "已通过 notify.mobile_app 发送测试通知。",
       "mobileAppTestError": "无法发送测试通知。",
-      "refreshDevices": "刷新"
+      "refreshDevices": "刷新",
+      "pushModeLabel": "手机推送通知模式",
+      "pushModeDefault": "默认通知",
+      "pushModeDefaultHint": "使用 notify.mobile_app 发送标准通知（不带自定义参数）。",
+      "pushModeCustomScript": "自定义通知脚本",
+      "pushModeCustomScriptHint": "运行所选的 Home Assistant 脚本发送警报。",
+      "customScriptSelectLabel": "Home Assistant 脚本",
+      "customScriptPlaceholder": "选择脚本…",
+      "noScriptsAvailable": "未检测到 Home Assistant 脚本",
+      "customScriptNoParams": "此脚本无需任何参数。",
+      "customScriptConfigureBtn": "配置参数",
+      "customScriptParamsTitle": "脚本参数",
+      "customScriptParamsSubtitle": "填写该脚本所需的参数。可使用 $TEXTE$ 表示内容，{title} 表示标题。",
+      "customScriptSaveBtn": "保存",
+      "customScriptCancelBtn": "取消",
+      "customScriptTestSent": "已通过自定义脚本发送测试。"
     },
     "usersSection": {
       "pinTitle": "用户 PIN 码",

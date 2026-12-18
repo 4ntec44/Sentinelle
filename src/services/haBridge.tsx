@@ -10,8 +10,11 @@ import type {
   GuestCategory,
   GuestPinUser,
   HaAvailableEntity,
+  HaScriptField,
+  HaScriptOption,
   LanguageCode,
   PinUser,
+  PushNotificationMode,
   SensorCategory,
   SensorModeBehavior,
   SirenDevice,
@@ -68,6 +71,7 @@ export interface HaBridgeValue {
     sirens: HaAvailableEntity[];
     notifyDevices: HaAvailableEntity[];
     keypads: HaAvailableEntity[];
+    scripts?: HaScriptOption[];
   };
   subscribeUpdates: (onState: (next: AlarmSystemState) => void) => () => void;
 }
@@ -177,9 +181,10 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
   sirens: HaAvailableEntity[];
   notifyDevices: HaAvailableEntity[];
   keypads: HaAvailableEntity[];
+  scripts: HaScriptOption[];
 } {
   if (!hass?.states) {
-    return { sensors: [], speakers: [], cameras: [], sirens: [], notifyDevices: [], keypads: [] };
+    return { sensors: [], speakers: [], cameras: [], sirens: [], notifyDevices: [], keypads: [], scripts: [] };
   }
   const sensors: HaAvailableEntity[] = [];
   const speakers: HaAvailableEntity[] = [];
@@ -187,6 +192,7 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
   const sirens: HaAvailableEntity[] = [];
   const notifyDevices: HaAvailableEntity[] = [];
   const keypads: HaAvailableEntity[] = [];
+  const scriptsMap = new Map<string, HaScriptOption>();
 
   for (const st of Object.values(hass.states)) {
     const entityId = st.entity_id;
@@ -270,13 +276,77 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
     }
   }
 
+  const scriptServicesObj = hass?.services?.script;
+  if (scriptServicesObj && typeof scriptServicesObj === 'object') {
+    for (const [srvName, srvMeta] of Object.entries(scriptServicesObj)) {
+      if (['turn_on', 'turn_off', 'toggle', 'reload'].includes(srvName)) continue;
+      const eid = `script.${srvName}`;
+      const metaObj = srvMeta && typeof srvMeta === 'object' ? (srvMeta as Record<string, unknown>) : {};
+      const st = hass?.states?.[eid];
+      const friendlyName = String(
+        metaObj.name || st?.attributes?.friendly_name || srvName.replace(/_/g, ' ')
+      );
+      const rawFields =
+        metaObj.fields && typeof metaObj.fields === 'object'
+          ? (metaObj.fields as Record<string, Record<string, unknown>>)
+          : {};
+      const fields: HaScriptField[] = Object.entries(rawFields).map(([fKey, fMeta]) => {
+        const selector =
+          fMeta?.selector && typeof fMeta.selector === 'object'
+            ? (fMeta.selector as Record<string, Record<string, unknown>>)
+            : {};
+        let type: HaScriptField['type'] = 'text';
+        let options: string[] | undefined;
+        if (selector.boolean !== undefined) {
+          type = 'boolean';
+        } else if (selector.number !== undefined) {
+          type = 'number';
+        } else if (selector.select !== undefined && Array.isArray(selector.select.options)) {
+          type = 'select';
+          options = selector.select.options
+            .map((opt) =>
+              typeof opt === 'string'
+                ? opt
+                : opt && typeof opt === 'object' && 'value' in opt
+                ? String((opt as { value: unknown }).value)
+                : ''
+            )
+            .filter(Boolean);
+        }
+        return {
+          name: fKey,
+          label: String(fMeta?.name || fKey),
+          description: fMeta?.description ? String(fMeta.description) : undefined,
+          required: Boolean(fMeta?.required),
+          defaultValue:
+            fMeta?.default !== undefined && fMeta?.default !== null
+              ? String(fMeta.default)
+              : undefined,
+          options,
+          type,
+        };
+      });
+      scriptsMap.set(eid, { entityId: eid, name: friendlyName, fields });
+    }
+  }
+  for (const st of Object.values(hass.states)) {
+    if (st.entity_id.startsWith('script.') && !scriptsMap.has(st.entity_id)) {
+      scriptsMap.set(st.entity_id, {
+        entityId: st.entity_id,
+        name: String(st.attributes?.friendly_name || st.entity_id),
+        fields: [],
+      });
+    }
+  }
+  const scripts = Array.from(scriptsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+
   sensors.sort((a, b) => a.name.localeCompare(b.name));
   speakers.sort((a, b) => a.name.localeCompare(b.name));
   cameras.sort((a, b) => a.name.localeCompare(b.name));
   sirens.sort((a, b) => a.name.localeCompare(b.name));
   notifyDevices.sort((a, b) => a.name.localeCompare(b.name));
   keypads.sort((a, b) => a.name.localeCompare(b.name));
-  return { sensors, speakers, cameras, sirens, notifyDevices, keypads };
+  return { sensors, speakers, cameras, sirens, notifyDevices, keypads, scripts };
 }
 
 export function mapHaPayloadToAlarmState(
@@ -555,6 +625,42 @@ export function mapHaPayloadToAlarmState(
     lastAuthBy: raw.last_auth_by ? String(raw.last_auth_by) : null,
     language: (raw.language as LanguageCode) || 'fr',
     pushMobileEnabled: raw.push_enabled !== false,
+    pushNotificationMode:
+      raw.push_notification_mode === 'custom_script'
+        ? ('custom_script' as PushNotificationMode)
+        : ('default' as PushNotificationMode),
+    pushCustomScriptEntityId: raw.push_custom_script_entity_id
+      ? String(raw.push_custom_script_entity_id)
+      : '',
+    pushCustomScriptParams:
+      raw.push_custom_script_params && typeof raw.push_custom_script_params === 'object'
+        ? (raw.push_custom_script_params as Record<string, unknown>)
+        : {},
+    availableScripts: Array.isArray(raw.available_scripts)
+      ? (raw.available_scripts as Array<Record<string, unknown>>).map((sc) => ({
+          entityId: String(sc.entity_id || ''),
+          name: String(sc.name || sc.entity_id || ''),
+          fields: Array.isArray(sc.fields)
+            ? (sc.fields as Array<Record<string, unknown>>).map((f) => ({
+                name: String(f.name || ''),
+                label: String(f.label || f.name || ''),
+                description: f.description ? String(f.description) : undefined,
+                required: Boolean(f.required),
+                defaultValue:
+                  f.default_value !== undefined && f.default_value !== null
+                    ? String(f.default_value)
+                    : f.defaultValue !== undefined && f.defaultValue !== null
+                    ? String(f.defaultValue)
+                    : undefined,
+                options: Array.isArray(f.options) ? f.options.map(String) : undefined,
+                type:
+                  f.type === 'boolean' || f.type === 'number' || f.type === 'select'
+                    ? f.type
+                    : 'text',
+              }))
+            : [],
+        }))
+      : [],
     notifyServices: Array.isArray(raw.notify_services)
       ? raw.notify_services.map((s) => String(s))
       : [],

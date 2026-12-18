@@ -374,8 +374,8 @@
       "noKeypadsSelected": "No physical keypad selected"
     },
     "broadcastersSection": {
-      "title": "Delays, Mobile App Notifications & Browser Speech",
-      "subtitle": "Global entry/exit delays, real-time alerts via Home Assistant notify.mobile_app and local speech feedback",
+      "title": "Delays & Mobile App Notifications",
+      "subtitle": "Global entry/exit delays and real-time alerts via notify.mobile_app or a Home Assistant script",
       "pushAllowed": "Push allowed",
       "pushBlocked": "Push blocked",
       "pushInactive": "Push not enabled",
@@ -406,7 +406,22 @@
       "mobileAppInvalidService": "Expected format: notify.mobile_app_device_name",
       "mobileAppTestSent": "Test notification sent via notify.mobile_app.",
       "mobileAppTestError": "Unable to send test notification.",
-      "refreshDevices": "Refresh"
+      "refreshDevices": "Refresh",
+      "pushModeLabel": "Mobile push notification mode",
+      "pushModeDefault": "Default notification",
+      "pushModeDefaultHint": "Sends a standard notification via notify.mobile_app with no custom parameters.",
+      "pushModeCustomScript": "Custom notification script",
+      "pushModeCustomScriptHint": "Runs a selected Home Assistant script to deliver your alerts.",
+      "customScriptSelectLabel": "Home Assistant script",
+      "customScriptPlaceholder": "Select a script…",
+      "noScriptsAvailable": "No Home Assistant scripts detected",
+      "customScriptNoParams": "This script requires no input parameters.",
+      "customScriptConfigureBtn": "Configure parameters",
+      "customScriptParamsTitle": "Script parameters",
+      "customScriptParamsSubtitle": "Fill in the input parameters required by this script. You can use $TEXTE$ for the message and {title} for the title.",
+      "customScriptSaveBtn": "Save",
+      "customScriptCancelBtn": "Cancel",
+      "customScriptTestSent": "Test sent via the custom script."
     },
     "usersSection": {
       "pinTitle": "User PIN codes",

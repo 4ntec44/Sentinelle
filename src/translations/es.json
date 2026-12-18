@@ -374,8 +374,8 @@
       "noKeypadsSelected": "Ningún teclado físico seleccionado"
     },
     "broadcastersSection": {
-      "title": "Temporizaciones, Notificaciones Mobile App y Voz",
-      "subtitle": "Retardos globales, alertas en tiempo real mediante notify.mobile_app (Home Assistant) y audio local",
+      "title": "Temporizaciones y Notificaciones Mobile App",
+      "subtitle": "Retardos globales y alertas en tiempo real mediante notify.mobile_app o un script de Home Assistant",
       "pushAllowed": "Push permitido",
       "pushBlocked": "Push bloqueado",
       "pushInactive": "Push inactivo",
@@ -406,7 +406,22 @@
       "mobileAppInvalidService": "Formato esperado: notify.mobile_app_dispositivo",
       "mobileAppTestSent": "Notificación de prueba enviada vía notify.mobile_app.",
       "mobileAppTestError": "No se pudo enviar la notificación de prueba.",
-      "refreshDevices": "Actualizar"
+      "refreshDevices": "Actualizar",
+      "pushModeLabel": "Modo de notificación push móvil",
+      "pushModeDefault": "Notificación predeterminada",
+      "pushModeDefaultHint": "Envía una notificación estándar mediante notify.mobile_app sin parámetros personalizados.",
+      "pushModeCustomScript": "Script personalizado de notificación",
+      "pushModeCustomScriptHint": "Ejecuta un script de Home Assistant seleccionado para enviar alertas.",
+      "customScriptSelectLabel": "Script de Home Assistant",
+      "customScriptPlaceholder": "Seleccione un script…",
+      "noScriptsAvailable": "No se detectaron scripts en Home Assistant",
+      "customScriptNoParams": "Este script no requiere parámetros.",
+      "customScriptConfigureBtn": "Configurar parámetros",
+      "customScriptParamsTitle": "Parámetros del script",
+      "customScriptParamsSubtitle": "Complete los parámetros esperados. Puede usar $TEXTE$ para el mensaje y {title} para el título.",
+      "customScriptSaveBtn": "Guardar",
+      "customScriptCancelBtn": "Cancelar",
+      "customScriptTestSent": "Prueba enviada mediante el script personalizado."
     },
     "usersSection": {
       "pinTitle": "Códigos PIN de usuarios",

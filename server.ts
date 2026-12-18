@@ -21,10 +21,13 @@ import type {
   GuestCategory,
   GuestPinUser,
   HaAvailableEntity,
+  HaScriptField,
+  HaScriptOption,
   LanguageCode,
   LogicsConfig,
   ModeSchedule,
   PinUser,
+  PushNotificationMode,
   RfidBadge,
   SensorCategory,
   SensorModeBehavior,
@@ -246,6 +249,70 @@ const SIMULATED_HA_KEYPADS_CATALOG: HaAvailableEntity[] = [
   { entityId: 'alarm_control_panel.clavier_terrasse', name: 'Clavier Extérieur Terrasse', domain: 'alarm_control_panel', state: 'disarmed', room: 'Terrasse' },
 ];
 
+const SIMULATED_HA_SCRIPTS_CATALOG: HaScriptOption[] = [
+  {
+    entityId: 'script.1797211866457',
+    name: 'Alerte Habitant',
+    fields: [
+      {
+        name: 'destinataires',
+        label: 'Destinataires',
+        description: 'Personnes qui recevront l’alerte',
+        required: false,
+        defaultValue: 'Les deux',
+        options: ['Les deux', 'Xavier uniquement', 'Chrys uniquement'],
+        type: 'select',
+      },
+      {
+        name: 'enceinte',
+        label: 'Enceinte (optionnel)',
+        description: 'Enceinte pour l’annonce vocale éventuelle',
+        required: false,
+        defaultValue: 'Maison Cast',
+        options: ['Maison Cast', 'Paire Salon Cast', 'Paire Chambre Cast'],
+        type: 'select',
+      },
+      {
+        name: 'message_alerte',
+        label: "Message d'alerte",
+        description: 'Texte de l’alerte ($TEXTE$ sera remplacé automatiquement)',
+        required: true,
+        defaultValue: '$TEXTE$',
+        type: 'text',
+      },
+      {
+        name: 'notification_uniquement',
+        label: 'Notification uniquement',
+        description: 'Si activé, aucune annonce vocale : notification mobile même si quelqu’un est présent',
+        required: false,
+        defaultValue: 'false',
+        type: 'boolean',
+      },
+      {
+        name: 'tag_alerte',
+        label: 'Tag de la notification',
+        description: 'Permet de cibler ou remplacer la notification',
+        required: false,
+        defaultValue: 'AlarmAlerte',
+        type: 'text',
+      },
+      {
+        name: 'titre',
+        label: 'Titre de la notification',
+        description: 'Titre affiché dans la notification mobile',
+        required: false,
+        defaultValue: "Notification de l'alarme",
+        type: 'text',
+      },
+    ],
+  },
+  {
+    entityId: 'script.notification_silencieuse',
+    name: 'Notification silencieuse',
+    fields: [],
+  },
+];
+
 function createDefaultArmModeConfigs(): Record<ArmMode, ArmModeConfig> {
   return {
     armed_home: {
@@ -313,6 +380,10 @@ function createInitialState(): AlarmSystemState {
     lastAuthBy: 'Xavier (Code PIN)',
     language: 'fr',
     pushMobileEnabled: true,
+    pushNotificationMode: 'default',
+    pushCustomScriptEntityId: '',
+    pushCustomScriptParams: {},
+    availableScripts: SIMULATED_HA_SCRIPTS_CATALOG,
     notifyServices: ['notify.mobile_app_iphone_xavier'],
     availableNotifyServices: SIMULATED_HA_NOTIFY_CATALOG,
     physicalKeypadsEnabled: false,
@@ -580,47 +651,7 @@ function createInitialState(): AlarmSystemState {
         lastChanged: now,
       },
     ],
-    cameras: [
-      {
-        id: 'cam_front',
-        name: 'Caméra Entrée & Allée',
-        entityId: 'camera.entree_principale',
-        zone: 'Maison',
-        snapshotUrl: '/src/assets/images/cam_entree_principale_1797458582665.jpg',
-        online: true,
-        motionDetected: false,
-        recording: false,
-        nightVision: true,
-        lastMotionAt: now,
-        recordingModes: { armed_home: true, armed_away: true, armed_night: true, disarmed: false },
-      },
-      {
-        id: 'cam_garden',
-        name: 'Caméra Jardin & Terrasse',
-        entityId: 'camera.jardin_terrasse',
-        zone: 'Maison',
-        snapshotUrl: '/src/assets/images/cam_jardin_terrasse_1797458584324.jpg',
-        online: true,
-        motionDetected: false,
-        recording: false,
-        nightVision: true,
-        lastMotionAt: now,
-        recordingModes: { armed_home: false, armed_away: true, armed_night: true, disarmed: false },
-      },
-      {
-        id: 'cam_living',
-        name: 'Caméra Salon & Hall',
-        entityId: 'camera.salon_interieur',
-        zone: 'Maison',
-        snapshotUrl: '/src/assets/images/cam_salon_interieur_1797458584086.jpg',
-        online: true,
-        motionDetected: false,
-        recording: false,
-        nightVision: false,
-        lastMotionAt: now,
-        recordingModes: { armed_home: false, armed_away: true, armed_night: false, disarmed: false },
-      },
-    ],
+    cameras: [],
     sirens: [
       {
         id: 'sir_int',
@@ -847,6 +878,18 @@ function loadState(): AlarmSystemState {
       }
       if (typeof parsed.pushMobileEnabled !== 'boolean') {
         parsed.pushMobileEnabled = true;
+      }
+      if (parsed.pushNotificationMode !== 'custom_script') {
+        parsed.pushNotificationMode = 'default';
+      }
+      if (typeof parsed.pushCustomScriptEntityId !== 'string') {
+        parsed.pushCustomScriptEntityId = '';
+      }
+      if (!parsed.pushCustomScriptParams || typeof parsed.pushCustomScriptParams !== 'object') {
+        parsed.pushCustomScriptParams = {};
+      }
+      if (!Array.isArray(parsed.availableScripts) || parsed.availableScripts.length === 0) {
+        parsed.availableScripts = SIMULATED_HA_SCRIPTS_CATALOG;
       }
       if (!Array.isArray(parsed.notifyServices)) {
         parsed.notifyServices = [];
@@ -1080,16 +1123,36 @@ function isGuestWithinWindow(guest: GuestPinUser, now = new Date()): boolean {
   return currentTime <= tt;
 }
 
-const ALERTE_HABITANT_SCRIPT_DOMAIN = 'script';
-const ALERTE_HABITANT_SCRIPT_SERVICE = '1797211866457';
-
-function resolveAlerteDestinataires(targets: string[]): string {
-  const joined = targets.join(' ').toLowerCase();
-  const hasXavier = joined.includes('xavier');
-  const hasChrys = joined.includes('chrys');
-  if (hasXavier && !hasChrys) return 'Xavier uniquement';
-  if (hasChrys && !hasXavier) return 'Chrys uniquement';
-  return 'Les deux';
+function buildCustomScriptPayload(
+  rawParams: Record<string, unknown> | undefined,
+  title: string,
+  detail: string
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!rawParams || typeof rawParams !== 'object') return out;
+  for (const [key, val] of Object.entries(rawParams)) {
+    if (val === undefined || val === null) continue;
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (!trimmed) {
+        const lower = key.toLowerCase();
+        if (lower.includes('message') || lower.includes('texte') || lower.includes('text')) {
+          out[key] = detail;
+        } else if (lower.includes('titre') || lower.includes('title')) {
+          out[key] = title;
+        }
+        continue;
+      }
+      out[key] = trimmed
+        .replace(/\$TEXTE\$/g, detail)
+        .replace(/\{message\}/g, detail)
+        .replace(/\$TITRE\$/g, title)
+        .replace(/\{title\}/g, title);
+    } else {
+      out[key] = val;
+    }
+  }
+  return out;
 }
 
 function dispatchMobilePushToTargets(
@@ -1097,35 +1160,48 @@ function dispatchMobilePushToTargets(
   detail: string,
   targets: string[],
   source: string,
-  severity: EventSeverity = 'warning',
-  options?: { enceinte?: string; notificationUniquement?: boolean; tagAlerte?: string }
+  severity: EventSeverity = 'warning'
 ): void {
-  const effectiveTargets = targets.length > 0 ? targets : state.notifyServices || [];
-  const destinataires = resolveAlerteDestinataires(effectiveTargets);
-  const scriptData: Record<string, unknown> = {
-    message_alerte: detail,
-    destinataires,
-    tag_alerte: options?.tagAlerte || 'AlarmAlerte',
-    titre: title || "Notification de l'alarme",
-  };
-  if (options?.enceinte) {
-    scriptData.enceinte = options.enceinte;
-  }
-  if (typeof options?.notificationUniquement === 'boolean') {
-    scriptData.notification_uniquement = options.notificationUniquement;
-  }
-  if (state.haConfig.connected && state.haConfig.hasToken) {
-    void callHomeAssistantService(
-      ALERTE_HABITANT_SCRIPT_DOMAIN,
-      ALERTE_HABITANT_SCRIPT_SERVICE,
-      scriptData
+  const mode: PushNotificationMode =
+    state.pushNotificationMode === 'custom_script' ? 'custom_script' : 'default';
+
+  if (mode === 'custom_script' && state.pushCustomScriptEntityId) {
+    const scriptId = state.pushCustomScriptEntityId.trim();
+    const serviceName = scriptId.startsWith('script.')
+      ? scriptId.slice('script.'.length)
+      : scriptId;
+    const scriptData = buildCustomScriptPayload(state.pushCustomScriptParams, title, detail);
+    if (state.haConfig.connected && state.haConfig.hasToken && serviceName) {
+      void callHomeAssistantService('script', serviceName, scriptData);
+    }
+    appendEvent(
+      severity,
+      'push_sent',
+      title,
+      `${detail} · Script ${scriptId}`,
+      source,
+      true,
+      'system'
     );
+    return;
+  }
+
+  const effectiveTargets = targets.length > 0 ? targets : state.notifyServices || [];
+  if (state.haConfig.connected && state.haConfig.hasToken) {
+    for (const srvFull of effectiveTargets) {
+      if (srvFull.startsWith('notify.')) {
+        const srv = srvFull.slice('notify.'.length);
+        void callHomeAssistantService('notify', srv, { title, message: detail });
+      }
+    }
   }
   appendEvent(
     severity,
     'push_sent',
     title,
-    `${detail} · Script Alerte Habitant (${destinataires})`,
+    effectiveTargets.length > 0
+      ? `${detail} · Cibles : ${effectiveTargets.join(', ')}`
+      : detail,
     source,
     true,
     'system'
@@ -3471,14 +3547,29 @@ async function startServer() {
     res.json({ ok: true, state: sanitizeStateForClient(state) });
   });
 
-  // notify.mobile_app enable/disable, target devices & test notification
+  // notify.mobile_app / custom script enable/disable, target devices & test notification
   app.post('/api/push/config', (req: Request, res: Response) => {
-    const { pushMobileEnabled, notifyServices } = req.body as {
+    const {
+      pushMobileEnabled,
+      notifyServices,
+      pushNotificationMode,
+      pushCustomScriptEntityId,
+      pushCustomScriptParams,
+    } = req.body as {
       pushMobileEnabled?: boolean;
       notifyServices?: string[];
+      pushNotificationMode?: PushNotificationMode;
+      pushCustomScriptEntityId?: string;
+      pushCustomScriptParams?: Record<string, unknown>;
     };
-    if (typeof pushMobileEnabled !== 'boolean' && !Array.isArray(notifyServices)) {
-      res.status(400).json({ error: 'Paramètre pushMobileEnabled ou notifyServices requis.' });
+    if (
+      typeof pushMobileEnabled !== 'boolean' &&
+      !Array.isArray(notifyServices) &&
+      pushNotificationMode === undefined &&
+      typeof pushCustomScriptEntityId !== 'string' &&
+      pushCustomScriptParams === undefined
+    ) {
+      res.status(400).json({ error: 'Paramètre push de configuration requis.' });
       return;
     }
     if (typeof pushMobileEnabled === 'boolean') {
@@ -3493,13 +3584,24 @@ async function startServer() {
         )
       );
     }
+    if (pushNotificationMode === 'default' || pushNotificationMode === 'custom_script') {
+      state.pushNotificationMode = pushNotificationMode;
+    }
+    if (typeof pushCustomScriptEntityId === 'string') {
+      state.pushCustomScriptEntityId = pushCustomScriptEntityId.trim();
+    }
+    if (pushCustomScriptParams && typeof pushCustomScriptParams === 'object') {
+      state.pushCustomScriptParams = { ...pushCustomScriptParams };
+    }
+    const modeLabel =
+      state.pushNotificationMode === 'custom_script'
+        ? `Script personnalisé (${state.pushCustomScriptEntityId || 'non sélectionné'})`
+        : 'Notification par défaut (notify.mobile_app)';
     appendEvent(
       'info',
       'push_sent',
-      `Notifications notify.mobile_app ${state.pushMobileEnabled ? 'activées' : 'désactivées'}`,
-      state.notifyServices && state.notifyServices.length > 0
-        ? `Périphériques cibles : ${state.notifyServices.join(', ')}.`
-        : 'Aucun périphérique mobile_app sélectionné.',
+      `Notifications push mobiles ${state.pushMobileEnabled ? 'activées' : 'désactivées'}`,
+      modeLabel,
       'notify.mobile_app',
       false,
       'user'
@@ -3509,6 +3611,9 @@ async function startServer() {
     res.json({
       ok: true,
       pushMobileEnabled: state.pushMobileEnabled,
+      pushNotificationMode: state.pushNotificationMode,
+      pushCustomScriptEntityId: state.pushCustomScriptEntityId,
+      pushCustomScriptParams: state.pushCustomScriptParams,
       notifyServices: state.notifyServices,
       state: sanitizeStateForClient(state),
     });
@@ -3516,7 +3621,7 @@ async function startServer() {
 
   app.post('/api/push/test', async (req: Request, res: Response) => {
     if (state.pushMobileEnabled === false) {
-      res.status(400).json({ error: 'Activez d’abord les notifications notify.mobile_app avant d’envoyer un test.' });
+      res.status(400).json({ error: 'Activez d’abord les notifications push mobiles avant d’envoyer un test.' });
       return;
     }
     const { title, detail, severity } = req.body as {
@@ -3524,23 +3629,37 @@ async function startServer() {
       detail?: string;
       severity?: EventSeverity;
     };
-    const targets = state.notifyServices || [];
-    const destinataires = resolveAlerteDestinataires(targets);
     const notifTitle = title || "Notification de l'alarme";
     const notifMessage =
-      detail || "Test de notification envoyé via le script Alerte Habitant.";
+      detail ||
+      (state.pushNotificationMode === 'custom_script'
+        ? 'Test de notification envoyé via le script personnalisé.'
+        : 'Test de notification envoyé via notify.mobile_app.');
 
-    if (state.haConfig.connected && state.haConfig.hasToken) {
-      await callHomeAssistantService(
-        ALERTE_HABITANT_SCRIPT_DOMAIN,
-        ALERTE_HABITANT_SCRIPT_SERVICE,
-        {
-          message_alerte: notifMessage,
-          destinataires,
-          tag_alerte: 'AlarmAlerte',
-          titre: notifTitle,
+    if (state.pushNotificationMode === 'custom_script' && state.pushCustomScriptEntityId) {
+      const scriptId = state.pushCustomScriptEntityId.trim();
+      const serviceName = scriptId.startsWith('script.')
+        ? scriptId.slice('script.'.length)
+        : scriptId;
+      if (state.haConfig.connected && state.haConfig.hasToken && serviceName) {
+        await callHomeAssistantService(
+          'script',
+          serviceName,
+          buildCustomScriptPayload(state.pushCustomScriptParams, notifTitle, notifMessage)
+        );
+      }
+    } else {
+      const targets = state.notifyServices || [];
+      if (state.haConfig.connected && state.haConfig.hasToken) {
+        for (const srvFull of targets) {
+          if (srvFull.startsWith('notify.')) {
+            await callHomeAssistantService('notify', srvFull.slice('notify.'.length), {
+              title: notifTitle,
+              message: notifMessage,
+            });
+          }
         }
-      );
+      }
     }
 
     const evt = appendEvent(
@@ -3548,7 +3667,9 @@ async function startServer() {
       'push_sent',
       notifTitle,
       notifMessage,
-      'notify.mobile_app',
+      state.pushNotificationMode === 'custom_script'
+        ? state.pushCustomScriptEntityId || 'script'
+        : 'notify.mobile_app',
       true,
       'user'
     );
@@ -3833,6 +3954,7 @@ async function startServer() {
           if (persons.length > 0) state.haPersons = persons;
 
           const notifyDevices: HaAvailableEntity[] = [];
+          const scriptsMap = new Map<string, HaScriptOption>();
           try {
             const srvResp = await fetch(`${baseUrl}/api/services`, {
               headers: { Authorization: `Bearer ${token}` },
@@ -3840,7 +3962,23 @@ async function startServer() {
             if (srvResp.ok) {
               const servicesList = (await srvResp.json()) as Array<{
                 domain: string;
-                services: Record<string, { name?: string; description?: string }>;
+                services: Record<
+                  string,
+                  {
+                    name?: string;
+                    description?: string;
+                    fields?: Record<
+                      string,
+                      {
+                        name?: string;
+                        description?: string;
+                        required?: boolean;
+                        default?: unknown;
+                        selector?: Record<string, { options?: unknown }>;
+                      }
+                    >;
+                  }
+                >;
               }>;
               const notifyDomain = servicesList.find((d) => d.domain === 'notify');
               if (notifyDomain?.services) {
@@ -3860,10 +3998,70 @@ async function startServer() {
                   }
                 }
               }
+              const scriptDomain = servicesList.find((d) => d.domain === 'script');
+              if (scriptDomain?.services) {
+                for (const [srvName, meta] of Object.entries(scriptDomain.services)) {
+                  if (['turn_on', 'turn_off', 'toggle', 'reload'].includes(srvName)) continue;
+                  const eid = `script.${srvName}`;
+                  const stMatch = haStates.find((s) => s.entity_id === eid);
+                  const fields: HaScriptField[] = Object.entries(meta?.fields || {}).map(
+                    ([fKey, fMeta]) => {
+                      const sel = fMeta?.selector || {};
+                      let type: HaScriptField['type'] = 'text';
+                      let options: string[] | undefined;
+                      if ('boolean' in sel) {
+                        type = 'boolean';
+                      } else if ('number' in sel) {
+                        type = 'number';
+                      } else if (sel.select && Array.isArray(sel.select.options)) {
+                        type = 'select';
+                        options = sel.select.options
+                          .map((opt) =>
+                            typeof opt === 'string'
+                              ? opt
+                              : opt && typeof opt === 'object' && 'value' in opt
+                              ? String((opt as { value: unknown }).value)
+                              : ''
+                          )
+                          .filter(Boolean);
+                      }
+                      return {
+                        name: fKey,
+                        label: String(fMeta?.name || fKey),
+                        description: fMeta?.description ? String(fMeta.description) : undefined,
+                        required: Boolean(fMeta?.required),
+                        defaultValue:
+                          fMeta?.default !== undefined && fMeta?.default !== null
+                            ? String(fMeta.default)
+                            : undefined,
+                        options,
+                        type,
+                      };
+                    }
+                  );
+                  scriptsMap.set(eid, {
+                    entityId: eid,
+                    name: String(meta?.name || stMatch?.attributes?.friendly_name || srvName),
+                    fields,
+                  });
+                }
+              }
             }
           } catch {
             // Ignore services fetch failure
           }
+          for (const st of haStates) {
+            if (st.entity_id.startsWith('script.') && !scriptsMap.has(st.entity_id)) {
+              scriptsMap.set(st.entity_id, {
+                entityId: st.entity_id,
+                name: String(st.attributes?.friendly_name || st.entity_id),
+                fields: [],
+              });
+            }
+          }
+          const scripts = Array.from(scriptsMap.values()).sort((a, b) =>
+            a.name.localeCompare(b.name)
+          );
           const keypads: HaAvailableEntity[] = haStates
             .filter((e) => {
               const id = e.entity_id.toLowerCase();
@@ -3887,6 +4085,7 @@ async function startServer() {
 
           if (keypads.length > 0) state.availableKeypads = keypads;
           if (notifyDevices.length > 0) state.availableNotifyServices = notifyDevices;
+          if (scripts.length > 0) state.availableScripts = scripts;
 
           res.json({
             ok: true,
@@ -3899,6 +4098,7 @@ async function startServer() {
             persons,
             notifyDevices,
             keypads,
+            scripts,
           });
           return;
         }
@@ -3927,6 +4127,7 @@ async function startServer() {
       persons: state.haPersons,
       notifyDevices: SIMULATED_HA_NOTIFY_CATALOG,
       keypads: SIMULATED_HA_KEYPADS_CATALOG,
+      scripts: SIMULATED_HA_SCRIPTS_CATALOG,
     });
   });
 

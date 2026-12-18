@@ -239,6 +239,24 @@ export interface LogicsConfig {
   schedules?: Record<ArmMode, ModeSchedule>;
 }
 
+export type PushNotificationMode = 'default' | 'custom_script';
+
+export interface HaScriptField {
+  name: string;
+  label: string;
+  description?: string;
+  required?: boolean;
+  defaultValue?: string;
+  options?: string[];
+  type?: 'text' | 'boolean' | 'number' | 'select';
+}
+
+export interface HaScriptOption {
+  entityId: string;
+  name: string;
+  fields: HaScriptField[];
+}
+
 export interface AlarmSystemState {
   alarmState: AlarmState;
   targetMode: ArmMode | null;
@@ -251,6 +269,10 @@ export interface AlarmSystemState {
   lastAuthBy: string | null;
   language?: LanguageCode;
   pushMobileEnabled: boolean;
+  pushNotificationMode?: PushNotificationMode;
+  pushCustomScriptEntityId?: string;
+  pushCustomScriptParams?: Record<string, unknown>;
+  availableScripts?: HaScriptOption[];
   notifyServices?: string[];
   availableNotifyServices?: HaAvailableEntity[];
   physicalKeypadsEnabled?: boolean;

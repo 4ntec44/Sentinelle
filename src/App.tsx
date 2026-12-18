@@ -427,6 +427,9 @@ export default function App() {
                 onUpdateNotifyServices={(notifyServices) =>
                   wrapAction(() => apiCall('/api/push/config', { notifyServices }))
                 }
+                onUpdatePushConfig={(patch) =>
+                  wrapAction(() => apiCall('/api/push/config', patch))
+                }
                 onTestPush={() => wrapAction(() => apiCall('/api/push/test', {}))}
                 onUpdateDelays={(exitDelaySec, entryDelaySec) =>
                   wrapAction(() =>
