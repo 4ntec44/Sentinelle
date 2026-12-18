@@ -4,6 +4,7 @@ import path from 'path';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  mode: 'production',
   plugins: [react(), tailwindcss()],
   publicDir: false,
   define: {

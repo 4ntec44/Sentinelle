@@ -34,7 +34,9 @@ function ensureGlobalShadowProperties(): void {
 
 function buildShadowCss(isCard: boolean): string {
   // Map :root selectors to :host so Tailwind v4 CSS variables resolve inside Shadow DOM
-  const scoped = appCssRaw.replace(/:root/g, ':host, :root');
+  const scoped = appCssRaw
+    .replace(/@charset[^;]+;/gi, '')
+    .replace(/:root/g, ':host, :root');
   const hostBase = isCard
     ? `:host { display: block; width: 100%; font-family: var(--font-sans, system-ui, -apple-system, sans-serif); color: #0f172a; line-height: 1.5; -webkit-font-smoothing: antialiased; }`
     : `:host { display: block; width: 100%; min-height: 100vh; background: #f8fafc; font-family: var(--font-sans, system-ui, -apple-system, sans-serif); color: #0f172a; line-height: 1.5; -webkit-font-smoothing: antialiased; }`;
@@ -48,8 +50,14 @@ class SentinelleCustomElementBase extends HTMLElement {
   private _hass: HassLike | null = null;
   private _config: Record<string, unknown> = { entity: 'alarm_control_panel.sentinelle' };
   private _subscribers = new Set<(next: AlarmSystemState) => void>();
+  private _lastState: AlarmSystemState | null = null;
+  private _lastError: string | null = null;
   private _lastFetchAt = 0;
   private _fetching = false;
+  private _unsubBus: (() => void) | null = null;
+  private _unsubStateChanged: (() => void) | null = null;
+  private _subscribedConn = false;
+  private _retryTimer: number | null = null;
   protected _mode: 'panel' | 'card' = 'panel';
 
   constructor(mode: 'panel' | 'card') {
@@ -72,9 +80,18 @@ class SentinelleCustomElementBase extends HTMLElement {
       this._root = createRoot(this._mountNode);
       this._renderReact();
     }
+    this._ensureEventSubscriptions();
+    if (this._hass) {
+      void this._pullAndNotify();
+    }
   }
 
   disconnectedCallback(): void {
+    if (this._retryTimer !== null) {
+      window.clearTimeout(this._retryTimer);
+      this._retryTimer = null;
+    }
+    this._teardownEventSubscriptions();
     if (this._root) {
       this._root.unmount();
       this._root = null;
@@ -95,10 +112,11 @@ class SentinelleCustomElementBase extends HTMLElement {
     const firstHass = !this._hass && Boolean(hass);
     this._hass = hass;
     if (firstHass) {
+      this._ensureEventSubscriptions();
       this._renderReact();
     }
     const now = Date.now();
-    if (hass && (firstHass || now - this._lastFetchAt > 1500)) {
+    if (hass && (firstHass || !this._lastState || now - this._lastFetchAt > 1500)) {
       void this._pullAndNotify();
     }
   }
@@ -107,14 +125,93 @@ class SentinelleCustomElementBase extends HTMLElement {
     return this._hass;
   }
 
+  private _teardownEventSubscriptions(): void {
+    this._subscribedConn = false;
+    if (this._unsubBus) {
+      this._unsubBus();
+      this._unsubBus = null;
+    }
+    if (this._unsubStateChanged) {
+      this._unsubStateChanged();
+      this._unsubStateChanged = null;
+    }
+  }
+
+  private _ensureEventSubscriptions(): void {
+    if (this._subscribedConn) return;
+    const subscribeEvents = this._hass?.connection?.subscribeEvents;
+    if (!subscribeEvents) return;
+    this._subscribedConn = true;
+
+    void subscribeEvents(
+      () => {
+        void this._pullAndNotify();
+      },
+      'sentinelle_state_updated'
+    )
+      .then((u) => {
+        if (this._subscribedConn) this._unsubBus = u;
+        else u();
+      })
+      .catch(() => {
+        // Ignore if bus subscription unavailable
+      });
+
+    void subscribeEvents(
+      (ev: unknown) => {
+        const entityId = (ev as { data?: { entity_id?: string } })?.data?.entity_id;
+        if (
+          entityId &&
+          (entityId === (this._config.entity || 'alarm_control_panel.sentinelle') ||
+            entityId.startsWith('binary_sensor.') ||
+            entityId.startsWith('person.') ||
+            entityId.startsWith('camera.') ||
+            entityId.startsWith('siren.'))
+        ) {
+          void this._pullAndNotify();
+        }
+      },
+      'state_changed'
+    )
+      .then((u) => {
+        if (this._subscribedConn) this._unsubStateChanged = u;
+        else u();
+      })
+      .catch(() => {
+        // Ignore if state_changed subscription unavailable
+      });
+  }
+
   private async _fetchMappedState(): Promise<AlarmSystemState | null> {
     if (!this._hass) return null;
     try {
       const raw = await this._hass.callWS<Record<string, unknown>>({
         type: 'sentinelle/get_state',
       });
-      return mapHaPayloadToAlarmState(raw, this._hass);
-    } catch {
+      const mapped = mapHaPayloadToAlarmState(raw, this._hass);
+      this._lastState = mapped;
+      if (this._lastError) {
+        this._lastError = null;
+        this._renderReact();
+      }
+      return mapped;
+    } catch (err: unknown) {
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as { message?: unknown }).message)
+          : err instanceof Error
+          ? err.message
+          : 'Connexion à Sentinelle impossible.';
+      if (this._lastError !== msg) {
+        this._lastError = msg;
+        this._renderReact();
+      }
+      if (!this._lastState && this._retryTimer === null && this.isConnected) {
+        this._retryTimer = window.setTimeout(() => {
+          this._retryTimer = null;
+          void this._pullAndNotify();
+        }, 2500);
+      }
       return null;
     }
   }
@@ -138,6 +235,7 @@ class SentinelleCustomElementBase extends HTMLElement {
       isHaEmbedded: true,
       mode: this._mode,
       hass: this._hass,
+      haError: this._lastError,
       fetchState: () => this._fetchMappedState(),
       callApi: async (url: string, body?: unknown, method = 'POST') => {
         if (!this._hass) {
@@ -148,62 +246,18 @@ class SentinelleCustomElementBase extends HTMLElement {
       getCatalogEntities: () => readHaCatalogFromStates(this._hass),
       subscribeUpdates: (onState: (next: AlarmSystemState) => void) => {
         this._subscribers.add(onState);
-        let unsubBus: (() => void) | null = null;
-        let unsubStateChanged: (() => void) | null = null;
-        let active = true;
-
-        const subscribeEvents = this._hass?.connection?.subscribeEvents;
-        if (subscribeEvents) {
-          void subscribeEvents(
-            () => {
-              if (active) void this._pullAndNotify();
-            },
-            'sentinelle_state_updated'
-          )
-            .then((u) => {
-              if (active) unsubBus = u;
-              else u();
-            })
-            .catch(() => {
-              // Ignore if bus subscription unavailable
-            });
-
-          void subscribeEvents(
-            (ev: unknown) => {
-              if (!active) return;
-              const entityId = (ev as { data?: { entity_id?: string } })?.data?.entity_id;
-              if (
-                entityId &&
-                (entityId === (this._config.entity || 'alarm_control_panel.sentinelle') ||
-                  entityId.startsWith('binary_sensor.') ||
-                  entityId.startsWith('person.') ||
-                  entityId.startsWith('camera.') ||
-                  entityId.startsWith('siren.'))
-              ) {
-                void this._pullAndNotify();
-              }
-            },
-            'state_changed'
-          )
-            .then((u) => {
-              if (active) unsubStateChanged = u;
-              else u();
-            })
-            .catch(() => {
-              // Ignore if state_changed subscription unavailable
-            });
+        if (this._lastState) {
+          onState(this._lastState);
         }
+        this._ensureEventSubscriptions();
 
         const timer = window.setInterval(() => {
-          if (active) void this._pullAndNotify();
+          void this._pullAndNotify();
         }, 15000);
 
         return () => {
-          active = false;
           this._subscribers.delete(onState);
           window.clearInterval(timer);
-          if (unsubBus) unsubBus();
-          if (unsubStateChanged) unsubStateChanged();
         };
       },
     };
@@ -214,13 +268,39 @@ class SentinelleCustomElementBase extends HTMLElement {
     const bridge = this._createBridge();
     this._root.render(
       <React.StrictMode>
-        <I18nProvider>
-          <HaBridgeProvider value={bridge}>
-            <App />
-          </HaBridgeProvider>
-        </I18nProvider>
+        <SentinelleErrorBoundary>
+          <I18nProvider>
+            <HaBridgeProvider value={bridge}>
+              <App />
+            </HaBridgeProvider>
+          </I18nProvider>
+        </SentinelleErrorBoundary>
       </React.StrictMode>
     );
+  }
+}
+
+class SentinelleErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div style={{ padding: 20, fontFamily: 'system-ui, sans-serif', color: '#991b1b', background: '#fef2f2', borderRadius: 12, border: '1px solid #fecaca', margin: 16 }}>
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>Erreur d’affichage Sentinelle</div>
+          <div style={{ fontSize: 12 }}>{this.state.error.message}</div>
+        </div>
+      );
+    }
+    return this.props.children;
   }
 }
 

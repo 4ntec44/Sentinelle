@@ -48,6 +48,7 @@ export interface HaBridgeValue {
   isHaEmbedded: boolean;
   mode: 'panel' | 'card';
   hass: HassLike | null;
+  haError?: string | null;
   fetchState: () => Promise<AlarmSystemState | null>;
   callApi: (
     url: string,
@@ -563,15 +564,24 @@ export async function dispatchHaApiCall(
     return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
   }
 
-  if (!action) {
-    const raw = await hass.callWS<Record<string, unknown>>({ type: 'sentinelle/get_state' });
-    return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
-  }
+  try {
+    if (!action) {
+      const raw = await hass.callWS<Record<string, unknown>>({ type: 'sentinelle/get_state' });
+      return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
+    }
 
-  const raw = await hass.callWS<Record<string, unknown>>({
-    type: 'sentinelle/ui_action',
-    action,
-    payload,
-  });
-  return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
+    const raw = await hass.callWS<Record<string, unknown>>({
+      type: 'sentinelle/ui_action',
+      action,
+      payload,
+    });
+    return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
+  } catch (err: unknown) {
+    if (err instanceof Error) throw err;
+    const msg =
+      err && typeof err === 'object' && 'message' in err
+        ? String((err as { message?: unknown }).message)
+        : 'Erreur WebSocket Home Assistant';
+    throw new Error(msg);
+  }
 }

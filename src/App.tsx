@@ -351,18 +351,38 @@ export default function App() {
       {/* Main Viewport */}
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-8 py-6 pb-24 md:pb-10">
         {!system ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
-            <div className="lg:col-span-7 space-y-4">
-              <div className="h-44 rounded-2xl bg-slate-200" />
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="h-24 rounded-xl bg-slate-200" />
-                <div className="h-24 rounded-xl bg-slate-200" />
-                <div className="h-24 rounded-xl bg-slate-200" />
-                <div className="h-24 rounded-xl bg-slate-200" />
+          haBridge?.isHaEmbedded && haBridge.haError ? (
+            <div className="max-w-xl mx-auto mt-8 rounded-2xl border border-amber-200 bg-white p-6 shadow-sm space-y-3">
+              <div className="flex items-center gap-2.5 text-amber-800 font-semibold">
+                <ShieldAlert className="w-5 h-5 shrink-0" />
+                <span>Sentinelle — En attente de Home Assistant</span>
               </div>
+              <p className="text-sm text-slate-600">
+                {haBridge.haError}. Vérifiez que l’intégration <strong>Sentinelle</strong> est bien ajoutée dans{' '}
+                <em>Paramètres → Appareils et services</em> et que Home Assistant a terminé son démarrage.
+              </p>
+              <button
+                type="button"
+                onClick={() => void fetchState()}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 cursor-pointer"
+              >
+                Réessayer la connexion
+              </button>
             </div>
-            <div className="lg:col-span-5 h-96 rounded-2xl bg-slate-200" />
-          </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="h-44 rounded-2xl bg-slate-200" />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="h-24 rounded-xl bg-slate-200" />
+                  <div className="h-24 rounded-xl bg-slate-200" />
+                  <div className="h-24 rounded-xl bg-slate-200" />
+                  <div className="h-24 rounded-xl bg-slate-200" />
+                </div>
+              </div>
+              <div className="lg:col-span-5 h-96 rounded-2xl bg-slate-200" />
+            </div>
+          )
         ) : (
           <>
             {activeTab === 'dashboard' && (
