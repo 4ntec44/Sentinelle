@@ -1,5 +1,6 @@
 import express from 'express';
 import type { Request, Response } from 'express';
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
@@ -3158,10 +3159,33 @@ async function startServer() {
     },
   });
 
+  const ensureValidHaFrontendBundle = (): void => {
+    const cardPath = path.join(HA_CUSTOM_COMPONENTS_DIR, 'frontend', 'sentinelle-card.js');
+    let needsBuild = !fs.existsSync(cardPath);
+    if (!needsBuild) {
+      try {
+        const js = fs.readFileSync(cardPath, 'utf-8');
+        if (/\bjsxDEV\b/.test(js) || !js.includes('sentinelle-panel')) {
+          needsBuild = true;
+        }
+      } catch {
+        needsBuild = true;
+      }
+    }
+    if (needsBuild) {
+      execFileSync('npm', ['run', 'build:ha'], {
+        cwd: __dirname,
+        env: { ...process.env, NODE_ENV: 'production' },
+        stdio: 'ignore',
+      });
+    }
+  };
+
   const collectIntegrationFiles = (
     includeBinary = false,
     maskCodes = false
   ): Array<{ path: string; content: string; rawBuffer?: Buffer; language: string; isBinary?: boolean }> => {
+    ensureValidHaFrontendBundle();
     const results: Array<{
       path: string;
       content: string;
@@ -3173,6 +3197,9 @@ async function startServer() {
     const pushFile = (full: string) => {
       if (!fs.existsSync(full)) return;
       const rel = path.relative(__dirname, full).split(path.sep).join('/');
+      if (rel.startsWith('custom_components/sentinelle/frontend/') && path.basename(rel) !== 'sentinelle-card.js') {
+        return;
+      }
       const ext = path.extname(rel).toLowerCase();
       const isBin = ['.png', '.jpg', '.jpeg', '.ico', '.webp'].includes(ext);
 

@@ -1,3 +1,4 @@
+process.env.NODE_ENV = 'production';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -5,7 +6,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   mode: 'production',
-  plugins: [react(), tailwindcss()],
+  plugins: [react({ jsxRuntime: 'automatic' }), tailwindcss()],
   publicDir: false,
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),

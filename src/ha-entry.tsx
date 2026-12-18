@@ -64,25 +64,54 @@ class SentinelleCustomElementBase extends HTMLElement {
     super();
     this._mode = mode;
     this._shadow = this.attachShadow({ mode: 'open' });
-    ensureGlobalShadowProperties();
-
-    const styleEl = document.createElement('style');
-    styleEl.textContent = buildShadowCss(mode === 'card');
-    this._shadow.appendChild(styleEl);
-
     this._mountNode = document.createElement('div');
     this._mountNode.className = 'sentinelle-root';
+    this._mountNode.style.display = 'block';
+    this._mountNode.style.width = '100%';
+
+    try {
+      ensureGlobalShadowProperties();
+      const styleEl = document.createElement('style');
+      styleEl.textContent = buildShadowCss(mode === 'card');
+      this._shadow.appendChild(styleEl);
+    } catch (err) {
+      this._shadow.appendChild(this._mountNode);
+      this._showFatalDomError(err);
+      return;
+    }
+
     this._shadow.appendChild(this._mountNode);
   }
 
+  private _showFatalDomError(err: unknown): void {
+    const box = document.createElement('div');
+    box.style.cssText =
+      'margin:16px;padding:16px 20px;border-radius:12px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font-family:system-ui,sans-serif;font-size:14px;line-height:1.5;';
+    const title = document.createElement('div');
+    title.style.fontWeight = '700';
+    title.style.marginBottom = '6px';
+    title.textContent = 'Sentinelle — Erreur d’initialisation';
+    const msg = document.createElement('div');
+    msg.style.fontSize = '12px';
+    msg.textContent =
+      err instanceof Error ? `${err.name}: ${err.message}` : String(err || 'Erreur inconnue');
+    box.appendChild(title);
+    box.appendChild(msg);
+    this._mountNode.replaceChildren(box);
+  }
+
   connectedCallback(): void {
-    if (!this._root) {
-      this._root = createRoot(this._mountNode);
-      this._renderReact();
-    }
-    this._ensureEventSubscriptions();
-    if (this._hass) {
-      void this._pullAndNotify();
+    try {
+      if (!this._root) {
+        this._root = createRoot(this._mountNode);
+        this._renderReact();
+      }
+      this._ensureEventSubscriptions();
+      if (this._hass) {
+        void this._pullAndNotify();
+      }
+    } catch (err) {
+      this._showFatalDomError(err);
     }
   }
 
@@ -265,18 +294,22 @@ class SentinelleCustomElementBase extends HTMLElement {
 
   private _renderReact(): void {
     if (!this._root) return;
-    const bridge = this._createBridge();
-    this._root.render(
-      <React.StrictMode>
-        <SentinelleErrorBoundary>
-          <I18nProvider>
-            <HaBridgeProvider value={bridge}>
-              <App />
-            </HaBridgeProvider>
-          </I18nProvider>
-        </SentinelleErrorBoundary>
-      </React.StrictMode>
-    );
+    try {
+      const bridge = this._createBridge();
+      this._root.render(
+        <React.StrictMode>
+          <SentinelleErrorBoundary>
+            <I18nProvider>
+              <HaBridgeProvider value={bridge}>
+                <App />
+              </HaBridgeProvider>
+            </I18nProvider>
+          </SentinelleErrorBoundary>
+        </React.StrictMode>
+      );
+    } catch (err) {
+      this._showFatalDomError(err);
+    }
   }
 }
 
