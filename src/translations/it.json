@@ -653,10 +653,13 @@
     "sirenVolume": "Potenza (dB)",
     "sirenDuration": "Durata predefinita (s)",
     "recModesTitle": "Registrazione",
-    "recModeArmed": "Armato",
+    "recModeArmed": "Presente",
     "recModeAway": "Assenza",
     "recModeNight": "Notte",
-    "recModeDisarmed": "Disarmato"
+    "recModeDisarmed": "Disarmato",
+    "cameraMotionSensor": "Sensore di movimento associato (opzionale)",
+    "noMotionSensor": "Nessun sensore collegato",
+    "motionSensorShort": "Mov"
   },
   "ha": {
     "title": "Gateway Home Assistant",

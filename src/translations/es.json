@@ -653,10 +653,13 @@
     "sirenVolume": "Potencia (dB)",
     "sirenDuration": "Duración predeterminada (s)",
     "recModesTitle": "Grabación",
-    "recModeArmed": "Armado",
+    "recModeArmed": "Presente",
     "recModeAway": "Ausencia",
     "recModeNight": "Noche",
-    "recModeDisarmed": "Desarmado"
+    "recModeDisarmed": "Desarmado",
+    "cameraMotionSensor": "Sensor de movimiento asociado (opcional)",
+    "noMotionSensor": "Ningún sensor vinculado",
+    "motionSensorShort": "Mov"
   },
   "ha": {
     "title": "Pasarela Home Assistant",

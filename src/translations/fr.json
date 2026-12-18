@@ -653,10 +653,13 @@
     "sirenVolume": "Puissance (dB)",
     "sirenDuration": "Durée par défaut (s)",
     "recModesTitle": "Enregistrement",
-    "recModeArmed": "Armé",
+    "recModeArmed": "Présent",
     "recModeAway": "Absence",
     "recModeNight": "Nuit",
-    "recModeDisarmed": "Désarmé"
+    "recModeDisarmed": "Désarmé",
+    "cameraMotionSensor": "Capteur de mouvement associé (optionnel)",
+    "noMotionSensor": "Aucun capteur lié",
+    "motionSensorShort": "Mvt"
   },
   "ha": {
     "title": "Passerelle Home Assistant",

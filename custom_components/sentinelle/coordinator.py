@@ -483,7 +483,11 @@ class SentinelleCoordinator:
                 self.hass, tracked, self._async_on_sensor_change
             )
 
-        cams = self.cameras
+        cams = list(self.cameras)
+        for cam_meta in self._get_cameras_detail():
+            ms_id = str(cam_meta.get("motion_sensor_entity_id") or "").strip()
+            if ms_id and ms_id not in cams:
+                cams.append(ms_id)
         if cams:
             self._unsub_camera_track = async_track_state_change_event(
                 self.hass, cams, self._async_on_camera_change
@@ -1318,12 +1322,47 @@ class SentinelleCoordinator:
                     blocking=False,
                 )
 
+    def _resolve_alerte_destinataires(self, targets: list[str]) -> str:
+        joined = " ".join(targets).lower()
+        has_xavier = "xavier" in joined
+        has_chrys = "chrys" in joined
+        if has_xavier and not has_chrys:
+            return "Xavier uniquement"
+        if has_chrys and not has_xavier:
+            return "Chrys uniquement"
+        return "Les deux"
+
     async def async_send_push_to_targets(
-        self, title: str, message: str, targets: list[str], critical: bool = False, force: bool = False
+        self,
+        title: str,
+        message: str,
+        targets: list[str],
+        critical: bool = False,
+        force: bool = False,
+        enceinte: str | None = None,
+        notification_uniquement: bool | None = None,
+        tag_alerte: str = "AlarmAlerte",
     ) -> None:
         if not self.push_enabled and not force:
             return
         effective_targets = [t for t in (targets or []) if t] or list(self.notify_services)
+        destinataires = self._resolve_alerte_destinataires(effective_targets)
+        if self.hass.services.has_service("script", "1797211866457"):
+            script_data: dict[str, Any] = {
+                "message_alerte": message,
+                "destinataires": destinataires,
+                "tag_alerte": tag_alerte,
+                "titre": title or "Notification de l'alarme",
+            }
+            if enceinte:
+                script_data["enceinte"] = enceinte
+            if notification_uniquement is not None:
+                script_data["notification_uniquement"] = bool(notification_uniquement)
+            await self.hass.services.async_call(
+                "script", "1797211866457", script_data, blocking=False
+            )
+            return
+
         payload: dict[str, Any] = {"title": title, "message": message}
         if critical:
             payload["data"] = {
@@ -1338,10 +1377,24 @@ class SentinelleCoordinator:
                     await self.hass.services.async_call("notify", srv, payload, blocking=False)
 
     async def async_send_push(
-        self, title: str, message: str, critical: bool = False, force: bool = False
+        self,
+        title: str,
+        message: str,
+        critical: bool = False,
+        force: bool = False,
+        enceinte: str | None = None,
+        notification_uniquement: bool | None = None,
+        tag_alerte: str = "AlarmAlerte",
     ) -> None:
         await self.async_send_push_to_targets(
-            title, message, list(self.notify_services), critical=critical, force=force
+            title,
+            message,
+            list(self.notify_services),
+            critical=critical,
+            force=force,
+            enceinte=enceinte,
+            notification_uniquement=notification_uniquement,
+            tag_alerte=tag_alerte,
         )
 
     def _friendly_name(self, entity_id: str) -> str:
@@ -1928,12 +1981,14 @@ class SentinelleCoordinator:
                 "armed_night": True,
                 "disarmed": False,
             }
+            motion_sensor_eid = str(payload.get("motionSensorEntityId") or payload.get("motion_sensor_entity_id") or "").strip()
             cameras.append(
                 {
                     "id": cid,
                     "name": str(payload.get("name") or self._friendly_name(cid)),
                     "entity_id": str(payload.get("entityId") or cid),
                     "zone": str(payload.get("zone") or "Domicile"),
+                    "motion_sensor_entity_id": motion_sensor_eid,
                     "recording_modes": dict(rec_modes),
                 }
             )
@@ -1956,6 +2011,13 @@ class SentinelleCoordinator:
                         cam["entity_id"] = str(patch.get("entityId") or patch.get("entity_id"))
                     if "zone" in patch:
                         cam["zone"] = str(patch["zone"])
+                    if "motionSensorEntityId" in patch or "motion_sensor_entity_id" in patch:
+                        cam["motion_sensor_entity_id"] = str(
+                            patch.get("motionSensorEntityId")
+                            if "motionSensorEntityId" in patch
+                            else patch.get("motion_sensor_entity_id")
+                            or ""
+                        ).strip()
                     if isinstance(patch.get("recordingModes"), dict) or isinstance(patch.get("recording_modes"), dict):
                         incoming_modes = patch.get("recordingModes") or patch.get("recording_modes")
                         cur_modes = dict(cam.get("recording_modes") or self.camera_overrides.get(cam.get("entity_id") or cid, {}).get("recording_modes") or {
@@ -2175,17 +2237,33 @@ class SentinelleCoordinator:
                 "armed_night": True,
                 "disarmed": False,
             }
-            last_motion = st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at
+            motion_sensor_eid = str(cam_meta.get("motion_sensor_entity_id") or "").strip()
+            ms_state = self.hass.states.get(motion_sensor_eid) if motion_sensor_eid else None
+            motion_from_sensor = (
+                (ms_state.state.lower() in OPEN_STATES)
+                if ms_state is not None
+                else None
+            )
+            last_motion = (
+                ms_state.last_changed.isoformat()
+                if (ms_state and getattr(ms_state, "last_changed", None))
+                else (st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at)
+            )
             cameras_payload.append(
                 {
                     "id": str(cam_meta.get("id") or cam),
                     "entity_id": cam,
                     "name": str(cam_meta.get("name") or self._friendly_name(cam)),
                     "zone": str(cam_meta.get("zone") or self._resolve_area_name(cam) or "Domicile"),
+                    "motion_sensor_entity_id": motion_sensor_eid or None,
                     "state": str(st.state) if st else "idle",
                     "entity_picture": str(attrs.get("entity_picture") or ""),
                     "online": (st.state != "unavailable") if st else True,
-                    "motion_detected": bool(ov.get("motionDetected", bool(st and st.state == "recording"))),
+                    "motion_detected": (
+                        motion_from_sensor
+                        if motion_from_sensor is not None
+                        else bool(ov.get("motionDetected", bool(st and st.state == "recording")))
+                    ),
                     "recording": bool(ov.get("recording", bool(st and st.state == "recording"))),
                     "night_vision": bool(ov.get("nightVision", True)),
                     "last_motion_at": last_motion,

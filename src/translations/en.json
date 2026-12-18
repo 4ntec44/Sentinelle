@@ -653,10 +653,13 @@
     "sirenVolume": "Volume (dB)",
     "sirenDuration": "Default duration (s)",
     "recModesTitle": "Recording",
-    "recModeArmed": "Armed",
+    "recModeArmed": "Home",
     "recModeAway": "Away",
     "recModeNight": "Night",
-    "recModeDisarmed": "Disarmed"
+    "recModeDisarmed": "Disarmed",
+    "cameraMotionSensor": "Associated motion sensor (optional)",
+    "noMotionSensor": "No linked sensor",
+    "motionSensorShort": "Motion"
   },
   "ha": {
     "title": "Home Assistant Gateway",

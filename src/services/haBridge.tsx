@@ -389,6 +389,7 @@ export function mapHaPayloadToAlarmState(
         armed_night: recModesRaw.armed_night !== undefined ? Boolean(recModesRaw.armed_night) : true,
         disarmed: Boolean(recModesRaw.disarmed),
       },
+      motionSensorEntityId: c.motion_sensor_entity_id ? String(c.motion_sensor_entity_id) : undefined,
     };
   });
 

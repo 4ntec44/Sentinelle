@@ -653,10 +653,13 @@
     "sirenVolume": "音量 (dB)",
     "sirenDuration": "默认时长 (秒)",
     "recModesTitle": "录像",
-    "recModeArmed": "布防",
+    "recModeArmed": "在家",
     "recModeAway": "离家",
     "recModeNight": "夜间",
-    "recModeDisarmed": "撤防"
+    "recModeDisarmed": "撤防",
+    "cameraMotionSensor": "关联的移动传感器（可选）",
+    "noMotionSensor": "未关联传感器",
+    "motionSensorShort": "移动"
   },
   "ha": {
     "title": "Home Assistant 网关",

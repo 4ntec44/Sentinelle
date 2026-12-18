@@ -70,6 +70,7 @@ export interface CameraDevice {
   nightVision: boolean;
   lastMotionAt: string;
   recordingModes?: CameraRecordingModes;
+  motionSensorEntityId?: string;
 }
 
 export interface SirenDevice {

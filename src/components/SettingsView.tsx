@@ -136,8 +136,8 @@ interface SettingsViewProps {
   onUpdateRule: (id: string, patch: Partial<TtsRule>) => Promise<void>;
   onAnnounce: (message: string, speakerIds: string[]) => Promise<void>;
   onToggleCamera: (id: string, field: 'recording' | 'nightVision' | 'motionDetected') => Promise<void>;
-  onAddCamera: (camera: { name: string; entityId: string; zone: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
-  onUpdateCamera: (id: string, patch: { name?: string; entityId?: string; zone?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
+  onAddCamera: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
+  onUpdateCamera: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
   onDeleteCamera: (id: string) => Promise<void>;
   onToggleSiren: (id: string) => Promise<void>;
   onUpdateSirenDuration: (id: string, durationSec: number) => Promise<void>;
@@ -2195,6 +2195,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onSilenceAllSirens={onSilenceAllSirens}
           availableCameras={haCamerasCatalog}
           availableSirens={haSirensCatalog}
+          availableMotionSensors={haSensorsCatalog.filter(
+            (s) =>
+              s.category === 'motion' ||
+              s.deviceClass === 'motion' ||
+              s.deviceClass === 'occupancy' ||
+              s.deviceClass === 'presence' ||
+              s.entityId.toLowerCase().includes('motion') ||
+              s.entityId.toLowerCase().includes('mouvement')
+          )}
         />
       )}
 

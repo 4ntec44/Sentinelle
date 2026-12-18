@@ -28,8 +28,8 @@ interface CamerasSirensViewProps {
   onToggleSiren: (id: string) => Promise<void>;
   onUpdateSirenDuration: (id: string, durationSec: number) => Promise<void>;
   onSilenceAllSirens: () => Promise<void>;
-  onAddCamera?: (camera: { name: string; entityId: string; zone: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
-  onUpdateCamera?: (id: string, patch: { name?: string; entityId?: string; zone?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
+  onAddCamera?: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
+  onUpdateCamera?: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
   onDeleteCamera?: (id: string) => Promise<void>;
   onAddSiren?: (siren: {
     name: string;
@@ -51,6 +51,7 @@ interface CamerasSirensViewProps {
   onDeleteSiren?: (id: string) => Promise<void>;
   availableCameras?: HaAvailableEntity[];
   availableSirens?: HaAvailableEntity[];
+  availableMotionSensors?: HaAvailableEntity[];
 }
 
 const SIREN_DURATION_PRESETS = [30, 60, 120, 180, 300] as const;
@@ -68,6 +69,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   onDeleteSiren,
   availableCameras = [],
   availableSirens = [],
+  availableMotionSensors = [],
 }) => {
   const { t } = useI18n();
   const anySirenActive = system.sirens.some((s) => s.active);
@@ -78,6 +80,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   const [camName, setCamName] = useState('');
   const [camEntityId, setCamEntityId] = useState('');
   const [camZone, setCamZone] = useState('Domicile');
+  const [camMotionSensor, setCamMotionSensor] = useState('');
   const [savingCamera, setSavingCamera] = useState(false);
 
   // Siren modal state
@@ -134,6 +137,26 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
       .map((name) => ({ value: name, label: name }));
   }, [system.haZones, system.sensors, system.speakers, system.cameras, availableCameras, camZone]);
 
+  const motionSensorOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of system.sensors || []) {
+      if (s.category === 'motion' || s.entityId.toLowerCase().includes('motion') || s.entityId.toLowerCase().includes('mouvement')) {
+        map.set(s.entityId, `${s.name} (${s.entityId}${s.room ? ` · ${s.room}` : ''})`);
+      }
+    }
+    for (const ent of availableMotionSensors) {
+      if (!map.has(ent.entityId)) {
+        map.set(ent.entityId, `${ent.name} (${ent.entityId}${ent.room ? ` · ${ent.room}` : ''})`);
+      }
+    }
+    if (camMotionSensor && !map.has(camMotionSensor)) {
+      map.set(camMotionSensor, camMotionSensor);
+    }
+    return Array.from(map.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [system.sensors, availableMotionSensors, camMotionSensor]);
+
   const recordingModeItems: Array<{ key: keyof CameraRecordingModes; label: string }> = [
     { key: 'armed_home', label: t('camerasSirens.recModeArmed') },
     { key: 'armed_away', label: t('camerasSirens.recModeAway') },
@@ -172,6 +195,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
       setCamName('');
       setCamZone('Domicile');
     }
+    setCamMotionSensor('');
     setShowCameraModal(true);
   };
 
@@ -181,6 +205,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
     setCamName(cam.name);
     setCamEntityId(cam.entityId);
     setCamZone(cam.zone || 'Domicile');
+    setCamMotionSensor(cam.motionSensorEntityId || '');
     setShowCameraModal(true);
   };
 
@@ -196,6 +221,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
             name: camName.trim() || camEntityId.trim(),
             entityId: camEntityId.trim(),
             zone: camZone.trim() || 'Domicile',
+            motionSensorEntityId: camMotionSensor.trim(),
           });
         }
       } else {
@@ -204,6 +230,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
             name: camName.trim() || camEntityId.trim(),
             entityId: camEntityId.trim(),
             zone: camZone.trim() || 'Domicile',
+            motionSensorEntityId: camMotionSensor.trim() || undefined,
           });
         }
       }
@@ -414,6 +441,11 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                       <span>{t('camerasSirens.recModesTitle')}</span>
                     </span>
                   </div>
+                  {cam.motionSensorEntityId && (
+                    <div className="text-[11px] text-slate-500 font-mono truncate">
+                      {t('camerasSirens.motionSensorShort')} : {cam.motionSensorEntityId}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {recordingModeItems.map(({ key, label }) => {
@@ -756,6 +788,22 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                   searchPlaceholder={t('common.searchPlaceholder')}
                   emptyText={t('common.noResults')}
                   options={zoneOptions}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  {t('camerasSirens.cameraMotionSensor')}
+                </label>
+                <SearchableSelect
+                  ariaLabel={t('camerasSirens.cameraMotionSensor')}
+                  value={camMotionSensor}
+                  onChange={(val) => setCamMotionSensor(val)}
+                  placeholder={`-- ${t('camerasSirens.noMotionSensor')} --`}
+                  searchPlaceholder={t('common.searchPlaceholder')}
+                  emptyText={t('common.noResults')}
+                  options={motionSensorOptions}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
                 />
               </div>

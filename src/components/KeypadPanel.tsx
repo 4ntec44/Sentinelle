@@ -151,7 +151,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
               onClick={() => void handleModeIconClick('armed_away')}
               title={t('modes.armed_away.label')}
               aria-label={t('modes.armed_away.label')}
-              className={`min-h-[44px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
+              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
                 pinReady
                   ? 'bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm'
                   : selectedMode === 'armed_away'
@@ -159,7 +159,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Shield className="w-[15px] h-[15px] shrink-0" />
+              <Shield className="w-[19px] h-[19px] shrink-0" />
             </button>
             <button
               type="button"
@@ -167,7 +167,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
               onClick={() => void handleModeIconClick('armed_home')}
               title={t('modes.armed_home.label')}
               aria-label={t('modes.armed_home.label')}
-              className={`min-h-[44px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
+              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
                 pinReady
                   ? 'bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm'
                   : selectedMode === 'armed_home'
@@ -175,7 +175,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Lock className="w-[15px] h-[15px] shrink-0" />
+              <Lock className="w-[19px] h-[19px] shrink-0" />
             </button>
             <button
               type="button"
@@ -183,7 +183,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
               onClick={() => void handleModeIconClick('armed_night')}
               title={t('modes.armed_night.label')}
               aria-label={t('modes.armed_night.label')}
-              className={`min-h-[44px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
+              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
                 pinReady
                   ? 'bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm'
                   : selectedMode === 'armed_night'
@@ -191,7 +191,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Moon className="w-[15px] h-[15px] shrink-0" />
+              <Moon className="w-[19px] h-[19px] shrink-0" />
             </button>
           </div>
           <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums">
@@ -215,7 +215,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
               onClick={() => void handleDisarmIconClick()}
               title={t('keypad.disarmOption')}
               aria-label={t('keypad.disarmOption')}
-              className={`min-h-[44px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
+              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
                 pinReady
                   ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 ring-1 ring-emerald-300/70 shadow-sm'
                   : armedAction === 'disarm'
@@ -223,7 +223,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <ShieldOff className="w-[15px] h-[15px] shrink-0" />
+              <ShieldOff className="w-[19px] h-[19px] shrink-0" />
             </button>
             <button
               type="button"
@@ -231,7 +231,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
               onClick={() => void handleModeIconClick('armed_away')}
               title={t('modes.armed_away.label')}
               aria-label={t('modes.armed_away.label')}
-              className={`min-h-[44px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
+              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
                 pinReady
                   ? 'bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm'
                   : armedAction === 'armed_away'
@@ -239,7 +239,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Shield className="w-[15px] h-[15px] shrink-0" />
+              <Shield className="w-[19px] h-[19px] shrink-0" />
             </button>
             <button
               type="button"
@@ -247,7 +247,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
               onClick={() => void handleModeIconClick('armed_home')}
               title={t('modes.armed_home.label')}
               aria-label={t('modes.armed_home.label')}
-              className={`min-h-[44px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
+              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
                 pinReady
                   ? 'bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm'
                   : armedAction === 'armed_home'
@@ -255,7 +255,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Lock className="w-[15px] h-[15px] shrink-0" />
+              <Lock className="w-[19px] h-[19px] shrink-0" />
             </button>
             <button
               type="button"
@@ -263,7 +263,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
               onClick={() => void handleModeIconClick('armed_night')}
               title={t('modes.armed_night.label')}
               aria-label={t('modes.armed_night.label')}
-              className={`min-h-[44px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
+              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
                 pinReady
                   ? 'bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm'
                   : armedAction === 'armed_night'
@@ -271,7 +271,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Moon className="w-[15px] h-[15px] shrink-0" />
+              <Moon className="w-[19px] h-[19px] shrink-0" />
             </button>
           </div>
 

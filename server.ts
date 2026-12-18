@@ -1080,23 +1080,56 @@ function isGuestWithinWindow(guest: GuestPinUser, now = new Date()): boolean {
   return currentTime <= tt;
 }
 
+const ALERTE_HABITANT_SCRIPT_DOMAIN = 'script';
+const ALERTE_HABITANT_SCRIPT_SERVICE = '1797211866457';
+
+function resolveAlerteDestinataires(targets: string[]): string {
+  const joined = targets.join(' ').toLowerCase();
+  const hasXavier = joined.includes('xavier');
+  const hasChrys = joined.includes('chrys');
+  if (hasXavier && !hasChrys) return 'Xavier uniquement';
+  if (hasChrys && !hasXavier) return 'Chrys uniquement';
+  return 'Les deux';
+}
+
 function dispatchMobilePushToTargets(
   title: string,
   detail: string,
   targets: string[],
   source: string,
-  severity: EventSeverity = 'warning'
+  severity: EventSeverity = 'warning',
+  options?: { enceinte?: string; notificationUniquement?: boolean; tagAlerte?: string }
 ): void {
   const effectiveTargets = targets.length > 0 ? targets : state.notifyServices || [];
-  if (state.haConfig.connected && state.haConfig.hasToken) {
-    for (const srvFull of effectiveTargets) {
-      if (srvFull.startsWith('notify.')) {
-        const srv = srvFull.replace(/^notify\./, '');
-        void callHomeAssistantService('notify', srv, { title, message: detail });
-      }
-    }
+  const destinataires = resolveAlerteDestinataires(effectiveTargets);
+  const scriptData: Record<string, unknown> = {
+    message_alerte: detail,
+    destinataires,
+    tag_alerte: options?.tagAlerte || 'AlarmAlerte',
+    titre: title || "Notification de l'alarme",
+  };
+  if (options?.enceinte) {
+    scriptData.enceinte = options.enceinte;
   }
-  appendEvent(severity, 'push_sent', title, `${detail}${effectiveTargets.length ? ` · Cibles : ${effectiveTargets.join(', ')}` : ''}`, source, true, 'system');
+  if (typeof options?.notificationUniquement === 'boolean') {
+    scriptData.notification_uniquement = options.notificationUniquement;
+  }
+  if (state.haConfig.connected && state.haConfig.hasToken) {
+    void callHomeAssistantService(
+      ALERTE_HABITANT_SCRIPT_DOMAIN,
+      ALERTE_HABITANT_SCRIPT_SERVICE,
+      scriptData
+    );
+  }
+  appendEvent(
+    severity,
+    'push_sent',
+    title,
+    `${detail} · Script Alerte Habitant (${destinataires})`,
+    source,
+    true,
+    'system'
+  );
 }
 
 function purgeExpiredGuests(): number {
@@ -2642,10 +2675,11 @@ async function startServer() {
   });
 
   app.post('/api/cameras', (req: Request, res: Response) => {
-    const { name, entityId, zone, recordingModes } = req.body as {
+    const { name, entityId, zone, motionSensorEntityId, recordingModes } = req.body as {
       name?: string;
       entityId?: string;
       zone?: string;
+      motionSensorEntityId?: string;
       recordingModes?: Partial<CameraRecordingModes>;
     };
     if (!entityId) {
@@ -2677,6 +2711,7 @@ async function startServer() {
       nightVision: true,
       lastMotionAt: nowIso(),
       recordingModes: mergedModes,
+      motionSensorEntityId: motionSensorEntityId?.trim() || undefined,
     };
     state.cameras.push(newCam);
     syncCameraRecordingForState();
@@ -2700,15 +2735,19 @@ async function startServer() {
       res.status(404).json({ error: 'Caméra introuvable.' });
       return;
     }
-    const { name, entityId, zone, recordingModes } = req.body as {
+    const { name, entityId, zone, motionSensorEntityId, recordingModes } = req.body as {
       name?: string;
       entityId?: string;
       zone?: string;
+      motionSensorEntityId?: string;
       recordingModes?: Partial<CameraRecordingModes>;
     };
     if (name) cam.name = name.trim();
     if (entityId) cam.entityId = entityId.trim();
     if (zone) cam.zone = zone.trim();
+    if (motionSensorEntityId !== undefined) {
+      cam.motionSensorEntityId = motionSensorEntityId.trim() || undefined;
+    }
     if (recordingModes && typeof recordingModes === 'object') {
       const current = cam.recordingModes || createDefaultCameraRecordingModes(false);
       cam.recordingModes = {
@@ -3486,23 +3525,22 @@ async function startServer() {
       severity?: EventSeverity;
     };
     const targets = state.notifyServices || [];
-    const notifTitle = title || 'Test Sentinelle (notify.mobile_app)';
+    const destinataires = resolveAlerteDestinataires(targets);
+    const notifTitle = title || "Notification de l'alarme";
     const notifMessage =
-      detail ||
-      (targets.length > 0
-        ? `Notification envoyée via ${targets.join(', ')}.`
-        : 'Aucun périphérique mobile_app sélectionné dans les paramètres Diffuseurs.');
+      detail || "Test de notification envoyé via le script Alerte Habitant.";
 
     if (state.haConfig.connected && state.haConfig.hasToken) {
-      for (const target of targets) {
-        const srv = target.replace(/^notify\./, '');
-        if (srv) {
-          await callHomeAssistantService('notify', srv, {
-            title: notifTitle,
-            message: notifMessage,
-          });
+      await callHomeAssistantService(
+        ALERTE_HABITANT_SCRIPT_DOMAIN,
+        ALERTE_HABITANT_SCRIPT_SERVICE,
+        {
+          message_alerte: notifMessage,
+          destinataires,
+          tag_alerte: 'AlarmAlerte',
+          titre: notifTitle,
         }
-      }
+      );
     }
 
     const evt = appendEvent(

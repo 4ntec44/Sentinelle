@@ -653,10 +653,13 @@
     "sirenVolume": "音量 (dB)",
     "sirenDuration": "デフォルト鳴動時間 (秒)",
     "recModesTitle": "録画",
-    "recModeArmed": "警備中",
+    "recModeArmed": "在宅",
     "recModeAway": "外出",
     "recModeNight": "夜間",
-    "recModeDisarmed": "解除"
+    "recModeDisarmed": "解除",
+    "cameraMotionSensor": "連携する人感センサー（任意）",
+    "noMotionSensor": "連携センサーなし",
+    "motionSensorShort": "動体"
   },
   "ha": {
     "title": "Home Assistant ゲートウェイ",
