@@ -4022,6 +4022,8 @@ async function startServer() {
       geo_auto_arm_enabled: state.logics.geoAutoArmEnabled,
       geo_reminder_distance_meters: state.logics.geoReminderDistanceMeters,
       geo_auto_disarm_enabled: state.logics.geoAutoDisarmEnabled,
+      geo_leave_notify_enabled: Boolean(state.logics.geoLeaveNotifyEnabled),
+      schedules: state.logics.schedules || createDefaultSchedules(),
     },
     mode_configs: {
       armed_home: {
@@ -4051,13 +4053,40 @@ async function startServer() {
     },
   });
 
+  const getLatestMtimeMs = (dir: string): number => {
+    let latest = 0;
+    if (!fs.existsSync(dir)) return latest;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        const sub = getLatestMtimeMs(full);
+        if (sub > latest) latest = sub;
+      } else {
+        try {
+          const mt = fs.statSync(full).mtimeMs;
+          if (mt > latest) latest = mt;
+        } catch {
+          // Ignore transient stat error
+        }
+      }
+    }
+    return latest;
+  };
+
   const ensureValidHaFrontendBundle = (): void => {
     const cardPath = path.join(HA_CUSTOM_COMPONENTS_DIR, 'frontend', 'sentinelle-card.js');
     let needsBuild = !fs.existsSync(cardPath);
     if (!needsBuild) {
       try {
+        const cardMtime = fs.statSync(cardPath).mtimeMs;
+        const latestSrcMtime = getLatestMtimeMs(path.join(__dirname, 'src'));
         const js = fs.readFileSync(cardPath, 'utf-8');
-        if (/\bjsxDEV\b/.test(js) || !js.includes('sentinelle-panel')) {
+        if (
+          latestSrcMtime > cardMtime ||
+          /\bjsxDEV\b/.test(js) ||
+          !js.includes('sentinelle-panel')
+        ) {
           needsBuild = true;
         }
       } catch {
