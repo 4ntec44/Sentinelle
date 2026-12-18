@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sentinelle のインストール",
+        "description": "初期設定不要ですぐにインストールできます。"
+      }
+    },
+    "abort": {
+      "already_configured": "Sentinelle はすでにこのインスタンスに設定されています。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sentinelle 設定と機器管理",
+        "data": {
+          "pin_code": "メインPINコード（変更しない場合は空欄）",
+          "duress_code": "脅迫時（デュレス）解除コード（4〜8桁）",
+          "opening_sensors": "開閉センサー",
+          "motion_sensors": "人感センサー",
+          "tamper_sensors": "タンパーセンサー（24時間）",
+          "technical_sensors": "24時間防災センサー（煙、NO/CO、ガス、漏水）",
+          "interior_sirens": "屋内サイレン",
+          "exterior_sirens": "屋外サイレン",
+          "google_speakers": "Google Home / Nest スピーカー (TTS)",
+          "alexa_speakers": "Alexa TTS サービス（カンマ区切り）",
+          "cameras": "接続カメラ",
+          "home_zone": "基準の自宅ゾーン",
+          "zones": "監視する Home Assistant ゾーン",
+          "persons": "Home Assistant 人物（位置情報）",
+          "intrusion_confirmation_enabled": "侵入確認モード（2つ以上のセンサー）",
+          "intrusion_confirmation_delay_sec": "侵入確認時間ウィンドウ（秒）",
+          "bypass_open_sensors": "警戒セット時に開放センサーをバイパス",
+          "geo_auto_arm_enabled": "位置情報による自動警戒",
+          "geo_reminder_distance_meters": "リマインダー距離（メートル）",
+          "geo_auto_disarm_enabled": "位置情報による自動解除",
+          "push_enabled": "モバイルプッシュ通知を有効化",
+          "notify_services": "モバイルプッシュサービス（例: notify.mobile_app_iphone）",
+          "rfid_badges": "許可されたRFIDバッジUID（カンマ区切り）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "パニック"
+      }
+    }
+  }
+}

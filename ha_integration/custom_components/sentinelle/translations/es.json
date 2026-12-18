@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Instalación de Sentinelle",
+        "description": "Instalación directa sin configuración inicial requerida."
+      }
+    },
+    "abort": {
+      "already_configured": "Sentinelle ya está configurado en esta instancia."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ajustes y Equipos de Sentinelle",
+        "data": {
+          "pin_code": "Código PIN principal (dejar vacío para conservar)",
+          "duress_code": "Código de desactivación bajo coacción (4-8 dígitos)",
+          "opening_sensors": "Sensores de apertura",
+          "motion_sensors": "Sensores de movimiento",
+          "tamper_sensors": "Sensores de sabotaje (24/7)",
+          "technical_sensors": "Detectores técnicos 24h (Humo, NO/CO, Gas, Inundación)",
+          "interior_sirens": "Sirenas interiores",
+          "exterior_sirens": "Sirenas exteriores",
+          "google_speakers": "Altavoces Google Home / Nest (TTS)",
+          "alexa_speakers": "Servicios Alexa TTS (separados por comas)",
+          "cameras": "Cámaras conectadas",
+          "home_zone": "Zona de referencia del hogar",
+          "zones": "Zonas de Home Assistant supervisadas",
+          "persons": "Personas de Home Assistant (geolocalización)",
+          "intrusion_confirmation_enabled": "Confirmación de intrusión (>= 2 sensores)",
+          "intrusion_confirmation_delay_sec": "Retardo de confirmación de intrusión (segundos)",
+          "bypass_open_sensors": "Anular / contornear sensores abiertos al armar",
+          "geo_auto_arm_enabled": "Armado automático geolocalizado",
+          "geo_reminder_distance_meters": "Distancia para aviso (metros)",
+          "geo_auto_disarm_enabled": "Desarmado automático geolocalizado",
+          "push_enabled": "Activar notificaciones Push Móvil",
+          "notify_services": "Servicios Push Móvil (ej: notify.mobile_app_iphone)",
+          "rfid_badges": "UID de tarjetas RFID autorizadas (separados por comas)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "Pánico"
+      }
+    }
+  }
+}

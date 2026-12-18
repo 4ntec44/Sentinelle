@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Installazione di Sentinelle",
+        "description": "Installazione diretta senza configurazione iniziale richiesta."
+      }
+    },
+    "abort": {
+      "already_configured": "Sentinelle è già configurato su questa istanza."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Impostazioni e Dispositivi Sentinelle",
+        "data": {
+          "pin_code": "Codice PIN principale (lascia vuoto per mantenere)",
+          "duress_code": "Codice di disattivazione sotto costrizione (4-8 cifre)",
+          "opening_sensors": "Sensori di apertura",
+          "motion_sensors": "Sensori di movimento",
+          "tamper_sensors": "Sensori di manomissione (24/24)",
+          "technical_sensors": "Rilevatori tecnici 24h (Fumo, NO/CO, Gas, Allagamento)",
+          "interior_sirens": "Sirene interne",
+          "exterior_sirens": "Sirene esterne",
+          "google_speakers": "Altoparlanti Google Home / Nest (TTS)",
+          "alexa_speakers": "Servizi Alexa TTS (separati da virgole)",
+          "cameras": "Telecamere connesse",
+          "home_zone": "Zona casa di riferimento",
+          "zones": "Zone Home Assistant monitorate",
+          "persons": "Persone Home Assistant (geolocalizzazione)",
+          "intrusion_confirmation_enabled": "Conferma intrusione (>= 2 sensori)",
+          "intrusion_confirmation_delay_sec": "Ritardo conferma intrusione (secondi)",
+          "bypass_open_sensors": "Escludi sensori aperti all'inserimento",
+          "geo_auto_arm_enabled": "Inserimento automatico geolocalizzato",
+          "geo_reminder_distance_meters": "Distanza per promemoria (metri)",
+          "geo_auto_disarm_enabled": "Disinserimento automatico geolocalizzato",
+          "push_enabled": "Abilita notifiche Push Mobile",
+          "notify_services": "Servizi Push Mobile (es: notify.mobile_app_iphone)",
+          "rfid_badges": "UID badge RFID autorizzati (separati da virgole)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "Panico"
+      }
+    }
+  }
+}

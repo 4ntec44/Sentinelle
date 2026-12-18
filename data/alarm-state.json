@@ -1,0 +1,816 @@
+{
+  "alarmState": "disarmed",
+  "targetMode": null,
+  "countdownRemaining": 0,
+  "exitDelaySec": 15,
+  "entryDelaySec": 20,
+  "armModeConfigs": {
+    "armed_home": {
+      "mode": "armed_home",
+      "label": "Présent",
+      "description": "Protection périmétrique lorsque vous êtes à la maison. Les détecteurs intérieurs sont ignorés.",
+      "enabled": true,
+      "exitDelaySec": 5,
+      "entryDelaySec": 15,
+      "sirenPolicy": "interior_only",
+      "autoBypassOpen": false,
+      "categoryDefaults": {
+        "opening": "delayed",
+        "motion": "off",
+        "tamper": "instant",
+        "technical": "instant"
+      }
+    },
+    "armed_away": {
+      "mode": "armed_away",
+      "label": "Absent",
+      "description": "Protection intégrale du domicile (ouvertures, mouvements, caméras et sirènes extérieures).",
+      "enabled": true,
+      "exitDelaySec": 15,
+      "entryDelaySec": 20,
+      "sirenPolicy": "all",
+      "autoBypassOpen": false,
+      "categoryDefaults": {
+        "opening": "delayed",
+        "motion": "instant",
+        "tamper": "instant",
+        "technical": "instant"
+      }
+    },
+    "armed_night": {
+      "mode": "armed_night",
+      "label": "Nuit",
+      "description": "Surveillance périmétrique renforcée et rez-de-chaussée pendant le sommeil.",
+      "enabled": true,
+      "exitDelaySec": 10,
+      "entryDelaySec": 15,
+      "sirenPolicy": "all",
+      "autoBypassOpen": false,
+      "categoryDefaults": {
+        "opening": "instant",
+        "motion": "off",
+        "tamper": "instant",
+        "technical": "instant"
+      }
+    }
+  },
+  "triggerReason": null,
+  "lastUpdatedAt": "2026-12-18T15:09:19.665Z",
+  "lastAuthBy": "Xavier (Code PIN)",
+  "sensors": [
+    {
+      "id": "sen_door_main",
+      "name": "Porte d'entrée principale",
+      "entityId": "binary_sensor.porte_entree_contact",
+      "room": "Entrée",
+      "category": "opening",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "delayed",
+        "armed_away": "delayed",
+        "armed_night": "instant"
+      },
+      "always24h": false,
+      "battery": 94,
+      "signalStrength": -58,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_patio_door",
+      "name": "Baie vitrée terrasse",
+      "entityId": "binary_sensor.baie_salon_contact",
+      "room": "Salon",
+      "category": "opening",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "instant",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": false,
+      "battery": 88,
+      "signalStrength": -62,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_garage_door",
+      "name": "Porte sectionnelle garage",
+      "entityId": "binary_sensor.porte_garage_contact",
+      "room": "Garage",
+      "category": "opening",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "delayed",
+        "armed_away": "delayed",
+        "armed_night": "instant"
+      },
+      "always24h": false,
+      "battery": 79,
+      "signalStrength": -71,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_win_kitchen",
+      "name": "Fenêtre cuisine",
+      "entityId": "binary_sensor.fenetre_cuisine_contact",
+      "room": "Cuisine",
+      "category": "opening",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "instant",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": false,
+      "battery": 91,
+      "signalStrength": -60,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_mot_hall",
+      "name": "Détecteur PIR couloir",
+      "entityId": "binary_sensor.mvt_couloir_occupancy",
+      "room": "Entrée",
+      "category": "motion",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": false,
+      "armedInNight": false,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "off",
+        "armed_away": "delayed",
+        "armed_night": "off"
+      },
+      "always24h": false,
+      "battery": 86,
+      "signalStrength": -55,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_mot_living",
+      "name": "Détecteur PIR salon",
+      "entityId": "binary_sensor.mvt_salon_occupancy",
+      "room": "Salon",
+      "category": "motion",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": false,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "off",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": false,
+      "battery": 92,
+      "signalStrength": -57,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_mot_garden",
+      "name": "Détecteur extérieur jardin",
+      "entityId": "binary_sensor.mvt_jardin_occupancy",
+      "room": "Jardin",
+      "category": "motion",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": false,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "off",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": false,
+      "battery": 76,
+      "signalStrength": -74,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_tamp_panel",
+      "name": "Sabotage centrale murale",
+      "entityId": "binary_sensor.centrale_sabotage_tamper",
+      "room": "Entrée",
+      "category": "tamper",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "instant",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": true,
+      "battery": 100,
+      "signalStrength": -42,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_tamp_rfid",
+      "name": "Sabotage clavier & lecteur RFID",
+      "entityId": "binary_sensor.lecteur_rfid_sabotage_tamper",
+      "room": "Entrée",
+      "category": "tamper",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "instant",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": true,
+      "battery": 97,
+      "signalStrength": -49,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_tamp_siren",
+      "name": "Sabotage sirène façade",
+      "entityId": "binary_sensor.sirene_ext_sabotage_tamper",
+      "room": "Façade",
+      "category": "tamper",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "instant",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": true,
+      "battery": 89,
+      "signalStrength": -67,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_tech_smoke_living",
+      "name": "Détecteur de fumée salon",
+      "entityId": "binary_sensor.fumee_salon_smoke",
+      "room": "Salon",
+      "category": "technical",
+      "technicalSubtype": "smoke",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "instant",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": true,
+      "battery": 95,
+      "signalStrength": -54,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_tech_no_boiler",
+      "name": "Détecteur monoxyde d’azote (NO/CO)",
+      "entityId": "binary_sensor.monoxyde_azote_chaufferie",
+      "room": "Chaufferie",
+      "category": "technical",
+      "technicalSubtype": "no_co",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "instant",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": true,
+      "battery": 91,
+      "signalStrength": -64,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_tech_gas_kitchen",
+      "name": "Détecteur fuite de gaz",
+      "entityId": "binary_sensor.gaz_methane_cuisine",
+      "room": "Cuisine",
+      "category": "technical",
+      "technicalSubtype": "gas",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "instant",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": true,
+      "battery": 100,
+      "signalStrength": -51,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    },
+    {
+      "id": "sen_tech_flood_laundry",
+      "name": "Détecteur inondation buanderie",
+      "entityId": "binary_sensor.inondation_buanderie",
+      "room": "Buanderie",
+      "category": "technical",
+      "technicalSubtype": "flood",
+      "triggered": false,
+      "tampered": false,
+      "bypassed": false,
+      "armedInHome": true,
+      "armedInNight": true,
+      "armedInAway": true,
+      "modeRules": {
+        "armed_home": "instant",
+        "armed_away": "instant",
+        "armed_night": "instant"
+      },
+      "always24h": true,
+      "battery": 84,
+      "signalStrength": -69,
+      "lastChanged": "2026-12-16T22:11:30.353Z",
+      "online": true,
+      "lastPolledAt": "2026-12-18T15:09:19.665Z"
+    }
+  ],
+  "cameras": [
+    {
+      "id": "cam_front",
+      "name": "Caméra Entrée & Allée",
+      "entityId": "camera.entree_principale",
+      "zone": "Extérieur Avant",
+      "snapshotUrl": "/src/assets/images/cam_entree_principale_1797458582665.jpg",
+      "online": true,
+      "motionDetected": false,
+      "recording": true,
+      "nightVision": true,
+      "lastMotionAt": "2026-12-16T22:11:30.353Z"
+    },
+    {
+      "id": "cam_garden",
+      "name": "Caméra Jardin & Terrasse",
+      "entityId": "camera.jardin_terrasse",
+      "zone": "Extérieur Arrière",
+      "snapshotUrl": "/src/assets/images/cam_jardin_terrasse_1797458584324.jpg",
+      "online": true,
+      "motionDetected": false,
+      "recording": true,
+      "nightVision": true,
+      "lastMotionAt": "2026-12-16T22:11:30.353Z"
+    },
+    {
+      "id": "cam_living",
+      "name": "Caméra Salon & Hall",
+      "entityId": "camera.salon_interieur",
+      "zone": "Intérieur RDC",
+      "snapshotUrl": "/src/assets/images/cam_salon_interieur_1797458584086.jpg",
+      "online": true,
+      "motionDetected": false,
+      "recording": false,
+      "nightVision": false,
+      "lastMotionAt": "2026-12-16T22:11:30.353Z"
+    }
+  ],
+  "sirens": [
+    {
+      "id": "sir_int",
+      "name": "Sirène Intérieure Couloir",
+      "entityId": "siren.sirene_interieure",
+      "location": "interior",
+      "active": false,
+      "strobeActive": false,
+      "volumeDb": 105,
+      "durationSec": 180,
+      "tamperOk": true,
+      "battery": 100
+    },
+    {
+      "id": "sir_ext",
+      "name": "Sirène Extérieure Façade",
+      "entityId": "siren.sirene_exterieure",
+      "location": "exterior",
+      "active": false,
+      "strobeActive": false,
+      "volumeDb": 115,
+      "durationSec": 180,
+      "tamperOk": true,
+      "battery": 92
+    }
+  ],
+  "speakers": [
+    {
+      "id": "spk_google_salon",
+      "name": "Google Home Salon",
+      "entityId": "media_player.google_home_salon",
+      "platform": "google_home",
+      "room": "Salon",
+      "enabled": true,
+      "volume": 65
+    },
+    {
+      "id": "spk_google_entree",
+      "name": "Google Nest Mini Entrée",
+      "entityId": "media_player.nest_mini_entree",
+      "platform": "google_home",
+      "room": "Entrée",
+      "enabled": true,
+      "volume": 70
+    },
+    {
+      "id": "spk_alexa_cuisine",
+      "name": "Alexa Echo Dot Cuisine",
+      "entityId": "media_player.echo_dot_cuisine",
+      "platform": "alexa",
+      "room": "Cuisine",
+      "enabled": true,
+      "volume": 60
+    },
+    {
+      "id": "spk_alexa_chambre",
+      "name": "Alexa Echo Show Chambre",
+      "entityId": "media_player.echo_show_chambre",
+      "platform": "alexa",
+      "room": "Chambre",
+      "enabled": false,
+      "volume": 45
+    }
+  ],
+  "ttsRules": [
+    {
+      "id": "rule_arming",
+      "event": "arming",
+      "label": "Départ / Armement en cours",
+      "enabled": true,
+      "template": "Armement de l'alarme en cours. Vous disposez de {{delay}} secondes pour quitter le domicile.",
+      "speakerIds": [
+        "spk_google_entree",
+        "spk_google_salon",
+        "spk_alexa_cuisine"
+      ]
+    },
+    {
+      "id": "rule_armed",
+      "event": "armed",
+      "label": "Système armé",
+      "enabled": true,
+      "template": "Alarme activée en mode {{mode}} par {{actor}}.",
+      "speakerIds": [
+        "spk_google_entree",
+        "spk_google_salon"
+      ]
+    },
+    {
+      "id": "rule_disarmed",
+      "event": "disarmed",
+      "label": "Système désarmé",
+      "enabled": true,
+      "template": "Système désarmé par {{actor}}. Bienvenue à la maison.",
+      "speakerIds": [
+        "spk_google_entree",
+        "spk_google_salon",
+        "spk_alexa_cuisine"
+      ]
+    },
+    {
+      "id": "rule_open_disarmed",
+      "event": "opening_disarmed",
+      "label": "Annonce d'ouverture (alarme désarmée)",
+      "enabled": true,
+      "template": "Information : {{sensor}} vient d’être ouvert.",
+      "speakerIds": [
+        "spk_google_salon",
+        "spk_alexa_cuisine"
+      ]
+    },
+    {
+      "id": "rule_entry_delay",
+      "event": "entry_delay",
+      "label": "Délai d'entrée détecté",
+      "enabled": true,
+      "template": "Détection sur {{sensor}}. Veuillez présenter votre badge RFID ou saisir votre code PIN sous {{delay}} secondes.",
+      "speakerIds": [
+        "spk_google_entree",
+        "spk_alexa_cuisine"
+      ]
+    },
+    {
+      "id": "rule_intrusion",
+      "event": "intrusion",
+      "label": "Déclenchement d'intrusion",
+      "enabled": true,
+      "template": "Alerte intrusion ! Déclenchement sur {{sensor}}. Les sirènes et l'enregistrement vidéo sont activés.",
+      "speakerIds": [
+        "spk_google_entree",
+        "spk_google_salon",
+        "spk_alexa_cuisine",
+        "spk_alexa_chambre"
+      ]
+    },
+    {
+      "id": "rule_tamper",
+      "event": "tamper",
+      "label": "Alerte sabotage matériel",
+      "enabled": true,
+      "template": "Alerte sabotage détectée sur {{sensor}}. Vérification immédiate requise.",
+      "speakerIds": [
+        "spk_google_entree",
+        "spk_google_salon",
+        "spk_alexa_cuisine",
+        "spk_alexa_chambre"
+      ]
+    },
+    {
+      "id": "rule_technical",
+      "event": "technical",
+      "label": "Urgence technique 24h/24 (Fumée, NO, Gaz, Eau)",
+      "enabled": true,
+      "template": "Alerte technique critique ! {{sensor}} activé dans la zone {{room}}. Évacuez ou coupez les arrivées.",
+      "speakerIds": [
+        "spk_google_entree",
+        "spk_google_salon",
+        "spk_alexa_cuisine",
+        "spk_alexa_chambre"
+      ]
+    }
+  ],
+  "pinUsers": [
+    {
+      "id": "pin_1",
+      "name": "Xavier (Admin)",
+      "code": "1234",
+      "role": "admin",
+      "active": true,
+      "lastUsedAt": "2026-12-16T22:11:30.353Z"
+    },
+    {
+      "id": "pin_2",
+      "name": "Camille (Résident)",
+      "code": "4580",
+      "role": "resident",
+      "active": true
+    },
+    {
+      "id": "pin_3",
+      "name": "Accès Maintenance",
+      "code": "9021",
+      "role": "invite",
+      "active": true
+    }
+  ],
+  "rfidBadges": [
+    {
+      "id": "rfid_1",
+      "uid": "04:A3:8B:22:9F:11:80",
+      "label": "Badge Porte-clés Xavier",
+      "userName": "Xavier",
+      "active": true,
+      "scanCount": 18,
+      "lastScannedAt": "2026-12-16T22:11:30.353Z"
+    },
+    {
+      "id": "rfid_2",
+      "uid": "04:7C:19:E4:3D:02:11",
+      "label": "Carte NFC Camille",
+      "userName": "Camille",
+      "active": true,
+      "scanCount": 11
+    },
+    {
+      "id": "rfid_3",
+      "uid": "1D:4F:99:08:A2:C0:44",
+      "label": "Badge Invité / Jardinage",
+      "userName": "Invité",
+      "active": false,
+      "scanCount": 2
+    }
+  ],
+  "events": [
+    {
+      "id": "evt_1797464294872_h6p5o",
+      "timestamp": "2026-12-16T23:38:14.872Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Code de désactivation sous contrainte mis à jour",
+      "detail": "Désactivé · Alerte : Notification Push",
+      "source": "Sécurité & Accès"
+    },
+    {
+      "id": "evt_1797464294710_f3su1",
+      "timestamp": "2026-12-16T23:38:14.710Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Code de désactivation sous contrainte mis à jour",
+      "detail": "Activé · Alerte : Notification Push, Autres",
+      "source": "Sécurité & Accès"
+    },
+    {
+      "id": "evt_1797464294687_ivv1r",
+      "timestamp": "2026-12-16T23:38:14.687Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "siren",
+      "title": "Durée sirène modifiée : Sirène Intérieure Couloir",
+      "detail": "Temps de fonctionnement réglé à 180 secondes.",
+      "source": "Caméras & Sirènes"
+    },
+    {
+      "id": "evt_1797464294548_5u5an",
+      "timestamp": "2026-12-16T23:38:14.548Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "siren",
+      "title": "Durée sirène modifiée : Sirène Intérieure Couloir",
+      "detail": "Temps de fonctionnement réglé à 120 secondes.",
+      "source": "Caméras & Sirènes"
+    },
+    {
+      "id": "evt_1797460989404_5x8bv",
+      "timestamp": "2026-12-16T22:43:09.404Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "ha_sync",
+      "title": "Interrogation réseau des capteurs effectuée",
+      "detail": "14 capteurs vérifiés · tous accessibles sur le réseau.",
+      "source": "Diagnostic Réseau"
+    },
+    {
+      "id": "evt_1797459091927_ux19r",
+      "timestamp": "2026-12-16T22:11:31.927Z",
+      "severity": "info",
+      "type": "ha_sync",
+      "title": "Mode Présent mis à jour",
+      "detail": "Sortie 5s · Entrée 15s · Sirènes : interior_only",
+      "source": "Configuration Modes"
+    },
+    {
+      "id": "evt_1797459090354_nno63",
+      "timestamp": "2026-12-16T22:11:30.353Z",
+      "severity": "info",
+      "type": "state_change",
+      "title": "Centrale initialisée",
+      "detail": "Tous les capteurs périmétriques, sabotage et techniques 24h/24 sont en ligne.",
+      "source": "Sentinelle"
+    }
+  ],
+  "haConfig": {
+    "url": "",
+    "hasToken": false,
+    "alarmEntityId": "alarm_control_panel.sentinelle",
+    "connected": false
+  },
+  "duressConfig": {
+    "enabled": false,
+    "code": "9999",
+    "alertChannels": {
+      "push": true,
+      "other": false
+    },
+    "otherNote": ""
+  },
+  "language": "fr",
+  "pushMobileEnabled": true,
+  "zonesAndPersons": {
+    "homeZoneId": "zone.home",
+    "selectedZones": [
+      "zone.home"
+    ],
+    "selectedPersons": [
+      "person.xavier",
+      "person.camille"
+    ]
+  },
+  "logics": {
+    "intrusionConfirmationEnabled": false,
+    "intrusionConfirmationDelaySec": 30,
+    "bypassOpenSensors": false,
+    "geoAutoArmEnabled": false,
+    "geoReminderDistanceMeters": 250,
+    "geoAutoDisarmEnabled": false
+  },
+  "haZones": [
+    {
+      "entityId": "zone.home",
+      "name": "Maison",
+      "domain": "zone",
+      "state": "zoning",
+      "latitude": 48.8566,
+      "longitude": 2.3522,
+      "radiusMeters": 100
+    },
+    {
+      "entityId": "zone.work",
+      "name": "Bureau / Travail",
+      "domain": "zone",
+      "state": "zoning",
+      "latitude": 48.8738,
+      "longitude": 2.295,
+      "radiusMeters": 150
+    },
+    {
+      "entityId": "zone.school",
+      "name": "École",
+      "domain": "zone",
+      "state": "zoning",
+      "latitude": 48.849,
+      "longitude": 2.345,
+      "radiusMeters": 100
+    }
+  ],
+  "haPersons": [
+    {
+      "entityId": "person.xavier",
+      "name": "Xavier",
+      "domain": "person",
+      "state": "home",
+      "latitude": 48.8566,
+      "longitude": 2.3522,
+      "distanceMeters": 15
+    },
+    {
+      "entityId": "person.camille",
+      "name": "Camille",
+      "domain": "person",
+      "state": "home",
+      "latitude": 48.8566,
+      "longitude": 2.3522,
+      "distanceMeters": 22
+    },
+    {
+      "entityId": "person.invite",
+      "name": "Invité",
+      "domain": "person",
+      "state": "not_home",
+      "latitude": 48.868,
+      "longitude": 2.365,
+      "distanceMeters": 1580
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+set_sensor_mode_rule:
+  name: Définir le comportement d'un capteur par mode
+  description: Configure un détecteur (off, delayed ou instant) pour le mode Présent, Absent ou Nuit.
+  fields:
+    entity_id:
+      name: Capteur
+      required: true
+      selector:
+        entity:
+          domain: binary_sensor
+    mode:
+      name: Mode d'armement
+      required: true
+      selector:
+        select:
+          options:
+            - armed_home
+            - armed_away
+            - armed_night
+    behavior:
+      name: Comportement
+      required: true
+      selector:
+        select:
+          options:
+            - "off"
+            - delayed
+            - instant
+
+set_mode_config:
+  name: Configurer un mode d'armement
+  description: Règle les temporisations, la politique de sirènes et l'auto-contournement d'un mode.
+  fields:
+    mode:
+      name: Mode d'armement
+      required: true
+      selector:
+        select:
+          options:
+            - armed_home
+            - armed_away
+            - armed_night
+    exit_delay:
+      name: Délai de sortie (secondes)
+      selector:
+        number:
+          min: 0
+          max: 120
+    entry_delay:
+      name: Délai d'entrée (secondes)
+      selector:
+        number:
+          min: 0
+          max: 120
+    siren_policy:
+      name: Politique sirènes
+      selector:
+        select:
+          options:
+            - all
+            - interior_only
+            - silent
+    auto_bypass_open:
+      name: Contourner automatiquement les capteurs ouverts
+      selector:
+        boolean:
+
+scan_rfid:
+  name: Simuler ou traiter un badge RFID
+  description: Arme ou désarme la centrale avec un UID de badge RFID enregistré.
+  fields:
+    uid:
+      name: UID du badge
+      required: true
+      example: "04:A3:8B:22:9F:11:80"
+      selector:
+        text:
+    target_mode:
+      name: Mode d'armement si désarmée
+      default: armed_away
+      selector:
+        select:
+          options:
+            - armed_home
+            - armed_away
+            - armed_night
+
+announce_tts:
+  name: Diffuser une annonce vocale TTS
+  description: Envoie un message vocal sur toutes les enceintes Google Home et Alexa configurées.
+  fields:
+    message:
+      name: Message à prononcer
+      required: true
+      selector:
+        text:
+
+silence_sirens:
+  name: Couper toutes les sirènes
+  description: Désactive immédiatement l'ensemble des sirènes intérieures et extérieures.
+
+trigger_panic:
+  name: Déclencher Panic (Test)
+  description: Déclenche immédiatement l'alarme et les alertes pour tester la fonctionnalité Panic.

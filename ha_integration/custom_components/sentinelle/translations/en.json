@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Install Sentinelle",
+        "description": "Direct installation with no initial configuration required."
+      }
+    },
+    "abort": {
+      "already_configured": "Sentinelle is already configured on this instance."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sentinelle Settings & Devices",
+        "data": {
+          "pin_code": "Primary PIN code (leave blank to keep current)",
+          "duress_code": "Duress disarm PIN code (4-8 digits)",
+          "opening_sensors": "Opening sensors",
+          "motion_sensors": "Motion sensors",
+          "tamper_sensors": "Tamper sensors (24/7)",
+          "technical_sensors": "24h Technical detectors (Smoke, NO/CO, Gas, Flood)",
+          "interior_sirens": "Indoor sirens",
+          "exterior_sirens": "Outdoor sirens",
+          "google_speakers": "Google Home / Nest speakers (TTS)",
+          "alexa_speakers": "Alexa TTS services (comma-separated)",
+          "cameras": "Connected cameras",
+          "home_zone": "Reference home zone",
+          "zones": "Monitored Home Assistant zones",
+          "persons": "Home Assistant persons (geolocation)",
+          "intrusion_confirmation_enabled": "Intrusion confirmation (>= 2 sensors)",
+          "intrusion_confirmation_delay_sec": "Intrusion confirmation delay (seconds)",
+          "bypass_open_sensors": "Bypass open sensors when arming",
+          "geo_auto_arm_enabled": "Geolocation auto-arm",
+          "geo_reminder_distance_meters": "Distance for reminder (meters)",
+          "geo_auto_disarm_enabled": "Geolocation auto-disarm",
+          "push_enabled": "Enable Mobile Push notifications",
+          "notify_services": "Mobile Push services (e.g. notify.mobile_app_iphone)",
+          "rfid_badges": "Authorized RFID badge UIDs (comma-separated)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "Panic"
+      }
+    }
+  }
+}

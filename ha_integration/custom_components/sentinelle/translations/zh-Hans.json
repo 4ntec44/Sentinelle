@@ -1,0 +1,52 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "安装 Sentinelle",
+        "description": "无需初始配置即可直接安装。"
+      }
+    },
+    "abort": {
+      "already_configured": "此实例已配置 Sentinelle。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sentinelle 设置与设备",
+        "data": {
+          "pin_code": "主 PIN 码（留空以保留原密码）",
+          "duress_code": "胁迫撤防密码（4-8位数字）",
+          "opening_sensors": "门窗开合传感器",
+          "motion_sensors": "移动传感器",
+          "tamper_sensors": "防拆传感器（24小时）",
+          "technical_sensors": "24小时技术探测器（烟雾、NO/CO、燃气、水浸）",
+          "interior_sirens": "室内警笛",
+          "exterior_sirens": "室外警笛",
+          "google_speakers": "Google Home / Nest 音箱 (TTS)",
+          "alexa_speakers": "Alexa TTS 服务（逗号分隔）",
+          "cameras": "联网摄像头",
+          "home_zone": "默认家庭参考区域",
+          "zones": "监控的 Home Assistant 区域",
+          "persons": "Home Assistant 人员（地理围栏）",
+          "intrusion_confirmation_enabled": "入侵确认（>= 2 个传感器）",
+          "intrusion_confirmation_delay_sec": "入侵确认延时（秒）",
+          "bypass_open_sensors": "布防时旁路未闭合传感器",
+          "geo_auto_arm_enabled": "地理围栏自动布防",
+          "geo_reminder_distance_meters": "提醒距离（米）",
+          "geo_auto_disarm_enabled": "地理围栏自动撤防",
+          "push_enabled": "启用手机推送通知",
+          "notify_services": "手机推送服务（例如: notify.mobile_app_iphone）",
+          "rfid_badges": "已授权的 RFID 卡 UID（逗号分隔）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "紧急报警 (Panic)"
+      }
+    }
+  }
+}

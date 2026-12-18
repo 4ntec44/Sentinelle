@@ -1,0 +1,781 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Bell,
+  BellOff,
+  Camera,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  DoorOpen,
+  Flame,
+  Footprints,
+  Lock,
+  Moon,
+  ShieldAlert,
+  ShieldCheck,
+  Volume2,
+  VolumeX,
+  Wrench,
+} from 'lucide-react';
+import type { AlarmSensor, AlarmState, AlarmSystemState, ArmMode } from '../types/alarm';
+import { useI18n } from '../translations';
+import { KeypadPanel } from './KeypadPanel';
+import type { SettingsSection } from './SettingsView';
+
+interface DashboardViewProps {
+  system: AlarmSystemState;
+  audioEnabled: boolean;
+  onToggleAudio: () => void;
+  pushPermission: NotificationPermission;
+  onRequestPush: () => void;
+  onPinAction: (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => Promise<void>;
+  onRfidScan: (uid: string, targetMode?: ArmMode, action?: 'arm' | 'disarm') => Promise<void>;
+  onSilenceSirens: () => Promise<void>;
+  onTriggerSensor: (id: string, active: boolean) => Promise<void>;
+  onNavigateTab: (
+    tab: 'dashboard' | 'equipments' | 'journal' | 'settings' | 'ha',
+    section?: SettingsSection
+  ) => void;
+  busy: boolean;
+  keypadError: string | null;
+}
+
+export const DashboardView: React.FC<DashboardViewProps> = ({
+  system,
+  audioEnabled,
+  onToggleAudio,
+  pushPermission,
+  onRequestPush,
+  onPinAction,
+  onRfidScan,
+  onSilenceSirens,
+  onTriggerSensor,
+  onNavigateTab,
+  busy,
+  keypadError,
+}) => {
+  const { t, formatTime } = useI18n();
+
+  const stateVisuals = (
+    state: AlarmState
+  ): {
+    title: string;
+    subtitle: string;
+    badgeBg: string;
+    icon: React.ReactNode;
+  } => {
+    switch (state) {
+      case 'disarmed':
+        return {
+          title: t('dashboard.states.disarmedTitle'),
+          subtitle: t('dashboard.states.disarmedSubtitle'),
+          badgeBg: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+          icon: <ShieldCheck className="w-7 h-7 text-emerald-600 shrink-0" />,
+        };
+      case 'arming':
+        return {
+          title: t('dashboard.states.armingTitle'),
+          subtitle: t('dashboard.states.armingSubtitle'),
+          badgeBg: 'bg-amber-50 border-amber-300 text-amber-950',
+          icon: <Lock className="w-7 h-7 text-amber-600 shrink-0" />,
+        };
+      case 'armed_home':
+        return {
+          title: t('dashboard.states.armedHomeTitle'),
+          subtitle: t('dashboard.states.armedHomeSubtitle'),
+          badgeBg: 'bg-slate-900 border-slate-800 text-white',
+          icon: <Lock className="w-7 h-7 text-emerald-400 shrink-0" />,
+        };
+      case 'armed_night':
+        return {
+          title: t('dashboard.states.armedNightTitle'),
+          subtitle: t('dashboard.states.armedNightSubtitle'),
+          badgeBg: 'bg-slate-900 border-slate-800 text-white',
+          icon: <Moon className="w-7 h-7 text-sky-400 shrink-0" />,
+        };
+      case 'armed_away':
+        return {
+          title: t('dashboard.states.armedAwayTitle'),
+          subtitle: t('dashboard.states.armedAwaySubtitle'),
+          badgeBg: 'bg-slate-900 border-slate-800 text-white',
+          icon: <ShieldCheck className="w-7 h-7 text-emerald-400 shrink-0" />,
+        };
+      case 'pending':
+        return {
+          title: t('dashboard.states.pendingTitle'),
+          subtitle: t('dashboard.states.pendingSubtitle'),
+          badgeBg: 'bg-amber-100 border-amber-400 text-amber-950',
+          icon: <AlertTriangle className="w-7 h-7 text-amber-700 shrink-0" />,
+        };
+      case 'triggered':
+        return {
+          title: t('dashboard.states.triggeredTitle'),
+          subtitle: t('dashboard.states.triggeredSubtitle'),
+          badgeBg: 'bg-red-600 border-red-700 text-white',
+          icon: <ShieldAlert className="w-7 h-7 text-white shrink-0" />,
+        };
+    }
+  };
+
+  const sensorErrorReason = (sensor: AlarmSensor): string | null => {
+    if (sensor.tampered) return t('dashboard.reasons.tampered');
+    if (sensor.online === false) return t('dashboard.reasons.offline');
+    if (sensor.triggered) {
+      if (sensor.category === 'opening') return t('dashboard.reasons.open');
+      if (sensor.category === 'motion') return t('dashboard.reasons.motion');
+      if (sensor.category === 'technical') return t('dashboard.reasons.alert24h');
+      return t('dashboard.reasons.triggered');
+    }
+    if (sensor.battery <= 15) return t('dashboard.reasons.battery', { pct: sensor.battery });
+    if (sensor.signalStrength <= 20) return t('dashboard.reasons.weakSignal');
+    return null;
+  };
+
+  const vis = stateVisuals(system.alarmState);
+  const openingSensors = system.sensors.filter((s) => s.category === 'opening');
+  const motionSensors = system.sensors.filter((s) => s.category === 'motion');
+  const tamperSensors = system.sensors.filter((s) => s.category === 'tamper');
+  const techSensors = system.sensors.filter((s) => s.category === 'technical');
+
+  const openCount = openingSensors.filter((s) => s.triggered).length;
+  const motionCount = motionSensors.filter((s) => s.triggered).length;
+  const tamperCount = tamperSensors.filter((s) => s.triggered).length;
+  const techAlertCount = techSensors.filter((s) => s.triggered).length;
+  const activeSirens = system.sirens.filter((s) => s.active).length;
+
+  const quickTestSensors: AlarmSensor[] = [
+    openingSensors[0],
+    motionSensors[0],
+    tamperSensors[0],
+    ...techSensors,
+  ].filter(Boolean);
+
+  // Camera carousel with automatic rotation & priority lock on motion detection
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const motionCameras = useMemo(
+    () => system.cameras.filter((c) => c.motionDetected),
+    [system.cameras]
+  );
+
+  useEffect(() => {
+    if (system.cameras.length <= 1) return;
+    const intervalMs = motionCameras.length > 0 ? 3500 : 5000;
+    const timer = window.setInterval(() => {
+      setCarouselIndex((prev) => prev + 1);
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [system.cameras.length, motionCameras.length]);
+
+  const displayedCamera = useMemo(() => {
+    if (system.cameras.length === 0) return null;
+    if (motionCameras.length > 0) {
+      return motionCameras[carouselIndex % motionCameras.length];
+    }
+    return system.cameras[carouselIndex % system.cameras.length];
+  }, [system.cameras, motionCameras, carouselIndex]);
+
+  const displayedIndex = displayedCamera
+    ? system.cameras.findIndex((c) => c.id === displayedCamera.id)
+    : 0;
+
+  const errorSensors = useMemo(
+    () =>
+      system.sensors
+        .map((sensor) => ({ sensor, reason: sensorErrorReason(sensor) }))
+        .filter((entry): entry is { sensor: AlarmSensor; reason: string } => entry.reason !== null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [system.sensors, t]
+  );
+
+  const totalSensors = system.sensors.length;
+  const healthySensors = totalSensors - errorSensors.length;
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 items-start">
+      {/* COLONNE 1 (1/4) : Carrousel Caméras -> Santé Capteurs -> Journal Temps Réel */}
+      <div className="lg:col-span-1 order-3 lg:order-1 flex flex-col gap-5">
+        {/* 1. Carte Carrousel des Caméras */}
+        <section
+          className={`rounded-2xl bg-white border p-4 space-y-3 transition-colors ${
+            motionCameras.length > 0
+              ? 'border-red-400 ring-2 ring-red-500/15'
+              : 'border-slate-200'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-slate-900 truncate">
+                {t('dashboard.liveCameras')}
+              </h2>
+              <p className="text-[11px] text-slate-500 truncate">
+                {motionCameras.length > 0
+                  ? t('dashboard.motionActiveCount', { count: motionCameras.length })
+                  : t('dashboard.autoRotation', { count: system.cameras.length })}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('settings', 'cameras')}
+              className="text-[11px] font-medium text-slate-700 hover:text-slate-900 underline underline-offset-4 shrink-0 cursor-pointer"
+            >
+              {t('dashboard.manage')}
+            </button>
+          </div>
+
+          {displayedCamera ? (
+            <div className="space-y-2.5">
+              <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 aspect-video">
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 bg-slate-900">
+                  <Camera className="w-6 h-6 mb-1" />
+                  <span className="text-[11px]">{displayedCamera.name}</span>
+                </div>
+                <img
+                  src={displayedCamera.snapshotUrl}
+                  alt={displayedCamera.name}
+                  referrerPolicy="no-referrer"
+                  className="relative z-10 w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/85 via-black/20 to-black/30 p-3 flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                    <span
+                      className={`px-2 py-0.5 rounded font-semibold ${
+                        displayedCamera.recording
+                          ? 'bg-red-600 text-white'
+                          : 'bg-black/50 text-slate-200'
+                      }`}
+                    >
+                      {displayedCamera.recording ? t('dashboard.rec') : t('dashboard.standby')}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded font-semibold ${
+                        displayedCamera.motionDetected
+                          ? 'bg-red-600 text-white animate-pulse'
+                          : 'bg-black/50 text-emerald-300'
+                      }`}
+                    >
+                      {displayedCamera.motionDetected
+                        ? t('dashboard.motionBadge')
+                        : t('dashboard.calmBadge')}
+                    </span>
+                  </div>
+
+                  <div className="flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">
+                        {displayedCamera.name}
+                      </div>
+                      <div className="text-[11px] text-slate-300 truncate">
+                        {displayedCamera.zone}
+                      </div>
+                    </div>
+                    {system.cameras.length > 1 && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          aria-label={t('dashboard.prevCamera')}
+                          onClick={() =>
+                            setCarouselIndex((prev) =>
+                              prev === 0 ? system.cameras.length - 1 : prev - 1
+                            )
+                          }
+                          className="p-1 rounded-md bg-black/55 hover:bg-black/80 text-white cursor-pointer"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={t('dashboard.nextCamera')}
+                          onClick={() => setCarouselIndex((prev) => prev + 1)}
+                          className="p-1 rounded-md bg-black/55 hover:bg-black/80 text-white cursor-pointer"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {system.cameras.length > 1 && (
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex items-center gap-1.5">
+                    {system.cameras.map((cam, idx) => (
+                      <button
+                        key={cam.id}
+                        type="button"
+                        aria-label={t('dashboard.showCamera', { name: cam.name })}
+                        onClick={() => setCarouselIndex(idx)}
+                        className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                          idx === displayedIndex
+                            ? cam.motionDetected
+                              ? 'w-5 bg-red-600'
+                              : 'w-5 bg-slate-900'
+                            : cam.motionDetected
+                            ? 'w-2 bg-red-400'
+                            : 'w-2 bg-slate-300 hover:bg-slate-400'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                    {displayedIndex + 1}/{system.cameras.length}
+                  </span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-xl bg-slate-100 p-6 text-center text-xs text-slate-500">
+              {t('dashboard.noCameras')}
+            </div>
+          )}
+        </section>
+
+        {/* 2. Carte Synthèse Nombre & Santé des Capteurs */}
+        <section
+          className={`rounded-2xl border p-4 space-y-3 transition-colors ${
+            errorSensors.length > 0
+              ? 'bg-red-50/70 border-red-300'
+              : 'bg-white border-slate-200'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900">
+              {t('dashboard.sensorStatusTitle')}
+            </h2>
+            <span className="text-xs font-mono font-semibold text-slate-700 tabular-nums">
+              {t('dashboard.sensorsCount', { count: totalSensors })}
+            </span>
+          </div>
+
+          {errorSensors.length === 0 ? (
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 flex items-start gap-2.5">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-emerald-950">
+                  {t('dashboard.allGood')}
+                </div>
+                <div className="text-[11px] text-emerald-800 mt-0.5">
+                  {t('dashboard.allSensorsHealthy', {
+                    healthy: healthySensors,
+                    total: totalSensors,
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="rounded-xl bg-red-100/80 border border-red-300 p-3 flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-red-950 tabular-nums">
+                    {t('dashboard.sensorsInError', { count: errorSensors.length })}
+                  </div>
+                  <div className="text-[11px] text-red-800 mt-0.5 tabular-nums">
+                    {t('dashboard.healthyRatio', {
+                      healthy: healthySensors,
+                      total: totalSensors,
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                {errorSensors.slice(0, 3).map(({ sensor, reason }) => (
+                  <button
+                    key={sensor.id}
+                    type="button"
+                    onClick={() => onNavigateTab('settings', 'sensors')}
+                    className="w-full rounded-lg bg-white border border-red-200 px-2.5 py-2 text-left flex items-center justify-between gap-2 hover:bg-red-50/40 transition-colors cursor-pointer"
+                  >
+                    <span className="text-xs font-medium text-slate-900 truncate">
+                      {sensor.name}
+                    </span>
+                    <span className="text-[11px] font-semibold text-red-700 shrink-0">
+                      {reason}
+                    </span>
+                  </button>
+                ))}
+                {errorSensors.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('settings', 'sensors')}
+                    className="w-full text-center text-[11px] font-medium text-red-800 hover:underline pt-0.5 cursor-pointer"
+                  >
+                    {t('dashboard.moreSensors', { count: errorSensors.length - 3 })}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500">
+            <span className="tabular-nums">
+              {t('dashboard.okAndErrors', {
+                healthy: healthySensors,
+                errors: errorSensors.length,
+              })}
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('settings', 'sensors')}
+              className="font-medium text-slate-700 hover:text-slate-900 underline underline-offset-4 cursor-pointer"
+            >
+              {t('dashboard.details')}
+            </button>
+          </div>
+        </section>
+
+        {/* 3. Journal Temps Réel */}
+        <section className="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col">
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-slate-900">
+                {t('dashboard.realtimeJournal')}
+              </h2>
+              <p className="text-[11px] text-slate-500 truncate">
+                {t('dashboard.journalSubtitle')}
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                {t('dashboard.eventsShort', { count: system.events.length })}
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('journal')}
+                className="text-[11px] font-medium text-slate-700 hover:text-slate-900 underline underline-offset-4 cursor-pointer"
+              >
+                {t('dashboard.viewAll')}
+              </button>
+            </div>
+          </div>
+
+          <div className="divide-y divide-slate-100 overflow-y-auto max-h-[290px] pr-1">
+            {system.events.slice(0, 12).map((evt) => (
+              <div key={evt.id} className="py-2.5">
+                <div
+                  className={`text-xs font-medium ${
+                    evt.severity === 'critical'
+                      ? 'text-red-600'
+                      : evt.severity === 'warning'
+                      ? 'text-amber-700'
+                      : 'text-slate-900'
+                  }`}
+                >
+                  {evt.title}
+                </div>
+                <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-2">{evt.detail}</p>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  {evt.source} ·{' '}
+                  <span className="font-mono tabular-nums">{formatTime(evt.timestamp)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* COLONNE 2 (2/4) : Informations générales du système */}
+      <div className="lg:col-span-2 order-1 lg:order-2 flex flex-col gap-5">
+        {/* Primary Status Anchor */}
+        <div className={`rounded-2xl border p-6 transition-colors ${vis.badgeBg}`}>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-4 min-w-0">
+              <div className="mt-0.5">{vis.icon}</div>
+              <div className="min-w-0">
+                <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-balance">
+                  {vis.title}
+                </h1>
+                <p
+                  className={`mt-1.5 text-sm leading-relaxed ${
+                    system.alarmState === 'disarmed' ||
+                    system.alarmState === 'arming' ||
+                    system.alarmState === 'pending'
+                      ? 'opacity-80'
+                      : 'text-slate-200'
+                  }`}
+                >
+                  {system.triggerReason
+                    ? t('dashboard.reasonPrefix', { reason: system.triggerReason })
+                    : vis.subtitle}
+                </p>
+              </div>
+            </div>
+
+            {(system.alarmState === 'arming' || system.alarmState === 'pending') && (
+              <div className="rounded-xl bg-black/15 px-4 py-2 text-right shrink-0">
+                <div className="text-xs opacity-80">{t('dashboard.countdown')}</div>
+                <div className="text-3xl font-mono font-bold tabular-nums">
+                  {system.countdownRemaining}s
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 pt-4 border-t border-current/15 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2 opacity-85">
+              <span>
+                {t('dashboard.lastAction', {
+                  actor: system.lastAuthBy || t('dashboard.systemActor'),
+                })}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">{formatTime(system.lastUpdatedAt)}</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {system.haConfig.connected
+                  ? t('dashboard.haConnected', { version: system.haConfig.haVersion || 'API' })
+                  : t('dashboard.simulatorMode')}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {activeSirens > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void onSilenceSirens()}
+                  className="min-h-[40px] px-3.5 py-2 rounded-lg bg-white text-red-700 font-semibold text-xs hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {t('dashboard.silenceSirens', { count: activeSirens })}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onToggleAudio}
+                className="min-h-[40px] px-3 py-2 rounded-lg bg-black/10 hover:bg-black/20 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {audioEnabled ? (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>{t('dashboard.audioActive')}</span>
+                  </>
+                ) : (
+                  <>
+                    <VolumeX className="w-3.5 h-3.5" />
+                    <span>{t('dashboard.audioMuted')}</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onRequestPush}
+                className="min-h-[40px] px-3 py-2 rounded-lg bg-black/10 hover:bg-black/20 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {pushPermission === 'granted' ? (
+                  <>
+                    <Bell className="w-3.5 h-3.5" />
+                    <span>{t('dashboard.pushEnabled')}</span>
+                  </>
+                ) : (
+                  <>
+                    <BellOff className="w-3.5 h-3.5" />
+                    <span>{t('dashboard.enablePush')}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 4-Column Sensor Category Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button
+            type="button"
+            onClick={() => onNavigateTab('settings', 'sensors')}
+            className="rounded-xl bg-white border border-slate-200 p-4 text-left hover:border-slate-300 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium">{t('dashboard.strip.openings')}</span>
+              <DoorOpen className="w-4 h-4" />
+            </div>
+            <div className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">
+              {openCount}/{openingSensors.length}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {openCount === 0
+                ? t('dashboard.strip.allClosed')
+                : t('dashboard.strip.openCount', { count: openCount })}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('settings', 'sensors')}
+            className="rounded-xl bg-white border border-slate-200 p-4 text-left hover:border-slate-300 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium">{t('dashboard.strip.motions')}</span>
+              <Footprints className="w-4 h-4" />
+            </div>
+            <div className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">
+              {motionCount}/{motionSensors.length}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {motionCount === 0
+                ? t('dashboard.strip.zonesCalm')
+                : t('dashboard.strip.motionCount', { count: motionCount })}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('settings', 'sensors')}
+            className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+              tamperCount > 0
+                ? 'bg-red-50 border-red-300'
+                : 'bg-white border-slate-200 hover:border-slate-300'
+            }`}
+          >
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium">{t('dashboard.strip.tamper24h')}</span>
+              <Wrench className="w-4 h-4" />
+            </div>
+            <div className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">
+              {tamperCount}/{tamperSensors.length}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {tamperCount === 0
+                ? t('dashboard.strip.housingsIntact')
+                : t('dashboard.strip.tamperAlert')}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('settings', 'sensors')}
+            className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+              techAlertCount > 0
+                ? 'bg-red-50 border-red-300'
+                : 'bg-white border-slate-200 hover:border-slate-300'
+            }`}
+          >
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium">{t('dashboard.strip.tech24h')}</span>
+              <Flame className="w-4 h-4" />
+            </div>
+            <div className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">
+              {techAlertCount}/{techSensors.length}
+            </div>
+            <div className="mt-1 text-xs text-slate-500">
+              {techAlertCount === 0
+                ? t('dashboard.strip.techTypes')
+                : t('dashboard.strip.dangerDetected')}
+            </div>
+          </button>
+        </div>
+
+        {/* Arming Modes Coverage & Quick Sensor Test Bar */}
+        <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                {t('dashboard.coverageTitle')}
+              </h2>
+              <p className="text-xs text-slate-500">{t('dashboard.coverageSubtitle')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('settings', 'modes')}
+              className="text-xs font-medium text-slate-700 hover:text-slate-900 underline underline-offset-4 cursor-pointer whitespace-nowrap"
+            >
+              {t('dashboard.configureModes')}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {(['armed_home', 'armed_away', 'armed_night'] as const).map((m) => {
+              const cfg = system.armModeConfigs[m];
+              const activeIntrusion = system.sensors.filter(
+                (s) => !s.always24h && s.modeRules?.[m] !== 'off'
+              ).length;
+              const isCurrent = system.alarmState === m;
+              const modeLabelText = t(`modes.${m}.label`);
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => onNavigateTab('settings', 'modes')}
+                  className={`rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                    isCurrent
+                      ? 'bg-slate-900 border-slate-900 text-white'
+                      : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-900'
+                  }`}
+                >
+                  <div className="text-xs font-semibold">
+                    {t('dashboard.modeCardTitle', { label: modeLabelText })}
+                  </div>
+                  <div
+                    className={`text-xs mt-1 tabular-nums ${
+                      isCurrent ? 'text-slate-300' : 'text-slate-600'
+                    }`}
+                  >
+                    {t('dashboard.sensorsPlus24h', { count: activeIntrusion })}
+                  </div>
+                  <div
+                    className={`text-[11px] font-mono mt-0.5 tabular-nums ${
+                      isCurrent ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    {m === 'armed_night'
+                      ? t('dashboard.immediateArming')
+                      : t('dashboard.delaysShort', {
+                          exit: cfg.exitDelaySec,
+                          entry: cfg.entryDelaySec,
+                        })}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pt-2">
+            <h3 className="text-xs font-semibold text-slate-900 mb-2">
+              {t('dashboard.quickSimulator')}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {quickTestSensors.map((sensor) => (
+                <button
+                  key={sensor.id}
+                  type="button"
+                  onClick={() => void onTriggerSensor(sensor.id, !sensor.triggered)}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                    sensor.triggered
+                      ? 'bg-red-50 border-red-300 text-red-900'
+                      : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-800'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium truncate">{sensor.name}</div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {sensor.room} ·{' '}
+                      {sensor.always24h
+                        ? t('dashboard.always24h')
+                        : t('dashboard.modeConfigured')}
+                    </div>
+                  </div>
+                  <span className="text-xs font-medium shrink-0 whitespace-nowrap">
+                    {sensor.triggered ? t('dashboard.reset') : t('dashboard.trigger')}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* COLONNE 3 (1/4) : Clavier PIN & Lecteur RFID */}
+      <div className="lg:col-span-1 order-2 lg:order-3">
+        <KeypadPanel
+          alarmState={system.alarmState}
+          armModeConfigs={system.armModeConfigs}
+          sensors={system.sensors}
+          rfidBadges={system.rfidBadges}
+          onPinAction={onPinAction}
+          onRfidScan={onRfidScan}
+          busy={busy}
+          errorMessage={keypadError}
+        />
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,6 @@
+{
+  "name": "Sentinelle HA",
+  "description": "Centrale d'alarme et supervision domotique Home Assistant avec capteurs d'ouverture, mouvement, sabotage, détecteurs techniques 24h/24, caméras, sirènes, code PIN, badges RFID, annonces TTS et notifications push.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

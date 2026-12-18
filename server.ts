@@ -1,0 +1,3374 @@
+import express from 'express';
+import type { Request, Response } from 'express';
+import fs from 'fs';
+import http from 'http';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import zlib from 'zlib';
+import dotenv from 'dotenv';
+import type {
+  AlarmEvent,
+  AlarmSensor,
+  AlarmState,
+  AlarmSystemState,
+  ArmMode,
+  ArmModeConfig,
+  DuressConfig,
+  EventSeverity,
+  HaAvailableEntity,
+  LanguageCode,
+  LogicsConfig,
+  PinUser,
+  RfidBadge,
+  SensorCategory,
+  SensorModeBehavior,
+  SirenDevice,
+  SirenPolicy,
+  TechnicalSubtype,
+  TtsRule,
+  TtsSpeaker,
+  TtsTriggerEvent,
+  ZonesAndPersonsConfig,
+} from './src/types/alarm.ts';
+
+dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DATA_DIR = path.join(__dirname, 'data');
+const STATE_FILE = path.join(DATA_DIR, 'alarm-state.json');
+const SECRET_FILE = path.join(DATA_DIR, 'ha-secret.json');
+const PORT = Number(process.env.PORT || 3000);
+
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function uid(prefix: string): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function createDefaultDuressConfig(): DuressConfig {
+  return {
+    enabled: false,
+    code: '9999',
+    alertChannels: {
+      push: true,
+      other: false,
+    },
+    otherNote: '',
+  };
+}
+
+function createDefaultZonesAndPersons(): ZonesAndPersonsConfig {
+  return {
+    homeZoneId: 'zone.home',
+    selectedZones: ['zone.home'],
+    selectedPersons: ['person.xavier', 'person.camille'],
+  };
+}
+
+function createDefaultLogics(): LogicsConfig {
+  return {
+    intrusionConfirmationEnabled: false,
+    intrusionConfirmationDelaySec: 30,
+    bypassOpenSensors: false,
+    geoAutoArmEnabled: false,
+    geoReminderDistanceMeters: 250,
+    geoAutoDisarmEnabled: false,
+  };
+}
+
+function createDefaultHaZones(): HaAvailableEntity[] {
+  return [
+    {
+      entityId: 'zone.home',
+      name: 'Maison',
+      domain: 'zone',
+      state: 'zoning',
+      latitude: 48.8566,
+      longitude: 2.3522,
+      radiusMeters: 100,
+    },
+    {
+      entityId: 'zone.work',
+      name: 'Bureau / Travail',
+      domain: 'zone',
+      state: 'zoning',
+      latitude: 48.8738,
+      longitude: 2.295,
+      radiusMeters: 150,
+    },
+    {
+      entityId: 'zone.school',
+      name: 'École',
+      domain: 'zone',
+      state: 'zoning',
+      latitude: 48.849,
+      longitude: 2.345,
+      radiusMeters: 100,
+    },
+  ];
+}
+
+function createDefaultHaPersons(): HaAvailableEntity[] {
+  return [
+    {
+      entityId: 'person.xavier',
+      name: 'Xavier',
+      domain: 'person',
+      state: 'home',
+      latitude: 48.8566,
+      longitude: 2.3522,
+      distanceMeters: 15,
+    },
+    {
+      entityId: 'person.camille',
+      name: 'Camille',
+      domain: 'person',
+      state: 'home',
+      latitude: 48.8566,
+      longitude: 2.3522,
+      distanceMeters: 22,
+    },
+    {
+      entityId: 'person.invite',
+      name: 'Invité',
+      domain: 'person',
+      state: 'not_home',
+      latitude: 48.868,
+      longitude: 2.365,
+      distanceMeters: 1580,
+    },
+  ];
+}
+
+const SIMULATED_HA_SENSORS_CATALOG: HaAvailableEntity[] = [
+  { entityId: 'binary_sensor.porte_terrasse_contact', name: 'Porte terrasse arrière', domain: 'binary_sensor', state: 'off', deviceClass: 'door', room: 'Terrasse', category: 'opening' },
+  { entityId: 'binary_sensor.fenetre_chambre_contact', name: 'Fenêtre chambre parentale', domain: 'binary_sensor', state: 'off', deviceClass: 'window', room: 'Chambre', category: 'opening' },
+  { entityId: 'binary_sensor.fenetre_bureau_contact', name: 'Fenêtre bureau', domain: 'binary_sensor', state: 'off', deviceClass: 'window', room: 'Bureau', category: 'opening' },
+  { entityId: 'binary_sensor.portail_entree_contact', name: 'Portail motorisé', domain: 'binary_sensor', state: 'off', deviceClass: 'garage_door', room: 'Extérieur', category: 'opening' },
+  { entityId: 'binary_sensor.mvt_etage_occupancy', name: 'Détecteur PIR palier étage', domain: 'binary_sensor', state: 'off', deviceClass: 'motion', room: 'Étage', category: 'motion' },
+  { entityId: 'binary_sensor.mvt_garage_occupancy', name: 'Détecteur PIR garage', domain: 'binary_sensor', state: 'off', deviceClass: 'motion', room: 'Garage', category: 'motion' },
+  { entityId: 'binary_sensor.mvt_entree_presence', name: 'Radar présence porche', domain: 'binary_sensor', state: 'off', deviceClass: 'presence', room: 'Porche', category: 'motion' },
+  { entityId: 'binary_sensor.boitier_gsm_tamper', name: 'Sabotage module secours GSM', domain: 'binary_sensor', state: 'off', deviceClass: 'tamper', room: 'Local technique', category: 'tamper' },
+  { entityId: 'binary_sensor.detecteur_vibration_baie', name: 'Capteur choc & vibration baie', domain: 'binary_sensor', state: 'off', deviceClass: 'vibration', room: 'Salon', category: 'tamper' },
+  { entityId: 'binary_sensor.fumee_etage_smoke', name: 'Détecteur de fumée étage', domain: 'binary_sensor', state: 'off', deviceClass: 'smoke', room: 'Étage', category: 'technical', technicalSubtype: 'smoke' },
+  { entityId: 'binary_sensor.co_garage_carbon_monoxide', name: 'Détecteur CO garage', domain: 'binary_sensor', state: 'off', deviceClass: 'carbon_monoxide', room: 'Garage', category: 'technical', technicalSubtype: 'no_co' },
+  { entityId: 'binary_sensor.gaz_chaufferie_gas', name: 'Détecteur gaz chaufferie', domain: 'binary_sensor', state: 'off', deviceClass: 'gas', room: 'Chaufferie', category: 'technical', technicalSubtype: 'gas' },
+  { entityId: 'binary_sensor.inondation_sous_sol_moisture', name: 'Détecteur fuite eau sous-sol', domain: 'binary_sensor', state: 'off', deviceClass: 'moisture', room: 'Sous-sol', category: 'technical', technicalSubtype: 'flood' },
+];
+
+const SIMULATED_HA_SPEAKERS_CATALOG: HaAvailableEntity[] = [
+  { entityId: 'media_player.google_home_bureau', name: 'Google Nest Audio Bureau', domain: 'media_player', state: 'idle', room: 'Bureau' },
+  { entityId: 'media_player.echo_dot_salon', name: 'Alexa Echo Salon', domain: 'media_player', state: 'idle', room: 'Salon' },
+  { entityId: 'media_player.nest_hub_cuisine', name: 'Google Nest Hub Cuisine', domain: 'media_player', state: 'idle', room: 'Cuisine' },
+];
+
+function createDefaultArmModeConfigs(): Record<ArmMode, ArmModeConfig> {
+  return {
+    armed_home: {
+      mode: 'armed_home',
+      label: 'Présent',
+      description: 'Protection périmétrique lorsque vous êtes à la maison. Les détecteurs intérieurs sont ignorés.',
+      enabled: true,
+      exitDelaySec: 5,
+      entryDelaySec: 15,
+      sirenPolicy: 'interior_only',
+      autoBypassOpen: false,
+      categoryDefaults: {
+        opening: 'delayed',
+        motion: 'off',
+        tamper: 'instant',
+        technical: 'instant',
+      },
+    },
+    armed_away: {
+      mode: 'armed_away',
+      label: 'Absent',
+      description: 'Protection intégrale du domicile (ouvertures, mouvements, caméras et sirènes extérieures).',
+      enabled: true,
+      exitDelaySec: 15,
+      entryDelaySec: 20,
+      sirenPolicy: 'all',
+      autoBypassOpen: false,
+      categoryDefaults: {
+        opening: 'delayed',
+        motion: 'instant',
+        tamper: 'instant',
+        technical: 'instant',
+      },
+    },
+    armed_night: {
+      mode: 'armed_night',
+      label: 'Nuit',
+      description: 'Surveillance périmétrique renforcée et rez-de-chaussée pendant le sommeil.',
+      enabled: true,
+      exitDelaySec: 10,
+      entryDelaySec: 15,
+      sirenPolicy: 'all',
+      autoBypassOpen: false,
+      categoryDefaults: {
+        opening: 'instant',
+        motion: 'off',
+        tamper: 'instant',
+        technical: 'instant',
+      },
+    },
+  };
+}
+
+function createInitialState(): AlarmSystemState {
+  const now = nowIso();
+  return {
+    alarmState: 'disarmed',
+    targetMode: null,
+    countdownRemaining: 0,
+    exitDelaySec: 15,
+    entryDelaySec: 20,
+    armModeConfigs: createDefaultArmModeConfigs(),
+    triggerReason: null,
+    lastUpdatedAt: now,
+    lastAuthBy: 'Xavier (Code PIN)',
+    language: 'fr',
+    pushMobileEnabled: true,
+    zonesAndPersons: createDefaultZonesAndPersons(),
+    logics: createDefaultLogics(),
+    haZones: createDefaultHaZones(),
+    haPersons: createDefaultHaPersons(),
+    sensors: [
+      {
+        id: 'sen_door_main',
+        name: "Porte d'entrée principale",
+        entityId: 'binary_sensor.porte_entree_contact',
+        room: 'Entrée',
+        category: 'opening',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'delayed', armed_away: 'delayed', armed_night: 'instant' },
+        always24h: false,
+        battery: 94,
+        signalStrength: -58,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_patio_door',
+        name: 'Baie vitrée terrasse',
+        entityId: 'binary_sensor.baie_salon_contact',
+        room: 'Salon',
+        category: 'opening',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' },
+        always24h: false,
+        battery: 88,
+        signalStrength: -62,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_garage_door',
+        name: 'Porte sectionnelle garage',
+        entityId: 'binary_sensor.porte_garage_contact',
+        room: 'Garage',
+        category: 'opening',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'delayed', armed_away: 'delayed', armed_night: 'instant' },
+        always24h: false,
+        battery: 79,
+        signalStrength: -71,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_win_kitchen',
+        name: 'Fenêtre cuisine',
+        entityId: 'binary_sensor.fenetre_cuisine_contact',
+        room: 'Cuisine',
+        category: 'opening',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' },
+        always24h: false,
+        battery: 91,
+        signalStrength: -60,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_mot_hall',
+        name: 'Détecteur PIR couloir',
+        entityId: 'binary_sensor.mvt_couloir_occupancy',
+        room: 'Entrée',
+        category: 'motion',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: false,
+        armedInNight: false,
+        armedInAway: true,
+        modeRules: { armed_home: 'off', armed_away: 'delayed', armed_night: 'off' },
+        always24h: false,
+        battery: 86,
+        signalStrength: -55,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_mot_living',
+        name: 'Détecteur PIR salon',
+        entityId: 'binary_sensor.mvt_salon_occupancy',
+        room: 'Salon',
+        category: 'motion',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: false,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'off', armed_away: 'instant', armed_night: 'instant' },
+        always24h: false,
+        battery: 92,
+        signalStrength: -57,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_mot_garden',
+        name: 'Détecteur extérieur jardin',
+        entityId: 'binary_sensor.mvt_jardin_occupancy',
+        room: 'Jardin',
+        category: 'motion',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: false,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'off', armed_away: 'instant', armed_night: 'instant' },
+        always24h: false,
+        battery: 76,
+        signalStrength: -74,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_tamp_panel',
+        name: 'Sabotage centrale murale',
+        entityId: 'binary_sensor.centrale_sabotage_tamper',
+        room: 'Entrée',
+        category: 'tamper',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' },
+        always24h: true,
+        battery: 100,
+        signalStrength: -42,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_tamp_rfid',
+        name: 'Sabotage clavier & lecteur RFID',
+        entityId: 'binary_sensor.lecteur_rfid_sabotage_tamper',
+        room: 'Entrée',
+        category: 'tamper',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' },
+        always24h: true,
+        battery: 97,
+        signalStrength: -49,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_tamp_siren',
+        name: 'Sabotage sirène façade',
+        entityId: 'binary_sensor.sirene_ext_sabotage_tamper',
+        room: 'Façade',
+        category: 'tamper',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' },
+        always24h: true,
+        battery: 89,
+        signalStrength: -67,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_tech_smoke_living',
+        name: 'Détecteur de fumée salon',
+        entityId: 'binary_sensor.fumee_salon_smoke',
+        room: 'Salon',
+        category: 'technical',
+        technicalSubtype: 'smoke',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' },
+        always24h: true,
+        battery: 95,
+        signalStrength: -54,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_tech_no_boiler',
+        name: 'Détecteur monoxyde d’azote (NO/CO)',
+        entityId: 'binary_sensor.monoxyde_azote_chaufferie',
+        room: 'Chaufferie',
+        category: 'technical',
+        technicalSubtype: 'no_co',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' },
+        always24h: true,
+        battery: 91,
+        signalStrength: -64,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_tech_gas_kitchen',
+        name: 'Détecteur fuite de gaz',
+        entityId: 'binary_sensor.gaz_methane_cuisine',
+        room: 'Cuisine',
+        category: 'technical',
+        technicalSubtype: 'gas',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' },
+        always24h: true,
+        battery: 100,
+        signalStrength: -51,
+        lastChanged: now,
+      },
+      {
+        id: 'sen_tech_flood_laundry',
+        name: 'Détecteur inondation buanderie',
+        entityId: 'binary_sensor.inondation_buanderie',
+        room: 'Buanderie',
+        category: 'technical',
+        technicalSubtype: 'flood',
+        triggered: false,
+        tampered: false,
+        bypassed: false,
+        armedInHome: true,
+        armedInNight: true,
+        armedInAway: true,
+        modeRules: { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' },
+        always24h: true,
+        battery: 84,
+        signalStrength: -69,
+        lastChanged: now,
+      },
+    ],
+    cameras: [
+      {
+        id: 'cam_front',
+        name: 'Caméra Entrée & Allée',
+        entityId: 'camera.entree_principale',
+        zone: 'Extérieur Avant',
+        snapshotUrl: '/src/assets/images/cam_entree_principale_1797458582665.jpg',
+        online: true,
+        motionDetected: false,
+        recording: true,
+        nightVision: true,
+        lastMotionAt: now,
+      },
+      {
+        id: 'cam_garden',
+        name: 'Caméra Jardin & Terrasse',
+        entityId: 'camera.jardin_terrasse',
+        zone: 'Extérieur Arrière',
+        snapshotUrl: '/src/assets/images/cam_jardin_terrasse_1797458584324.jpg',
+        online: true,
+        motionDetected: false,
+        recording: true,
+        nightVision: true,
+        lastMotionAt: now,
+      },
+      {
+        id: 'cam_living',
+        name: 'Caméra Salon & Hall',
+        entityId: 'camera.salon_interieur',
+        zone: 'Intérieur RDC',
+        snapshotUrl: '/src/assets/images/cam_salon_interieur_1797458584086.jpg',
+        online: true,
+        motionDetected: false,
+        recording: false,
+        nightVision: false,
+        lastMotionAt: now,
+      },
+    ],
+    sirens: [
+      {
+        id: 'sir_int',
+        name: 'Sirène Intérieure Couloir',
+        entityId: 'siren.sirene_interieure',
+        location: 'interior',
+        active: false,
+        strobeActive: false,
+        volumeDb: 105,
+        durationSec: 180,
+        tamperOk: true,
+        battery: 100,
+      },
+      {
+        id: 'sir_ext',
+        name: 'Sirène Extérieure Façade',
+        entityId: 'siren.sirene_exterieure',
+        location: 'exterior',
+        active: false,
+        strobeActive: false,
+        volumeDb: 115,
+        durationSec: 180,
+        tamperOk: true,
+        battery: 92,
+      },
+    ],
+    speakers: [
+      {
+        id: 'spk_google_salon',
+        name: 'Google Home Salon',
+        entityId: 'media_player.google_home_salon',
+        platform: 'google_home',
+        room: 'Salon',
+        enabled: true,
+        volume: 65,
+      },
+      {
+        id: 'spk_google_entree',
+        name: 'Google Nest Mini Entrée',
+        entityId: 'media_player.nest_mini_entree',
+        platform: 'google_home',
+        room: 'Entrée',
+        enabled: true,
+        volume: 70,
+      },
+      {
+        id: 'spk_alexa_cuisine',
+        name: 'Alexa Echo Dot Cuisine',
+        entityId: 'media_player.echo_dot_cuisine',
+        platform: 'alexa',
+        room: 'Cuisine',
+        enabled: true,
+        volume: 60,
+      },
+      {
+        id: 'spk_alexa_chambre',
+        name: 'Alexa Echo Show Chambre',
+        entityId: 'media_player.echo_show_chambre',
+        platform: 'alexa',
+        room: 'Chambre',
+        enabled: false,
+        volume: 45,
+      },
+    ],
+    ttsRules: [
+      {
+        id: 'rule_arming',
+        event: 'arming',
+        label: "Départ / Armement en cours",
+        enabled: true,
+        template:
+          "Armement de l'alarme en cours. Vous disposez de {{delay}} secondes pour quitter le domicile.",
+        speakerIds: ['spk_google_entree', 'spk_google_salon', 'spk_alexa_cuisine'],
+      },
+      {
+        id: 'rule_armed',
+        event: 'armed',
+        label: 'Système armé',
+        enabled: true,
+        template: 'Alarme activée en mode {{mode}} par {{actor}}.',
+        speakerIds: ['spk_google_entree', 'spk_google_salon'],
+      },
+      {
+        id: 'rule_disarmed',
+        event: 'disarmed',
+        label: 'Système désarmé',
+        enabled: true,
+        template: 'Système désarmé par {{actor}}. Bienvenue à la maison.',
+        speakerIds: ['spk_google_entree', 'spk_google_salon', 'spk_alexa_cuisine'],
+      },
+      {
+        id: 'rule_open_disarmed',
+        event: 'opening_disarmed',
+        label: "Annonce d'ouverture (alarme désarmée)",
+        enabled: true,
+        template: 'Information : {{sensor}} vient d’être ouvert.',
+        speakerIds: ['spk_google_salon', 'spk_alexa_cuisine'],
+      },
+      {
+        id: 'rule_entry_delay',
+        event: 'entry_delay',
+        label: "Délai d'entrée détecté",
+        enabled: true,
+        template:
+          "Détection sur {{sensor}}. Veuillez présenter votre badge RFID ou saisir votre code PIN sous {{delay}} secondes.",
+        speakerIds: ['spk_google_entree', 'spk_alexa_cuisine'],
+      },
+      {
+        id: 'rule_intrusion',
+        event: 'intrusion',
+        label: "Déclenchement d'intrusion",
+        enabled: true,
+        template:
+          "Alerte intrusion ! Déclenchement sur {{sensor}}. Les sirènes et l'enregistrement vidéo sont activés.",
+        speakerIds: ['spk_google_entree', 'spk_google_salon', 'spk_alexa_cuisine', 'spk_alexa_chambre'],
+      },
+      {
+        id: 'rule_tamper',
+        event: 'tamper',
+        label: 'Alerte sabotage matériel',
+        enabled: true,
+        template:
+          'Alerte sabotage détectée sur {{sensor}}. Vérification immédiate requise.',
+        speakerIds: ['spk_google_entree', 'spk_google_salon', 'spk_alexa_cuisine', 'spk_alexa_chambre'],
+      },
+      {
+        id: 'rule_technical',
+        event: 'technical',
+        label: 'Urgence technique 24h/24 (Fumée, NO, Gaz, Eau)',
+        enabled: true,
+        template:
+          'Alerte technique critique ! {{sensor}} activé dans la zone {{room}}. Évacuez ou coupez les arrivées.',
+        speakerIds: ['spk_google_entree', 'spk_google_salon', 'spk_alexa_cuisine', 'spk_alexa_chambre'],
+      },
+    ],
+    pinUsers: [
+      {
+        id: 'pin_1',
+        name: 'Xavier (Admin)',
+        code: '1234',
+        role: 'admin',
+        active: true,
+        lastUsedAt: now,
+      },
+      {
+        id: 'pin_2',
+        name: 'Camille (Résident)',
+        code: '4580',
+        role: 'resident',
+        active: true,
+      },
+      {
+        id: 'pin_3',
+        name: 'Accès Maintenance',
+        code: '9021',
+        role: 'invite',
+        active: true,
+      },
+    ],
+    duressConfig: createDefaultDuressConfig(),
+    rfidBadges: [
+      {
+        id: 'rfid_1',
+        uid: '04:A3:8B:22:9F:11:80',
+        label: 'Badge Porte-clés Xavier',
+        userName: 'Xavier',
+        active: true,
+        scanCount: 18,
+        lastScannedAt: now,
+      },
+      {
+        id: 'rfid_2',
+        uid: '04:7C:19:E4:3D:02:11',
+        label: 'Carte NFC Camille',
+        userName: 'Camille',
+        active: true,
+        scanCount: 11,
+      },
+      {
+        id: 'rfid_3',
+        uid: '1D:4F:99:08:A2:C0:44',
+        label: 'Badge Invité / Jardinage',
+        userName: 'Invité',
+        active: false,
+        scanCount: 2,
+      },
+    ],
+    events: [
+      {
+        id: uid('evt'),
+        timestamp: now,
+        severity: 'info',
+        type: 'state_change',
+        title: 'Centrale initialisée',
+        detail: 'Tous les capteurs périmétriques, sabotage et techniques 24h/24 sont en ligne.',
+        source: 'Sentinelle',
+      },
+    ],
+    haConfig: {
+      url: '',
+      hasToken: false,
+      alarmEntityId: 'alarm_control_panel.sentinelle',
+      connected: false,
+    },
+  };
+}
+
+function loadState(): AlarmSystemState {
+  try {
+    if (fs.existsSync(STATE_FILE)) {
+      const raw = fs.readFileSync(STATE_FILE, 'utf-8');
+      const parsed = JSON.parse(raw) as AlarmSystemState;
+      parsed.haConfig.hasToken = fs.existsSync(SECRET_FILE);
+      if (!parsed.armModeConfigs) {
+        parsed.armModeConfigs = createDefaultArmModeConfigs();
+      }
+      if (!parsed.duressConfig) {
+        parsed.duressConfig = createDefaultDuressConfig();
+      }
+      if (!parsed.language) {
+        parsed.language = 'fr';
+      }
+      if (typeof parsed.pushMobileEnabled !== 'boolean') {
+        parsed.pushMobileEnabled = true;
+      }
+      if (!parsed.zonesAndPersons) {
+        parsed.zonesAndPersons = createDefaultZonesAndPersons();
+      }
+      if (!parsed.logics) {
+        parsed.logics = createDefaultLogics();
+      }
+      if (!Array.isArray(parsed.haZones) || parsed.haZones.length === 0) {
+        parsed.haZones = createDefaultHaZones();
+      }
+      if (!Array.isArray(parsed.haPersons) || parsed.haPersons.length === 0) {
+        parsed.haPersons = createDefaultHaPersons();
+      }
+      parsed.sensors = parsed.sensors.map((s): AlarmSensor => {
+        const is24h = s.always24h || s.category === 'tamper' || s.category === 'technical';
+        const modeRules: Record<ArmMode, SensorModeBehavior> = s.modeRules
+          ? s.modeRules
+          : {
+              armed_home: is24h ? 'instant' : s.armedInHome ? (s.id === 'sen_door_main' ? 'delayed' : 'instant') : 'off',
+              armed_away: is24h ? 'instant' : s.armedInAway ? (s.id === 'sen_door_main' ? 'delayed' : 'instant') : 'off',
+              armed_night: is24h ? 'instant' : s.armedInNight ? 'instant' : 'off',
+            };
+        return {
+          ...s,
+          modeRules,
+          online: typeof s.online === 'boolean' ? s.online : true,
+          lastPolledAt: s.lastPolledAt || s.lastChanged || nowIso(),
+        };
+      });
+      return parsed;
+    }
+  } catch (err) {
+    console.error('Failed to read state file, resetting:', err);
+  }
+  return createInitialState();
+}
+
+function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
+  return {
+    ...src,
+    pinUsers: src.pinUsers.map((u) => ({
+      ...u,
+      code: '******',
+    })),
+    duressConfig: {
+      ...src.duressConfig,
+      code: src.duressConfig?.code ? '******' : '',
+    },
+  };
+}
+
+function saveState(next: AlarmSystemState): void {
+  try {
+    fs.writeFileSync(STATE_FILE, JSON.stringify(next, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Failed to save state file:', err);
+  }
+}
+
+function getHaToken(): string | null {
+  try {
+    if (fs.existsSync(SECRET_FILE)) {
+      const data = JSON.parse(fs.readFileSync(SECRET_FILE, 'utf-8')) as { token?: string };
+      return data.token || null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function setHaToken(token: string): void {
+  fs.writeFileSync(SECRET_FILE, JSON.stringify({ token }), 'utf-8');
+}
+
+let state: AlarmSystemState = loadState();
+let countdownTimer: NodeJS.Timeout | null = null;
+let pendingIntrusionConfirmations: Array<{ sensorId: string; timestamp: number }> = [];
+
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+// Connected SSE clients for real-time push notifications
+interface SseClient {
+  id: string;
+  res: Response;
+}
+const sseClients: SseClient[] = [];
+
+function broadcastSse(eventType: string, payload: unknown): void {
+  const safePayload =
+    eventType === 'state_update' ? sanitizeStateForClient(payload as AlarmSystemState) : payload;
+  const data = `event: ${eventType}\ndata: ${JSON.stringify(safePayload)}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.res.write(data);
+    } catch {
+      // Ignore closed streams; cleaned up on close event
+    }
+  }
+}
+
+function appendEvent(
+  severity: EventSeverity,
+  type: AlarmEvent['type'],
+  title: string,
+  detail: string,
+  source: string,
+  sendPush = false,
+  origin: 'user' | 'system' = 'system'
+): AlarmEvent {
+  const evt: AlarmEvent = {
+    id: uid('evt'),
+    timestamp: nowIso(),
+    severity,
+    origin,
+    type,
+    title,
+    detail,
+    source,
+  };
+  state.events = [evt, ...state.events].slice(0, 200);
+  state.lastUpdatedAt = evt.timestamp;
+  saveState(state);
+  broadcastSse('state_update', state);
+  if (sendPush && state.pushMobileEnabled !== false) {
+    broadcastSse('push_notification', evt);
+  }
+  return evt;
+}
+
+function modeLabel(mode: ArmMode | AlarmState | null): string {
+  switch (mode) {
+    case 'armed_home':
+      return 'Présent';
+    case 'armed_night':
+      return 'Nuit';
+    case 'armed_away':
+      return 'Absent';
+    case 'disarmed':
+      return 'Désarmée';
+    case 'arming':
+      return 'Armement en cours';
+    case 'pending':
+      return 'Délai d’entrée';
+    case 'triggered':
+      return 'Alarme déclenchée';
+    default:
+      return 'Inconnu';
+  }
+}
+
+async function callHomeAssistantService(
+  domain: string,
+  service: string,
+  serviceData: Record<string, unknown>
+): Promise<boolean> {
+  const token = getHaToken();
+  const baseUrl = state.haConfig.url?.replace(/\/+$/, '');
+  if (!token || !baseUrl) return false;
+
+  try {
+    const resp = await fetch(`${baseUrl}/api/services/${domain}/${service}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(serviceData),
+    });
+    return resp.ok;
+  } catch (err) {
+    console.warn(`HA service call failed (${domain}.${service}):`, err);
+    return false;
+  }
+}
+
+async function dispatchTts(
+  eventType: TtsTriggerEvent,
+  vars: Record<string, string | number>,
+  overrideSpeakerIds?: string[],
+  overrideMessage?: string
+): Promise<{ message: string; speakers: TtsSpeaker[] } | null> {
+  const rule = state.ttsRules.find((r) => r.event === eventType);
+  if (!overrideMessage && (!rule || !rule.enabled)) return null;
+
+  let message = overrideMessage || rule!.template;
+  for (const [k, v] of Object.entries(vars)) {
+    message = message.replaceAll(`{{${k}}}`, String(v));
+  }
+
+  const targetIds = overrideSpeakerIds || rule?.speakerIds || [];
+  const targetSpeakers = state.speakers.filter(
+    (s) => s.enabled && targetIds.includes(s.id)
+  );
+  if (targetSpeakers.length === 0) return null;
+
+  const ts = nowIso();
+  for (const spk of targetSpeakers) {
+    spk.lastMessage = message;
+    spk.lastSpokenAt = ts;
+
+    // Dispatch to real Home Assistant if configured
+    if (state.haConfig.connected && state.haConfig.hasToken) {
+      if (spk.platform === 'google_home') {
+        void callHomeAssistantService('tts', 'google_translate_say', {
+          entity_id: spk.entityId,
+          message,
+          language: 'fr',
+        });
+      } else {
+        const alexaNotifyService = spk.entityId.replace('media_player.', 'alexa_media_');
+        void callHomeAssistantService('notify', alexaNotifyService, {
+          message,
+          data: { type: 'tts' },
+        });
+      }
+    }
+  }
+
+  const speakerNames = targetSpeakers.map((s) => s.name).join(', ');
+  const evt = appendEvent(
+    eventType === 'intrusion' || eventType === 'technical' || eventType === 'tamper'
+      ? 'warning'
+      : 'info',
+    'tts_announcement',
+    'Annonce TTS diffusée',
+    `« ${message} » → ${speakerNames}`,
+    'Haut-parleurs Google Home / Alexa',
+    false
+  );
+  broadcastSse('tts_announce', {
+    id: evt.id,
+    message,
+    speakers: targetSpeakers,
+    eventType,
+    timestamp: ts,
+  });
+
+  return { message, speakers: targetSpeakers };
+}
+
+function clearCountdown(): void {
+  if (countdownTimer) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+}
+
+const sirenTimers = new Map<string, NodeJS.Timeout>();
+
+function clearSirenTimer(sirenId: string): void {
+  const existing = sirenTimers.get(sirenId);
+  if (existing) {
+    clearTimeout(existing);
+    sirenTimers.delete(sirenId);
+  }
+}
+
+function scheduleSirenAutoOff(siren: SirenDevice): void {
+  clearSirenTimer(siren.id);
+  const durationSec = Math.max(5, Math.min(900, Number(siren.durationSec) || 120));
+  const timer = setTimeout(() => {
+    sirenTimers.delete(siren.id);
+    const current = state.sirens.find((s) => s.id === siren.id);
+    if (!current || !current.active) return;
+    current.active = false;
+    current.strobeActive = false;
+    if (state.haConfig.connected && state.haConfig.hasToken) {
+      void callHomeAssistantService('siren', 'turn_off', { entity_id: current.entityId });
+    }
+    appendEvent(
+      'info',
+      'siren',
+      `${current.name} arrêtée automatiquement`,
+      `Temps de fonctionnement écoulé (${durationSec}s).`,
+      current.entityId,
+      false,
+      'system'
+    );
+  }, durationSec * 1000);
+  sirenTimers.set(siren.id, timer);
+}
+
+function activateSirens(reason: string, policy: SirenPolicy = 'all'): void {
+  if (policy === 'silent') {
+    appendEvent(
+      'critical',
+      'siren',
+      'Alerte silencieuse (Sirènes inhibées)',
+      `Politique du mode configurée sur silencieux. Notification push envoyée : ${reason}`,
+      'Sirènes HA',
+      true
+    );
+    return;
+  }
+  const triggeredNames: string[] = [];
+  for (const siren of state.sirens) {
+    if (policy === 'interior_only' && siren.location === 'exterior') continue;
+    siren.active = true;
+    siren.strobeActive = true;
+    scheduleSirenAutoOff(siren);
+    triggeredNames.push(siren.name);
+    if (state.haConfig.connected && state.haConfig.hasToken) {
+      void callHomeAssistantService('siren', 'turn_on', { entity_id: siren.entityId });
+    }
+  }
+  appendEvent(
+    'critical',
+    'siren',
+    policy === 'interior_only' ? 'Sirène intérieure activée' : 'Sirènes intérieure & extérieure activées',
+    `Déclenchement (${triggeredNames.join(', ')}) : ${reason}`,
+    'Sirènes HA',
+    true
+  );
+}
+
+function silenceSirens(): void {
+  let anyWasActive = false;
+  for (const siren of state.sirens) {
+    clearSirenTimer(siren.id);
+    if (siren.active || siren.strobeActive) anyWasActive = true;
+    siren.active = false;
+    siren.strobeActive = false;
+    if (state.haConfig.connected && state.haConfig.hasToken) {
+      void callHomeAssistantService('siren', 'turn_off', { entity_id: siren.entityId });
+    }
+  }
+  if (anyWasActive) {
+    appendEvent(
+      'info',
+      'siren',
+      'Sirènes coupées',
+      'Extinction des sirènes intérieure et extérieure.',
+      'Centrale HA',
+      false
+    );
+  }
+}
+
+function triggerAlarmNow(
+  reason: string,
+  source: string,
+  ttsType: TtsTriggerEvent,
+  sensor?: AlarmSensor,
+  sirenPolicy: SirenPolicy = 'all'
+): void {
+  clearCountdown();
+  state.alarmState = 'triggered';
+  state.countdownRemaining = 0;
+  state.triggerReason = reason;
+
+  // Enable recording on all cameras automatically
+  for (const cam of state.cameras) {
+    cam.recording = true;
+  }
+
+  activateSirens(reason, sirenPolicy);
+  appendEvent(
+    'critical',
+    ttsType === 'technical'
+      ? 'technical_alert'
+      : ttsType === 'tamper'
+      ? 'tamper_alert'
+      : 'sensor_trigger',
+    `ALARME DÉCLENCHÉE — ${reason}`,
+    `Source : ${source}. Notifications push envoyées aux appareils mobiles.`,
+    source,
+    true
+  );
+
+  void dispatchTts(ttsType, {
+    sensor: sensor?.name || reason,
+    room: sensor?.room || 'Domicile',
+    delay: 0,
+  });
+
+  if (state.haConfig.connected && state.haConfig.hasToken) {
+    void callHomeAssistantService('alarm_control_panel', 'alarm_trigger', {
+      entity_id: state.haConfig.alarmEntityId,
+    });
+  }
+  saveState(state);
+  broadcastSse('state_update', state);
+}
+
+function beginArming(mode: ArmMode, actor: string): void {
+  clearCountdown();
+  pendingIntrusionConfirmations = [];
+  silenceSirens();
+  const modeCfg = state.armModeConfigs[mode];
+  const exitDelay = mode === 'armed_night' ? 0 : modeCfg?.exitDelaySec ?? state.exitDelaySec;
+  state.targetMode = mode;
+  state.lastAuthBy = actor;
+  state.triggerReason = null;
+
+  if (modeCfg?.autoBypassOpen || state.logics?.bypassOpenSensors) {
+    for (const s of state.sensors) {
+      if (s.triggered && !s.always24h && !s.bypassed && s.modeRules[mode] !== 'off') {
+        s.bypassed = true;
+        appendEvent(
+          'warning',
+          'sensor_trigger',
+          `${s.name} contourné automatiquement`,
+          `Capteur ouvert lors de l’armement en mode ${modeLabel(mode)}.`,
+          'Logique Contournement',
+          false
+        );
+      }
+    }
+  }
+
+  if (exitDelay <= 0) {
+    state.alarmState = mode;
+    state.countdownRemaining = 0;
+    appendEvent(
+      'info',
+      'state_change',
+      `Alarme armée (Mode ${modeLabel(mode)})`,
+      `Armement immédiat validé par ${actor}.`,
+      actor,
+      true,
+      'user'
+    );
+    void dispatchTts('armed', { mode: modeLabel(mode), actor });
+    return;
+  }
+
+  state.alarmState = 'arming';
+  state.countdownRemaining = exitDelay;
+  appendEvent(
+    'info',
+    'state_change',
+    `Armement en cours (Mode ${modeLabel(mode)})`,
+    `Délai de sortie de ${exitDelay}s initié par ${actor}.`,
+    actor,
+    false,
+    'user'
+  );
+  void dispatchTts('arming', { delay: exitDelay, mode: modeLabel(mode), actor });
+
+  countdownTimer = setInterval(() => {
+    if (state.alarmState !== 'arming') {
+      clearCountdown();
+      return;
+    }
+    state.countdownRemaining = Math.max(0, state.countdownRemaining - 1);
+    if (state.countdownRemaining === 0) {
+      clearCountdown();
+      const finalMode = state.targetMode || 'armed_away';
+      state.alarmState = finalMode;
+      appendEvent(
+        'info',
+        'state_change',
+        `Alarme armée — Mode ${modeLabel(finalMode)}`,
+        `Protection active. Authentification : ${actor}.`,
+        'Centrale HA',
+        true
+      );
+      void dispatchTts('armed', { mode: modeLabel(finalMode), actor });
+
+      if (state.haConfig.connected && state.haConfig.hasToken) {
+        const serviceMap: Record<ArmMode, string> = {
+          armed_home: 'alarm_arm_home',
+          armed_away: 'alarm_arm_away',
+          armed_night: 'alarm_arm_night',
+        };
+        void callHomeAssistantService('alarm_control_panel', serviceMap[finalMode], {
+          entity_id: state.haConfig.alarmEntityId,
+        });
+      }
+    } else {
+      saveState(state);
+      broadcastSse('state_update', state);
+    }
+  }, 1000);
+}
+
+function disarmSystem(actor: string): void {
+  clearCountdown();
+  pendingIntrusionConfirmations = [];
+  state.alarmState = 'disarmed';
+  state.targetMode = null;
+  state.countdownRemaining = 0;
+  state.triggerReason = null;
+  state.lastAuthBy = actor;
+
+  // Reset triggered sensors & camera motion flags cleanly
+  for (const s of state.sensors) {
+    if (!s.always24h) s.triggered = false;
+  }
+  for (const c of state.cameras) {
+    c.motionDetected = false;
+  }
+
+  silenceSirens();
+  appendEvent(
+    'info',
+    'state_change',
+    'Alarme désarmée',
+    `Système désarmé par ${actor}.`,
+    actor,
+    true,
+    'user'
+  );
+  void dispatchTts('disarmed', { actor });
+
+  if (state.haConfig.connected && state.haConfig.hasToken) {
+    void callHomeAssistantService('alarm_control_panel', 'alarm_disarm', {
+      entity_id: state.haConfig.alarmEntityId,
+    });
+  }
+  saveState(state);
+  broadcastSse('state_update', state);
+}
+
+function evaluateGeolocationLogic(): void {
+  const selectedPersons = state.zonesAndPersons?.selectedPersons || [];
+  if (selectedPersons.length === 0) return;
+
+  const homeZone =
+    state.haZones.find((z) => z.entityId === (state.zonesAndPersons?.homeZoneId || 'zone.home')) ||
+    state.haZones[0];
+  const homeLat = homeZone?.latitude ?? 48.8566;
+  const homeLon = homeZone?.longitude ?? 2.3522;
+  const homeRadius = homeZone?.radiusMeters ?? 100;
+  const reminderDistance = Math.max(10, state.logics?.geoReminderDistanceMeters || 250);
+
+  const tracked = state.haPersons.filter((p) => selectedPersons.includes(p.entityId));
+  if (tracked.length === 0) return;
+
+  const withDistances = tracked.map((p) => {
+    const dist =
+      typeof p.latitude === 'number' && typeof p.longitude === 'number'
+        ? haversineMeters(homeLat, homeLon, p.latitude, p.longitude)
+        : typeof p.distanceMeters === 'number'
+        ? p.distanceMeters
+        : p.state === 'home'
+        ? 0
+        : reminderDistance;
+    p.distanceMeters = dist;
+    const isNearOrHome = p.state === 'home' || dist <= Math.max(homeRadius, reminderDistance);
+    const isFarAway = p.state !== 'home' && dist >= reminderDistance;
+    return { person: p, dist, isNearOrHome, isFarAway };
+  });
+
+  if (
+    state.logics?.geoAutoDisarmEnabled &&
+    state.alarmState !== 'disarmed' &&
+    withDistances.some((item) => item.isNearOrHome)
+  ) {
+    const nearest = withDistances.find((item) => item.isNearOrHome)!;
+    disarmSystem(`Géolocalisation (${nearest.person.name})`);
+    return;
+  }
+
+  if (
+    state.logics?.geoAutoArmEnabled &&
+    state.alarmState === 'disarmed' &&
+    withDistances.every((item) => item.isFarAway)
+  ) {
+    const awayCfg = state.armModeConfigs.armed_away;
+    const allowBypass = Boolean(state.logics?.bypassOpenSensors || awayCfg?.autoBypassOpen);
+    const openBlocking = state.sensors.filter(
+      (s) => s.triggered && !s.bypassed && !s.always24h && sensorAppliesToState(s, 'armed_away')
+    );
+    if (openBlocking.length > 0 && !allowBypass) {
+      appendEvent(
+        'warning',
+        'state_change',
+        'Armement géolocalisé impossible',
+        `Personnes éloignées (>= ${reminderDistance}m), mais capteurs ouverts : ${openBlocking.map((s) => s.name).join(', ')}.`,
+        'Logique Géolocalisation',
+        true
+      );
+      return;
+    }
+    beginArming('armed_away', 'Géolocalisation auto');
+  }
+}
+
+function sensorBehaviorInMode(sensor: AlarmSensor, mode: ArmMode): SensorModeBehavior {
+  if (sensor.always24h) return 'instant';
+  if (sensor.modeRules && sensor.modeRules[mode]) {
+    return sensor.modeRules[mode];
+  }
+  if (mode === 'armed_home') return sensor.armedInHome ? 'instant' : 'off';
+  if (mode === 'armed_night') return sensor.armedInNight ? 'instant' : 'off';
+  return sensor.armedInAway ? 'instant' : 'off';
+}
+
+function sensorAppliesToState(sensor: AlarmSensor, alarmState: AlarmState): boolean {
+  if (sensor.always24h) return true;
+  if (alarmState === 'armed_home' || alarmState === 'armed_night' || alarmState === 'armed_away') {
+    return sensorBehaviorInMode(sensor, alarmState) !== 'off';
+  }
+  return false;
+}
+
+function handleSensorActivation(sensorId: string, active: boolean): AlarmSensor | null {
+  const sensor = state.sensors.find((s) => s.id === sensorId);
+  if (!sensor) return null;
+
+  sensor.triggered = active;
+  sensor.lastChanged = nowIso();
+  sensor.lastPolledAt = sensor.lastChanged;
+  sensor.online = true;
+
+  if (sensor.category === 'tamper') {
+    sensor.tampered = active;
+  }
+
+  if (!active) {
+    appendEvent(
+      'info',
+      'sensor_trigger',
+      `${sensor.name} revenu à la normale`,
+      `Entité ${sensor.entityId} (${sensor.room}) fermée / normale.`,
+      sensor.entityId,
+      false
+    );
+    return sensor;
+  }
+
+  if (sensor.bypassed && !sensor.always24h) {
+    appendEvent(
+      'info',
+      'sensor_trigger',
+      `${sensor.name} déclenché (contourné)`,
+      `Capteur en mode contournement manuel (${sensor.room}).`,
+      sensor.entityId,
+      false
+    );
+    return sensor;
+  }
+
+  // 24/7 Technical alerts (Smoke, NO/CO, Gas, Flood)
+  if (sensor.category === 'technical') {
+    const labelMap: Record<string, string> = {
+      smoke: 'Détection de fumée',
+      no_co: "Détection monoxyde d'azote (NO/CO)",
+      gas: 'Détection fuite de gaz',
+      flood: "Détection d'inondation",
+    };
+    const label = labelMap[sensor.technicalSubtype || 'smoke'] || 'Alerte technique';
+    triggerAlarmNow(`${label} — ${sensor.name}`, sensor.entityId, 'technical', sensor, 'all');
+    return sensor;
+  }
+
+  // 24/7 Tamper / Sabotage alerts
+  if (sensor.category === 'tamper') {
+    triggerAlarmNow(`Sabotage détecté — ${sensor.name}`, sensor.entityId, 'tamper', sensor, 'all');
+    return sensor;
+  }
+
+  // Disarmed state -> optional TTS door chime / info
+  if (state.alarmState === 'disarmed') {
+    appendEvent(
+      'info',
+      'sensor_trigger',
+      `${sensor.name} activé`,
+      `Détection en mode désarmé (${sensor.room}).`,
+      sensor.entityId,
+      false
+    );
+    if (sensor.category === 'opening') {
+      void dispatchTts('opening_disarmed', {
+        sensor: sensor.name,
+        room: sensor.room,
+      });
+    }
+    return sensor;
+  }
+
+  // Armed states -> check sensor behavior for current mode
+  if (
+    state.alarmState === 'armed_home' ||
+    state.alarmState === 'armed_night' ||
+    state.alarmState === 'armed_away'
+  ) {
+    const currentMode: ArmMode = state.alarmState;
+    const behavior = sensorBehaviorInMode(sensor, currentMode);
+    if (behavior === 'off') {
+      appendEvent(
+        'info',
+        'sensor_trigger',
+        `${sensor.name} ignoré (Mode ${modeLabel(currentMode)})`,
+        `Capteur désactivé pour le mode ${modeLabel(currentMode)}.`,
+        sensor.entityId,
+        false
+      );
+      return sensor;
+    }
+
+    const modeCfg = state.armModeConfigs[currentMode];
+    const entryDelay = currentMode === 'armed_night' ? 0 : modeCfg?.entryDelaySec ?? state.entryDelaySec;
+    const sirenPolicy = modeCfg?.sirenPolicy ?? 'all';
+
+    // Intrusion confirmation logic: require at least 2 distinct sensors within X seconds
+    if (state.logics?.intrusionConfirmationEnabled) {
+      const windowSec = Math.max(1, Number(state.logics.intrusionConfirmationDelaySec) || 30);
+      const nowMs = Date.now();
+      pendingIntrusionConfirmations = pendingIntrusionConfirmations.filter(
+        (entry) => nowMs - entry.timestamp <= windowSec * 1000
+      );
+      if (!pendingIntrusionConfirmations.some((entry) => entry.sensorId === sensor.id)) {
+        pendingIntrusionConfirmations.push({ sensorId: sensor.id, timestamp: nowMs });
+      }
+      if (pendingIntrusionConfirmations.length < 2) {
+        appendEvent(
+          'warning',
+          'sensor_trigger',
+          `Pré-alerte confirmation d'intrusion (${pendingIntrusionConfirmations.length}/2) — ${sensor.name}`,
+          `Un 2e capteur doit s'activer en moins de ${windowSec}s pour confirmer l'intrusion.`,
+          sensor.entityId,
+          false
+        );
+        return sensor;
+      }
+      pendingIntrusionConfirmations = [];
+      appendEvent(
+        'critical',
+        'sensor_trigger',
+        `Intrusion confirmée (2 capteurs en < ${windowSec}s)`,
+        `Confirmation déclenchée par ${sensor.name}.`,
+        sensor.entityId,
+        false
+      );
+    }
+
+    if (behavior === 'delayed' && entryDelay > 0) {
+      clearCountdown();
+      state.alarmState = 'pending';
+      state.countdownRemaining = entryDelay;
+      state.triggerReason = `Entrée détectée (${sensor.name} · Mode ${modeLabel(currentMode)})`;
+
+      appendEvent(
+        'warning',
+        'sensor_trigger',
+        `Délai d'entrée déclenché (${sensor.name})`,
+        `Mode ${modeLabel(currentMode)} : saisissez le code PIN ou badgez sous ${entryDelay}s.`,
+        sensor.entityId,
+        true
+      );
+      void dispatchTts('entry_delay', {
+        sensor: sensor.name,
+        room: sensor.room,
+        delay: entryDelay,
+      });
+
+      countdownTimer = setInterval(() => {
+        if (state.alarmState !== 'pending') {
+          clearCountdown();
+          return;
+        }
+        state.countdownRemaining = Math.max(0, state.countdownRemaining - 1);
+        if (state.countdownRemaining === 0) {
+          triggerAlarmNow(
+            `Délai d'entrée expiré (${sensor.name})`,
+            sensor.entityId,
+            'intrusion',
+            sensor,
+            sirenPolicy
+          );
+        } else {
+          saveState(state);
+          broadcastSse('state_update', state);
+        }
+      }, 1000);
+    } else {
+      triggerAlarmNow(
+        `Intrusion (${modeLabel(currentMode)}) — ${sensor.name}`,
+        sensor.entityId,
+        'intrusion',
+        sensor,
+        sirenPolicy
+      );
+    }
+  }
+
+  return sensor;
+}
+
+async function startServer() {
+  const app = express();
+  app.use(express.json());
+
+  // Real-time Server-Sent Events stream
+  app.get('/api/events/stream', (req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    const clientId = uid('sse');
+    sseClients.push({ id: clientId, res });
+    res.write(`event: state_update\ndata: ${JSON.stringify(sanitizeStateForClient(state))}\n\n`);
+
+    const keepAlive = setInterval(() => {
+      try {
+        res.write(': keepalive\n\n');
+      } catch {
+        clearInterval(keepAlive);
+      }
+    }, 25000);
+
+    req.on('close', () => {
+      clearInterval(keepAlive);
+      const idx = sseClients.findIndex((c) => c.id === clientId);
+      if (idx !== -1) sseClients.splice(idx, 1);
+    });
+  });
+
+  app.get('/api/state', (_req: Request, res: Response) => {
+    res.json(sanitizeStateForClient(state));
+  });
+
+  // Panic emergency trigger
+  app.post('/api/alarm/panic', (_req: Request, res: Response) => {
+    triggerAlarmNow('Déclenchement Panic manuel', 'Bouton Panic', 'intrusion', undefined, 'all');
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  // Arm / Disarm / Direct Mode Switch via PIN (including Duress Disarm Code)
+  app.post('/api/alarm/pin-action', (req: Request, res: Response) => {
+    const { action, pin, mode } = req.body as {
+      action: 'arm' | 'disarm';
+      pin: string;
+      mode?: ArmMode;
+    };
+
+    const trimmedPin = String(pin || '').trim();
+
+    // Check Duress Code on disarm
+    if (
+      action === 'disarm' &&
+      state.duressConfig?.enabled &&
+      state.duressConfig.code &&
+      trimmedPin === state.duressConfig.code
+    ) {
+      clearCountdown();
+      pendingIntrusionConfirmations = [];
+      state.alarmState = 'disarmed';
+      state.targetMode = null;
+      state.countdownRemaining = 0;
+      state.triggerReason = null;
+      state.lastAuthBy = 'Code utilisateur (PIN)';
+
+      for (const s of state.sensors) {
+        if (!s.always24h) s.triggered = false;
+      }
+      for (const c of state.cameras) {
+        c.motionDetected = false;
+      }
+      silenceSirens();
+
+      if (state.haConfig.connected && state.haConfig.hasToken) {
+        void callHomeAssistantService('alarm_control_panel', 'alarm_disarm', {
+          entity_id: state.haConfig.alarmEntityId,
+        });
+      }
+
+      const channels: string[] = [];
+      if (state.duressConfig.alertChannels.push) channels.push('Notification Push');
+      if (state.duressConfig.alertChannels.other) {
+        channels.push(
+          state.duressConfig.otherNote?.trim()
+            ? `Autres (${state.duressConfig.otherNote.trim()})`
+            : 'Autres (canal à définir)'
+        );
+      }
+
+      appendEvent(
+        'critical',
+        'pin_auth',
+        'ALERTE : Désactivation sous contrainte',
+        `Alarme désarmée silencieusement avec le code de contrainte. Canaux déclenchés : ${
+          channels.length > 0 ? channels.join(' + ') : 'Journal uniquement'
+        }.`,
+        'Clavier PIN (Contrainte)',
+        state.duressConfig.alertChannels.push,
+        'user'
+      );
+      res.json({ ok: true, state: sanitizeStateForClient(state) });
+      return;
+    }
+
+    const user = state.pinUsers.find((u) => u.active && u.code === trimmedPin);
+    if (!user) {
+      appendEvent(
+        'warning',
+        'pin_auth',
+        'Code PIN refusé',
+        `Tentative avec un code PIN invalide (${action === 'disarm' ? 'désarmement' : 'armement'}).`,
+        'Clavier PIN',
+        true,
+        'user'
+      );
+      res.status(401).json({ error: 'Code PIN invalide ou utilisateur désactivé.' });
+      return;
+    }
+
+    user.lastUsedAt = nowIso();
+    const actor = `${user.name} (PIN)`;
+
+    if (action === 'disarm') {
+      disarmSystem(actor);
+      res.json({ ok: true, state: sanitizeStateForClient(state) });
+      return;
+    }
+
+    const chosenMode: ArmMode = mode || 'armed_away';
+    const modeCfg = state.armModeConfigs[chosenMode];
+    if (modeCfg && !modeCfg.enabled) {
+      res.status(400).json({ error: `Le mode ${modeLabel(chosenMode)} est désactivé dans la configuration.` });
+      return;
+    }
+
+    const allowBypass = Boolean(state.logics?.bypassOpenSensors || modeCfg?.autoBypassOpen);
+    const openBlocking = state.sensors.filter(
+      (s) => s.triggered && !s.bypassed && !s.always24h && sensorAppliesToState(s, chosenMode)
+    );
+    if (openBlocking.length > 0 && !allowBypass) {
+      res.status(409).json({
+        error: `Capteur(s) ouvert(s) : ${openBlocking.map((s) => s.name).join(', ')}. Fermez ou contournez avant armement.`,
+        blockingSensors: openBlocking,
+      });
+      return;
+    }
+
+    beginArming(chosenMode, actor);
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  // Arm / Disarm / Direct Switch via RFID Badge scan
+  app.post('/api/alarm/rfid-scan', (req: Request, res: Response) => {
+    const { uid: rawUid, targetMode, action } = req.body as {
+      uid: string;
+      targetMode?: ArmMode;
+      action?: 'arm' | 'disarm';
+    };
+    const normalized = String(rawUid || '').trim().toUpperCase();
+    const badge = state.rfidBadges.find((b) => b.uid.toUpperCase() === normalized);
+
+    if (!badge || !badge.active) {
+      appendEvent(
+        'warning',
+        'rfid_scan',
+        'Badge RFID non autorisé',
+        `Lecture du badge UID ${normalized || 'inconnu'} refusée.`,
+        'Lecteur RFID Entrée',
+        true,
+        'user'
+      );
+      res.status(403).json({ error: `Badge RFID (${normalized}) inconnu ou révoqué.` });
+      return;
+    }
+
+    badge.scanCount += 1;
+    badge.lastScannedAt = nowIso();
+    const actor = `${badge.userName} (Badge ${badge.label})`;
+
+    appendEvent(
+      'info',
+      'rfid_scan',
+      `Badge RFID lu : ${badge.label}`,
+      `UID ${badge.uid} validé pour ${badge.userName}.`,
+      'Lecteur RFID Entrée',
+      false,
+      'user'
+    );
+
+    const shouldArm = action === 'arm' || (action !== 'disarm' && state.alarmState === 'disarmed');
+    if (shouldArm) {
+      const mode: ArmMode = targetMode || 'armed_away';
+      const modeCfg = state.armModeConfigs[mode];
+      const allowBypass = Boolean(state.logics?.bypassOpenSensors || modeCfg?.autoBypassOpen);
+      const openBlocking = state.sensors.filter(
+        (s) => s.triggered && !s.bypassed && !s.always24h && sensorAppliesToState(s, mode)
+      );
+      if (openBlocking.length > 0 && !allowBypass) {
+        res.status(409).json({
+          error: `Armement impossible (${modeLabel(mode)}) : ${openBlocking.map((s) => s.name).join(', ')} ouvert(s).`,
+        });
+        return;
+      }
+      beginArming(mode, actor);
+    } else {
+      disarmSystem(actor);
+    }
+    res.json({ ok: true, state: sanitizeStateForClient(state), badge });
+  });
+
+  // Update Arm Mode configuration (Présent, Absent, Nuit)
+  app.post('/api/modes/:mode', (req: Request, res: Response) => {
+    const mode = req.params.mode as ArmMode;
+    const cfg = state.armModeConfigs[mode];
+    if (!cfg) {
+      res.status(404).json({ error: 'Mode d’armement inconnu.' });
+      return;
+    }
+    const body = req.body as Partial<ArmModeConfig>;
+    if (typeof body.enabled === 'boolean') cfg.enabled = body.enabled;
+    if (typeof body.exitDelaySec === 'number') {
+      cfg.exitDelaySec = Math.max(0, Math.min(120, body.exitDelaySec));
+    }
+    if (typeof body.entryDelaySec === 'number') {
+      cfg.entryDelaySec = Math.max(0, Math.min(120, body.entryDelaySec));
+    }
+    if (body.sirenPolicy === 'all' || body.sirenPolicy === 'interior_only' || body.sirenPolicy === 'silent') {
+      cfg.sirenPolicy = body.sirenPolicy;
+    }
+    if (typeof body.autoBypassOpen === 'boolean') {
+      cfg.autoBypassOpen = body.autoBypassOpen;
+    }
+    if (body.categoryDefaults) {
+      cfg.categoryDefaults = { ...cfg.categoryDefaults, ...body.categoryDefaults };
+    }
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Mode ${cfg.label} mis à jour`,
+      `Sortie ${cfg.exitDelaySec}s · Entrée ${cfg.entryDelaySec}s · Sirènes : ${cfg.sirenPolicy}`,
+      'Configuration Modes',
+      false,
+      'user'
+    );
+    res.json({ ok: true, modeConfig: cfg, state: sanitizeStateForClient(state) });
+  });
+
+  // Apply category default behavior to all sensors of that category for a given mode
+  app.post('/api/modes/:mode/apply-category', (req: Request, res: Response) => {
+    const mode = req.params.mode as ArmMode;
+    const cfg = state.armModeConfigs[mode];
+    if (!cfg) {
+      res.status(404).json({ error: 'Mode d’armement inconnu.' });
+      return;
+    }
+    const { category, behavior } = req.body as {
+      category: SensorCategory;
+      behavior: SensorModeBehavior;
+    };
+    if (!category || !['off', 'delayed', 'instant'].includes(behavior)) {
+      res.status(400).json({ error: 'Catégorie et comportement invalides.' });
+      return;
+    }
+    if (category === 'tamper' || category === 'technical') {
+      res.status(400).json({ error: 'Les capteurs sabotage et techniques restent actifs 24h/24 en mode immédiat.' });
+      return;
+    }
+
+    cfg.categoryDefaults[category] = behavior;
+    let updatedCount = 0;
+    for (const s of state.sensors) {
+      if (s.category === category && !s.always24h) {
+        s.modeRules = { ...s.modeRules, [mode]: behavior };
+        s.armedInHome = s.modeRules.armed_home !== 'off';
+        s.armedInAway = s.modeRules.armed_away !== 'off';
+        s.armedInNight = s.modeRules.armed_night !== 'off';
+        updatedCount += 1;
+      }
+    }
+
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Règle de catégorie appliquée (${cfg.label})`,
+      `${updatedCount} capteur(s) "${category}" réglés sur "${behavior}".`,
+      'Configuration Modes',
+      false,
+      'user'
+    );
+    res.json({ ok: true, updatedCount, state: sanitizeStateForClient(state) });
+  });
+
+  // Update per-mode behavior on a specific detector
+  app.post('/api/sensors/:id/mode-rules', (req: Request, res: Response) => {
+    const sensor = state.sensors.find((s) => s.id === req.params.id);
+    if (!sensor) {
+      res.status(404).json({ error: 'Capteur introuvable.' });
+      return;
+    }
+    if (sensor.always24h) {
+      res.status(400).json({ error: 'Les capteurs 24h/24 sont toujours actifs en mode immédiat.' });
+      return;
+    }
+    const { modeRules } = req.body as { modeRules: Partial<Record<ArmMode, SensorModeBehavior>> };
+    sensor.modeRules = {
+      ...sensor.modeRules,
+      ...modeRules,
+    };
+    sensor.armedInHome = sensor.modeRules.armed_home !== 'off';
+    sensor.armedInAway = sensor.modeRules.armed_away !== 'off';
+    sensor.armedInNight = sensor.modeRules.armed_night !== 'off';
+
+    const changesDesc = Object.entries(modeRules)
+      .map(([m, b]) => `${modeLabel(m as ArmMode)}: ${b}`)
+      .join(', ');
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Paramétrage capteur : ${sensor.name}`,
+      `Règle modifiée (${changesDesc}).`,
+      'Configuration Capteurs',
+      false,
+      'user'
+    );
+    res.json({ ok: true, sensor, state: sanitizeStateForClient(state) });
+  });
+
+  // Direct quick mode change (mobile authenticated session / quick test)
+  app.post('/api/alarm/delays', (req: Request, res: Response) => {
+    const { exitDelaySec, entryDelaySec } = req.body as {
+      exitDelaySec?: number;
+      entryDelaySec?: number;
+    };
+    if (typeof exitDelaySec === 'number') {
+      state.exitDelaySec = Math.max(0, Math.min(120, exitDelaySec));
+    }
+    if (typeof entryDelaySec === 'number') {
+      state.entryDelaySec = Math.max(0, Math.min(120, entryDelaySec));
+    }
+    appendEvent(
+      'info',
+      'ha_sync',
+      'Temporisations globales modifiées',
+      `Délai de sortie ${state.exitDelaySec}s · Délai d’entrée ${state.entryDelaySec}s.`,
+      'Configuration HA',
+      false,
+      'user'
+    );
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  // Sensor actions (trigger/reset, bypass, add, delete)
+  app.post('/api/sensors/:id/trigger', (req: Request, res: Response) => {
+    const { active } = req.body as { active: boolean };
+    const sensor = handleSensorActivation(req.params.id, Boolean(active));
+    if (!sensor) {
+      res.status(404).json({ error: 'Capteur introuvable.' });
+      return;
+    }
+    res.json({ ok: true, sensor, state: sanitizeStateForClient(state) });
+  });
+
+  const pollAllSensors = async (
+    origin: 'user' | 'system'
+  ): Promise<{ polledAt: string; unreachableCount: number }> => {
+    const polledAt = nowIso();
+    const token = getHaToken();
+    const baseUrl = state.haConfig.url?.replace(/\/+$/, '');
+    let unreachableCount = 0;
+
+    if (state.haConfig.connected && token && baseUrl) {
+      try {
+        const resp = await fetch(`${baseUrl}/api/states`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (resp.ok) {
+          const haStates = (await resp.json()) as Array<{
+            entity_id: string;
+            state: string;
+            attributes?: Record<string, unknown>;
+          }>;
+          for (const sensor of state.sensors) {
+            const matched = haStates.find((e) => e.entity_id === sensor.entityId);
+            sensor.lastPolledAt = polledAt;
+            if (matched) {
+              const nextOnline =
+                matched.state !== 'unavailable' && matched.state !== 'unknown';
+              if (origin === 'system' && sensor.online !== nextOnline) {
+                appendEvent(
+                  nextOnline ? 'info' : 'warning',
+                  'ha_sync',
+                  `${sensor.name} : ${
+                    nextOnline ? 'de nouveau accessible' : 'inaccessible sur le réseau'
+                  }`,
+                  `Actualisation périodique HA (${sensor.entityId}).`,
+                  'Diagnostic Réseau',
+                  !nextOnline,
+                  'system'
+                );
+              }
+              sensor.online = nextOnline;
+              if (nextOnline) {
+                const haTriggered =
+                  matched.state === 'on' ||
+                  matched.state === 'open' ||
+                  matched.state === 'detected';
+                if (haTriggered !== sensor.triggered) {
+                  handleSensorActivation(sensor.id, haTriggered);
+                }
+              }
+            }
+            if (sensor.online === false) unreachableCount += 1;
+          }
+
+          const liveZones: HaAvailableEntity[] = haStates
+            .filter((e) => e.entity_id.startsWith('zone.'))
+            .map((e) => ({
+              entityId: e.entity_id,
+              name: String(e.attributes?.friendly_name || e.entity_id),
+              domain: 'zone',
+              state: e.state,
+              latitude: typeof e.attributes?.latitude === 'number' ? e.attributes.latitude : undefined,
+              longitude: typeof e.attributes?.longitude === 'number' ? e.attributes.longitude : undefined,
+              radiusMeters: typeof e.attributes?.radius === 'number' ? e.attributes.radius : 100,
+            }));
+          if (liveZones.length > 0) state.haZones = liveZones;
+
+          const livePersons: HaAvailableEntity[] = haStates
+            .filter((e) => e.entity_id.startsWith('person.'))
+            .map((e) => ({
+              entityId: e.entity_id,
+              name: String(e.attributes?.friendly_name || e.entity_id),
+              domain: 'person',
+              state: e.state,
+              latitude: typeof e.attributes?.latitude === 'number' ? e.attributes.latitude : undefined,
+              longitude: typeof e.attributes?.longitude === 'number' ? e.attributes.longitude : undefined,
+            }));
+          if (livePersons.length > 0) {
+            state.haPersons = livePersons;
+            evaluateGeolocationLogic();
+          }
+
+          if (origin === 'user') {
+            appendEvent(
+              unreachableCount > 0 ? 'warning' : 'info',
+              'ha_sync',
+              'Interrogation réseau des capteurs (HA)',
+              `${state.sensors.length} capteurs interrogés · ${unreachableCount} inaccessible(s).`,
+              'Diagnostic Réseau',
+              false,
+              'user'
+            );
+          } else {
+            state.lastUpdatedAt = polledAt;
+            saveState(state);
+            broadcastSse('state_update', state);
+          }
+          return { polledAt, unreachableCount };
+        }
+      } catch {
+        // Fallback to local sensor state poll
+      }
+    }
+
+    for (const sensor of state.sensors) {
+      sensor.lastPolledAt = polledAt;
+      if (typeof sensor.online !== 'boolean') {
+        sensor.online = true;
+      }
+      if (sensor.online === false) unreachableCount += 1;
+    }
+
+    if (origin === 'user') {
+      appendEvent(
+        unreachableCount > 0 ? 'warning' : 'info',
+        'ha_sync',
+        'Interrogation réseau des capteurs effectuée',
+        `${state.sensors.length} capteurs vérifiés · ${
+          unreachableCount === 0
+            ? 'tous accessibles sur le réseau.'
+            : `${unreachableCount} inaccessible(s).`
+        }`,
+        'Diagnostic Réseau',
+        false,
+        'user'
+      );
+    } else {
+      state.lastUpdatedAt = polledAt;
+      saveState(state);
+      broadcastSse('state_update', state);
+    }
+
+    return { polledAt, unreachableCount };
+  };
+
+  app.post('/api/sensors/poll', async (_req: Request, res: Response) => {
+    const { polledAt, unreachableCount } = await pollAllSensors('user');
+    res.json({ ok: true, polledAt, unreachableCount, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/sensors/:id/toggle-online', (req: Request, res: Response) => {
+    const sensor = state.sensors.find((s) => s.id === req.params.id);
+    if (!sensor) {
+      res.status(404).json({ error: 'Capteur introuvable.' });
+      return;
+    }
+    sensor.online = sensor.online === false;
+    sensor.lastPolledAt = nowIso();
+    appendEvent(
+      sensor.online ? 'info' : 'warning',
+      'ha_sync',
+      `${sensor.name} : ${sensor.online ? 'de nouveau accessible' : 'inaccessible sur le réseau'}`,
+      `Entité ${sensor.entityId} (${sensor.room}) interrogée.`,
+      'Diagnostic Réseau',
+      !sensor.online,
+      'user'
+    );
+    res.json({ ok: true, sensor, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/sensors/:id/bypass', (req: Request, res: Response) => {
+    const sensor = state.sensors.find((s) => s.id === req.params.id);
+    if (!sensor) {
+      res.status(404).json({ error: 'Capteur introuvable.' });
+      return;
+    }
+    if (sensor.always24h) {
+      res.status(400).json({ error: 'Les capteurs techniques et sabotage 24h/24 ne peuvent pas être contournés.' });
+      return;
+    }
+    sensor.bypassed = !sensor.bypassed;
+    appendEvent(
+      'info',
+      'sensor_trigger',
+      `${sensor.name} ${sensor.bypassed ? 'contourné' : 'réintégré'}`,
+      `Contournement ${sensor.bypassed ? 'activé' : 'désactivé'} depuis l’application.`,
+      'Gestion Équipements',
+      false,
+      'user'
+    );
+    res.json({ ok: true, sensor, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/sensors', (req: Request, res: Response) => {
+    const body = req.body as Partial<AlarmSensor>;
+    if (!body.name || !body.category) {
+      res.status(400).json({ error: 'Nom et catégorie requis.' });
+      return;
+    }
+    const is24h = body.category === 'tamper' || body.category === 'technical';
+    const defaultRules: Record<ArmMode, SensorModeBehavior> = is24h
+      ? { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' }
+      : {
+          armed_home:
+            body.modeRules?.armed_home ||
+            state.armModeConfigs.armed_home.categoryDefaults[body.category],
+          armed_away:
+            body.modeRules?.armed_away ||
+            state.armModeConfigs.armed_away.categoryDefaults[body.category],
+          armed_night:
+            body.modeRules?.armed_night ||
+            state.armModeConfigs.armed_night.categoryDefaults[body.category],
+        };
+    const created: AlarmSensor = {
+      id: uid('sen'),
+      name: body.name.trim(),
+      entityId:
+        body.entityId?.trim() ||
+        `binary_sensor.${body.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+      room: body.room?.trim() || 'Maison',
+      category: body.category,
+      technicalSubtype: body.category === 'technical' ? body.technicalSubtype || 'smoke' : undefined,
+      triggered: false,
+      tampered: false,
+      bypassed: false,
+      armedInHome: defaultRules.armed_home !== 'off',
+      armedInNight: defaultRules.armed_night !== 'off',
+      armedInAway: defaultRules.armed_away !== 'off',
+      modeRules: defaultRules,
+      always24h: is24h,
+      battery: 100,
+      signalStrength: -55,
+      lastChanged: nowIso(),
+      lastPolledAt: nowIso(),
+      online: true,
+    };
+    state.sensors.push(created);
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Équipement ajouté : ${created.name}`,
+      `Nouveau capteur ${created.entityId} (${created.room}).`,
+      'Gestion Équipements',
+      false,
+      'user'
+    );
+    res.status(201).json({ ok: true, sensor: created, state: sanitizeStateForClient(state) });
+  });
+
+  app.delete('/api/sensors/:id', (req: Request, res: Response) => {
+    const idx = state.sensors.findIndex((s) => s.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Capteur introuvable.' });
+      return;
+    }
+    const [removed] = state.sensors.splice(idx, 1);
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Équipement supprimé : ${removed.name}`,
+      `Entité ${removed.entityId} retirée.`,
+      'Gestion Équipements',
+      false,
+      'user'
+    );
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  // Camera actions
+  app.post('/api/cameras/:id/toggle', (req: Request, res: Response) => {
+    const cam = state.cameras.find((c) => c.id === req.params.id);
+    if (!cam) {
+      res.status(404).json({ error: 'Caméra introuvable.' });
+      return;
+    }
+    const { field } = req.body as { field: 'recording' | 'nightVision' | 'motionDetected' };
+    if (field === 'recording') {
+      cam.recording = !cam.recording;
+      appendEvent(
+        'info',
+        'ha_sync',
+        `Caméra ${cam.name} : enregistrement ${cam.recording ? 'activé' : 'arrêté'}`,
+        `Action manuelle sur ${cam.entityId}.`,
+        'Caméras & Sirènes',
+        false,
+        'user'
+      );
+    }
+    if (field === 'nightVision') {
+      cam.nightVision = !cam.nightVision;
+      appendEvent(
+        'info',
+        'ha_sync',
+        `Caméra ${cam.name} : vision nocturne ${cam.nightVision ? 'activée' : 'désactivée'}`,
+        `Action manuelle sur ${cam.entityId}.`,
+        'Caméras & Sirènes',
+        false,
+        'user'
+      );
+    }
+    if (field === 'motionDetected') {
+      cam.motionDetected = !cam.motionDetected;
+      cam.lastMotionAt = nowIso();
+      if (cam.motionDetected) {
+        appendEvent(
+          state.alarmState === 'armed_away' || state.alarmState === 'armed_night' ? 'warning' : 'info',
+          'sensor_trigger',
+          `Mouvement caméra : ${cam.name}`,
+          `Détection vidéo sur ${cam.entityId} (${cam.zone}).`,
+          cam.entityId,
+          state.alarmState !== 'disarmed',
+          'system'
+        );
+        if (state.alarmState === 'armed_away') {
+          triggerAlarmNow(`Mouvement caméra (${cam.name})`, cam.entityId, 'intrusion');
+        }
+        res.json({ ok: true, cam, state: sanitizeStateForClient(state) });
+        return;
+      }
+    }
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, cam, state: sanitizeStateForClient(state) });
+  });
+
+  // Sirens actions
+  app.post('/api/sirens/:id/toggle', (req: Request, res: Response) => {
+    const siren = state.sirens.find((s) => s.id === req.params.id);
+    if (!siren) {
+      res.status(404).json({ error: 'Sirène introuvable.' });
+      return;
+    }
+    siren.active = !siren.active;
+    siren.strobeActive = siren.active;
+    if (siren.active) {
+      scheduleSirenAutoOff(siren);
+    } else {
+      clearSirenTimer(siren.id);
+    }
+    if (state.haConfig.connected && state.haConfig.hasToken) {
+      void callHomeAssistantService('siren', siren.active ? 'turn_on' : 'turn_off', {
+        entity_id: siren.entityId,
+      });
+    }
+    appendEvent(
+      siren.active ? 'warning' : 'info',
+      'siren',
+      `${siren.name} ${siren.active ? 'activée (Test manuel)' : 'arrêtée'}`,
+      `Niveau sonore ${siren.volumeDb} dB · Durée max ${siren.durationSec}s · ${siren.entityId}`,
+      siren.entityId,
+      siren.active,
+      'user'
+    );
+    res.json({ ok: true, siren, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/sirens/:id/duration', (req: Request, res: Response) => {
+    const siren = state.sirens.find((s) => s.id === req.params.id);
+    if (!siren) {
+      res.status(404).json({ error: 'Sirène introuvable.' });
+      return;
+    }
+    const { durationSec } = req.body as { durationSec: number };
+    const clamped = Math.max(5, Math.min(900, Math.round(Number(durationSec) || 0)));
+    siren.durationSec = clamped;
+    if (siren.active) {
+      scheduleSirenAutoOff(siren);
+    }
+    appendEvent(
+      'info',
+      'siren',
+      `Durée sirène modifiée : ${siren.name}`,
+      `Temps de fonctionnement réglé à ${clamped} secondes.`,
+      'Caméras & Sirènes',
+      false,
+      'user'
+    );
+    res.json({ ok: true, siren, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/sirens/silence-all', (_req: Request, res: Response) => {
+    silenceSirens();
+    appendEvent(
+      'info',
+      'siren',
+      'Coupure manuelle des sirènes',
+      'Ensemble des sirènes intérieures et extérieures stoppé par l’utilisateur.',
+      'Action Utilisateur',
+      false,
+      'user'
+    );
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  // TTS speakers CRUD & announcements
+  app.post('/api/tts/speakers', (req: Request, res: Response) => {
+    const { name, entityId, platform, room, volume } = req.body as Partial<TtsSpeaker>;
+    if (!name?.trim() || !entityId?.trim()) {
+      res.status(400).json({ error: 'Nom et entité media_player requis.' });
+      return;
+    }
+    const cleanEntityId = entityId.trim();
+    if (state.speakers.some((s) => s.entityId === cleanEntityId)) {
+      res.status(409).json({ error: `L'enceinte ${cleanEntityId} est déjà configurée.` });
+      return;
+    }
+    const created: TtsSpeaker = {
+      id: uid('spk'),
+      name: name.trim(),
+      entityId: cleanEntityId,
+      platform: platform === 'alexa' ? 'alexa' : 'google_home',
+      room: room?.trim() || 'Maison',
+      enabled: true,
+      volume: Math.max(0, Math.min(100, Number(volume ?? 65))),
+    };
+    state.speakers.push(created);
+    appendEvent(
+      'info',
+      'tts_announcement',
+      `Enceinte TTS ajoutée : ${created.name}`,
+      `${created.entityId} (${created.room})`,
+      'Configuration Diffuseurs',
+      false,
+      'user'
+    );
+    res.status(201).json({ ok: true, speaker: created, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/tts/speakers/:id', (req: Request, res: Response) => {
+    const spk = state.speakers.find((s) => s.id === req.params.id);
+    if (!spk) {
+      res.status(404).json({ error: 'Haut-parleur introuvable.' });
+      return;
+    }
+    const { enabled, volume, name, entityId, platform, room } = req.body as Partial<TtsSpeaker>;
+    if (typeof enabled === 'boolean') spk.enabled = enabled;
+    if (typeof volume === 'number') spk.volume = Math.max(0, Math.min(100, volume));
+    if (typeof name === 'string' && name.trim()) spk.name = name.trim();
+    if (typeof entityId === 'string' && entityId.trim()) spk.entityId = entityId.trim();
+    if (platform === 'google_home' || platform === 'alexa') spk.platform = platform;
+    if (typeof room === 'string' && room.trim()) spk.room = room.trim();
+
+    appendEvent(
+      'info',
+      'tts_announcement',
+      `Enceinte TTS configurée : ${spk.name}`,
+      `${spk.enabled ? 'Activée' : 'Désactivée'} · Volume ${spk.volume}% · ${spk.room}`,
+      'Configuration TTS',
+      false,
+      'user'
+    );
+    res.json({ ok: true, speaker: spk, state: sanitizeStateForClient(state) });
+  });
+
+  app.delete('/api/tts/speakers/:id', (req: Request, res: Response) => {
+    const idx = state.speakers.findIndex((s) => s.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Haut-parleur introuvable.' });
+      return;
+    }
+    const [removed] = state.speakers.splice(idx, 1);
+    for (const rule of state.ttsRules) {
+      rule.speakerIds = rule.speakerIds.filter((id) => id !== removed.id);
+    }
+    appendEvent(
+      'info',
+      'tts_announcement',
+      `Enceinte TTS supprimée : ${removed.name}`,
+      `Entité ${removed.entityId} retirée des diffuseurs.`,
+      'Configuration Diffuseurs',
+      false,
+      'user'
+    );
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/tts/rules/:id', (req: Request, res: Response) => {
+    const rule = state.ttsRules.find((r) => r.id === req.params.id);
+    if (!rule) {
+      res.status(404).json({ error: 'Règle TTS introuvable.' });
+      return;
+    }
+    const { enabled, template, speakerIds } = req.body as Partial<TtsRule>;
+    if (typeof enabled === 'boolean') rule.enabled = enabled;
+    if (typeof template === 'string') rule.template = template;
+    if (Array.isArray(speakerIds)) rule.speakerIds = speakerIds;
+    appendEvent(
+      'info',
+      'tts_announcement',
+      `Règle TTS modifiée : ${rule.label}`,
+      `${rule.enabled ? 'Active' : 'Désactivée'} · ${rule.speakerIds.length} enceinte(s).`,
+      'Configuration TTS',
+      false,
+      'user'
+    );
+    res.json({ ok: true, rule, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/tts/announce', async (req: Request, res: Response) => {
+    const { message, speakerIds, eventType } = req.body as {
+      message?: string;
+      speakerIds?: string[];
+      eventType?: TtsTriggerEvent;
+    };
+
+    const result = await dispatchTts(
+      eventType || 'opening_disarmed',
+      {
+        sensor: "Porte d'entrée principale",
+        room: 'Entrée',
+        mode: modeLabel(state.alarmState),
+        actor: state.lastAuthBy || 'Application mobile',
+        delay: state.exitDelaySec,
+      },
+      speakerIds,
+      message?.trim() || undefined
+    );
+
+    if (!result) {
+      res.status(400).json({ error: 'Aucun haut-parleur actif sélectionné pour cette annonce.' });
+      return;
+    }
+    res.json({ ok: true, ...result, state: sanitizeStateForClient(state) });
+  });
+
+  // PIN Users CRUD
+  app.post('/api/pins', (req: Request, res: Response) => {
+    const { name, code, role } = req.body as Partial<PinUser>;
+    if (!name || !code || !/^\d{4,8}$/.test(code)) {
+      res.status(400).json({ error: 'Nom et code PIN numérique (4 à 8 chiffres) requis.' });
+      return;
+    }
+    const cleanCode = code.trim();
+    if (state.duressConfig?.enabled && state.duressConfig.code === cleanCode) {
+      res.status(409).json({
+        error: 'Ce code est déjà utilisé comme code de désactivation sous contrainte.',
+      });
+      return;
+    }
+    const user: PinUser = {
+      id: uid('pin'),
+      name: name.trim(),
+      code: cleanCode,
+      role: role || 'resident',
+      active: true,
+    };
+    state.pinUsers.push(user);
+    appendEvent(
+      'info',
+      'pin_auth',
+      `Utilisateur PIN créé : ${user.name}`,
+      `Rôle : ${user.role}.`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
+    res.status(201).json({
+      ok: true,
+      user: { ...user, code: '******' },
+      state: sanitizeStateForClient(state),
+    });
+  });
+
+  // Duress Disarm Code Configuration
+  app.post('/api/duress', (req: Request, res: Response) => {
+    const body = req.body as Partial<DuressConfig>;
+    if (typeof body.code === 'string' && body.code.trim() && body.code.trim() !== '******') {
+      const cleanCode = body.code.trim();
+      if (!/^\d{4,8}$/.test(cleanCode)) {
+        res.status(400).json({
+          error: 'Le code sous contrainte doit contenir entre 4 et 8 chiffres.',
+        });
+        return;
+      }
+      if (state.pinUsers.some((u) => u.code === cleanCode)) {
+        res.status(409).json({
+          error: 'Le code sous contrainte doit être différent des codes PIN utilisateurs.',
+        });
+        return;
+      }
+      state.duressConfig.code = cleanCode;
+    }
+    if (typeof body.enabled === 'boolean') {
+      state.duressConfig.enabled = body.enabled;
+    }
+    if (body.alertChannels) {
+      if (typeof body.alertChannels.push === 'boolean') {
+        state.duressConfig.alertChannels.push = body.alertChannels.push;
+      }
+      if (typeof body.alertChannels.other === 'boolean') {
+        state.duressConfig.alertChannels.other = body.alertChannels.other;
+      }
+    }
+    if (typeof body.otherNote === 'string') {
+      state.duressConfig.otherNote = body.otherNote.trim();
+    }
+
+    const activeChannels: string[] = [];
+    if (state.duressConfig.alertChannels.push) activeChannels.push('Notification Push');
+    if (state.duressConfig.alertChannels.other) activeChannels.push('Autres');
+
+    appendEvent(
+      'info',
+      'pin_auth',
+      'Code de désactivation sous contrainte mis à jour',
+      `${state.duressConfig.enabled ? 'Activé' : 'Désactivé'} · Alerte : ${
+        activeChannels.length > 0 ? activeChannels.join(', ') : 'Aucune'
+      }`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
+    res.json({
+      ok: true,
+      duressConfig: { ...state.duressConfig, code: '******' },
+      state: sanitizeStateForClient(state),
+    });
+  });
+
+  app.post('/api/pins/:id/toggle', (req: Request, res: Response) => {
+    const user = state.pinUsers.find((u) => u.id === req.params.id);
+    if (!user) {
+      res.status(404).json({ error: 'Utilisateur introuvable.' });
+      return;
+    }
+    user.active = !user.active;
+    appendEvent(
+      'info',
+      'pin_auth',
+      `Code PIN ${user.active ? 'activé' : 'suspendu'} : ${user.name}`,
+      `Statut modifié par l’administrateur.`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
+    res.json({ ok: true, user: { ...user, code: '******' }, state: sanitizeStateForClient(state) });
+  });
+
+  app.delete('/api/pins/:id', (req: Request, res: Response) => {
+    if (state.pinUsers.length <= 1) {
+      res.status(400).json({ error: 'Au moins un code PIN actif doit être conservé.' });
+      return;
+    }
+    const removed = state.pinUsers.find((u) => u.id === req.params.id);
+    state.pinUsers = state.pinUsers.filter((u) => u.id !== req.params.id);
+    if (removed) {
+      appendEvent(
+        'info',
+        'pin_auth',
+        `Utilisateur PIN supprimé : ${removed.name}`,
+        `Code supprimé de la centrale.`,
+        'Sécurité & Accès',
+        false,
+        'user'
+      );
+    } else {
+      saveState(state);
+      broadcastSse('state_update', state);
+    }
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  // RFID Badges CRUD
+  app.post('/api/rfid', (req: Request, res: Response) => {
+    const { uid: badgeUid, label, userName } = req.body as Partial<RfidBadge>;
+    if (!badgeUid || !label) {
+      res.status(400).json({ error: 'UID et libellé du badge requis.' });
+      return;
+    }
+    const created: RfidBadge = {
+      id: uid('rfid'),
+      uid: badgeUid.trim().toUpperCase(),
+      label: label.trim(),
+      userName: userName?.trim() || label.trim(),
+      active: true,
+      scanCount: 0,
+    };
+    state.rfidBadges.push(created);
+    appendEvent(
+      'info',
+      'rfid_scan',
+      `Badge RFID enregistré : ${created.label}`,
+      `UID ${created.uid} attribué à ${created.userName}.`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
+    res.status(201).json({ ok: true, badge: created, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/rfid/:id/toggle', (req: Request, res: Response) => {
+    const badge = state.rfidBadges.find((b) => b.id === req.params.id);
+    if (!badge) {
+      res.status(404).json({ error: 'Badge introuvable.' });
+      return;
+    }
+    badge.active = !badge.active;
+    appendEvent(
+      'info',
+      'rfid_scan',
+      `Badge RFID ${badge.active ? 'activé' : 'révoqué'} : ${badge.label}`,
+      `UID ${badge.uid} (${badge.userName}).`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
+    res.json({ ok: true, badge, state: sanitizeStateForClient(state) });
+  });
+
+  app.delete('/api/rfid/:id', (req: Request, res: Response) => {
+    const removed = state.rfidBadges.find((b) => b.id === req.params.id);
+    state.rfidBadges = state.rfidBadges.filter((b) => b.id !== req.params.id);
+    if (removed) {
+      appendEvent(
+        'info',
+        'rfid_scan',
+        `Badge RFID supprimé : ${removed.label}`,
+        `UID ${removed.uid} retiré.`,
+        'Sécurité & Accès',
+        false,
+        'user'
+      );
+    } else {
+      saveState(state);
+      broadcastSse('state_update', state);
+    }
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  // Push Mobile enable/disable & test notification
+  app.post('/api/push/config', (req: Request, res: Response) => {
+    const { pushMobileEnabled } = req.body as { pushMobileEnabled?: boolean };
+    if (typeof pushMobileEnabled !== 'boolean') {
+      res.status(400).json({ error: 'Paramètre pushMobileEnabled requis.' });
+      return;
+    }
+    state.pushMobileEnabled = pushMobileEnabled;
+    appendEvent(
+      'info',
+      'push_sent',
+      `Notifications Push Mobile ${pushMobileEnabled ? 'activées' : 'désactivées'}`,
+      `Canal Push Mobile ${pushMobileEnabled ? 'ouvert' : 'suspendu'} dans les paramètres Diffuseurs.`,
+      'Configuration Diffuseurs',
+      false,
+      'user'
+    );
+    res.json({ ok: true, pushMobileEnabled, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/push/test', (req: Request, res: Response) => {
+    if (state.pushMobileEnabled === false) {
+      res.status(400).json({ error: 'Activez d’abord le Push Mobile avant d’envoyer un test.' });
+      return;
+    }
+    const { title, detail, severity } = req.body as {
+      title?: string;
+      detail?: string;
+      severity?: EventSeverity;
+    };
+    const evt = appendEvent(
+      severity || 'info',
+      'push_sent',
+      title || 'Notification Push Mobile vérifiée',
+      detail || 'Canal temps réel actif entre votre centrale Home Assistant et ce terminal.',
+      'Push Temps Réel',
+      true,
+      'user'
+    );
+    res.json({ ok: true, event: evt, state: sanitizeStateForClient(state) });
+  });
+
+  // Zones & Persons Configuration
+  app.post('/api/zones-persons', (req: Request, res: Response) => {
+    const { homeZoneId, selectedZones, selectedPersons } = req.body as Partial<ZonesAndPersonsConfig>;
+    if (typeof homeZoneId === 'string' && homeZoneId.trim()) {
+      state.zonesAndPersons.homeZoneId = homeZoneId.trim();
+    }
+    if (Array.isArray(selectedZones)) {
+      state.zonesAndPersons.selectedZones = selectedZones.filter((z) => typeof z === 'string');
+    }
+    if (Array.isArray(selectedPersons)) {
+      state.zonesAndPersons.selectedPersons = selectedPersons.filter((p) => typeof p === 'string');
+    }
+    appendEvent(
+      'info',
+      'ha_sync',
+      'Zones & Personnes mises à jour',
+      `${state.zonesAndPersons.selectedZones.length} zone(s) · ${state.zonesAndPersons.selectedPersons.length} personne(s) suivie(s).`,
+      'Zones & Personnes',
+      false,
+      'user'
+    );
+    evaluateGeolocationLogic();
+    res.json({ ok: true, zonesAndPersons: state.zonesAndPersons, state: sanitizeStateForClient(state) });
+  });
+
+  // Simulate person presence / distance for testing Geolocation logics
+  app.post('/api/ha/persons/:entityId/simulate', (req: Request, res: Response) => {
+    const entityId = decodeURIComponent(req.params.entityId);
+    const person = state.haPersons.find((p) => p.entityId === entityId);
+    if (!person) {
+      res.status(404).json({ error: 'Personne introuvable.' });
+      return;
+    }
+    const { away, distanceMeters } = req.body as { away?: boolean; distanceMeters?: number };
+    const homeZone =
+      state.haZones.find((z) => z.entityId === (state.zonesAndPersons?.homeZoneId || 'zone.home')) ||
+      state.haZones[0];
+    const baseLat = homeZone?.latitude ?? 48.8566;
+    const baseLon = homeZone?.longitude ?? 2.3522;
+    const dist =
+      typeof distanceMeters === 'number'
+        ? Math.max(0, distanceMeters)
+        : away
+        ? Math.max(500, (state.logics?.geoReminderDistanceMeters || 250) + 150)
+        : 10;
+
+    person.state = away || dist > (homeZone?.radiusMeters ?? 100) ? 'not_home' : 'home';
+    person.distanceMeters = dist;
+    person.latitude = baseLat + dist / 111320;
+    person.longitude = baseLon;
+
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Présence mise à jour : ${person.name}`,
+      `${person.state === 'home' ? 'À la maison' : 'Hors domicile'} (${dist} m).`,
+      person.entityId,
+      false,
+      'user'
+    );
+    evaluateGeolocationLogic();
+    res.json({ ok: true, person, state: sanitizeStateForClient(state) });
+  });
+
+  // Logics (Intrusion confirmation, Bypass, Geolocation)
+  app.post('/api/logics', (req: Request, res: Response) => {
+    const body = req.body as Partial<LogicsConfig>;
+    if (typeof body.intrusionConfirmationEnabled === 'boolean') {
+      state.logics.intrusionConfirmationEnabled = body.intrusionConfirmationEnabled;
+      if (!body.intrusionConfirmationEnabled) pendingIntrusionConfirmations = [];
+    }
+    if (typeof body.intrusionConfirmationDelaySec === 'number') {
+      state.logics.intrusionConfirmationDelaySec = Math.max(
+        1,
+        Math.min(300, Math.round(body.intrusionConfirmationDelaySec))
+      );
+    }
+    if (typeof body.bypassOpenSensors === 'boolean') {
+      state.logics.bypassOpenSensors = body.bypassOpenSensors;
+    }
+    if (typeof body.geoAutoArmEnabled === 'boolean') {
+      state.logics.geoAutoArmEnabled = body.geoAutoArmEnabled;
+    }
+    if (typeof body.geoReminderDistanceMeters === 'number') {
+      state.logics.geoReminderDistanceMeters = Math.max(
+        10,
+        Math.min(50000, Math.round(body.geoReminderDistanceMeters))
+      );
+    }
+    if (typeof body.geoAutoDisarmEnabled === 'boolean') {
+      state.logics.geoAutoDisarmEnabled = body.geoAutoDisarmEnabled;
+    }
+
+    appendEvent(
+      'info',
+      'ha_sync',
+      'Logiques système mises à jour',
+      `Confirmation: ${state.logics.intrusionConfirmationEnabled ? `${state.logics.intrusionConfirmationDelaySec}s` : 'Off'} · Contournement: ${state.logics.bypassOpenSensors ? 'On' : 'Off'} · Géo-arm: ${state.logics.geoAutoArmEnabled ? 'On' : 'Off'} (${state.logics.geoReminderDistanceMeters}m) · Géo-désarm: ${state.logics.geoAutoDisarmEnabled ? 'On' : 'Off'}`,
+      'Logiques',
+      false,
+      'user'
+    );
+    evaluateGeolocationLogic();
+    res.json({ ok: true, logics: state.logics, state: sanitizeStateForClient(state) });
+  });
+
+  // Available Home Assistant entities (live HA or simulator catalog)
+  app.get('/api/ha/entities', async (_req: Request, res: Response) => {
+    const token = getHaToken();
+    const baseUrl = state.haConfig.url?.replace(/\/+$/, '');
+    if (state.haConfig.connected && token && baseUrl) {
+      try {
+        const resp = await fetch(`${baseUrl}/api/states`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (resp.ok) {
+          const haStates = (await resp.json()) as Array<{
+            entity_id: string;
+            state: string;
+            attributes?: Record<string, unknown>;
+          }>;
+          const mapSensorCategory = (
+            entityId: string,
+            deviceClass?: string
+          ): { category: SensorCategory; technicalSubtype?: TechnicalSubtype } => {
+            const dc = (deviceClass || '').toLowerCase();
+            const id = entityId.toLowerCase();
+            if (['smoke', 'carbon_monoxide', 'gas', 'moisture'].includes(dc)) {
+              const subMap: Record<string, TechnicalSubtype> = {
+                smoke: 'smoke',
+                carbon_monoxide: 'no_co',
+                gas: 'gas',
+                moisture: 'flood',
+              };
+              return { category: 'technical', technicalSubtype: subMap[dc] || 'smoke' };
+            }
+            if (['tamper', 'vibration', 'problem'].includes(dc) || id.includes('tamper') || id.includes('sabotage')) {
+              return { category: 'tamper' };
+            }
+            if (['motion', 'occupancy', 'presence', 'moving'].includes(dc) || id.includes('mvt') || id.includes('motion') || id.includes('pir')) {
+              return { category: 'motion' };
+            }
+            if (id.includes('fumee') || id.includes('smoke')) return { category: 'technical', technicalSubtype: 'smoke' };
+            if (id.includes('monoxyde') || id.includes('_co')) return { category: 'technical', technicalSubtype: 'no_co' };
+            if (id.includes('gaz') || id.includes('gas')) return { category: 'technical', technicalSubtype: 'gas' };
+            if (id.includes('inondation') || id.includes('flood') || id.includes('water')) return { category: 'technical', technicalSubtype: 'flood' };
+            return { category: 'opening' };
+          };
+
+          const sensors: HaAvailableEntity[] = haStates
+            .filter((e) => e.entity_id.startsWith('binary_sensor.'))
+            .map((e) => {
+              const dc = typeof e.attributes?.device_class === 'string' ? e.attributes.device_class : undefined;
+              const { category, technicalSubtype } = mapSensorCategory(e.entity_id, dc);
+              return {
+                entityId: e.entity_id,
+                name: String(e.attributes?.friendly_name || e.entity_id),
+                domain: 'binary_sensor',
+                state: e.state,
+                deviceClass: dc,
+                room: typeof e.attributes?.area_name === 'string' ? e.attributes.area_name : 'Maison',
+                category,
+                technicalSubtype,
+              };
+            });
+
+          const speakers: HaAvailableEntity[] = haStates
+            .filter((e) => e.entity_id.startsWith('media_player.'))
+            .map((e) => ({
+              entityId: e.entity_id,
+              name: String(e.attributes?.friendly_name || e.entity_id),
+              domain: 'media_player',
+              state: e.state,
+              room: 'Maison',
+            }));
+
+          const zones: HaAvailableEntity[] = haStates
+            .filter((e) => e.entity_id.startsWith('zone.'))
+            .map((e) => ({
+              entityId: e.entity_id,
+              name: String(e.attributes?.friendly_name || e.entity_id),
+              domain: 'zone',
+              state: e.state,
+              latitude: typeof e.attributes?.latitude === 'number' ? e.attributes.latitude : undefined,
+              longitude: typeof e.attributes?.longitude === 'number' ? e.attributes.longitude : undefined,
+              radiusMeters: typeof e.attributes?.radius === 'number' ? e.attributes.radius : 100,
+            }));
+
+          const persons: HaAvailableEntity[] = haStates
+            .filter((e) => e.entity_id.startsWith('person.'))
+            .map((e) => ({
+              entityId: e.entity_id,
+              name: String(e.attributes?.friendly_name || e.entity_id),
+              domain: 'person',
+              state: e.state,
+              latitude: typeof e.attributes?.latitude === 'number' ? e.attributes.latitude : undefined,
+              longitude: typeof e.attributes?.longitude === 'number' ? e.attributes.longitude : undefined,
+            }));
+
+          if (zones.length > 0) state.haZones = zones;
+          if (persons.length > 0) state.haPersons = persons;
+
+          res.json({ ok: true, source: 'home_assistant', sensors, speakers, zones, persons });
+          return;
+        }
+      } catch {
+        // Fallback to simulated HA entities catalog
+      }
+    }
+
+    const configuredSensorIds = new Set(state.sensors.map((s) => s.entityId));
+    const configuredSpeakerIds = new Set(state.speakers.map((s) => s.entityId));
+    const sensors = SIMULATED_HA_SENSORS_CATALOG.filter((s) => !configuredSensorIds.has(s.entityId));
+    const speakers = SIMULATED_HA_SPEAKERS_CATALOG.filter((s) => !configuredSpeakerIds.has(s.entityId));
+
+    res.json({
+      ok: true,
+      source: 'simulator',
+      sensors,
+      speakers,
+      zones: state.haZones,
+      persons: state.haPersons,
+    });
+  });
+
+  // Home Assistant Connection & Sync
+  app.post('/api/ha/config', async (req: Request, res: Response) => {
+    const { url, token, alarmEntityId } = req.body as {
+      url?: string;
+      token?: string;
+      alarmEntityId?: string;
+    };
+    if (typeof url === 'string') {
+      state.haConfig.url = url.trim().replace(/\/+$/, '');
+    }
+    if (typeof alarmEntityId === 'string' && alarmEntityId.trim()) {
+      state.haConfig.alarmEntityId = alarmEntityId.trim();
+    }
+    if (typeof token === 'string' && token.trim()) {
+      setHaToken(token.trim());
+      state.haConfig.hasToken = true;
+    }
+
+    const activeToken = getHaToken();
+    if (!state.haConfig.url || !activeToken) {
+      state.haConfig.connected = false;
+      appendEvent(
+        'info',
+        'ha_sync',
+        'Paramètres passerelle Home Assistant mis à jour',
+        `Entité configurée : ${state.haConfig.alarmEntityId}`,
+        'Passerelle HA',
+        false,
+        'user'
+      );
+      res.json({ ok: true, connected: false, state: sanitizeStateForClient(state) });
+      return;
+    }
+
+    try {
+      const resp = await fetch(`${state.haConfig.url}/api/`, {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      if (!resp.ok) {
+        state.haConfig.connected = false;
+        saveState(state);
+        broadcastSse('state_update', state);
+        res.status(502).json({
+          error: `Home Assistant a répondu HTTP ${resp.status}. Vérifiez l’URL et le jeton d’accès longue durée.`,
+        });
+        return;
+      }
+      const configResp = await fetch(`${state.haConfig.url}/api/config`, {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      const haMeta = configResp.ok
+        ? ((await configResp.json()) as { version?: string })
+        : {};
+      state.haConfig.connected = true;
+      state.haConfig.haVersion = haMeta.version || 'Connecté';
+      state.haConfig.lastSyncAt = nowIso();
+      appendEvent(
+        'info',
+        'ha_sync',
+        'Connexion Home Assistant établie',
+        `Instance ${state.haConfig.url} (v${state.haConfig.haVersion}) synchronisée.`,
+        'Passerelle HA',
+        false,
+        'user'
+      );
+      res.json({ ok: true, connected: true, state: sanitizeStateForClient(state) });
+    } catch (err) {
+      state.haConfig.connected = false;
+      saveState(state);
+      broadcastSse('state_update', state);
+      res.status(502).json({
+        error: `Impossible de joindre ${state.haConfig.url} depuis le serveur (${err instanceof Error ? err.message : 'Erreur réseau'}).`,
+      });
+    }
+  });
+
+  app.post('/api/ha/sync', async (_req: Request, res: Response) => {
+    const token = getHaToken();
+    const baseUrl = state.haConfig.url?.replace(/\/+$/, '');
+    if (!token || !baseUrl) {
+      res.status(400).json({ error: 'Configurez d’abord l’URL Home Assistant et le jeton d’accès.' });
+      return;
+    }
+
+    try {
+      const resp = await fetch(`${baseUrl}/api/states`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!resp.ok) {
+        res.status(502).json({ error: `Erreur API Home Assistant (${resp.status}).` });
+        return;
+      }
+      const haStates = (await resp.json()) as Array<{
+        entity_id: string;
+        state: string;
+        attributes?: Record<string, unknown>;
+      }>;
+
+      let updatedCount = 0;
+      for (const entity of haStates) {
+        const sensor = state.sensors.find((s) => s.entityId === entity.entity_id);
+        if (sensor) {
+          sensor.lastPolledAt = nowIso();
+          sensor.online = entity.state !== 'unavailable' && entity.state !== 'unknown';
+          const isOn = entity.state === 'on' || entity.state === 'open' || entity.state === 'detected';
+          if (sensor.triggered !== isOn) {
+            handleSensorActivation(sensor.id, isOn);
+          }
+          updatedCount += 1;
+        }
+      }
+
+      const liveZones: HaAvailableEntity[] = haStates
+        .filter((e) => e.entity_id.startsWith('zone.'))
+        .map((e) => ({
+          entityId: e.entity_id,
+          name: String(e.attributes?.friendly_name || e.entity_id),
+          domain: 'zone',
+          state: e.state,
+          latitude: typeof e.attributes?.latitude === 'number' ? e.attributes.latitude : undefined,
+          longitude: typeof e.attributes?.longitude === 'number' ? e.attributes.longitude : undefined,
+          radiusMeters: typeof e.attributes?.radius === 'number' ? e.attributes.radius : 100,
+        }));
+      if (liveZones.length > 0) state.haZones = liveZones;
+
+      const livePersons: HaAvailableEntity[] = haStates
+        .filter((e) => e.entity_id.startsWith('person.'))
+        .map((e) => ({
+          entityId: e.entity_id,
+          name: String(e.attributes?.friendly_name || e.entity_id),
+          domain: 'person',
+          state: e.state,
+          latitude: typeof e.attributes?.latitude === 'number' ? e.attributes.latitude : undefined,
+          longitude: typeof e.attributes?.longitude === 'number' ? e.attributes.longitude : undefined,
+        }));
+      if (livePersons.length > 0) {
+        state.haPersons = livePersons;
+        evaluateGeolocationLogic();
+      }
+
+      state.haConfig.lastSyncAt = nowIso();
+      state.haConfig.connected = true;
+      appendEvent(
+        'info',
+        'ha_sync',
+        'Synchronisation Home Assistant effectuée',
+        `${haStates.length} entités lues, ${updatedCount} capteurs mappés mis à jour.`,
+        'Passerelle HA',
+        false
+      );
+      res.json({ ok: true, totalEntities: haStates.length, updatedCount, state: sanitizeStateForClient(state) });
+    } catch (err) {
+      res.status(502).json({
+        error: `Échec synchronisation HA : ${err instanceof Error ? err.message : 'Erreur réseau'}`,
+      });
+    }
+  });
+
+  // Interface language setting
+  app.post('/api/interface/language', (req: Request, res: Response) => {
+    const { language } = req.body as { language?: LanguageCode };
+    const allowed: LanguageCode[] = ['fr', 'en', 'it', 'es', 'zh', 'ja'];
+    if (!language || !allowed.includes(language)) {
+      res.status(400).json({ error: 'Langue non prise en charge.' });
+      return;
+    }
+    state.language = language;
+    state.lastUpdatedAt = nowIso();
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, language, state: sanitizeStateForClient(state) });
+  });
+
+  // Reset events log
+  app.post('/api/events/clear', (_req: Request, res: Response) => {
+    state.events = [
+      {
+        id: uid('evt'),
+        timestamp: nowIso(),
+        severity: 'info',
+        origin: 'user',
+        type: 'state_change',
+        title: 'Journal effacé',
+        detail: 'Historique réinitialisé par l’administrateur.',
+        source: 'Sentinelle',
+      },
+    ];
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  // Home Assistant Custom Integration (Python + JS Lovelace) Explorer & ZIP Export
+  const HA_INTEGRATION_DIR = path.join(__dirname, 'ha_integration');
+
+  const buildPresetPayload = (maskCodes = false) => ({
+    sensors: state.sensors.map((s) => ({
+      name: s.name,
+      entity_id: s.entityId,
+      category: s.category,
+      mode_rules: s.modeRules,
+    })),
+    pin_users: state.pinUsers
+      .filter((u) => u.active)
+      .map((u) => ({
+        name: u.name,
+        code: maskCodes ? '******' : u.code,
+        role: u.role,
+        active: u.active,
+      })),
+    rfid_badges: state.rfidBadges
+      .filter((b) => b.active)
+      .map((b) => ({ uid: b.uid, label: b.label, user_name: b.userName, active: b.active })),
+    interior_sirens: state.sirens.filter((s) => s.location === 'interior').map((s) => s.entityId),
+    exterior_sirens: state.sirens.filter((s) => s.location === 'exterior').map((s) => s.entityId),
+    google_speakers: state.speakers
+      .filter((s) => s.platform === 'google_home' && s.enabled)
+      .map((s) => s.entityId),
+    alexa_speakers: state.speakers
+      .filter((s) => s.platform === 'alexa' && s.enabled)
+      .map((s) => s.entityId),
+    cameras: state.cameras.map((c) => c.entityId),
+    zones: state.zonesAndPersons.selectedZones,
+    persons: state.zonesAndPersons.selectedPersons,
+    logics: {
+      intrusion_confirmation_enabled: state.logics.intrusionConfirmationEnabled,
+      intrusion_confirmation_delay_sec: state.logics.intrusionConfirmationDelaySec,
+      bypass_open_sensors: state.logics.bypassOpenSensors,
+      geo_auto_arm_enabled: state.logics.geoAutoArmEnabled,
+      geo_reminder_distance_meters: state.logics.geoReminderDistanceMeters,
+      geo_auto_disarm_enabled: state.logics.geoAutoDisarmEnabled,
+    },
+    mode_configs: {
+      armed_home: {
+        label: state.armModeConfigs.armed_home.label,
+        exit_delay: state.armModeConfigs.armed_home.exitDelaySec,
+        entry_delay: state.armModeConfigs.armed_home.entryDelaySec,
+        siren_policy: state.armModeConfigs.armed_home.sirenPolicy,
+        auto_bypass_open: state.armModeConfigs.armed_home.autoBypassOpen,
+        category_defaults: state.armModeConfigs.armed_home.categoryDefaults,
+      },
+      armed_away: {
+        label: state.armModeConfigs.armed_away.label,
+        exit_delay: state.armModeConfigs.armed_away.exitDelaySec,
+        entry_delay: state.armModeConfigs.armed_away.entryDelaySec,
+        siren_policy: state.armModeConfigs.armed_away.sirenPolicy,
+        auto_bypass_open: state.armModeConfigs.armed_away.autoBypassOpen,
+        category_defaults: state.armModeConfigs.armed_away.categoryDefaults,
+      },
+      armed_night: {
+        label: state.armModeConfigs.armed_night.label,
+        exit_delay: state.armModeConfigs.armed_night.exitDelaySec,
+        entry_delay: state.armModeConfigs.armed_night.entryDelaySec,
+        siren_policy: state.armModeConfigs.armed_night.sirenPolicy,
+        auto_bypass_open: state.armModeConfigs.armed_night.autoBypassOpen,
+        category_defaults: state.armModeConfigs.armed_night.categoryDefaults,
+      },
+    },
+  });
+
+  const collectIntegrationFiles = (
+    includeBinary = false,
+    maskCodes = false
+  ): Array<{ path: string; content: string; rawBuffer?: Buffer; language: string; isBinary?: boolean }> => {
+    const results: Array<{
+      path: string;
+      content: string;
+      rawBuffer?: Buffer;
+      language: string;
+      isBinary?: boolean;
+    }> = [];
+    if (!fs.existsSync(HA_INTEGRATION_DIR)) {
+      return results;
+    }
+
+    const walk = (dir: string) => {
+      const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+      for (const entry of entries) {
+        if (entry.name === '__pycache__' || entry.name.startsWith('.')) continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else {
+          const rel = path.relative(HA_INTEGRATION_DIR, full).split(path.sep).join('/');
+          const ext = path.extname(rel).toLowerCase();
+          const isBin = ['.png', '.jpg', '.jpeg', '.ico', '.webp'].includes(ext);
+
+          if (isBin) {
+            if (includeBinary) {
+              results.push({
+                path: rel,
+                content: '',
+                rawBuffer: fs.readFileSync(full),
+                language: 'binary',
+                isBinary: true,
+              });
+            }
+            continue;
+          }
+
+          let content = fs.readFileSync(full, 'utf-8');
+
+          if (rel === 'custom_components/sentinelle/const.py') {
+            const presetJson = JSON.stringify(buildPresetPayload(maskCodes), null, 2);
+            const marker = 'PRESET_EXPORT_CONFIG: Final[dict] = ';
+            const idx = content.indexOf(marker);
+            if (idx !== -1) {
+              content =
+                content.slice(0, idx) +
+                `${marker}json.loads(${JSON.stringify(presetJson)})\n`;
+            }
+          }
+
+          const language =
+            ext === '.py'
+              ? 'python'
+              : ext === '.js'
+              ? 'javascript'
+              : ext === '.json'
+              ? 'json'
+              : ext === '.yaml' || ext === '.yml'
+              ? 'yaml'
+              : 'markdown';
+          results.push({ path: rel, content, language });
+        }
+      }
+    };
+
+    walk(HA_INTEGRATION_DIR);
+    return results;
+  };
+
+  const crc32Table = (() => {
+    const table = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) {
+        c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      }
+      table[i] = c >>> 0;
+    }
+    return table;
+  })();
+
+  const crc32 = (buf: Buffer): number => {
+    let c = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) {
+      c = crc32Table[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+  };
+
+  const createZipBuffer = (
+    files: Array<{ path: string; content: string; rawBuffer?: Buffer }>
+  ): Buffer => {
+    const localParts: Buffer[] = [];
+    const centralParts: Buffer[] = [];
+    let offset = 0;
+
+    for (const file of files) {
+      const nameBuf = Buffer.from(file.path, 'utf-8');
+      const rawBuf = file.rawBuffer ? file.rawBuffer : Buffer.from(file.content, 'utf-8');
+      const compBuf = zlib.deflateRawSync(rawBuf);
+      const crc = crc32(rawBuf);
+
+      const localHeader = Buffer.alloc(30);
+      localHeader.writeUInt32LE(0x04034b50, 0);
+      localHeader.writeUInt16LE(20, 4); // version needed
+      localHeader.writeUInt16LE(0x0800, 6); // UTF-8
+      localHeader.writeUInt16LE(8, 8); // deflate
+      localHeader.writeUInt16LE(0, 10);
+      localHeader.writeUInt16LE(0, 12);
+      localHeader.writeUInt32LE(crc, 14);
+      localHeader.writeUInt32LE(compBuf.length, 18);
+      localHeader.writeUInt32LE(rawBuf.length, 22);
+      localHeader.writeUInt16LE(nameBuf.length, 26);
+      localHeader.writeUInt16LE(0, 28);
+
+      localParts.push(localHeader, nameBuf, compBuf);
+
+      const centralHeader = Buffer.alloc(46);
+      centralHeader.writeUInt32LE(0x02014b50, 0);
+      centralHeader.writeUInt16LE(20, 4);
+      centralHeader.writeUInt16LE(20, 6);
+      centralHeader.writeUInt16LE(0x0800, 8);
+      centralHeader.writeUInt16LE(8, 10);
+      centralHeader.writeUInt16LE(0, 12);
+      centralHeader.writeUInt16LE(0, 14);
+      centralHeader.writeUInt32LE(crc, 16);
+      centralHeader.writeUInt32LE(compBuf.length, 20);
+      centralHeader.writeUInt32LE(rawBuf.length, 24);
+      centralHeader.writeUInt16LE(nameBuf.length, 28);
+      centralHeader.writeUInt16LE(0, 30);
+      centralHeader.writeUInt16LE(0, 32);
+      centralHeader.writeUInt16LE(0, 34);
+      centralHeader.writeUInt16LE(0, 36);
+      centralHeader.writeUInt32LE(0, 38);
+      centralHeader.writeUInt32LE(offset, 42);
+
+      centralParts.push(centralHeader, nameBuf);
+      offset += localHeader.length + nameBuf.length + compBuf.length;
+    }
+
+    const centralBuf = Buffer.concat(centralParts);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(0, 4);
+    eocd.writeUInt16LE(0, 6);
+    eocd.writeUInt16LE(files.length, 8);
+    eocd.writeUInt16LE(files.length, 10);
+    eocd.writeUInt32LE(centralBuf.length, 12);
+    eocd.writeUInt32LE(offset, 16);
+    eocd.writeUInt16LE(0, 20);
+
+    return Buffer.concat([...localParts, centralBuf, eocd]);
+  };
+
+  app.get('/api/ha/integration-files', (_req: Request, res: Response) => {
+    const files = collectIntegrationFiles(false, true);
+    res.json({ ok: true, files });
+  });
+
+  app.get('/api/ha/export-integration.zip', (_req: Request, res: Response) => {
+    const files = collectIntegrationFiles(true);
+    if (files.length === 0) {
+      res.status(404).json({ error: 'Fichiers d’intégration introuvables.' });
+      return;
+    }
+    const zip = createZipBuffer(files);
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="sentinelle_integration.zip"');
+    res.send(zip);
+  });
+
+  const httpServer = http.createServer(app);
+
+  // Vite dev middleware or production static build
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: { server: httpServer },
+        allowedHosts: true,
+        watch: null,
+      },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.join(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
+    console.log(`Sentinelle server running on http://0.0.0.0:${PORT}`);
+  });
+
+  // Periodic background refresh of all sensors every 30s
+  setTimeout(() => {
+    void pollAllSensors('system');
+  }, 2000);
+  setInterval(() => {
+    void pollAllSensors('system');
+  }, 30_000);
+}
+
+startServer().catch((err) => {
+  console.error('Fatal server error:', err);
+  process.exit(1);
+});

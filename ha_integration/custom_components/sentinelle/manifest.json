@@ -1,0 +1,13 @@
+{
+  "domain": "sentinelle",
+  "name": "Sentinelle — Alarme Domotique",
+  "codeowners": ["@sentinelle"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend", "panel_custom"],
+  "documentation": "https://github.com/sentinelle/sentinelle",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/sentinelle/sentinelle/issues",
+  "requirements": [],
+  "version": "1.1.0"
+}

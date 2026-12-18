@@ -1,0 +1,515 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  LayoutDashboard,
+  ScrollText,
+  Server,
+  ShieldAlert,
+  Sliders,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import type {
+  AlarmEvent,
+  AlarmSensor,
+  AlarmSystemState,
+  ArmMode,
+  ArmModeConfig,
+  DuressConfig,
+  LanguageCode,
+  LogicsConfig,
+  PinUser,
+  SensorCategory,
+  SensorModeBehavior,
+  TtsRule,
+  ZonesAndPersonsConfig,
+} from './types/alarm';
+import { usePushAlerts } from './hooks/usePushAlerts';
+import { useI18n } from './translations';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { DashboardView } from './components/DashboardView';
+import { EquipmentsView } from './components/EquipmentsView';
+import { JournalView } from './components/JournalView';
+import { SettingsView, type SettingsSection } from './components/SettingsView';
+import { HomeAssistantView } from './components/HomeAssistantView';
+
+type TabKey = 'dashboard' | 'equipments' | 'journal' | 'settings' | 'ha';
+
+export default function App() {
+  const [system, setSystem] = useState<AlarmSystemState | null>(null);
+  const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('modes');
+  const [busy, setBusy] = useState(false);
+  const [keypadError, setKeypadError] = useState<string | null>(null);
+  const [toastError, setToastError] = useState<string | null>(null);
+  const { languageMeta, setLanguage, t } = useI18n();
+  const lastServerLangRef = useRef<LanguageCode | undefined>(undefined);
+  const pushEnabledRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    pushEnabledRef.current = system?.pushMobileEnabled !== false;
+  }, [system?.pushMobileEnabled]);
+
+  const navItems = useMemo<Array<{ key: TabKey; label: string; shortLabel: string }>>(
+    () => [
+      { key: 'dashboard', label: t('nav.dashboard'), shortLabel: t('nav.dashboardShort') },
+      { key: 'equipments', label: t('nav.equipments'), shortLabel: t('nav.equipmentsShort') },
+      { key: 'journal', label: t('nav.journal'), shortLabel: t('nav.journalShort') },
+      { key: 'settings', label: t('nav.settings'), shortLabel: t('nav.settingsShort') },
+      { key: 'ha', label: t('nav.ha'), shortLabel: t('nav.haShort') },
+    ],
+    [t]
+  );
+
+  const {
+    permission,
+    audioEnabled,
+    setAudioEnabled,
+    pushBanner,
+    dismissBanner,
+    requestPushPermission,
+    notifyPush,
+    speakFr,
+  } = usePushAlerts();
+
+  const speechLangRef = useRef(languageMeta.speechLang);
+  useEffect(() => {
+    speechLangRef.current = languageMeta.speechLang;
+  }, [languageMeta.speechLang]);
+
+  const fetchState = useCallback(async () => {
+    const resp = await fetch('/api/state');
+    if (resp.ok) {
+      const data = (await resp.json()) as AlarmSystemState;
+      setSystem(data);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (system?.language && system.language !== lastServerLangRef.current) {
+      lastServerLangRef.current = system.language;
+      try {
+        const stored = localStorage.getItem('sentinelle_language');
+        if (!stored) {
+          setLanguage(system.language);
+        }
+      } catch {
+        setLanguage(system.language);
+      }
+    }
+  }, [system?.language, setLanguage]);
+
+  useEffect(() => {
+    void fetchState();
+
+    const sse = new EventSource('/api/events/stream');
+    sse.addEventListener('state_update', (e) => {
+      try {
+        const next = JSON.parse((e as MessageEvent).data) as AlarmSystemState;
+        setSystem(next);
+      } catch {
+        // Ignore parse error
+      }
+    });
+
+    sse.addEventListener('push_notification', (e) => {
+      try {
+        if (!pushEnabledRef.current) return;
+        const evt = JSON.parse((e as MessageEvent).data) as AlarmEvent;
+        void notifyPush(evt);
+      } catch {
+        // Ignore parse error
+      }
+    });
+
+    sse.addEventListener('tts_announce', (e) => {
+      try {
+        const data = JSON.parse((e as MessageEvent).data) as { message?: string };
+        if (data.message) {
+          speakFr(data.message, speechLangRef.current);
+        }
+      } catch {
+        // Ignore parse error
+      }
+    });
+
+    return () => {
+      sse.close();
+    };
+  }, [fetchState, notifyPush, speakFr]);
+
+  const apiCall = useCallback(
+    async (url: string, body?: unknown, method = 'POST') => {
+      setToastError(null);
+      const resp = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+      const data = (await resp.json()) as { error?: string; state?: AlarmSystemState };
+      if (!resp.ok) {
+        throw new Error(data.error || t('nav.serverError'));
+      }
+      if (data.state) {
+        setSystem(data.state);
+      }
+      return data;
+    },
+    [t]
+  );
+
+  const handlePinAction = async (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => {
+    setBusy(true);
+    setKeypadError(null);
+    try {
+      await apiCall('/api/alarm/pin-action', { action, pin, mode });
+    } catch (err) {
+      setKeypadError(err instanceof Error ? err.message : t('nav.invalidPin'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRfidScan = async (
+    uid: string,
+    targetMode?: ArmMode,
+    action?: 'arm' | 'disarm'
+  ) => {
+    setBusy(true);
+    setKeypadError(null);
+    try {
+      await apiCall('/api/alarm/rfid-scan', { uid, targetMode, action });
+    } catch (err) {
+      setKeypadError(err instanceof Error ? err.message : t('nav.rfidDenied'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const wrapAction = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (err) {
+      setToastError(err instanceof Error ? err.message : t('nav.actionImpossible'));
+    }
+  };
+
+  const handleSelectLanguage = useCallback(
+    async (nextLang: LanguageCode) => {
+      setLanguage(nextLang);
+      lastServerLangRef.current = nextLang;
+      await wrapAction(() => apiCall('/api/interface/language', { language: nextLang }));
+    },
+    [apiCall, setLanguage]
+  );
+
+  const handleNavigateTab = useCallback((tab: TabKey, section?: SettingsSection) => {
+    if (tab === 'settings') {
+      setSettingsSection(section ?? 'modes');
+    }
+    setActiveTab(tab);
+  }, []);
+
+  const renderMobileIcon = (key: TabKey) => {
+    switch (key) {
+      case 'dashboard':
+        return <LayoutDashboard className="w-5 h-5" />;
+      case 'equipments':
+        return <SlidersHorizontal className="w-5 h-5" />;
+      case 'journal':
+        return <ScrollText className="w-5 h-5" />;
+      case 'settings':
+        return <Sliders className="w-5 h-5" />;
+      case 'ha':
+        return <Server className="w-5 h-5" />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      {/* Top Bar Contract: Brand — Nav Links — 1 Primary Action */}
+      <header className="sticky top-0 z-30 h-13 md:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-8 flex items-center justify-between gap-8">
+        <button
+          type="button"
+          onClick={() => handleNavigateTab('dashboard')}
+          className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          Sentinelle
+        </button>
+
+        <nav
+          aria-label={t('nav.ariaMain')}
+          className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+        >
+          {navItems.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => handleNavigateTab(item.key)}
+              className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer ${
+                activeTab === item.key
+                  ? 'text-slate-900 underline underline-offset-8 decoration-2 decoration-slate-900'
+                  : 'hover:text-slate-900'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <PWAInstallButton />
+        </div>
+      </header>
+
+      {/* Real-time Push Banner */}
+      {pushBanner && (
+        <div
+          role="status"
+          className="sticky top-13 md:top-16 z-20 px-4 md:px-8 pt-3"
+        >
+          <div
+            className={`max-w-[1440px] mx-auto rounded-xl border px-4 py-3 flex items-start justify-between gap-4 shadow-sm ${
+              pushBanner.severity === 'critical'
+                ? 'bg-red-600 border-red-700 text-white'
+                : pushBanner.severity === 'warning'
+                ? 'bg-amber-50 border-amber-300 text-amber-950'
+                : 'bg-slate-900 border-slate-800 text-white'
+            }`}
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">{pushBanner.title}</div>
+                <div className="text-xs opacity-90 mt-0.5">{pushBanner.detail}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissBanner}
+              aria-label={t('nav.dismissNotification')}
+              className="p-1.5 rounded-lg hover:bg-black/10 shrink-0 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Action Error Toast */}
+      {toastError && (
+        <div className="max-w-[1440px] w-full mx-auto px-4 md:px-8 pt-3">
+          <div
+            role="alert"
+            className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-red-900 flex items-center justify-between gap-3"
+          >
+            <span>{toastError}</span>
+            <button
+              type="button"
+              onClick={() => setToastError(null)}
+              className="p-1 text-red-700 hover:text-red-900 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Viewport */}
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-8 py-6 pb-24 md:pb-10">
+        {!system ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="h-44 rounded-2xl bg-slate-200" />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="h-24 rounded-xl bg-slate-200" />
+                <div className="h-24 rounded-xl bg-slate-200" />
+                <div className="h-24 rounded-xl bg-slate-200" />
+                <div className="h-24 rounded-xl bg-slate-200" />
+              </div>
+            </div>
+            <div className="lg:col-span-5 h-96 rounded-2xl bg-slate-200" />
+          </div>
+        ) : (
+          <>
+            {activeTab === 'dashboard' && (
+              <DashboardView
+                system={system}
+                audioEnabled={audioEnabled}
+                onToggleAudio={() => setAudioEnabled((prev) => !prev)}
+                pushPermission={permission}
+                onRequestPush={() => void requestPushPermission()}
+                onPinAction={handlePinAction}
+                onRfidScan={handleRfidScan}
+                onSilenceSirens={() => wrapAction(() => apiCall('/api/sirens/silence-all', {}))}
+                onTriggerSensor={(id, active) =>
+                  wrapAction(() => apiCall(`/api/sensors/${id}/trigger`, { active }))
+                }
+                onNavigateTab={handleNavigateTab}
+                busy={busy}
+                keypadError={keypadError}
+              />
+            )}
+
+            {activeTab === 'equipments' && <EquipmentsView system={system} />}
+
+            {activeTab === 'journal' && (
+              <JournalView
+                events={system.events}
+                onClearEvents={() => wrapAction(() => apiCall('/api/events/clear', {}))}
+              />
+            )}
+
+            {activeTab === 'settings' && (
+              <SettingsView
+                system={system}
+                initialSection={settingsSection}
+                audioEnabled={audioEnabled}
+                onToggleAudio={() => setAudioEnabled((prev) => !prev)}
+                pushPermission={permission}
+                onRequestPush={requestPushPermission}
+                onTogglePushMobile={(enabled) =>
+                  wrapAction(() => apiCall('/api/push/config', { pushMobileEnabled: enabled }))
+                }
+                onTestPush={() => wrapAction(() => apiCall('/api/push/test', {}))}
+                onUpdateDelays={(exitDelaySec, entryDelaySec) =>
+                  wrapAction(() =>
+                    apiCall('/api/alarm/delays', { exitDelaySec, entryDelaySec })
+                  )
+                }
+                onUpdateModeConfig={(mode: ArmMode, patch: Partial<ArmModeConfig>) =>
+                  wrapAction(() => apiCall(`/api/modes/${mode}`, patch))
+                }
+                onApplyCategoryRule={(
+                  mode: ArmMode,
+                  category: SensorCategory,
+                  behavior: SensorModeBehavior
+                ) =>
+                  wrapAction(() =>
+                    apiCall(`/api/modes/${mode}/apply-category`, { category, behavior })
+                  )
+                }
+                onTriggerSensor={(id, active) =>
+                  wrapAction(() => apiCall(`/api/sensors/${id}/trigger`, { active }))
+                }
+                onBypassSensor={(id) =>
+                  wrapAction(() => apiCall(`/api/sensors/${id}/bypass`, {}))
+                }
+                onAddSensor={(payload: Partial<AlarmSensor>) =>
+                  wrapAction(() => apiCall('/api/sensors', payload))
+                }
+                onDeleteSensor={(id) =>
+                  wrapAction(() => apiCall(`/api/sensors/${id}`, undefined, 'DELETE'))
+                }
+                onPollSensors={() => wrapAction(() => apiCall('/api/sensors/poll', {}))}
+                onToggleSensorOnline={(id) =>
+                  wrapAction(() => apiCall(`/api/sensors/${id}/toggle-online`, {}))
+                }
+                onUpdateSensorModeRules={(
+                  id: string,
+                  modeRules: Partial<Record<ArmMode, SensorModeBehavior>>
+                ) => wrapAction(() => apiCall(`/api/sensors/${id}/mode-rules`, { modeRules }))}
+                onAddPin={(name: string, code: string, role: PinUser['role']) =>
+                  wrapAction(() => apiCall('/api/pins', { name, code, role }))
+                }
+                onTogglePin={(id) =>
+                  wrapAction(() => apiCall(`/api/pins/${id}/toggle`, {}))
+                }
+                onDeletePin={(id) =>
+                  wrapAction(() => apiCall(`/api/pins/${id}`, undefined, 'DELETE'))
+                }
+                onUpdateDuressConfig={(patch: Partial<DuressConfig>) =>
+                  wrapAction(() => apiCall('/api/duress', patch))
+                }
+                onAddRfid={(uid, label, userName) =>
+                  wrapAction(() => apiCall('/api/rfid', { uid, label, userName }))
+                }
+                onToggleRfid={(id) =>
+                  wrapAction(() => apiCall(`/api/rfid/${id}/toggle`, {}))
+                }
+                onDeleteRfid={(id) =>
+                  wrapAction(() => apiCall(`/api/rfid/${id}`, undefined, 'DELETE'))
+                }
+                onAddSpeaker={(payload) =>
+                  wrapAction(() => apiCall('/api/tts/speakers', payload))
+                }
+                onUpdateSpeaker={(id, patch) =>
+                  wrapAction(() => apiCall(`/api/tts/speakers/${id}`, patch))
+                }
+                onDeleteSpeaker={(id) =>
+                  wrapAction(() => apiCall(`/api/tts/speakers/${id}`, undefined, 'DELETE'))
+                }
+                onUpdateRule={(id, patch: Partial<TtsRule>) =>
+                  wrapAction(() => apiCall(`/api/tts/rules/${id}`, patch))
+                }
+                onAnnounce={(message, speakerIds) =>
+                  wrapAction(() => apiCall('/api/tts/announce', { message, speakerIds }))
+                }
+                onToggleCamera={(id, field) =>
+                  wrapAction(() => apiCall(`/api/cameras/${id}/toggle`, { field }))
+                }
+                onToggleSiren={(id) =>
+                  wrapAction(() => apiCall(`/api/sirens/${id}/toggle`, {}))
+                }
+                onUpdateSirenDuration={(id, durationSec) =>
+                  wrapAction(() => apiCall(`/api/sirens/${id}/duration`, { durationSec }))
+                }
+                onSilenceAllSirens={() =>
+                  wrapAction(() => apiCall('/api/sirens/silence-all', {}))
+                }
+                onUpdateZonesPersons={(patch: Partial<ZonesAndPersonsConfig>) =>
+                  wrapAction(() => apiCall('/api/zones-persons', patch))
+                }
+                onSimulatePerson={(entityId: string, away: boolean) =>
+                  wrapAction(() =>
+                    apiCall(`/api/ha/persons/${encodeURIComponent(entityId)}/simulate`, { away })
+                  )
+                }
+                onUpdateLogics={(patch: Partial<LogicsConfig>) =>
+                  wrapAction(() => apiCall('/api/logics', patch))
+                }
+                onSelectLanguage={handleSelectLanguage}
+              />
+            )}
+
+            {activeTab === 'ha' && (
+              <HomeAssistantView
+                system={system}
+                onSaveHaConfig={(url, token, alarmEntityId) =>
+                  wrapAction(() => apiCall('/api/ha/config', { url, token, alarmEntityId }))
+                }
+                onSyncHa={() => wrapAction(() => apiCall('/api/ha/sync', {}))}
+              />
+            )}
+          </>
+        )}
+      </main>
+
+      {/* Mobile Bottom Thumb-Zone Tab Bar (56px height) */}
+      <nav
+        aria-label={t('nav.ariaMobile')}
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 h-14 pb-safe"
+      >
+        {navItems.map((item) => {
+          const active = activeTab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => handleNavigateTab(item.key)}
+              className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                active ? 'text-slate-900 font-semibold' : 'text-slate-500'
+              }`}
+            >
+              {renderMobileIcon(item.key)}
+              <span className="text-[10px] tracking-tight whitespace-nowrap">
+                {item.shortLabel}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <OfflineIndicator />
+    </div>
+  );
+}
