@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.2.3`  
+**Version :** `1.2.4`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** HACS & installation manuelle (`local_push`)
 
 ## Description
