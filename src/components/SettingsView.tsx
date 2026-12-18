@@ -101,7 +101,7 @@ interface SettingsViewProps {
   onToggleSensorOnline: (id: string) => Promise<void>;
   onUpdateSensorModeRules: (
     id: string,
-    modeRules: Partial<Record<ArmMode, SensorModeBehavior>>
+    modeRules: Partial<Record<ArmMode | 'disarmed', SensorModeBehavior>>
   ) => Promise<void>;
   onUpdateKeypadsConfig: (patch: {
     physicalKeypadsEnabled?: boolean;
@@ -347,10 +347,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [newCat, setNewCat] = useState<SensorCategory>('opening');
   const [selectedSensorEntityId, setSelectedSensorEntityId] = useState('');
   const [newTechType, setNewTechType] = useState<TechnicalSubtype>('smoke');
-  const [newModeRules, setNewModeRules] = useState<Record<ArmMode, SensorModeBehavior>>({
+  const [newModeRules, setNewModeRules] = useState<
+    Record<ArmMode, SensorModeBehavior> & { disarmed?: SensorModeBehavior }
+  >({
     armed_home: 'delayed',
     armed_away: 'instant',
     armed_night: 'instant',
+    disarmed: 'off',
   });
 
   // Broadcasters / notify.mobile_app state
@@ -393,12 +396,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     [system.sensors]
   );
 
+  const inferTechSubtypeFromEntity = (
+    deviceClass?: string,
+    entityId?: string
+  ): TechnicalSubtype | undefined => {
+    const dc = (deviceClass || '').toLowerCase();
+    const id = (entityId || '').toLowerCase();
+    if (dc === 'smoke' || id.includes('smoke') || id.includes('fumee')) return 'smoke';
+    if (dc === 'carbon_monoxide' || id.includes('_co') || id.includes('monoxyde')) return 'no_co';
+    if (dc === 'gas' || id.includes('gas') || id.includes('gaz')) return 'gas';
+    if (dc === 'moisture' || id.includes('flood') || id.includes('water') || id.includes('fuite')) return 'flood';
+    return undefined;
+  };
+
   const availableSensorsForCategory = useMemo(
     () =>
-      haSensorsCatalog.filter(
-        (ent) => ent.category === newCat && !configuredSensorEntityIds.has(ent.entityId)
-      ),
-    [haSensorsCatalog, newCat, configuredSensorEntityIds]
+      haSensorsCatalog.filter((ent) => {
+        if (configuredSensorEntityIds.has(ent.entityId)) return false;
+        if (ent.category !== newCat) return false;
+        if (newCat === 'technical') {
+          const sub = ent.technicalSubtype || inferTechSubtypeFromEntity(ent.deviceClass, ent.entityId);
+          return sub === newTechType;
+        }
+        return true;
+      }),
+    [haSensorsCatalog, newCat, newTechType, configuredSensorEntityIds]
   );
 
   useEffect(() => {
@@ -409,7 +431,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       if (!stillValid) {
         const first = availableSensorsForCategory[0];
         setSelectedSensorEntityId(first.entityId);
-        if (first.technicalSubtype) setNewTechType(first.technicalSubtype);
       }
     } else {
       setSelectedSensorEntityId('');
@@ -455,8 +476,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleCategoryChange = (cat: SensorCategory) => {
     setNewCat(cat);
     setSelectedSensorEntityId('');
-    if (cat === 'tamper' || cat === 'technical') {
+    if (cat === 'technical') {
       setNewModeRules({ armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' });
+    } else if (cat === 'tamper') {
+      setNewModeRules({
+        disarmed: 'off',
+        armed_home: 'instant',
+        armed_away: 'instant',
+        armed_night: 'instant',
+      });
     } else {
       setNewModeRules({
         armed_home: system.armModeConfigs.armed_home.categoryDefaults[cat],
@@ -486,10 +514,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     await onAddSensor({
       name: picked.name,
       entityId: picked.entityId,
-      room: picked.room || t('settings.sensorsSection.defaultRoom'),
+      room:
+        picked.room && picked.room.toLowerCase() !== 'home assistant'
+          ? picked.room
+          : '',
       category: newCat,
       technicalSubtype:
-        newCat === 'technical' ? picked.technicalSubtype || newTechType : undefined,
+        newCat === 'technical' ? newTechType : undefined,
       modeRules: newModeRules,
     });
     setSelectedSensorEntityId('');
@@ -931,7 +962,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onSubmit={(e) => void handleCreateSensor(e)}
               className="my-5 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div
+                className={`grid grid-cols-1 gap-3 ${
+                  newCat === 'technical' ? 'md:grid-cols-3' : 'md:grid-cols-2'
+                }`}
+              >
                 <div>
                   <label className="block text-[11px] font-medium text-slate-700 mb-1">
                     {t('settings.sensorsSection.selectTypeLabel')}
@@ -950,6 +985,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
                   />
                 </div>
+
+                {newCat === 'technical' && (
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      {t('settings.sensorsSection.techSubtypeLabel')}
+                    </label>
+                    <SearchableSelect
+                      value={newTechType}
+                      onChange={(val) => {
+                        setNewTechType(val as TechnicalSubtype);
+                        setSelectedSensorEntityId('');
+                      }}
+                      searchPlaceholder={t('common.searchPlaceholder')}
+                      emptyText={t('common.noResults')}
+                      options={[
+                        { value: 'smoke', label: t('settings.sensorsSection.techSmoke') },
+                        { value: 'no_co', label: t('settings.sensorsSection.techNoCo') },
+                        { value: 'gas', label: t('settings.sensorsSection.techGas') },
+                        { value: 'flood', label: t('settings.sensorsSection.techFlood') },
+                      ]}
+                      className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-[11px] font-medium text-slate-700 mb-1">
@@ -971,36 +1030,48 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     emptyText={t('common.noResults')}
                     options={availableSensorsForCategory.map((ent) => ({
                       value: ent.entityId,
-                      label: `${ent.name} (${ent.entityId}${ent.room ? ` · ${ent.room}` : ''})`,
+                      label: `${ent.name} (${ent.entityId}${
+                        ent.room && ent.room.toLowerCase() !== 'home assistant'
+                          ? ` · ${ent.room}`
+                          : ''
+                      })`,
                     }))}
                     className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                 </div>
               </div>
 
-              {newCat === 'technical' && (
-                <div className="max-w-xs">
-                  <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                    {t('settings.sensorsSection.techSubtypeLabel')}
-                  </label>
-                  <SearchableSelect
-                    value={newTechType}
-                    onChange={(val) => setNewTechType(val as TechnicalSubtype)}
-                    searchPlaceholder={t('common.searchPlaceholder')}
-                    emptyText={t('common.noResults')}
-                    options={[
-                      { value: 'smoke', label: t('settings.sensorsSection.techSmoke') },
-                      { value: 'no_co', label: t('settings.sensorsSection.techNoCo') },
-                      { value: 'gas', label: t('settings.sensorsSection.techGas') },
-                      { value: 'flood', label: t('settings.sensorsSection.techFlood') },
-                    ]}
-                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
-                  />
-                </div>
-              )}
-
-              {newCat !== 'tamper' && newCat !== 'technical' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              {newCat !== 'technical' && (
+                <div
+                  className={`grid grid-cols-1 gap-3 pt-1 ${
+                    newCat === 'tamper' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
+                  }`}
+                >
+                  {newCat === 'tamper' && (
+                    <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">
+                      <span className="text-xs font-medium text-slate-700">
+                        {t('states.disarmed')}
+                      </span>
+                      <div className="min-w-[110px]">
+                        <SearchableSelect
+                          value={newModeRules.disarmed || 'off'}
+                          onChange={(val) =>
+                            setNewModeRules((prev) => ({
+                              ...prev,
+                              disarmed: val as SensorModeBehavior,
+                            }))
+                          }
+                          searchPlaceholder={t('common.searchPlaceholder')}
+                          emptyText={t('common.noResults')}
+                          options={[
+                            { value: 'off', label: t('settings.sensorsSection.behaviors.off') },
+                            { value: 'instant', label: t('settings.sensorsSection.behaviors.instant') },
+                          ]}
+                          className="w-full rounded border border-slate-300 px-2 py-1 text-xs text-slate-900 bg-white"
+                        />
+                      </div>
+                    </div>
+                  )}
                   {MODE_ORDER.map((m) => (
                     <div
                       key={m}
@@ -1154,8 +1225,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         </div>
                         <div className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className="font-mono">{sensor.entityId}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-medium text-slate-700">{sensor.room}</span>
+                          {sensor.room && sensor.room.toLowerCase() !== 'home assistant' && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-medium text-slate-700">{sensor.room}</span>
+                            </>
+                          )}
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">
                             {t('settings.sensorsSection.batteryPct', { pct: sensor.battery })}
@@ -1177,14 +1252,58 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                     {/* Per-Detector Mode Behavior Controls */}
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {sensor.always24h ? (
+                      {sensor.category === 'technical' || sensor.always24h ? (
                         <div className="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 flex items-center">
                           {t('settings.sensorsSection.active24hInstant')}
                         </div>
                       ) : (
-                        <div className="grid grid-cols-3 gap-1.5">
+                        <div
+                          className={`grid gap-1.5 ${
+                            sensor.category === 'tamper' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+                          }`}
+                        >
+                          {sensor.category === 'tamper' && (() => {
+                            const disVal: SensorModeBehavior = sensor.modeRules?.disarmed || 'instant';
+                            const disLabel = t('states.disarmed');
+                            return (
+                              <div className="flex flex-col gap-0.5">
+                                <span className="text-[10px] font-medium text-slate-500 px-1">
+                                  {disLabel}
+                                </span>
+                                <SearchableSelect
+                                  ariaLabel={t('settings.sensorsSection.sensorModeAria', {
+                                    name: sensor.name,
+                                    label: disLabel,
+                                  })}
+                                  value={disVal}
+                                  onChange={(nextVal) =>
+                                    void onUpdateSensorModeRules(sensor.id, {
+                                      disarmed: nextVal as SensorModeBehavior,
+                                    })
+                                  }
+                                  searchPlaceholder={t('common.searchPlaceholder')}
+                                  emptyText={t('common.noResults')}
+                                  options={[
+                                    {
+                                      value: 'off',
+                                      label: t('settings.sensorsSection.behaviors.off'),
+                                      className: 'bg-white text-slate-900',
+                                    },
+                                    {
+                                      value: 'instant',
+                                      label: t('settings.sensorsSection.behaviors.instant'),
+                                      className: 'bg-white text-slate-900',
+                                    },
+                                  ]}
+                                  className={`w-full min-h-[36px] rounded-lg border px-2 py-1 text-xs font-medium cursor-pointer ${BEHAVIOR_STYLES[disVal]}`}
+                                />
+                              </div>
+                            );
+                          })()}
                           {MODE_ORDER.map((m) => {
-                            const val = sensor.modeRules?.[m] || 'off';
+                            const val =
+                              sensor.modeRules?.[m] ||
+                              (sensor.category === 'tamper' ? 'instant' : 'off');
                             const label = t(`modes.${m}.label`);
                             return (
                               <div key={m} className="flex flex-col gap-0.5">

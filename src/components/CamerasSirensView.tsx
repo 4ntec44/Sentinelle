@@ -214,11 +214,9 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   };
 
   // Delete camera
-  const handleDeleteCamera = async (id: string, name: string) => {
-    if (window.confirm(t('camerasSirens.confirmDeleteCamera', { name }))) {
-      if (onDeleteCamera) {
-        await onDeleteCamera(id);
-      }
+  const handleDeleteCamera = async (id: string) => {
+    if (onDeleteCamera) {
+      await onDeleteCamera(id);
     }
   };
 
@@ -284,11 +282,9 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   };
 
   // Delete siren
-  const handleDeleteSiren = async (id: string, name: string) => {
-    if (window.confirm(t('camerasSirens.confirmDeleteSiren', { name }))) {
-      if (onDeleteSiren) {
-        await onDeleteSiren(id);
-      }
+  const handleDeleteSiren = async (id: string) => {
+    if (onDeleteSiren) {
+      await onDeleteSiren(id);
     }
   };
 
@@ -392,7 +388,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void handleDeleteCamera(cam.id, cam.name);
+                                void handleDeleteCamera(cam.id);
                               }}
                               title={t('camerasSirens.deleteCamera')}
                               className="p-1 rounded text-rose-300 hover:text-white hover:bg-rose-600 transition-colors cursor-pointer"
@@ -576,7 +572,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                       {onDeleteSiren && (
                         <button
                           type="button"
-                          onClick={() => void handleDeleteSiren(siren.id, siren.name)}
+                          onClick={() => void handleDeleteSiren(siren.id)}
                           title={t('camerasSirens.deleteSiren')}
                           className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer"
                         >

@@ -463,7 +463,7 @@ export default function App() {
                 }
                 onUpdateSensorModeRules={(
                   id: string,
-                  modeRules: Partial<Record<ArmMode, SensorModeBehavior>>
+                  modeRules: Partial<Record<ArmMode | 'disarmed', SensorModeBehavior>>
                 ) => wrapAction(() => apiCall(`/api/sensors/${id}/mode-rules`, { modeRules }))}
                 onUpdateKeypadsConfig={(patch) =>
                   wrapAction(() => apiCall('/api/keypads/config', patch))

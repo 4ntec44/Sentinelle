@@ -47,12 +47,18 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     [options, value]
   );
 
+  const normalizeText = (raw: string) =>
+    raw
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
   const filteredOptions = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeText(search.trim());
     if (!q) return options;
     return options.filter(
       (opt) =>
-        opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q)
+        normalizeText(opt.label).includes(q) || normalizeText(opt.value).includes(q)
     );
   }, [options, search]);
 
@@ -161,6 +167,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       {open && (
         <div
           role="listbox"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
           className="absolute left-0 right-0 z-50 mt-1 rounded-xl border border-slate-300 bg-white shadow-xl overflow-hidden"
         >
           <div className="p-2 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
@@ -170,7 +178,15 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyPress={(e) => e.stopPropagation()}
+              onKeyUp={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.stopPropagation();
+                  setOpen(false);
+                  return;
+                }
+                e.stopPropagation();
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   const first = filteredOptions.find((o) => !o.disabled);
@@ -186,7 +202,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             {search && (
               <button
                 type="button"
-                onClick={() => setSearch('')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSearch('');
+                  searchInputRef.current?.focus();
+                }}
                 className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="w-3 h-3" />

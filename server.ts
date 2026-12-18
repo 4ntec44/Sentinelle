@@ -963,6 +963,54 @@ let state: AlarmSystemState = loadState();
 let countdownTimer: NodeJS.Timeout | null = null;
 let pendingIntrusionConfirmations: Array<{ sensorId: string; timestamp: number }> = [];
 const lastPersonAwayState = new Map<string, boolean>();
+const GEO_REARM_HOME_DELAY_MS = 5 * 60 * 1000;
+let geoDisarmedByAuto = false;
+let geoRearmTimer: NodeJS.Timeout | null = null;
+
+function clearGeoRearmTimer(): void {
+  if (geoRearmTimer) {
+    clearTimeout(geoRearmTimer);
+    geoRearmTimer = null;
+  }
+}
+
+function scheduleGeoRearmHome(): void {
+  clearGeoRearmTimer();
+  geoRearmTimer = setTimeout(() => {
+    geoRearmTimer = null;
+    if (!state.logics?.geoAutoDisarmEnabled) {
+      geoDisarmedByAuto = false;
+      return;
+    }
+    if (state.alarmState !== 'disarmed' || !geoDisarmedByAuto) {
+      geoDisarmedByAuto = false;
+      return;
+    }
+    const selectedPersons = state.zonesAndPersons?.selectedPersons || [];
+    const tracked = state.haPersons.filter((p) => selectedPersons.includes(p.entityId));
+    const homeZone =
+      state.haZones.find((z) => z.entityId === (state.zonesAndPersons?.homeZoneId || 'zone.home')) ||
+      state.haZones[0];
+    const homeLat = homeZone?.latitude ?? 48.8566;
+    const homeLon = homeZone?.longitude ?? 2.3522;
+    const homeRadius = homeZone?.radiusMeters ?? 100;
+    const reminderDistance = Math.max(10, state.logics?.geoReminderDistanceMeters || 250);
+    const anyHome = tracked.some((p) => {
+      const dist =
+        typeof p.latitude === 'number' && typeof p.longitude === 'number'
+          ? haversineMeters(homeLat, homeLon, p.latitude, p.longitude)
+          : typeof p.distanceMeters === 'number'
+          ? p.distanceMeters
+          : p.state === 'home'
+          ? 0
+          : reminderDistance;
+      return p.state === 'home' || dist <= Math.max(homeRadius, reminderDistance);
+    });
+    geoDisarmedByAuto = false;
+    if (!anyHome) return;
+    beginArming('armed_home', 'Géolocalisation (présence 5 min)');
+  }, GEO_REARM_HOME_DELAY_MS);
+}
 
 function guestCategoryLabel(category: GuestCategory): string {
   switch (category) {
@@ -1407,6 +1455,8 @@ function triggerAlarmNow(
 function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean }): void {
   const skipTts = Boolean(options?.skipTts);
   clearCountdown();
+  clearGeoRearmTimer();
+  geoDisarmedByAuto = false;
   pendingIntrusionConfirmations = [];
   silenceSirens();
   const modeCfg = state.armModeConfigs[mode];
@@ -1505,8 +1555,12 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
   }, 1000);
 }
 
-function disarmSystem(actor: string): void {
+function disarmSystem(actor: string, options?: { byGeo?: boolean }): void {
   clearCountdown();
+  if (!options?.byGeo) {
+    clearGeoRearmTimer();
+    geoDisarmedByAuto = false;
+  }
   pendingIntrusionConfirmations = [];
   state.alarmState = 'disarmed';
   syncCameraRecordingForState();
@@ -1592,13 +1646,21 @@ function evaluateGeolocationLogic(): void {
     }
   }
 
+  const anyHome = withDistances.some((item) => item.isNearOrHome);
+  if (!anyHome && geoDisarmedByAuto) {
+    clearGeoRearmTimer();
+    geoDisarmedByAuto = false;
+  }
+
   if (
     state.logics?.geoAutoDisarmEnabled &&
     state.alarmState !== 'disarmed' &&
-    withDistances.some((item) => item.isNearOrHome)
+    anyHome
   ) {
     const nearest = withDistances.find((item) => item.isNearOrHome)!;
-    disarmSystem(`Géolocalisation (${nearest.person.name})`);
+    disarmSystem(`Géolocalisation (${nearest.person.name})`, { byGeo: true });
+    geoDisarmedByAuto = true;
+    scheduleGeoRearmHome();
     return;
   }
 
@@ -1695,8 +1757,24 @@ function handleSensorActivation(sensorId: string, active: boolean): AlarmSensor 
     return sensor;
   }
 
-  // 24/7 Tamper / Sabotage alerts
+  // Tamper / Sabotage alerts (configurable per mode including disarmed)
   if (sensor.category === 'tamper') {
+    const activeRuleKey = state.alarmState === 'disarmed' ? 'disarmed' : state.targetMode || (state.alarmState === 'armed_home' || state.alarmState === 'armed_away' || state.alarmState === 'armed_night' ? state.alarmState : 'armed_away');
+    const rule: SensorModeBehavior =
+      activeRuleKey === 'disarmed'
+        ? sensor.modeRules?.disarmed ?? 'instant'
+        : sensor.modeRules?.[activeRuleKey] ?? 'instant';
+    if (rule === 'off') {
+      appendEvent(
+        'info',
+        'sensor_trigger',
+        `${sensor.name} (sabotage ignoré)`,
+        `Mode ${activeRuleKey === 'disarmed' ? 'Désarmé' : modeLabel(activeRuleKey)} configuré pour ignorer le sabotage (${sensor.room}).`,
+        sensor.entityId,
+        false
+      );
+      return sensor;
+    }
     triggerAlarmNow(`Sabotage détecté — ${sensor.name}`, sensor.entityId, 'tamper', sensor, 'all');
     return sensor;
   }
@@ -2171,21 +2249,26 @@ async function startServer() {
       res.status(404).json({ error: 'Capteur introuvable.' });
       return;
     }
-    if (sensor.always24h) {
-      res.status(400).json({ error: 'Les capteurs 24h/24 sont toujours actifs en mode immédiat.' });
+    if (sensor.category === 'technical' || (sensor.always24h && sensor.category !== 'tamper')) {
+      res.status(400).json({ error: 'Les capteurs techniques 24h/24 sont toujours actifs en mode immédiat.' });
       return;
     }
-    const { modeRules } = req.body as { modeRules: Partial<Record<ArmMode, SensorModeBehavior>> };
+    const { modeRules } = req.body as {
+      modeRules: Partial<Record<ArmMode | 'disarmed', SensorModeBehavior>>;
+    };
     sensor.modeRules = {
       ...sensor.modeRules,
       ...modeRules,
     };
+    if (sensor.category === 'tamper') {
+      sensor.always24h = false;
+    }
     sensor.armedInHome = sensor.modeRules.armed_home !== 'off';
     sensor.armedInAway = sensor.modeRules.armed_away !== 'off';
     sensor.armedInNight = sensor.modeRules.armed_night !== 'off';
 
     const changesDesc = Object.entries(modeRules)
-      .map(([m, b]) => `${modeLabel(m as ArmMode)}: ${b}`)
+      .map(([m, b]) => `${m === 'disarmed' ? 'Désarmé' : modeLabel(m as ArmMode)}: ${b}`)
       .join(', ');
     appendEvent(
       'info',
@@ -2421,27 +2504,38 @@ async function startServer() {
       res.status(400).json({ error: 'Nom et catégorie requis.' });
       return;
     }
-    const is24h = body.category === 'tamper' || body.category === 'technical';
-    const defaultRules: Record<ArmMode, SensorModeBehavior> = is24h
-      ? { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' }
-      : {
-          armed_home:
-            body.modeRules?.armed_home ||
-            state.armModeConfigs.armed_home.categoryDefaults[body.category],
-          armed_away:
-            body.modeRules?.armed_away ||
-            state.armModeConfigs.armed_away.categoryDefaults[body.category],
-          armed_night:
-            body.modeRules?.armed_night ||
-            state.armModeConfigs.armed_night.categoryDefaults[body.category],
-        };
+    const is24h = body.category === 'technical';
+    const defaultRules: Record<ArmMode, SensorModeBehavior> & { disarmed?: SensorModeBehavior } =
+      body.category === 'technical'
+        ? { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' }
+        : body.category === 'tamper'
+        ? {
+            disarmed: (body.modeRules as { disarmed?: SensorModeBehavior } | undefined)?.disarmed || 'off',
+            armed_home: body.modeRules?.armed_home || 'instant',
+            armed_away: body.modeRules?.armed_away || 'instant',
+            armed_night: body.modeRules?.armed_night || 'instant',
+          }
+        : {
+            armed_home:
+              body.modeRules?.armed_home ||
+              state.armModeConfigs.armed_home.categoryDefaults[body.category],
+            armed_away:
+              body.modeRules?.armed_away ||
+              state.armModeConfigs.armed_away.categoryDefaults[body.category],
+            armed_night:
+              body.modeRules?.armed_night ||
+              state.armModeConfigs.armed_night.categoryDefaults[body.category],
+          };
     const created: AlarmSensor = {
       id: uid('sen'),
       name: body.name.trim(),
       entityId:
         body.entityId?.trim() ||
         `binary_sensor.${body.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
-      room: body.room?.trim() || 'Maison',
+      room:
+        body.room?.trim() && body.room.trim().toLowerCase() !== 'home assistant'
+          ? body.room.trim()
+          : '',
       category: body.category,
       technicalSubtype: body.category === 'technical' ? body.technicalSubtype || 'smoke' : undefined,
       triggered: false,
@@ -3542,6 +3636,10 @@ async function startServer() {
     }
     if (typeof body.geoAutoDisarmEnabled === 'boolean') {
       state.logics.geoAutoDisarmEnabled = body.geoAutoDisarmEnabled;
+      if (!body.geoAutoDisarmEnabled) {
+        clearGeoRearmTimer();
+        geoDisarmedByAuto = false;
+      }
     }
     if (typeof body.geoLeaveNotifyEnabled === 'boolean') {
       state.logics.geoLeaveNotifyEnabled = body.geoLeaveNotifyEnabled;

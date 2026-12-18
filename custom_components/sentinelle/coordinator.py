@@ -10,8 +10,12 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_state_change_event,
+    async_track_time_interval,
+)
 from homeassistant.helpers.storage import Store
 
 from .const import (
@@ -118,6 +122,8 @@ class SentinelleCoordinator:
         self._unsub_tag_event: CALLBACK_TYPE | None = None
         self._unsub_timer: CALLBACK_TYPE | None = None
         self._unsub_guest_purge: CALLBACK_TYPE | None = None
+        self._unsub_geo_rearm: CALLBACK_TYPE | None = None
+        self._disarmed_by_geo: bool = False
         self._skip_next_armed_tts: bool = False
         self._person_away_state: dict[str, bool] = {}
 
@@ -259,7 +265,7 @@ class SentinelleCoordinator:
                         "name": fname,
                         "domain": domain,
                         "state": str(st.state),
-                        "room": str((st.attributes or {}).get("area_name") or "Maison"),
+                        "room": self._resolve_area_name(eid) or "Maison",
                     }
                 )
         results.sort(key=lambda item: item["name"].lower())
@@ -510,12 +516,14 @@ class SentinelleCoordinator:
     async def async_shutdown(self) -> None:
         """Nettoie les écouteurs et temporisations."""
         self._cancel_timer()
+        self._cancel_geo_rearm_timer()
         for unsub_attr in (
             "_unsub_state_track",
             "_unsub_person_track",
             "_unsub_camera_track",
             "_unsub_tag_event",
             "_unsub_guest_purge",
+            "_unsub_geo_rearm",
         ):
             unsub = getattr(self, unsub_attr, None)
             if unsub:
@@ -600,6 +608,61 @@ class SentinelleCoordinator:
             self._unsub_timer()
             self._unsub_timer = None
         self.countdown_remaining = 0
+
+    def _cancel_geo_rearm_timer(self) -> None:
+        if self._unsub_geo_rearm:
+            self._unsub_geo_rearm()
+            self._unsub_geo_rearm = None
+
+    def _schedule_geo_rearm_home(self) -> None:
+        self._cancel_geo_rearm_timer()
+
+        def _on_expire(_now: datetime) -> None:
+            self._unsub_geo_rearm = None
+            self.hass.async_create_task(self._async_geo_rearm_home())
+
+        self._unsub_geo_rearm = async_call_later(self.hass, 300, _on_expire)
+
+    async def _async_geo_rearm_home(self) -> None:
+        if not self.logics.get("geo_auto_disarm_enabled"):
+            self._disarmed_by_geo = False
+            return
+        if self.alarm_state != STATE_DISARMED or not self._disarmed_by_geo:
+            self._disarmed_by_geo = False
+            return
+        tracked = self.persons
+        any_home = any(self._is_person_at_home(pid) for pid in tracked) if tracked else False
+        self._disarmed_by_geo = False
+        if not any_home:
+            return
+        await self.async_arm(MODE_HOME, actor="Géolocalisation (présence 5 min)")
+
+    def _resolve_area_name(self, entity_id: str) -> str:
+        """Résout le vrai nom de la pièce/zone Home Assistant depuis les registres."""
+        try:
+            area_reg = ar.async_get(self.hass)
+            ent_reg = er.async_get(self.hass)
+            dev_reg = dr.async_get(self.hass)
+            ent = ent_reg.async_get(entity_id)
+            if ent:
+                if ent.area_id:
+                    area = area_reg.async_get_area(ent.area_id)
+                    if area and area.name:
+                        return str(area.name)
+                if ent.device_id:
+                    dev = dev_reg.async_get(ent.device_id)
+                    if dev and dev.area_id:
+                        area = area_reg.async_get_area(dev.area_id)
+                        if area and area.name:
+                            return str(area.name)
+        except Exception:  # noqa: BLE001
+            pass
+        st = self.hass.states.get(entity_id)
+        if st and st.attributes:
+            raw = str(st.attributes.get("area_name") or "").strip()
+            if raw and raw.lower() != "home assistant":
+                return raw
+        return ""
 
     def _guest_category_label(self, category: str) -> str:
         return {
@@ -713,9 +776,13 @@ class SentinelleCoordinator:
 
     def get_sensor_behavior(self, entity_id: str, mode: str) -> str:
         cat = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
-        if cat in (CATEGORY_TAMPER, CATEGORY_TECHNICAL):
+        if cat == CATEGORY_TECHNICAL:
             return BEHAVIOR_INSTANT
         rules = self.sensor_rules.get(entity_id, {})
+        if cat == CATEGORY_TAMPER:
+            if mode in rules and rules[mode] in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
+                return rules[mode]
+            return BEHAVIOR_INSTANT
         if mode in rules and rules[mode] in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
             return rules[mode]
         return (
@@ -785,6 +852,8 @@ class SentinelleCoordinator:
             return False, f"Capteurs ouverts bloquants : {', '.join(blocking)}"
 
         self._cancel_timer()
+        self._cancel_geo_rearm_timer()
+        self._disarmed_by_geo = False
         self._recent_sensor_triggers.clear()
         was_armed = self.alarm_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT)
         exit_delay = 0 if (mode == MODE_NIGHT or was_armed) else int(mode_cfg.get("exit_delay", 15))
@@ -861,6 +930,9 @@ class SentinelleCoordinator:
                     actor = f"Invité {matched_guest.get('name', 'Invité')} ({cat_lbl})"
 
         self._cancel_timer()
+        if actor != "Géolocalisation auto":
+            self._cancel_geo_rearm_timer()
+            self._disarmed_by_geo = False
         self._recent_sensor_triggers.clear()
         self.alarm_state = STATE_DISARMED
         self.target_mode = None
@@ -1003,6 +1075,9 @@ class SentinelleCoordinator:
 
         any_home = any(not away for away in states_map.values())
         all_away = all(states_map.values())
+        if not any_home and self._disarmed_by_geo:
+            self._cancel_geo_rearm_timer()
+            self._disarmed_by_geo = False
 
         if self.logics.get("geo_auto_arm_enabled") and self.alarm_state == STATE_DISARMED and all_away:
             await self.async_arm(MODE_AWAY, actor="Géolocalisation auto", skip_tts=True)
@@ -1012,14 +1087,32 @@ class SentinelleCoordinator:
             and any_home
         ):
             await self.async_disarm(actor="Géolocalisation auto")
+            self._disarmed_by_geo = True
+            self._schedule_geo_rearm_home()
 
     async def _async_handle_sensor_triggered(self, entity_id: str) -> None:
         category = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
         sensor_name = self._friendly_name(entity_id)
 
-        if category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
-            label = "Sabotage" if category == CATEGORY_TAMPER else "Alerte technique 24h"
-            await self.async_trigger(f"{label} : {sensor_name}", sensor_name=sensor_name, is_24h=True, category=category)
+        if category == CATEGORY_TECHNICAL:
+            await self.async_trigger(f"Alerte technique 24h : {sensor_name}", sensor_name=sensor_name, is_24h=True, category=category)
+            return
+
+        if category == CATEGORY_TAMPER:
+            if entity_id in self.bypassed_sensors:
+                return
+            mode_key = STATE_DISARMED if self.alarm_state == STATE_DISARMED else (self.target_mode or self.alarm_state)
+            behavior = self.get_sensor_behavior(entity_id, mode_key)
+            if behavior == BEHAVIOR_OFF:
+                self._append_event(
+                    "info",
+                    "Sabotage ignoré",
+                    f"{sensor_name} ignoré en mode {mode_key}.",
+                    sensor_name,
+                )
+                self._notify_entities()
+                return
+            await self.async_trigger(f"Sabotage : {sensor_name}", sensor_name=sensor_name, is_24h=True, category=category)
             return
 
         if entity_id in self.bypassed_sensors:
@@ -1444,16 +1537,24 @@ class SentinelleCoordinator:
             if not eid:
                 return False, "Entité capteur requise."
             self.deleted_sensors.discard(eid)
+            raw_room = str(payload.get("room") or "").strip()
+            resolved_room = (
+                raw_room
+                if (raw_room and raw_room.lower() != "home assistant")
+                else self._resolve_area_name(eid)
+            )
             self.custom_sensors[eid] = {
                 "name": str(payload.get("name") or self._friendly_name(eid)),
-                "room": str(payload.get("room") or "Home Assistant"),
+                "room": resolved_room,
                 "category": cat,
-                "technical_subtype": payload.get("technicalSubtype"),
+                "technical_subtype": payload.get("technicalSubtype") if cat == CATEGORY_TECHNICAL else None,
             }
             if isinstance(payload.get("modeRules"), dict):
+                allowed_modes = (*ARM_MODES, STATE_DISARMED) if cat == CATEGORY_TAMPER else ARM_MODES
                 self.sensor_rules[eid] = {
                     m: str(payload["modeRules"].get(m, BEHAVIOR_INSTANT))
-                    for m in ARM_MODES
+                    for m in allowed_modes
+                    if m in payload["modeRules"] or m in ARM_MODES
                 }
             self._build_sensor_catalog()
             self._register_ha_listeners()
@@ -1479,7 +1580,7 @@ class SentinelleCoordinator:
             if eid and isinstance(rules, dict):
                 self.sensor_rules.setdefault(eid, {})
                 for m, beh in rules.items():
-                    if m in ARM_MODES and beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
+                    if m in (*ARM_MODES, STATE_DISARMED) and beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
                         self.sensor_rules[eid][m] = beh
                 self._notify_entities()
                 await self._async_save()
@@ -2028,27 +2129,38 @@ class SentinelleCoordinator:
             attrs = st.attributes if (st and st.attributes) else {}
             raw_batt = attrs.get("battery_level", attrs.get("battery", 100))
             batt = int(raw_batt) if isinstance(raw_batt, (int, float)) and not isinstance(raw_batt, bool) else 100
-            tech_sub = meta.get("technical_subtype") or attrs.get("device_class")
+            valid_tech_subtypes = {"smoke", "no_co", "gas", "flood"}
+            raw_tech = str(meta.get("technical_subtype") or "").strip()
+            tech_sub = raw_tech if (cat == CATEGORY_TECHNICAL and raw_tech in valid_tech_subtypes) else None
+            raw_room = str(meta.get("room") or "").strip()
+            room_name = (
+                raw_room
+                if (raw_room and raw_room.lower() != "home assistant")
+                else self._resolve_area_name(eid)
+            )
             last_changed = st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at
+            mode_rules_payload = {
+                mode: self.get_sensor_behavior(eid, mode) for mode in ARM_MODES
+            }
+            if cat == CATEGORY_TAMPER:
+                mode_rules_payload[STATE_DISARMED] = self.get_sensor_behavior(eid, STATE_DISARMED)
             sensors_payload.append(
                 {
                     "id": eid,
                     "entity_id": eid,
                     "name": str(meta.get("name") or self._friendly_name(eid)),
-                    "room": str(meta.get("room") or attrs.get("area_name") or "Home Assistant"),
+                    "room": room_name,
                     "category": cat,
-                    "technical_subtype": str(tech_sub) if tech_sub is not None else None,
+                    "technical_subtype": tech_sub,
                     "state": str(st.state) if st else "unknown",
                     "open": self.is_sensor_open(eid),
                     "bypassed": eid in self.bypassed_sensors,
-                    "always_24h": cat in (CATEGORY_TAMPER, CATEGORY_TECHNICAL),
+                    "always_24h": cat == CATEGORY_TECHNICAL,
                     "battery": batt,
                     "signal_strength": 100,
                     "last_changed": last_changed,
                     "online": (st.state not in ("unavailable", "unknown")) if st else True,
-                    "mode_rules": {
-                        mode: self.get_sensor_behavior(eid, mode) for mode in ARM_MODES
-                    },
+                    "mode_rules": mode_rules_payload,
                 }
             )
         cameras_payload = []
@@ -2069,7 +2181,7 @@ class SentinelleCoordinator:
                     "id": str(cam_meta.get("id") or cam),
                     "entity_id": cam,
                     "name": str(cam_meta.get("name") or self._friendly_name(cam)),
-                    "zone": str(cam_meta.get("zone") or attrs.get("area_name") or "Domicile"),
+                    "zone": str(cam_meta.get("zone") or self._resolve_area_name(cam) or "Domicile"),
                     "state": str(st.state) if st else "idle",
                     "entity_picture": str(attrs.get("entity_picture") or ""),
                     "online": (st.state != "unavailable") if st else True,

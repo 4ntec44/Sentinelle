@@ -66,8 +66,16 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
     return fields.some((f) => f?.toLowerCase().includes(q));
   };
 
-  const techSubtypeLabel = (subtype: TechnicalSubtype) =>
-    t(`equipments.techSubtypes.${subtype}`);
+  const VALID_TECH_SUBTYPES = new Set<string>(['smoke', 'no_co', 'gas', 'flood']);
+  const techSubtypeLabel = (subtype?: string) => {
+    if (!subtype || !VALID_TECH_SUBTYPES.has(subtype)) return null;
+    return t(`equipments.techSubtypes.${subtype}`);
+  };
+  const cleanRoomLabel = (room?: string) => {
+    const trimmed = (room || '').trim();
+    if (!trimmed || trimmed.toLowerCase() === 'home assistant') return null;
+    return trimmed;
+  };
 
   const rawCounts = useMemo(() => {
     const byCat = (cat: SensorCategory) => system.sensors.filter((s) => s.category === cat).length;
@@ -112,7 +120,9 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
             s.name,
             s.room,
             s.entityId,
-            s.technicalSubtype ? techSubtypeLabel(s.technicalSubtype) : undefined
+            s.category === 'technical' && s.technicalSubtype
+              ? techSubtypeLabel(s.technicalSubtype) || undefined
+              : undefined
           )
       );
 
@@ -272,8 +282,12 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium text-slate-900">{sensor.name}</span>
-                        <span className="text-xs font-medium text-slate-600">· {sensor.room}</span>
-                        {sensor.technicalSubtype && (
+                        {cleanRoomLabel(sensor.room) && (
+                          <span className="text-xs font-medium text-slate-600">
+                            · {cleanRoomLabel(sensor.room)}
+                          </span>
+                        )}
+                        {sensor.category === 'technical' && techSubtypeLabel(sensor.technicalSubtype) && (
                           <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
                             {techSubtypeLabel(sensor.technicalSubtype)}
                           </span>

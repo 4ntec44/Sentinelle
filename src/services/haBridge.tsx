@@ -35,6 +35,9 @@ export interface HassEntityState {
 
 export interface HassLike {
   states: Record<string, HassEntityState>;
+  entities?: Record<string, { area_id?: string | null; device_id?: string | null }>;
+  devices?: Record<string, { area_id?: string | null }>;
+  areas?: Record<string, { name?: string }>;
   services?: Record<string, Record<string, unknown>>;
   config?: { version?: string; location_name?: string };
   callWS: <T = unknown>(msg: Record<string, unknown>) => Promise<T>;
@@ -104,6 +107,33 @@ function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number)
   return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
+const VALID_TECH_SUBTYPES = new Set<string>(['smoke', 'no_co', 'gas', 'flood']);
+
+function resolveHaAreaName(
+  hass: HassLike | null,
+  entityId: string,
+  attrs?: Record<string, unknown>
+): string {
+  if (hass) {
+    const ent = hass.entities?.[entityId];
+    const directAreaId = ent?.area_id;
+    if (directAreaId && hass.areas?.[directAreaId]?.name) {
+      return String(hass.areas[directAreaId].name);
+    }
+    const devId = ent?.device_id;
+    if (devId && hass.devices?.[devId]?.area_id) {
+      const devAreaId = String(hass.devices[devId].area_id);
+      if (hass.areas?.[devAreaId]?.name) {
+        return String(hass.areas[devAreaId].name);
+      }
+    }
+  }
+  if (attrs?.area_name && String(attrs.area_name).trim().toLowerCase() !== 'home assistant') {
+    return String(attrs.area_name).trim();
+  }
+  return '';
+}
+
 function inferSensorClassification(
   deviceClass?: string,
   entityId?: string
@@ -127,7 +157,7 @@ function inferSensorClassification(
     return { category: 'technical', technicalSubtype: 'flood' };
   }
   if (dc === 'heat' || dc === 'safety') {
-    return { category: 'technical', technicalSubtype: 'smoke' };
+    return { category: 'technical' };
   }
   if (
     ['motion', 'occupancy', 'presence', 'moving', 'vibration'].includes(dc) ||
@@ -167,13 +197,14 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
 
     if (domain === 'binary_sensor' && !entityId.startsWith('binary_sensor.sentinelle_')) {
       const cls = inferSensorClassification(deviceClass, entityId);
+      const areaName = resolveHaAreaName(hass, entityId, attrs);
       sensors.push({
         entityId,
         name,
         domain,
         state: st.state,
         deviceClass,
-        room: attrs.area_name ? String(attrs.area_name) : 'Home Assistant',
+        room: areaName,
         category: cls.category,
         technicalSubtype: cls.technicalSubtype,
       });
@@ -183,7 +214,7 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
         name,
         domain,
         state: st.state,
-        room: attrs.area_name ? String(attrs.area_name) : 'Maison',
+        room: resolveHaAreaName(hass, entityId, attrs) || 'Maison',
       });
     } else if (domain === 'camera') {
       cameras.push({
@@ -191,7 +222,7 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
         name,
         domain,
         state: st.state,
-        room: attrs.area_name ? String(attrs.area_name) : 'Domicile',
+        room: resolveHaAreaName(hass, entityId, attrs) || 'Domicile',
       });
     } else if (domain === 'siren') {
       sirens.push({
@@ -199,7 +230,7 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
         name,
         domain,
         state: st.state,
-        room: attrs.area_name ? String(attrs.area_name) : 'Maison',
+        room: resolveHaAreaName(hass, entityId, attrs) || 'Maison',
       });
     } else if (
       (domain === 'alarm_control_panel' && entityId !== 'alarm_control_panel.sentinelle') ||
@@ -214,7 +245,7 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
         name,
         domain,
         state: st.state,
-        room: attrs.area_name ? String(attrs.area_name) : 'Maison',
+        room: resolveHaAreaName(hass, entityId, attrs) || 'Maison',
       });
     }
   }
@@ -287,20 +318,31 @@ export function mapHaPayloadToAlarmState(
 
   const sensorsRaw = Array.isArray(raw.sensors) ? (raw.sensors as Array<Record<string, unknown>>) : [];
   const sensors: AlarmSensor[] = sensorsRaw.map((s) => {
-    const rules = (s.mode_rules as Record<ArmMode, SensorModeBehavior>) || {
+    const entityId = String(s.entity_id);
+    const rules = (s.mode_rules as Record<string, SensorModeBehavior>) || {
       armed_home: 'delayed',
       armed_away: 'instant',
       armed_night: 'instant',
     };
     const cat = (s.category as SensorCategory) || 'opening';
-    const always24h = Boolean(s.always_24h ?? (cat === 'tamper' || cat === 'technical'));
+    const always24h = cat === 'technical' ? Boolean(s.always_24h ?? true) : false;
+    const rawSub = s.technical_subtype ? String(s.technical_subtype) : '';
+    const validSub =
+      cat === 'technical' && VALID_TECH_SUBTYPES.has(rawSub)
+        ? (rawSub as TechnicalSubtype)
+        : undefined;
+    const rawRoom = String(s.room || '').trim();
+    const resolvedRoom =
+      rawRoom && rawRoom.toLowerCase() !== 'home assistant'
+        ? rawRoom
+        : resolveHaAreaName(hass, entityId, hass?.states?.[entityId]?.attributes);
     return {
-      id: String(s.id || s.entity_id),
-      name: String(s.name || s.entity_id),
-      entityId: String(s.entity_id),
-      room: String(s.room || 'Home Assistant'),
+      id: String(s.id || entityId),
+      name: String(s.name || entityId),
+      entityId,
+      room: resolvedRoom,
       category: cat,
-      technicalSubtype: s.technical_subtype as TechnicalSubtype | undefined,
+      technicalSubtype: validSub,
       triggered: Boolean(s.open),
       tampered: cat === 'tamper' && Boolean(s.open),
       bypassed: Boolean(s.bypassed),
@@ -308,9 +350,10 @@ export function mapHaPayloadToAlarmState(
       armedInNight: always24h || rules.armed_night !== 'off',
       armedInAway: always24h || rules.armed_away !== 'off',
       modeRules: {
-        armed_home: rules.armed_home || 'off',
+        armed_home: rules.armed_home || (cat === 'tamper' ? 'instant' : 'off'),
         armed_away: rules.armed_away || 'instant',
-        armed_night: rules.armed_night || 'off',
+        armed_night: rules.armed_night || (cat === 'tamper' ? 'instant' : 'off'),
+        ...(cat === 'tamper' ? { disarmed: rules.disarmed || 'instant' } : {}),
       },
       always24h,
       battery: Number(s.battery ?? 100),

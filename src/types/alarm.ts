@@ -42,7 +42,7 @@ export interface AlarmSensor {
   armedInHome: boolean;
   armedInNight: boolean;
   armedInAway: boolean;
-  modeRules: Record<ArmMode, SensorModeBehavior>;
+  modeRules: Record<ArmMode, SensorModeBehavior> & { disarmed?: SensorModeBehavior };
   always24h: boolean;
   battery: number;
   signalStrength: number;
