@@ -8,6 +8,7 @@ import math
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
@@ -92,6 +93,16 @@ def _haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> flo
     return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
+def _as_str_list(raw: Any) -> list[str]:
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        return [s.strip() for s in raw.split(",") if s.strip()]
+    if isinstance(raw, (list, tuple, set)):
+        return [str(s).strip() for s in raw if str(s).strip()]
+    return []
+
+
 class SentinelleCoordinator:
     """Gère l'état de l'alarme, capteurs, caméras, sirènes, TTS, push, RFID et logiques."""
 
@@ -154,14 +165,14 @@ class SentinelleCoordinator:
 
     @property
     def interior_sirens(self) -> list[str]:
-        configured = list(self._merged_opt(CONF_INTERIOR_SIRENS, PRESET_EXPORT_CONFIG.get("interior_sirens", [])))
+        configured = _as_str_list(self._merged_opt(CONF_INTERIOR_SIRENS, PRESET_EXPORT_CONFIG.get("interior_sirens", [])))
         if configured:
             return configured
         return [st.entity_id for st in self.hass.states.async_all("siren")]
 
     @property
     def exterior_sirens(self) -> list[str]:
-        return list(self._merged_opt(CONF_EXTERIOR_SIRENS, PRESET_EXPORT_CONFIG.get("exterior_sirens", [])))
+        return _as_str_list(self._merged_opt(CONF_EXTERIOR_SIRENS, PRESET_EXPORT_CONFIG.get("exterior_sirens", [])))
 
     @property
     def has_sirens(self) -> bool:
@@ -175,7 +186,7 @@ class SentinelleCoordinator:
                 for s in self.custom_speakers
                 if s.get("platform") == "google_home" and s.get("enabled", True)
             ]
-        return list(self._merged_opt(CONF_GOOGLE_SPEAKERS, PRESET_EXPORT_CONFIG.get("google_speakers", [])))
+        return _as_str_list(self._merged_opt(CONF_GOOGLE_SPEAKERS, PRESET_EXPORT_CONFIG.get("google_speakers", [])))
 
     @property
     def alexa_speakers(self) -> list[str]:
@@ -185,21 +196,15 @@ class SentinelleCoordinator:
                 for s in self.custom_speakers
                 if s.get("platform") == "alexa" and s.get("enabled", True)
             ]
-        raw = self._merged_opt(CONF_ALEXA_SPEAKERS, PRESET_EXPORT_CONFIG.get("alexa_speakers", []))
-        if isinstance(raw, str):
-            return [s.strip() for s in raw.split(",") if s.strip()]
-        return list(raw)
+        return _as_str_list(self._merged_opt(CONF_ALEXA_SPEAKERS, PRESET_EXPORT_CONFIG.get("alexa_speakers", [])))
 
     @property
     def notify_services(self) -> list[str]:
-        raw = self._merged_opt(CONF_NOTIFY_SERVICES, [])
-        if isinstance(raw, str):
-            return [s.strip() for s in raw.split(",") if s.strip()]
-        return list(raw)
+        return _as_str_list(self._merged_opt(CONF_NOTIFY_SERVICES, []))
 
     @property
     def cameras(self) -> list[str]:
-        configured = list(self._merged_opt(CONF_CAMERAS, PRESET_EXPORT_CONFIG.get("cameras", [])))
+        configured = _as_str_list(self._merged_opt(CONF_CAMERAS, PRESET_EXPORT_CONFIG.get("cameras", [])))
         if configured:
             return configured
         return [st.entity_id for st in self.hass.states.async_all("camera")]
@@ -214,7 +219,7 @@ class SentinelleCoordinator:
     def zones(self) -> list[str]:
         if self.custom_zones is not None:
             return list(self.custom_zones)
-        configured = list(self._merged_opt(CONF_ZONES, PRESET_EXPORT_CONFIG.get("zones", [])))
+        configured = _as_str_list(self._merged_opt(CONF_ZONES, PRESET_EXPORT_CONFIG.get("zones", [])))
         if configured:
             return configured
         return [st.entity_id for st in self.hass.states.async_all("zone")]
@@ -223,7 +228,7 @@ class SentinelleCoordinator:
     def persons(self) -> list[str]:
         if self.custom_persons is not None:
             return list(self.custom_persons)
-        configured = list(self._merged_opt(CONF_PERSONS, PRESET_EXPORT_CONFIG.get("persons", [])))
+        configured = _as_str_list(self._merged_opt(CONF_PERSONS, PRESET_EXPORT_CONFIG.get("persons", [])))
         if configured:
             return configured
         return [st.entity_id for st in self.hass.states.async_all("person")]
@@ -251,7 +256,7 @@ class SentinelleCoordinator:
             (CONF_TECHNICAL_SENSORS, CATEGORY_TECHNICAL),
         ]
         for conf_key, category in mapping:
-            for eid in self._merged_opt(conf_key, []) or []:
+            for eid in _as_str_list(self._merged_opt(conf_key, [])):
                 self.sensor_categories[eid] = category
 
         for preset_sensor in PRESET_EXPORT_CONFIG.get("sensors", []):
@@ -532,8 +537,10 @@ class SentinelleCoordinator:
         rules = self.sensor_rules.get(entity_id, {})
         if mode in rules and rules[mode] in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
             return rules[mode]
-        return self.mode_configs.get(mode, DEFAULT_MODE_CONFIGS[MODE_AWAY])["category_defaults"].get(
-            cat, BEHAVIOR_INSTANT
+        return (
+            self.mode_configs.get(mode, DEFAULT_MODE_CONFIGS[MODE_AWAY])
+            .get("category_defaults", {})
+            .get(cat, BEHAVIOR_INSTANT)
         )
 
     async def async_arm(self, mode: str, code: str | None = None, actor: str | None = None, bypass: bool = False) -> tuple[bool, str]:
@@ -1442,22 +1449,26 @@ class SentinelleCoordinator:
         for eid, cat in self.sensor_categories.items():
             st = self.hass.states.get(eid)
             meta = self.custom_sensors.get(eid, {})
-            attrs = st.attributes if st else {}
+            attrs = st.attributes if (st and st.attributes) else {}
+            raw_batt = attrs.get("battery_level", attrs.get("battery", 100))
+            batt = int(raw_batt) if isinstance(raw_batt, (int, float)) and not isinstance(raw_batt, bool) else 100
+            tech_sub = meta.get("technical_subtype") or attrs.get("device_class")
+            last_changed = st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at
             sensors_payload.append(
                 {
                     "id": eid,
                     "entity_id": eid,
-                    "name": meta.get("name") or self._friendly_name(eid),
-                    "room": meta.get("room") or attrs.get("area_name") or "Home Assistant",
+                    "name": str(meta.get("name") or self._friendly_name(eid)),
+                    "room": str(meta.get("room") or attrs.get("area_name") or "Home Assistant"),
                     "category": cat,
-                    "technical_subtype": meta.get("technical_subtype") or attrs.get("device_class"),
-                    "state": st.state if st else "unknown",
+                    "technical_subtype": str(tech_sub) if tech_sub is not None else None,
+                    "state": str(st.state) if st else "unknown",
                     "open": self.is_sensor_open(eid),
                     "bypassed": eid in self.bypassed_sensors,
                     "always_24h": cat in (CATEGORY_TAMPER, CATEGORY_TECHNICAL),
-                    "battery": int(attrs.get("battery_level", attrs.get("battery", 100))) if isinstance(attrs.get("battery_level", attrs.get("battery", 100)), (int, float)) else 100,
+                    "battery": batt,
                     "signal_strength": 100,
-                    "last_changed": st.last_changed.isoformat() if st else self.last_updated_at,
+                    "last_changed": last_changed,
                     "online": (st.state not in ("unavailable", "unknown")) if st else True,
                     "mode_rules": {
                         mode: self.get_sensor_behavior(eid, mode) for mode in ARM_MODES
@@ -1467,30 +1478,31 @@ class SentinelleCoordinator:
         cameras_payload = []
         for cam in self.cameras:
             st = self.hass.states.get(cam)
-            attrs = st.attributes if st else {}
+            attrs = st.attributes if (st and st.attributes) else {}
             ov = self.camera_overrides.get(cam, {})
+            last_motion = st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at
             cameras_payload.append(
                 {
                     "id": cam,
                     "entity_id": cam,
                     "name": self._friendly_name(cam),
-                    "zone": attrs.get("area_name") or "Domicile",
-                    "state": st.state if st else "idle",
-                    "entity_picture": attrs.get("entity_picture") or "",
+                    "zone": str(attrs.get("area_name") or "Domicile"),
+                    "state": str(st.state) if st else "idle",
+                    "entity_picture": str(attrs.get("entity_picture") or ""),
                     "online": (st.state != "unavailable") if st else True,
-                    "motion_detected": bool(ov.get("motionDetected", st and st.state == "recording")),
-                    "recording": bool(ov.get("recording", st and st.state == "recording")),
+                    "motion_detected": bool(ov.get("motionDetected", bool(st and st.state == "recording"))),
+                    "recording": bool(ov.get("recording", bool(st and st.state == "recording"))),
                     "night_vision": bool(ov.get("nightVision", True)),
-                    "last_motion_at": st.last_changed.isoformat() if st else self.last_updated_at,
+                    "last_motion_at": last_motion,
                 }
             )
 
         masked_pins = [
             {
-                "id": u.get("id") or f"pin_{idx}",
-                "name": u.get("name", f"Utilisateur {idx + 1}"),
+                "id": str(u.get("id") or f"pin_{idx}"),
+                "name": str(u.get("name", f"Utilisateur {idx + 1}")),
                 "code": "******",
-                "role": u.get("role", "resident"),
+                "role": str(u.get("role", "resident")),
                 "active": bool(u.get("active", True)),
                 "last_used_at": u.get("last_used_at"),
             }
@@ -1505,7 +1517,7 @@ class SentinelleCoordinator:
             "trigger_reason": self.trigger_reason,
             "last_auth_by": self.last_auth_by,
             "last_updated_at": self.last_updated_at,
-            "ha_version": str(self.hass.config.version),
+            "ha_version": str(getattr(self.hass.config, "version", HA_VERSION) or HA_VERSION),
             "language": self.language,
             "tts_enabled": self.tts_enabled,
             "push_enabled": self.push_enabled,

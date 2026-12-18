@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from typing import Final
+from typing import Any, Final
 
 DOMAIN: Final = "sentinelle"
 PLATFORMS: Final = ["alarm_control_panel", "button", "sensor", "binary_sensor", "select", "switch"]
@@ -10,7 +10,7 @@ PLATFORMS: Final = ["alarm_control_panel", "button", "sensor", "binary_sensor", 
 STORAGE_KEY: Final = "sentinelle.state"
 STORAGE_VERSION: Final = 1
 
-FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.2.2.js"
+FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.2.3.js"
 PANEL_URL_PATH: Final = "sentinelle"
 PANEL_TITLE: Final = "Sentinelle"
 PANEL_ICON: Final = "mdi:shield-home"

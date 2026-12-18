@@ -219,7 +219,11 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         if not coord:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
-        connection.send_result(msg["id"], coord.serialize_for_frontend())
+        try:
+            connection.send_result(msg["id"], coord.serialize_for_frontend())
+        except Exception as err:
+            _LOGGER.exception("Erreur lors de la sérialisation de l'état Sentinelle")
+            connection.send_error(msg["id"], "serialize_error", str(err))
 
     @websocket_api.websocket_command(
         {
@@ -348,11 +352,15 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         if not coord:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
-        ok, err = await coord.async_handle_ui_action(msg["action"], dict(msg.get("payload") or {}))
-        if not ok:
-            connection.send_error(msg["id"], "action_failed", err)
-            return
-        connection.send_result(msg["id"], coord.serialize_for_frontend())
+        try:
+            ok, err = await coord.async_handle_ui_action(msg["action"], dict(msg.get("payload") or {}))
+            if not ok:
+                connection.send_error(msg["id"], "action_failed", err)
+                return
+            connection.send_result(msg["id"], coord.serialize_for_frontend())
+        except Exception as err:
+            _LOGGER.exception("Erreur lors de l'action UI Sentinelle (%s)", msg.get("action"))
+            connection.send_error(msg["id"], "action_exception", str(err))
 
     websocket_api.async_register_command(hass, ws_get_state)
     websocket_api.async_register_command(hass, ws_update_sensor_rule)
