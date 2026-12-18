@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Download, FileCode2, FolderArchive, Link2, RefreshCw, Server } from 'lucide-react';
 import type { AlarmSystemState } from '../types/alarm';
 import { useI18n } from '../translations';
+import { useHaBridge } from '../services/haBridge';
 
 interface HomeAssistantViewProps {
   system: AlarmSystemState;
@@ -15,6 +16,7 @@ export const HomeAssistantView: React.FC<HomeAssistantViewProps> = ({
   onSyncHa,
 }) => {
   const { t } = useI18n();
+  const haBridge = useHaBridge();
   const [url, setUrl] = useState(system.haConfig.url || '');
   const [token, setToken] = useState('');
   const [alarmEntityId, setAlarmEntityId] = useState(
@@ -34,6 +36,7 @@ export const HomeAssistantView: React.FC<HomeAssistantViewProps> = ({
   const [copiedIntegrationFile, setCopiedIntegrationFile] = useState(false);
 
   useEffect(() => {
+    if (haBridge?.isHaEmbedded) return;
     let active = true;
     fetch('/api/ha/integration-files')
       .then((r) => (r.ok ? r.json() : null))
@@ -51,7 +54,7 @@ export const HomeAssistantView: React.FC<HomeAssistantViewProps> = ({
     return () => {
       active = false;
     };
-  }, [system.lastUpdatedAt, selectedFilePath]);
+  }, [haBridge?.isHaEmbedded, system.lastUpdatedAt, selectedFilePath]);
 
   const yamlSnippets = useMemo(() => {
     const modeEntityList = (mode: 'armed_home' | 'armed_away' | 'armed_night') =>
@@ -279,6 +282,32 @@ binary_sensor:
           </span>
         </div>
 
+        {haBridge?.isHaEmbedded ? (
+          <div className="space-y-4">
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-950 space-y-1">
+              <div className="font-semibold">
+                {t('dashboard.haConnected', { version: system.haConfig.haVersion || 'Home Assistant' })}
+              </div>
+              <div className="font-mono text-emerald-800">{system.haConfig.alarmEntityId}</div>
+            </div>
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={async () => {
+                setSyncing(true);
+                try {
+                  await onSyncHa();
+                } finally {
+                  setSyncing(false);
+                }
+              }}
+              className="min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+              <span>{t('ha.syncEntities')}</span>
+            </button>
+          </div>
+        ) : (
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -362,6 +391,7 @@ binary_sensor:
             </button>
           </div>
         </form>
+        )}
       </section>
 
       {/* YAML Configuration Generator */}
@@ -410,8 +440,9 @@ binary_sensor:
       </section>
 
       {/* Native Home Assistant Python + JavaScript Custom Integration Package */}
+      {!haBridge?.isHaEmbedded && (
       <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex-wrap items-start justify-between gap-4 flex">
           <div className="flex items-start gap-3">
             <FolderArchive className="w-5 h-5 text-slate-800 mt-0.5 shrink-0" />
             <div>
@@ -501,6 +532,7 @@ binary_sensor:
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 };

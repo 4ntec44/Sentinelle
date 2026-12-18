@@ -53,6 +53,7 @@ import type {
   ZonesAndPersonsConfig,
 } from '../types/alarm';
 import { LANGUAGES, useI18n } from '../translations';
+import { useHaBridge } from '../services/haBridge';
 import { TtsView } from './TtsView';
 import { CamerasSirensView } from './CamerasSirensView';
 
@@ -189,6 +190,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSelectLanguage,
 }) => {
   const { language, languageMeta, t, formatDateTime } = useI18n();
+  const haBridge = useHaBridge();
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [exitDelay, setExitDelay] = useState(system.exitDelaySec);
   const [entryDelay, setEntryDelay] = useState(system.entryDelaySec);
@@ -210,6 +212,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const loadHaEntities = useCallback(async () => {
     setLoadingEntities(true);
     try {
+      if (haBridge?.isHaEmbedded) {
+        const data = haBridge.getCatalogEntities();
+        setHaSensorsCatalog(data.sensors);
+        setHaSpeakersCatalog(data.speakers);
+        return;
+      }
       const resp = await fetch('/api/ha/entities');
       if (resp.ok) {
         const data = (await resp.json()) as {
@@ -224,7 +232,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     } finally {
       setLoadingEntities(false);
     }
-  }, []);
+  }, [haBridge]);
 
   useEffect(() => {
     void loadHaEntities();

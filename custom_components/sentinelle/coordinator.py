@@ -116,13 +116,29 @@ class SentinelleCoordinator:
 
         self.tts_enabled: bool = True
         self.push_enabled: bool = True
+        self.language: str = "fr"
         self.bypassed_sensors: set[str] = set()
+        self.simulated_open_sensors: set[str] = set()
+        self.custom_sensors: dict[str, dict[str, Any]] = {}
+        self.deleted_sensors: set[str] = set()
+        self.siren_durations: dict[str, int] = {}
+        self.camera_overrides: dict[str, dict[str, Any]] = {}
+        self.custom_speakers: list[dict[str, Any]] | None = None
+        self.custom_zones: list[str] | None = None
+        self.custom_persons: list[str] | None = None
+        self.custom_home_zone: str | None = None
         self.mode_configs: dict[str, dict[str, Any]] = deepcopy(DEFAULT_MODE_CONFIGS)
         self.logics: dict[str, Any] = deepcopy(DEFAULT_LOGICS)
         self.sensor_rules: dict[str, dict[str, str]] = {}
         self.sensor_categories: dict[str, str] = {}
         self.pin_users: list[dict[str, Any]] = []
         self.duress_code: str = ""
+        self.duress_config: dict[str, Any] = {
+            "enabled": False,
+            "code": "",
+            "alert_channels": {"push": True, "other": False},
+            "other_note": "",
+        }
         self.rfid_badges: list[dict[str, Any]] = []
         self.tts_rules: dict[str, dict[str, Any]] = deepcopy(DEFAULT_TTS_RULES)
         self.events: list[dict[str, Any]] = []
@@ -138,7 +154,10 @@ class SentinelleCoordinator:
 
     @property
     def interior_sirens(self) -> list[str]:
-        return list(self._merged_opt(CONF_INTERIOR_SIRENS, PRESET_EXPORT_CONFIG.get("interior_sirens", [])))
+        configured = list(self._merged_opt(CONF_INTERIOR_SIRENS, PRESET_EXPORT_CONFIG.get("interior_sirens", [])))
+        if configured:
+            return configured
+        return [st.entity_id for st in self.hass.states.async_all("siren")]
 
     @property
     def exterior_sirens(self) -> list[str]:
@@ -150,10 +169,22 @@ class SentinelleCoordinator:
 
     @property
     def google_speakers(self) -> list[str]:
+        if self.custom_speakers is not None:
+            return [
+                s["entity_id"]
+                for s in self.custom_speakers
+                if s.get("platform") == "google_home" and s.get("enabled", True)
+            ]
         return list(self._merged_opt(CONF_GOOGLE_SPEAKERS, PRESET_EXPORT_CONFIG.get("google_speakers", [])))
 
     @property
     def alexa_speakers(self) -> list[str]:
+        if self.custom_speakers is not None:
+            return [
+                s["entity_id"]
+                for s in self.custom_speakers
+                if s.get("platform") == "alexa" and s.get("enabled", True)
+            ]
         raw = self._merged_opt(CONF_ALEXA_SPEAKERS, PRESET_EXPORT_CONFIG.get("alexa_speakers", []))
         if isinstance(raw, str):
             return [s.strip() for s in raw.split(",") if s.strip()]
@@ -175,10 +206,14 @@ class SentinelleCoordinator:
 
     @property
     def home_zone(self) -> str:
+        if self.custom_home_zone:
+            return self.custom_home_zone
         return str(self._merged_opt(CONF_HOME_ZONE, "zone.home") or "zone.home")
 
     @property
     def zones(self) -> list[str]:
+        if self.custom_zones is not None:
+            return list(self.custom_zones)
         configured = list(self._merged_opt(CONF_ZONES, PRESET_EXPORT_CONFIG.get("zones", [])))
         if configured:
             return configured
@@ -186,6 +221,8 @@ class SentinelleCoordinator:
 
     @property
     def persons(self) -> list[str]:
+        if self.custom_persons is not None:
+            return list(self.custom_persons)
         configured = list(self._merged_opt(CONF_PERSONS, PRESET_EXPORT_CONFIG.get("persons", [])))
         if configured:
             return configured
@@ -225,11 +262,15 @@ class SentinelleCoordinator:
                 if eid not in self.sensor_rules and isinstance(preset_sensor.get("mode_rules"), dict):
                     self.sensor_rules[eid] = dict(preset_sensor["mode_rules"])
 
+        for eid, meta in self.custom_sensors.items():
+            if eid not in self.deleted_sensors:
+                self.sensor_categories[eid] = meta.get("category", CATEGORY_OPENING)
+
         # Découverte automatique lors d'une installation zéro-config sans capteurs restreints
         if not self.sensor_categories:
             own_ids = self._own_entity_ids()
             for st in self.hass.states.async_all("binary_sensor"):
-                if st.entity_id in own_ids or st.entity_id.startswith("binary_sensor.sentinelle_"):
+                if st.entity_id in own_ids or st.entity_id.startswith("binary_sensor.sentinelle_") or st.entity_id in self.deleted_sensors:
                     continue
                 dc = str(st.attributes.get("device_class", "")).lower()
                 if dc in _TAMPER_DEVICE_CLASSES:
@@ -243,6 +284,9 @@ class SentinelleCoordinator:
                 else:
                     continue
                 self.sensor_categories[st.entity_id] = cat
+
+        for eid in list(self.deleted_sensors):
+            self.sensor_categories.pop(eid, None)
 
         for eid, cat in self.sensor_categories.items():
             if eid not in self.sensor_rules:
@@ -260,30 +304,51 @@ class SentinelleCoordinator:
         self.sensor_rules = deepcopy(saved.get("sensor_rules") or self._merged_opt(CONF_SENSOR_RULES) or {})
         self.tts_enabled = bool(saved.get("tts_enabled", self._merged_opt(CONF_TTS_ENABLED, True)))
         self.push_enabled = bool(saved.get("push_enabled", self._merged_opt(CONF_PUSH_ENABLED, True)))
+        self.language = str(saved.get("language", "fr") or "fr")
         self.tts_rules = deepcopy(saved.get("tts_rules") or self._merged_opt(CONF_TTS_RULES) or DEFAULT_TTS_RULES)
         self.bypassed_sensors = set(saved.get("bypassed_sensors", []))
+        self.custom_sensors = deepcopy(saved.get("custom_sensors", {}))
+        self.deleted_sensors = set(saved.get("deleted_sensors", []))
+        self.siren_durations = deepcopy(saved.get("siren_durations", {}))
+        self.camera_overrides = deepcopy(saved.get("camera_overrides", {}))
+        self.custom_speakers = deepcopy(saved.get("custom_speakers")) if "custom_speakers" in saved else None
+        self.custom_zones = list(saved["custom_zones"]) if "custom_zones" in saved else None
+        self.custom_persons = list(saved["custom_persons"]) if "custom_persons" in saved else None
+        self.custom_home_zone = saved.get("custom_home_zone")
         self.events = list(saved.get("events", []))[:60]
 
         preset_logics = PRESET_EXPORT_CONFIG.get("logics") or DEFAULT_LOGICS
         base_logics = deepcopy(saved.get("logics") or preset_logics)
         self.logics = {
             "intrusion_confirmation_enabled": bool(
-                self._merged_opt(CONF_INTRUSION_CONFIRMATION, base_logics.get("intrusion_confirmation_enabled", False))
+                saved["logics"]["intrusion_confirmation_enabled"]
+                if "logics" in saved and "intrusion_confirmation_enabled" in saved["logics"]
+                else self._merged_opt(CONF_INTRUSION_CONFIRMATION, base_logics.get("intrusion_confirmation_enabled", False))
             ),
             "intrusion_confirmation_delay_sec": int(
-                self._merged_opt(CONF_INTRUSION_DELAY, base_logics.get("intrusion_confirmation_delay_sec", 30))
+                saved["logics"]["intrusion_confirmation_delay_sec"]
+                if "logics" in saved and "intrusion_confirmation_delay_sec" in saved["logics"]
+                else self._merged_opt(CONF_INTRUSION_DELAY, base_logics.get("intrusion_confirmation_delay_sec", 30))
             ),
             "bypass_open_sensors": bool(
-                self._merged_opt(CONF_BYPASS_OPEN, base_logics.get("bypass_open_sensors", False))
+                saved["logics"]["bypass_open_sensors"]
+                if "logics" in saved and "bypass_open_sensors" in saved["logics"]
+                else self._merged_opt(CONF_BYPASS_OPEN, base_logics.get("bypass_open_sensors", False))
             ),
             "geo_auto_arm_enabled": bool(
-                self._merged_opt(CONF_GEO_AUTO_ARM, base_logics.get("geo_auto_arm_enabled", False))
+                saved["logics"]["geo_auto_arm_enabled"]
+                if "logics" in saved and "geo_auto_arm_enabled" in saved["logics"]
+                else self._merged_opt(CONF_GEO_AUTO_ARM, base_logics.get("geo_auto_arm_enabled", False))
             ),
             "geo_reminder_distance_meters": int(
-                self._merged_opt(CONF_GEO_DISTANCE, base_logics.get("geo_reminder_distance_meters", 250))
+                saved["logics"]["geo_reminder_distance_meters"]
+                if "logics" in saved and "geo_reminder_distance_meters" in saved["logics"]
+                else self._merged_opt(CONF_GEO_DISTANCE, base_logics.get("geo_reminder_distance_meters", 250))
             ),
             "geo_auto_disarm_enabled": bool(
-                self._merged_opt(CONF_GEO_AUTO_DISARM, base_logics.get("geo_auto_disarm_enabled", False))
+                saved["logics"]["geo_auto_disarm_enabled"]
+                if "logics" in saved and "geo_auto_disarm_enabled" in saved["logics"]
+                else self._merged_opt(CONF_GEO_AUTO_DISARM, base_logics.get("geo_auto_disarm_enabled", False))
             ),
         }
 
@@ -298,9 +363,16 @@ class SentinelleCoordinator:
         elif not self.pin_users:
             self.pin_users = [{"name": "Administrateur", "code": "1234", "role": "admin", "active": True}]
 
+        saved_duress = saved.get("duress_config") or {}
         self.duress_code = str(
-            self._merged_opt(CONF_DURESS_CODE, saved.get("duress_code", "")) or ""
+            saved_duress.get("code") or self._merged_opt(CONF_DURESS_CODE, saved.get("duress_code", "")) or ""
         ).strip()
+        self.duress_config = {
+            "enabled": bool(saved_duress.get("enabled", bool(self.duress_code))),
+            "code": self.duress_code,
+            "alert_channels": saved_duress.get("alert_channels") or {"push": True, "other": False},
+            "other_note": str(saved_duress.get("other_note") or ""),
+        }
 
         raw_badges = self._merged_opt(CONF_RFID_BADGES) or PRESET_EXPORT_CONFIG.get("rfid_badges") or []
         if isinstance(raw_badges, str):
@@ -377,31 +449,47 @@ class SentinelleCoordinator:
         self.last_updated_at = datetime.now().isoformat()
         for listener in list(self._listeners):
             listener()
+        self.hass.bus.async_fire(f"{DOMAIN}_state_updated", {})
 
     async def _async_save(self) -> None:
-        await self.store.async_save(
-            {
-                "alarm_state": self.alarm_state,
-                "mode_configs": self.mode_configs,
-                "logics": self.logics,
-                "sensor_rules": self.sensor_rules,
-                "tts_enabled": self.tts_enabled,
-                "push_enabled": self.push_enabled,
-                "tts_rules": self.tts_rules,
-                "bypassed_sensors": sorted(self.bypassed_sensors),
-                "pin_users": self.pin_users,
-                "duress_code": self.duress_code,
-                "rfid_badges": self.rfid_badges,
-                "events": self.events[:60],
-            }
-        )
+        payload: dict[str, Any] = {
+            "alarm_state": self.alarm_state,
+            "mode_configs": self.mode_configs,
+            "logics": self.logics,
+            "sensor_rules": self.sensor_rules,
+            "tts_enabled": self.tts_enabled,
+            "push_enabled": self.push_enabled,
+            "language": self.language,
+            "tts_rules": self.tts_rules,
+            "bypassed_sensors": sorted(self.bypassed_sensors),
+            "custom_sensors": self.custom_sensors,
+            "deleted_sensors": sorted(self.deleted_sensors),
+            "siren_durations": self.siren_durations,
+            "camera_overrides": self.camera_overrides,
+            "pin_users": self.pin_users,
+            "duress_code": self.duress_code,
+            "duress_config": self.duress_config,
+            "rfid_badges": self.rfid_badges,
+            "events": self.events[:60],
+        }
+        if self.custom_speakers is not None:
+            payload["custom_speakers"] = self.custom_speakers
+        if self.custom_zones is not None:
+            payload["custom_zones"] = self.custom_zones
+        if self.custom_persons is not None:
+            payload["custom_persons"] = self.custom_persons
+        if self.custom_home_zone is not None:
+            payload["custom_home_zone"] = self.custom_home_zone
+        await self.store.async_save(payload)
 
-    def _append_event(self, severity: str, title: str, detail: str, source: str) -> None:
+    def _append_event(self, severity: str, title: str, detail: str, source: str, evt_type: str = "state_change") -> None:
         self.events.insert(
             0,
             {
+                "id": f"evt_{int(datetime.now().timestamp() * 1000)}_{len(self.events)}",
                 "timestamp": datetime.now().isoformat(),
                 "severity": severity,
+                "type": evt_type,
                 "title": title,
                 "detail": detail,
                 "source": source,
@@ -425,11 +513,13 @@ class SentinelleCoordinator:
         return None
 
     def is_duress_pin(self, code: str | None) -> bool:
-        if not code or not self.duress_code:
+        if not code or not self.duress_code or not self.duress_config.get("enabled", True):
             return False
         return str(code).strip() == self.duress_code
 
     def is_sensor_open(self, entity_id: str) -> bool:
+        if entity_id in self.simulated_open_sensors:
+            return True
         st = self.hass.states.get(entity_id)
         if not st:
             return False
@@ -888,19 +978,487 @@ class SentinelleCoordinator:
             return str(st.attributes["friendly_name"])
         return entity_id
 
+    def _get_speakers_detail(self) -> list[dict[str, Any]]:
+        if self.custom_speakers is not None:
+            return deepcopy(self.custom_speakers)
+        items: list[dict[str, Any]] = []
+        for idx, eid in enumerate(self.google_speakers):
+            items.append(
+                {
+                    "id": f"spk_g_{idx}",
+                    "name": self._friendly_name(eid),
+                    "entity_id": eid,
+                    "platform": "google_home",
+                    "room": "Maison",
+                    "enabled": True,
+                    "volume": 70,
+                }
+            )
+        for idx, eid in enumerate(self.alexa_speakers):
+            items.append(
+                {
+                    "id": f"spk_a_{idx}",
+                    "name": self._friendly_name(eid),
+                    "entity_id": eid,
+                    "platform": "alexa",
+                    "room": "Maison",
+                    "enabled": True,
+                    "volume": 70,
+                }
+            )
+        return items
+
+    def _get_sirens_detail(self) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
+        for eid in self.interior_sirens:
+            st = self.hass.states.get(eid)
+            items.append(
+                {
+                    "id": eid,
+                    "name": self._friendly_name(eid),
+                    "entity_id": eid,
+                    "location": "interior",
+                    "active": bool(st and st.state == "on"),
+                    "duration_sec": int(self.siren_durations.get(eid, 180)),
+                    "volume_db": 95,
+                    "battery": 100,
+                }
+            )
+        for eid in self.exterior_sirens:
+            st = self.hass.states.get(eid)
+            items.append(
+                {
+                    "id": eid,
+                    "name": self._friendly_name(eid),
+                    "entity_id": eid,
+                    "location": "exterior",
+                    "active": bool(st and st.state == "on"),
+                    "duration_sec": int(self.siren_durations.get(eid, 180)),
+                    "volume_db": 110,
+                    "battery": 100,
+                }
+            )
+        return items
+
+    async def async_handle_ui_action(self, action: str, payload: dict[str, Any]) -> tuple[bool, str]:
+        """Point d'entrée unique des actions de l'interface complète React dans Home Assistant."""
+        if action == "pin_action":
+            act = payload.get("action")
+            pin = str(payload.get("pin") or "")
+            mode = str(payload.get("mode") or MODE_AWAY)
+            if act == "disarm":
+                return await self.async_disarm(code=pin)
+            return await self.async_arm(mode, code=pin)
+
+        if action == "rfid_scan":
+            uid = str(payload.get("uid") or "")
+            target_mode = str(payload.get("targetMode") or MODE_AWAY)
+            explicit_action = payload.get("action")
+            if explicit_action == "disarm":
+                cleaned = uid.strip().upper()
+                badge = next(
+                    (b for b in self.rfid_badges if b.get("active", True) and str(b.get("uid", "")).strip().upper() == cleaned),
+                    None,
+                )
+                if not badge:
+                    return False, f"Badge RFID inconnu : {cleaned}"
+                return await self.async_disarm(actor=f"Badge RFID {badge.get('user_name') or badge.get('label') or cleaned}")
+            return await self.async_handle_rfid_scan(uid, target_mode)
+
+        if action == "silence_sirens":
+            await self.async_silence_sirens()
+            self._append_event("info", "Sirènes coupées", "Toutes les sirènes ont été désactivées.", "Utilisateur", "siren")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "trigger_panic":
+            await self.async_trigger("Déclenchement Panic (Test)", sensor_name="Bouton Panic", is_24h=True)
+            return True, "OK"
+
+        if action == "update_delays":
+            exit_d = int(payload.get("exitDelaySec", 15))
+            entry_d = int(payload.get("entryDelaySec", 15))
+            for m in (MODE_HOME, MODE_AWAY):
+                self.mode_configs[m]["exit_delay"] = exit_d
+                self.mode_configs[m]["entry_delay"] = entry_d
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_mode_config":
+            mode = str(payload.get("mode") or "")
+            if mode not in ARM_MODES:
+                return False, "Mode invalide"
+            cfg = self.mode_configs.setdefault(mode, deepcopy(DEFAULT_MODE_CONFIGS[mode]))
+            if "exitDelaySec" in payload:
+                cfg["exit_delay"] = int(payload["exitDelaySec"])
+            if "entryDelaySec" in payload:
+                cfg["entry_delay"] = int(payload["entryDelaySec"])
+            if "sirenPolicy" in payload and payload["sirenPolicy"] in (SIREN_ALL, "interior_only", SIREN_SILENT):
+                cfg["siren_policy"] = payload["sirenPolicy"]
+            if "autoBypassOpen" in payload:
+                cfg["auto_bypass_open"] = bool(payload["autoBypassOpen"])
+            if isinstance(payload.get("categoryDefaults"), dict):
+                cfg["category_defaults"] = {**cfg.get("category_defaults", {}), **payload["categoryDefaults"]}
+            self._append_event("info", "Mode mis à jour", f"Configuration du mode {cfg.get('label', mode)} enregistrée.", "Configuration")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "apply_category_rule":
+            mode = str(payload.get("mode") or "")
+            category = str(payload.get("category") or "")
+            behavior = str(payload.get("behavior") or "")
+            if mode not in ARM_MODES or behavior not in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
+                return False, "Paramètres invalides"
+            self.mode_configs.setdefault(mode, deepcopy(DEFAULT_MODE_CONFIGS[mode])).setdefault("category_defaults", {})[category] = behavior
+            for eid, cat in self.sensor_categories.items():
+                if cat == category:
+                    self.sensor_rules.setdefault(eid, {})[mode] = behavior
+            self._append_event("info", "Règle catégorie appliquée", f"{category} -> {behavior} ({mode}).", "Configuration")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "add_sensor":
+            eid = str(payload.get("entityId") or "").strip()
+            cat = str(payload.get("category") or CATEGORY_OPENING)
+            if not eid:
+                return False, "Entité capteur requise."
+            self.deleted_sensors.discard(eid)
+            self.custom_sensors[eid] = {
+                "name": str(payload.get("name") or self._friendly_name(eid)),
+                "room": str(payload.get("room") or "Home Assistant"),
+                "category": cat,
+                "technical_subtype": payload.get("technicalSubtype"),
+            }
+            if isinstance(payload.get("modeRules"), dict):
+                self.sensor_rules[eid] = {
+                    m: str(payload["modeRules"].get(m, BEHAVIOR_INSTANT))
+                    for m in ARM_MODES
+                }
+            self._build_sensor_catalog()
+            self._register_ha_listeners()
+            self._append_event("info", "Capteur ajouté", f"{self.custom_sensors[eid]['name']} ({eid})", "Configuration")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "delete_sensor":
+            eid = str(payload.get("id") or "")
+            self.deleted_sensors.add(eid)
+            self.custom_sensors.pop(eid, None)
+            self.sensor_categories.pop(eid, None)
+            self._register_ha_listeners()
+            self._append_event("info", "Capteur supprimé", eid, "Configuration")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_sensor_mode_rules":
+            eid = str(payload.get("id") or "")
+            rules = payload.get("modeRules") or {}
+            if eid and isinstance(rules, dict):
+                self.sensor_rules.setdefault(eid, {})
+                for m, beh in rules.items():
+                    if m in ARM_MODES and beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
+                        self.sensor_rules[eid][m] = beh
+                self._notify_entities()
+                await self._async_save()
+            return True, "OK"
+
+        if action == "bypass_sensor":
+            eid = str(payload.get("id") or "")
+            if eid in self.bypassed_sensors:
+                self.bypassed_sensors.remove(eid)
+            else:
+                self.bypassed_sensors.add(eid)
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "trigger_sensor":
+            eid = str(payload.get("id") or "")
+            active = bool(payload.get("active", True))
+            if active:
+                self.simulated_open_sensors.add(eid)
+                await self._async_handle_sensor_triggered(eid)
+            else:
+                self.simulated_open_sensors.discard(eid)
+                self._notify_entities()
+            return True, "OK"
+
+        if action == "add_pin":
+            name = str(payload.get("name") or "").strip()
+            code = str(payload.get("code") or "").strip()
+            role = str(payload.get("role") or "resident")
+            if not name or not code:
+                return False, "Nom et code PIN requis."
+            self.pin_users.append(
+                {
+                    "id": f"pin_{int(datetime.now().timestamp() * 1000)}",
+                    "name": name,
+                    "code": code,
+                    "role": role,
+                    "active": True,
+                }
+            )
+            self._append_event("info", "Utilisateur PIN ajouté", name, "Sécurité")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "toggle_pin":
+            pid = str(payload.get("id") or "")
+            for idx, u in enumerate(self.pin_users):
+                uid = u.get("id") or f"pin_{idx}"
+                if uid == pid:
+                    u["active"] = not bool(u.get("active", True))
+                    break
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "delete_pin":
+            pid = str(payload.get("id") or "")
+            self.pin_users = [
+                u for idx, u in enumerate(self.pin_users)
+                if (u.get("id") or f"pin_{idx}") != pid
+            ]
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_duress":
+            if "enabled" in payload:
+                self.duress_config["enabled"] = bool(payload["enabled"])
+            if "code" in payload and str(payload["code"]).strip():
+                self.duress_code = str(payload["code"]).strip()
+                self.duress_config["code"] = self.duress_code
+            if isinstance(payload.get("alertChannels"), dict):
+                self.duress_config["alert_channels"] = {
+                    "push": bool(payload["alertChannels"].get("push", True)),
+                    "other": bool(payload["alertChannels"].get("other", False)),
+                }
+            if "otherNote" in payload:
+                self.duress_config["other_note"] = str(payload["otherNote"] or "")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "add_rfid":
+            uid = str(payload.get("uid") or "").strip().upper()
+            label = str(payload.get("label") or "").strip()
+            user_name = str(payload.get("userName") or "Résident").strip()
+            if not uid:
+                return False, "UID RFID requis."
+            self.rfid_badges.append(
+                {
+                    "id": f"rfid_{int(datetime.now().timestamp() * 1000)}",
+                    "uid": uid,
+                    "label": label or f"Badge {uid[:6]}",
+                    "user_name": user_name,
+                    "active": True,
+                    "scan_count": 0,
+                }
+            )
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "toggle_rfid":
+            rid = str(payload.get("id") or "")
+            for idx, b in enumerate(self.rfid_badges):
+                bid = b.get("id") or f"rfid_{idx}"
+                if bid == rid:
+                    b["active"] = not bool(b.get("active", True))
+                    break
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "delete_rfid":
+            rid = str(payload.get("id") or "")
+            self.rfid_badges = [
+                b for idx, b in enumerate(self.rfid_badges)
+                if (b.get("id") or f"rfid_{idx}") != rid
+            ]
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "add_speaker":
+            speakers = self._get_speakers_detail()
+            speakers.append(
+                {
+                    "id": f"spk_{int(datetime.now().timestamp() * 1000)}",
+                    "name": str(payload.get("name") or payload.get("entityId") or "Enceinte"),
+                    "entity_id": str(payload.get("entityId") or ""),
+                    "platform": str(payload.get("platform") or "google_home"),
+                    "room": str(payload.get("room") or "Maison"),
+                    "enabled": True,
+                    "volume": int(payload.get("volume", 70)),
+                }
+            )
+            self.custom_speakers = speakers
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_speaker":
+            sid = str(payload.get("id") or "")
+            patch = payload.get("patch") or {}
+            speakers = self._get_speakers_detail()
+            for spk in speakers:
+                if spk["id"] == sid:
+                    for src_k, dst_k in (
+                        ("enabled", "enabled"),
+                        ("volume", "volume"),
+                        ("name", "name"),
+                        ("entityId", "entity_id"),
+                        ("platform", "platform"),
+                        ("room", "room"),
+                    ):
+                        if src_k in patch:
+                            spk[dst_k] = patch[src_k]
+            self.custom_speakers = speakers
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "delete_speaker":
+            sid = str(payload.get("id") or "")
+            self.custom_speakers = [s for s in self._get_speakers_detail() if s["id"] != sid]
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_tts_rule":
+            rid = str(payload.get("id") or "")
+            patch = payload.get("patch") or {}
+            if rid in self.tts_rules:
+                if "enabled" in patch:
+                    self.tts_rules[rid]["enabled"] = bool(patch["enabled"])
+                if "template" in patch:
+                    self.tts_rules[rid]["template"] = str(patch["template"])
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "announce_tts":
+            msg = str(payload.get("message") or "").strip()
+            await self.async_announce_tts(msg)
+            self._append_event("info", "Annonce TTS diffusée", msg, "TTS", "tts_announcement")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "toggle_siren":
+            eid = str(payload.get("id") or "")
+            st = self.hass.states.get(eid)
+            is_on = bool(st and st.state == "on")
+            domain = eid.split(".")[0] if "." in eid else "homeassistant"
+            srv_domain = domain if domain in ("siren", "switch", "light") else "homeassistant"
+            srv = "turn_off" if is_on else "turn_on"
+            if self.hass.services.has_service(srv_domain, srv):
+                await self.hass.services.async_call(srv_domain, srv, {"entity_id": eid}, blocking=False)
+            self._notify_entities()
+            return True, "OK"
+
+        if action == "update_siren_duration":
+            eid = str(payload.get("id") or "")
+            dur = max(10, min(1800, int(payload.get("durationSec", 180))))
+            self.siren_durations[eid] = dur
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "toggle_camera":
+            cid = str(payload.get("id") or "")
+            field = str(payload.get("field") or "")
+            cur = self.camera_overrides.setdefault(cid, {})
+            cur[field] = not bool(cur.get(field, False))
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_zones_persons":
+            if "homeZoneId" in payload:
+                self.custom_home_zone = str(payload["homeZoneId"])
+            if isinstance(payload.get("selectedZones"), list):
+                self.custom_zones = [str(z) for z in payload["selectedZones"]]
+            if isinstance(payload.get("selectedPersons"), list):
+                self.custom_persons = [str(p) for p in payload["selectedPersons"]]
+            self._register_ha_listeners()
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_logics":
+            mapped = {}
+            keymap = {
+                "intrusionConfirmationEnabled": "intrusion_confirmation_enabled",
+                "intrusionConfirmationDelaySec": "intrusion_confirmation_delay_sec",
+                "bypassOpenSensors": "bypass_open_sensors",
+                "geoAutoArmEnabled": "geo_auto_arm_enabled",
+                "geoReminderDistanceMeters": "geo_reminder_distance_meters",
+                "geoAutoDisarmEnabled": "geo_auto_disarm_enabled",
+            }
+            for k, target_k in keymap.items():
+                if k in payload:
+                    mapped[target_k] = payload[k]
+            await self.async_set_logics(mapped)
+            return True, "OK"
+
+        if action == "update_push_config":
+            await self.async_set_push_enabled(bool(payload.get("pushMobileEnabled", True)))
+            return True, "OK"
+
+        if action == "test_push":
+            await self.async_send_push("Test Sentinelle", "Notification de test envoyée depuis Home Assistant.", force=True)
+            self._append_event("info", "Push de test envoyé", "Notification envoyée aux services mobiles configurés.", "Push Mobile", "push_sent")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "set_language":
+            self.language = str(payload.get("language") or "fr")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "clear_events":
+            self.events = []
+            self._append_event("info", "Journal effacé", "Historique réinitialisé par l’administrateur.", "Sentinelle")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        return False, f"Action inconnue : {action}"
+
     def serialize_for_frontend(self) -> dict[str, Any]:
         sensors_payload = []
         for eid, cat in self.sensor_categories.items():
             st = self.hass.states.get(eid)
+            meta = self.custom_sensors.get(eid, {})
+            attrs = st.attributes if st else {}
             sensors_payload.append(
                 {
+                    "id": eid,
                     "entity_id": eid,
-                    "name": self._friendly_name(eid),
+                    "name": meta.get("name") or self._friendly_name(eid),
+                    "room": meta.get("room") or attrs.get("area_name") or "Home Assistant",
                     "category": cat,
+                    "technical_subtype": meta.get("technical_subtype") or attrs.get("device_class"),
                     "state": st.state if st else "unknown",
                     "open": self.is_sensor_open(eid),
                     "bypassed": eid in self.bypassed_sensors,
                     "always_24h": cat in (CATEGORY_TAMPER, CATEGORY_TECHNICAL),
+                    "battery": int(attrs.get("battery_level", attrs.get("battery", 100))) if isinstance(attrs.get("battery_level", attrs.get("battery", 100)), (int, float)) else 100,
+                    "signal_strength": 100,
+                    "last_changed": st.last_changed.isoformat() if st else self.last_updated_at,
+                    "online": (st.state not in ("unavailable", "unknown")) if st else True,
                     "mode_rules": {
                         mode: self.get_sensor_behavior(eid, mode) for mode in ARM_MODES
                     },
@@ -909,13 +1467,36 @@ class SentinelleCoordinator:
         cameras_payload = []
         for cam in self.cameras:
             st = self.hass.states.get(cam)
+            attrs = st.attributes if st else {}
+            ov = self.camera_overrides.get(cam, {})
             cameras_payload.append(
                 {
+                    "id": cam,
                     "entity_id": cam,
                     "name": self._friendly_name(cam),
-                    "state": st.state if st else "unknown",
+                    "zone": attrs.get("area_name") or "Domicile",
+                    "state": st.state if st else "idle",
+                    "entity_picture": attrs.get("entity_picture") or "",
+                    "online": (st.state != "unavailable") if st else True,
+                    "motion_detected": bool(ov.get("motionDetected", st and st.state == "recording")),
+                    "recording": bool(ov.get("recording", st and st.state == "recording")),
+                    "night_vision": bool(ov.get("nightVision", True)),
+                    "last_motion_at": st.last_changed.isoformat() if st else self.last_updated_at,
                 }
             )
+
+        masked_pins = [
+            {
+                "id": u.get("id") or f"pin_{idx}",
+                "name": u.get("name", f"Utilisateur {idx + 1}"),
+                "code": "******",
+                "role": u.get("role", "resident"),
+                "active": bool(u.get("active", True)),
+                "last_used_at": u.get("last_used_at"),
+            }
+            for idx, u in enumerate(self.pin_users)
+        ]
+
         return {
             "name": self.name,
             "alarm_state": self.alarm_state,
@@ -923,6 +1504,9 @@ class SentinelleCoordinator:
             "countdown_remaining": self.countdown_remaining,
             "trigger_reason": self.trigger_reason,
             "last_auth_by": self.last_auth_by,
+            "last_updated_at": self.last_updated_at,
+            "ha_version": str(self.hass.config.version),
+            "language": self.language,
             "tts_enabled": self.tts_enabled,
             "push_enabled": self.push_enabled,
             "has_sirens": self.has_sirens,
@@ -931,12 +1515,34 @@ class SentinelleCoordinator:
             "sensors": sensors_payload,
             "interior_sirens": self.interior_sirens,
             "exterior_sirens": self.exterior_sirens,
+            "sirens_detail": self._get_sirens_detail(),
             "google_speakers": self.google_speakers,
             "alexa_speakers": self.alexa_speakers,
-            "rfid_badges": self.rfid_badges,
+            "speakers_detail": self._get_speakers_detail(),
+            "tts_rules": self.tts_rules,
+            "pin_users": masked_pins,
+            "duress_config": {
+                "enabled": bool(self.duress_config.get("enabled", False)),
+                "code": "******",
+                "alert_channels": self.duress_config.get("alert_channels") or {"push": True, "other": False},
+                "other_note": self.duress_config.get("other_note", ""),
+            },
+            "rfid_badges": [
+                {
+                    "id": b.get("id") or f"rfid_{idx}",
+                    "uid": b.get("uid", ""),
+                    "label": b.get("label", ""),
+                    "user_name": b.get("user_name", ""),
+                    "active": bool(b.get("active", True)),
+                    "scan_count": int(b.get("scan_count", 0)),
+                    "last_scanned_at": b.get("last_scanned_at"),
+                }
+                for idx, b in enumerate(self.rfid_badges)
+            ],
             "cameras": self.cameras,
             "cameras_states": cameras_payload,
+            "home_zone": self.home_zone,
             "zones": self.zones,
             "persons": self.persons,
-            "events": self.events[:20],
+            "events": self.events[:60],
         }

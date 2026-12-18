@@ -333,6 +333,27 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             return
         connection.send_result(msg["id"], coord.serialize_for_frontend())
 
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): f"{DOMAIN}/ui_action",
+            vol.Required("action"): str,
+            vol.Optional("payload", default={}): dict,
+        }
+    )
+    @websocket_api.async_response
+    async def ws_ui_action(
+        hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+    ) -> None:
+        coord = _get_first_coordinator(hass)
+        if not coord:
+            connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
+            return
+        ok, err = await coord.async_handle_ui_action(msg["action"], dict(msg.get("payload") or {}))
+        if not ok:
+            connection.send_error(msg["id"], "action_failed", err)
+            return
+        connection.send_result(msg["id"], coord.serialize_for_frontend())
+
     websocket_api.async_register_command(hass, ws_get_state)
     websocket_api.async_register_command(hass, ws_update_sensor_rule)
     websocket_api.async_register_command(hass, ws_update_mode_config)
@@ -340,3 +361,4 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_set_push)
     websocket_api.async_register_command(hass, ws_trigger_panic)
     websocket_api.async_register_command(hass, ws_scan_rfid)
+    websocket_api.async_register_command(hass, ws_ui_action)

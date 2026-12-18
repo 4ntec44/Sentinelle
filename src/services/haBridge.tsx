@@ -1,0 +1,577 @@
+import React, { createContext, useContext } from 'react';
+import type {
+  AlarmEvent,
+  AlarmSensor,
+  AlarmState,
+  AlarmSystemState,
+  ArmMode,
+  ArmModeConfig,
+  CameraDevice,
+  HaAvailableEntity,
+  LanguageCode,
+  PinUser,
+  SensorCategory,
+  SensorModeBehavior,
+  SirenDevice,
+  SirenPolicy,
+  TechnicalSubtype,
+  TtsRule,
+  TtsSpeaker,
+  TtsTriggerEvent,
+} from '../types/alarm';
+
+export interface HassConnectionLike {
+  subscribeEvents?: (callback: (ev: unknown) => void, eventType?: string) => Promise<() => void>;
+}
+
+export interface HassEntityState {
+  entity_id: string;
+  state: string;
+  last_changed?: string;
+  attributes: Record<string, unknown>;
+}
+
+export interface HassLike {
+  states: Record<string, HassEntityState>;
+  config?: { version?: string; location_name?: string };
+  callWS: <T = unknown>(msg: Record<string, unknown>) => Promise<T>;
+  callService: (
+    domain: string,
+    service: string,
+    data?: Record<string, unknown>,
+    target?: Record<string, unknown>
+  ) => Promise<unknown>;
+  connection?: HassConnectionLike;
+}
+
+export interface HaBridgeValue {
+  isHaEmbedded: boolean;
+  mode: 'panel' | 'card';
+  hass: HassLike | null;
+  fetchState: () => Promise<AlarmSystemState | null>;
+  callApi: (
+    url: string,
+    body?: unknown,
+    method?: string
+  ) => Promise<{ ok?: boolean; state?: AlarmSystemState }>;
+  getCatalogEntities: () => {
+    sensors: HaAvailableEntity[];
+    speakers: HaAvailableEntity[];
+  };
+  subscribeUpdates: (onState: (next: AlarmSystemState) => void) => () => void;
+}
+
+const DEFAULT_TTS_LABELS: Record<TtsTriggerEvent, string> = {
+  arming: 'Temporisation de sortie',
+  armed: 'Système armé',
+  disarmed: 'Système désarmé',
+  opening_disarmed: 'Ouverture en mode désarmé',
+  entry_delay: 'Délai d’entrée actif',
+  intrusion: 'Alarme intrusion déclenchée',
+  tamper: 'Sabotage détecté (24h)',
+  technical: 'Alerte technique critique (24h)',
+};
+
+const HaBridgeContext = createContext<HaBridgeValue | null>(null);
+
+export const HaBridgeProvider: React.FC<{
+  value: HaBridgeValue | null;
+  children: React.ReactNode;
+}> = ({ value, children }) => (
+  <HaBridgeContext.Provider value={value}>{children}</HaBridgeContext.Provider>
+);
+
+export function useHaBridge(): HaBridgeValue | null {
+  return useContext(HaBridgeContext);
+}
+
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000;
+  const p1 = (lat1 * Math.PI) / 180;
+  const p2 = (lat2 * Math.PI) / 180;
+  const dp = ((lat2 - lat1) * Math.PI) / 180;
+  const dl = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function inferSensorClassification(
+  deviceClass?: string,
+  entityId?: string
+): { category: SensorCategory; technicalSubtype?: TechnicalSubtype } {
+  const dc = (deviceClass || '').toLowerCase();
+  const id = (entityId || '').toLowerCase();
+
+  if (dc === 'tamper' || id.includes('tamper') || id.includes('sabotage')) {
+    return { category: 'tamper' };
+  }
+  if (dc === 'smoke' || id.includes('smoke') || id.includes('fumee')) {
+    return { category: 'technical', technicalSubtype: 'smoke' };
+  }
+  if (dc === 'carbon_monoxide' || id.includes('_co') || id.includes('monoxyde')) {
+    return { category: 'technical', technicalSubtype: 'no_co' };
+  }
+  if (dc === 'gas' || id.includes('gas') || id.includes('gaz')) {
+    return { category: 'technical', technicalSubtype: 'gas' };
+  }
+  if (dc === 'moisture' || id.includes('flood') || id.includes('water') || id.includes('fuite')) {
+    return { category: 'technical', technicalSubtype: 'flood' };
+  }
+  if (dc === 'heat' || dc === 'safety') {
+    return { category: 'technical', technicalSubtype: 'smoke' };
+  }
+  if (
+    ['motion', 'occupancy', 'presence', 'moving', 'vibration'].includes(dc) ||
+    id.includes('motion') ||
+    id.includes('mouvement') ||
+    id.includes('pir')
+  ) {
+    return { category: 'motion' };
+  }
+  return { category: 'opening' };
+}
+
+export function readHaCatalogFromStates(hass: HassLike | null): {
+  sensors: HaAvailableEntity[];
+  speakers: HaAvailableEntity[];
+} {
+  if (!hass?.states) return { sensors: [], speakers: [] };
+  const sensors: HaAvailableEntity[] = [];
+  const speakers: HaAvailableEntity[] = [];
+
+  for (const st of Object.values(hass.states)) {
+    const entityId = st.entity_id;
+    const domain = entityId.split('.')[0];
+    const attrs = st.attributes || {};
+    const name = String(attrs.friendly_name || entityId);
+    const deviceClass = attrs.device_class ? String(attrs.device_class) : undefined;
+
+    if (domain === 'binary_sensor' && !entityId.startsWith('binary_sensor.sentinelle_')) {
+      const cls = inferSensorClassification(deviceClass, entityId);
+      sensors.push({
+        entityId,
+        name,
+        domain,
+        state: st.state,
+        deviceClass,
+        room: attrs.area_name ? String(attrs.area_name) : 'Home Assistant',
+        category: cls.category,
+        technicalSubtype: cls.technicalSubtype,
+      });
+    } else if (domain === 'media_player' || entityId.startsWith('notify.alexa_media')) {
+      speakers.push({
+        entityId,
+        name,
+        domain,
+        state: st.state,
+        room: attrs.area_name ? String(attrs.area_name) : 'Maison',
+      });
+    }
+  }
+
+  sensors.sort((a, b) => a.name.localeCompare(b.name));
+  speakers.sort((a, b) => a.name.localeCompare(b.name));
+  return { sensors, speakers };
+}
+
+export function mapHaPayloadToAlarmState(
+  raw: Record<string, unknown>,
+  hass: HassLike | null
+): AlarmSystemState {
+  const modeConfigsRaw = (raw.mode_configs as Record<string, Record<string, unknown>>) || {};
+  const buildModeCfg = (mode: ArmMode, defaultLabel: string): ArmModeConfig => {
+    const src = modeConfigsRaw[mode] || {};
+    const catDefaults = (src.category_defaults as Record<string, SensorModeBehavior>) || {};
+    return {
+      mode,
+      label: String(src.label || defaultLabel),
+      description:
+        mode === 'armed_home'
+          ? 'Protection périmétrique active lorsque les occupants sont présents.'
+          : mode === 'armed_night'
+          ? 'Armement immédiat des ouvertures pendant le sommeil.'
+          : 'Protection complète de tous les capteurs.',
+      enabled: true,
+      exitDelaySec: Number(src.exit_delay ?? (mode === 'armed_night' ? 0 : 15)),
+      entryDelaySec: Number(src.entry_delay ?? (mode === 'armed_night' ? 0 : 15)),
+      sirenPolicy: (src.siren_policy as SirenPolicy) || 'all',
+      autoBypassOpen: Boolean(src.auto_bypass_open ?? (mode === 'armed_night')),
+      categoryDefaults: {
+        opening: catDefaults.opening || 'delayed',
+        motion: catDefaults.motion || (mode === 'armed_away' ? 'instant' : 'off'),
+        tamper: catDefaults.tamper || 'instant',
+        technical: catDefaults.technical || 'instant',
+      },
+    };
+  };
+
+  const armModeConfigs: Record<ArmMode, ArmModeConfig> = {
+    armed_home: buildModeCfg('armed_home', 'Présent'),
+    armed_away: buildModeCfg('armed_away', 'Absent'),
+    armed_night: buildModeCfg('armed_night', 'Nuit'),
+  };
+
+  const sensorsRaw = Array.isArray(raw.sensors) ? (raw.sensors as Array<Record<string, unknown>>) : [];
+  const sensors: AlarmSensor[] = sensorsRaw.map((s) => {
+    const rules = (s.mode_rules as Record<ArmMode, SensorModeBehavior>) || {
+      armed_home: 'delayed',
+      armed_away: 'instant',
+      armed_night: 'instant',
+    };
+    const cat = (s.category as SensorCategory) || 'opening';
+    const always24h = Boolean(s.always_24h ?? (cat === 'tamper' || cat === 'technical'));
+    return {
+      id: String(s.id || s.entity_id),
+      name: String(s.name || s.entity_id),
+      entityId: String(s.entity_id),
+      room: String(s.room || 'Home Assistant'),
+      category: cat,
+      technicalSubtype: s.technical_subtype as TechnicalSubtype | undefined,
+      triggered: Boolean(s.open),
+      tampered: cat === 'tamper' && Boolean(s.open),
+      bypassed: Boolean(s.bypassed),
+      armedInHome: always24h || rules.armed_home !== 'off',
+      armedInNight: always24h || rules.armed_night !== 'off',
+      armedInAway: always24h || rules.armed_away !== 'off',
+      modeRules: {
+        armed_home: rules.armed_home || 'off',
+        armed_away: rules.armed_away || 'instant',
+        armed_night: rules.armed_night || 'off',
+      },
+      always24h,
+      battery: Number(s.battery ?? 100),
+      signalStrength: Number(s.signal_strength ?? 100),
+      lastChanged: String(s.last_changed || raw.last_updated_at || new Date().toISOString()),
+      online: s.online !== false,
+    };
+  });
+
+  const camerasRaw = Array.isArray(raw.cameras_states)
+    ? (raw.cameras_states as Array<Record<string, unknown>>)
+    : [];
+  const cameras: CameraDevice[] = camerasRaw.map((c) => {
+    const entityId = String(c.entity_id);
+    const liveState = hass?.states?.[entityId];
+    const entityPicture =
+      String(liveState?.attributes?.entity_picture || c.entity_picture || '');
+    return {
+      id: String(c.id || entityId),
+      name: String(c.name || entityId),
+      entityId,
+      zone: String(c.zone || 'Domicile'),
+      snapshotUrl: entityPicture,
+      online: c.online !== false,
+      motionDetected: Boolean(c.motion_detected),
+      recording: Boolean(c.recording),
+      nightVision: c.night_vision !== false,
+      lastMotionAt: String(c.last_motion_at || new Date().toISOString()),
+    };
+  });
+
+  const sirensRaw = Array.isArray(raw.sirens_detail)
+    ? (raw.sirens_detail as Array<Record<string, unknown>>)
+    : [];
+  const sirens: SirenDevice[] = sirensRaw.map((sr) => ({
+    id: String(sr.id || sr.entity_id),
+    name: String(sr.name || sr.entity_id),
+    entityId: String(sr.entity_id),
+    location: sr.location === 'exterior' ? 'exterior' : 'interior',
+    active: Boolean(sr.active),
+    strobeActive: Boolean(sr.active),
+    volumeDb: Number(sr.volume_db ?? 95),
+    durationSec: Number(sr.duration_sec ?? 180),
+    tamperOk: true,
+    battery: Number(sr.battery ?? 100),
+  }));
+
+  const speakersRaw = Array.isArray(raw.speakers_detail)
+    ? (raw.speakers_detail as Array<Record<string, unknown>>)
+    : [];
+  const speakers: TtsSpeaker[] = speakersRaw.map((sp) => ({
+    id: String(sp.id || sp.entity_id),
+    name: String(sp.name || sp.entity_id),
+    entityId: String(sp.entity_id),
+    platform: sp.platform === 'alexa' ? 'alexa' : 'google_home',
+    room: String(sp.room || 'Maison'),
+    enabled: sp.enabled !== false,
+    volume: Number(sp.volume ?? 70),
+  }));
+
+  const ttsRulesRaw = (raw.tts_rules as Record<string, Record<string, unknown>>) || {};
+  const ttsRules: TtsRule[] = (Object.keys(DEFAULT_TTS_LABELS) as TtsTriggerEvent[])
+    .filter((evtKey) => ttsRulesRaw[evtKey] || evtKey !== 'opening_disarmed')
+    .map((evtKey) => {
+      const src = ttsRulesRaw[evtKey] || {};
+      return {
+        id: evtKey,
+        event: evtKey,
+        label: DEFAULT_TTS_LABELS[evtKey],
+        enabled: src.enabled !== false,
+        template: String(src.template || ''),
+        speakerIds: speakers.filter((s) => s.enabled).map((s) => s.id),
+      };
+    });
+
+  const pinUsersRaw = Array.isArray(raw.pin_users)
+    ? (raw.pin_users as Array<Record<string, unknown>>)
+    : [];
+  const pinUsers: PinUser[] = pinUsersRaw.map((u, idx) => ({
+    id: String(u.id || `pin_${idx}`),
+    name: String(u.name || `Utilisateur ${idx + 1}`),
+    code: '******',
+    role: (u.role as PinUser['role']) || 'resident',
+    active: u.active !== false,
+    lastUsedAt: u.last_used_at ? String(u.last_used_at) : undefined,
+  }));
+
+  const duressRaw = (raw.duress_config as Record<string, unknown>) || {};
+  const duressChannels = (duressRaw.alert_channels as Record<string, unknown>) || {};
+
+  const rfidRaw = Array.isArray(raw.rfid_badges)
+    ? (raw.rfid_badges as Array<Record<string, unknown>>)
+    : [];
+  const rfidBadges = rfidRaw.map((b, idx) => ({
+    id: String(b.id || `rfid_${idx}`),
+    uid: String(b.uid || ''),
+    label: String(b.label || `Badge ${idx + 1}`),
+    userName: String(b.user_name || 'Résident'),
+    active: b.active !== false,
+    scanCount: Number(b.scan_count ?? 0),
+    lastScannedAt: b.last_scanned_at ? String(b.last_scanned_at) : undefined,
+  }));
+
+  const eventsRaw = Array.isArray(raw.events) ? (raw.events as Array<Record<string, unknown>>) : [];
+  const events: AlarmEvent[] = eventsRaw.map((e, idx) => ({
+    id: String(e.id || `evt_${idx}`),
+    timestamp: String(e.timestamp || new Date().toISOString()),
+    severity: (e.severity as AlarmEvent['severity']) || 'info',
+    type: (e.type as AlarmEvent['type']) || 'state_change',
+    title: String(e.title || ''),
+    detail: String(e.detail || ''),
+    source: String(e.source || 'Sentinelle'),
+  }));
+
+  const homeZoneId = String(raw.home_zone || 'zone.home');
+  const haZones: HaAvailableEntity[] = [];
+  const haPersons: HaAvailableEntity[] = [];
+  const homeState = hass?.states?.[homeZoneId];
+  const homeLat = typeof homeState?.attributes?.latitude === 'number' ? homeState.attributes.latitude : undefined;
+  const homeLon = typeof homeState?.attributes?.longitude === 'number' ? homeState.attributes.longitude : undefined;
+
+  if (hass?.states) {
+    for (const st of Object.values(hass.states)) {
+      if (st.entity_id.startsWith('zone.')) {
+        haZones.push({
+          entityId: st.entity_id,
+          name: String(st.attributes?.friendly_name || st.entity_id),
+          domain: 'zone',
+          state: st.state,
+          latitude: typeof st.attributes?.latitude === 'number' ? st.attributes.latitude : undefined,
+          longitude: typeof st.attributes?.longitude === 'number' ? st.attributes.longitude : undefined,
+          radiusMeters: typeof st.attributes?.radius === 'number' ? st.attributes.radius : undefined,
+        });
+      } else if (st.entity_id.startsWith('person.')) {
+        const pLat = typeof st.attributes?.latitude === 'number' ? st.attributes.latitude : undefined;
+        const pLon = typeof st.attributes?.longitude === 'number' ? st.attributes.longitude : undefined;
+        const distanceMeters =
+          pLat !== undefined && pLon !== undefined && homeLat !== undefined && homeLon !== undefined
+            ? haversineMeters(pLat, pLon, homeLat, homeLon)
+            : undefined;
+        haPersons.push({
+          entityId: st.entity_id,
+          name: String(st.attributes?.friendly_name || st.entity_id),
+          domain: 'person',
+          state: st.state,
+          latitude: pLat,
+          longitude: pLon,
+          distanceMeters,
+        });
+      }
+    }
+  }
+
+  const logicsRaw = (raw.logics as Record<string, unknown>) || {};
+  const alarmState = (raw.alarm_state as AlarmState) || 'disarmed';
+
+  return {
+    alarmState,
+    targetMode: (raw.target_mode as ArmMode | null) || null,
+    countdownRemaining: Number(raw.countdown_remaining ?? 0),
+    exitDelaySec: armModeConfigs.armed_away.exitDelaySec,
+    entryDelaySec: armModeConfigs.armed_away.entryDelaySec,
+    armModeConfigs,
+    triggerReason: raw.trigger_reason ? String(raw.trigger_reason) : null,
+    lastUpdatedAt: String(raw.last_updated_at || new Date().toISOString()),
+    lastAuthBy: raw.last_auth_by ? String(raw.last_auth_by) : null,
+    language: (raw.language as LanguageCode) || 'fr',
+    pushMobileEnabled: raw.push_enabled !== false,
+    zonesAndPersons: {
+      homeZoneId,
+      selectedZones: Array.isArray(raw.zones) ? raw.zones.map(String) : [homeZoneId],
+      selectedPersons: Array.isArray(raw.persons) ? raw.persons.map(String) : [],
+    },
+    logics: {
+      intrusionConfirmationEnabled: Boolean(logicsRaw.intrusion_confirmation_enabled),
+      intrusionConfirmationDelaySec: Number(logicsRaw.intrusion_confirmation_delay_sec ?? 30),
+      bypassOpenSensors: Boolean(logicsRaw.bypass_open_sensors),
+      geoAutoArmEnabled: Boolean(logicsRaw.geo_auto_arm_enabled),
+      geoReminderDistanceMeters: Number(logicsRaw.geo_reminder_distance_meters ?? 250),
+      geoAutoDisarmEnabled: Boolean(logicsRaw.geo_auto_disarm_enabled),
+    },
+    haZones,
+    haPersons,
+    sensors,
+    cameras,
+    sirens,
+    speakers,
+    ttsRules,
+    pinUsers,
+    duressConfig: {
+      enabled: Boolean(duressRaw.enabled),
+      code: '******',
+      alertChannels: {
+        push: duressChannels.push !== false,
+        other: Boolean(duressChannels.other),
+      },
+      otherNote: String(duressRaw.other_note || ''),
+    },
+    rfidBadges,
+    events,
+    haConfig: {
+      url: typeof window !== 'undefined' ? window.location.origin : '',
+      hasToken: true,
+      alarmEntityId: 'alarm_control_panel.sentinelle',
+      connected: true,
+      lastSyncAt: String(raw.last_updated_at || new Date().toISOString()),
+      haVersion: String(raw.ha_version || hass?.config?.version || 'Home Assistant'),
+    },
+  };
+}
+
+export async function dispatchHaApiCall(
+  hass: HassLike,
+  url: string,
+  body?: unknown,
+  method = 'POST'
+): Promise<{ ok: boolean; state: AlarmSystemState }> {
+  const obj = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  let action = '';
+  let payload: Record<string, unknown> = obj;
+
+  if (url === '/api/alarm/pin-action') {
+    action = 'pin_action';
+  } else if (url === '/api/alarm/rfid-scan') {
+    action = 'rfid_scan';
+  } else if (url === '/api/alarm/delays') {
+    action = 'update_delays';
+  } else if (url === '/api/sirens/silence-all') {
+    action = 'silence_sirens';
+  } else if (url === '/api/sensors/poll') {
+    const raw = await hass.callWS<Record<string, unknown>>({ type: 'sentinelle/get_state' });
+    return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
+  } else if (url === '/api/sensors' && method === 'POST') {
+    action = 'add_sensor';
+  } else if (url.startsWith('/api/sensors/') && method === 'DELETE') {
+    action = 'delete_sensor';
+    payload = { id: decodeURIComponent(url.replace('/api/sensors/', '')) };
+  } else if (url.match(/^\/api\/sensors\/(.+)\/trigger$/)) {
+    const m = url.match(/^\/api\/sensors\/(.+)\/trigger$/);
+    action = 'trigger_sensor';
+    payload = { id: decodeURIComponent(m![1]), ...obj };
+  } else if (url.match(/^\/api\/sensors\/(.+)\/bypass$/)) {
+    const m = url.match(/^\/api\/sensors\/(.+)\/bypass$/);
+    action = 'bypass_sensor';
+    payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.match(/^\/api\/sensors\/(.+)\/mode-rules$/)) {
+    const m = url.match(/^\/api\/sensors\/(.+)\/mode-rules$/);
+    action = 'update_sensor_mode_rules';
+    payload = { id: decodeURIComponent(m![1]), ...obj };
+  } else if (url.match(/^\/api\/sensors\/(.+)\/toggle-online$/)) {
+    const raw = await hass.callWS<Record<string, unknown>>({ type: 'sentinelle/get_state' });
+    return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
+  } else if (url.match(/^\/api\/modes\/([^/]+)\/apply-category$/)) {
+    const m = url.match(/^\/api\/modes\/([^/]+)\/apply-category$/);
+    action = 'apply_category_rule';
+    payload = { mode: decodeURIComponent(m![1]), ...obj };
+  } else if (url.match(/^\/api\/modes\/([^/]+)$/)) {
+    const m = url.match(/^\/api\/modes\/([^/]+)$/);
+    action = 'update_mode_config';
+    payload = { mode: decodeURIComponent(m![1]), ...obj };
+  } else if (url === '/api/pins' && method === 'POST') {
+    action = 'add_pin';
+  } else if (url.match(/^\/api\/pins\/(.+)\/toggle$/)) {
+    const m = url.match(/^\/api\/pins\/(.+)\/toggle$/);
+    action = 'toggle_pin';
+    payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.startsWith('/api/pins/') && method === 'DELETE') {
+    action = 'delete_pin';
+    payload = { id: decodeURIComponent(url.replace('/api/pins/', '')) };
+  } else if (url === '/api/duress') {
+    action = 'update_duress';
+  } else if (url === '/api/rfid' && method === 'POST') {
+    action = 'add_rfid';
+  } else if (url.match(/^\/api\/rfid\/(.+)\/toggle$/)) {
+    const m = url.match(/^\/api\/rfid\/(.+)\/toggle$/);
+    action = 'toggle_rfid';
+    payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.startsWith('/api/rfid/') && method === 'DELETE') {
+    action = 'delete_rfid';
+    payload = { id: decodeURIComponent(url.replace('/api/rfid/', '')) };
+  } else if (url === '/api/tts/speakers' && method === 'POST') {
+    action = 'add_speaker';
+  } else if (url.match(/^\/api\/tts\/speakers\/(.+)$/) && method === 'DELETE') {
+    const m = url.match(/^\/api\/tts\/speakers\/(.+)$/);
+    action = 'delete_speaker';
+    payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.match(/^\/api\/tts\/speakers\/(.+)$/)) {
+    const m = url.match(/^\/api\/tts\/speakers\/(.+)$/);
+    action = 'update_speaker';
+    payload = { id: decodeURIComponent(m![1]), patch: obj };
+  } else if (url.match(/^\/api\/tts\/rules\/(.+)$/)) {
+    const m = url.match(/^\/api\/tts\/rules\/(.+)$/);
+    action = 'update_tts_rule';
+    payload = { id: decodeURIComponent(m![1]), patch: obj };
+  } else if (url === '/api/tts/announce') {
+    action = 'announce_tts';
+  } else if (url.match(/^\/api\/cameras\/(.+)\/toggle$/)) {
+    const m = url.match(/^\/api\/cameras\/(.+)\/toggle$/);
+    action = 'toggle_camera';
+    payload = { id: decodeURIComponent(m![1]), ...obj };
+  } else if (url.match(/^\/api\/sirens\/(.+)\/toggle$/)) {
+    const m = url.match(/^\/api\/sirens\/(.+)\/toggle$/);
+    action = 'toggle_siren';
+    payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.match(/^\/api\/sirens\/(.+)\/duration$/)) {
+    const m = url.match(/^\/api\/sirens\/(.+)\/duration$/);
+    action = 'update_siren_duration';
+    payload = { id: decodeURIComponent(m![1]), ...obj };
+  } else if (url === '/api/zones-persons') {
+    action = 'update_zones_persons';
+  } else if (url === '/api/logics') {
+    action = 'update_logics';
+  } else if (url === '/api/push/config') {
+    action = 'update_push_config';
+  } else if (url === '/api/push/test') {
+    action = 'test_push';
+  } else if (url === '/api/interface/language') {
+    action = 'set_language';
+  } else if (url === '/api/events/clear') {
+    action = 'clear_events';
+  } else if (url === '/api/ha/sync') {
+    const raw = await hass.callWS<Record<string, unknown>>({ type: 'sentinelle/get_state' });
+    return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
+  }
+
+  if (!action) {
+    const raw = await hass.callWS<Record<string, unknown>>({ type: 'sentinelle/get_state' });
+    return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
+  }
+
+  const raw = await hass.callWS<Record<string, unknown>>({
+    type: 'sentinelle/ui_action',
+    action,
+    payload,
+  });
+  return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
+}

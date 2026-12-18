@@ -25,6 +25,7 @@ import type {
 } from './types/alarm';
 import { usePushAlerts } from './hooks/usePushAlerts';
 import { useI18n } from './translations';
+import { useHaBridge } from './services/haBridge';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { DashboardView } from './components/DashboardView';
 import { EquipmentsView } from './components/EquipmentsView';
@@ -42,6 +43,7 @@ export default function App() {
   const [keypadError, setKeypadError] = useState<string | null>(null);
   const [toastError, setToastError] = useState<string | null>(null);
   const { languageMeta, setLanguage, t } = useI18n();
+  const haBridge = useHaBridge();
   const lastServerLangRef = useRef<LanguageCode | undefined>(undefined);
   const pushEnabledRef = useRef<boolean>(true);
 
@@ -77,12 +79,17 @@ export default function App() {
   }, [languageMeta.speechLang]);
 
   const fetchState = useCallback(async () => {
+    if (haBridge?.isHaEmbedded) {
+      const next = await haBridge.fetchState();
+      if (next) setSystem(next);
+      return;
+    }
     const resp = await fetch('/api/state');
     if (resp.ok) {
       const data = (await resp.json()) as AlarmSystemState;
       setSystem(data);
     }
-  }, []);
+  }, [haBridge]);
 
   useEffect(() => {
     if (system?.language && system.language !== lastServerLangRef.current) {
@@ -100,6 +107,12 @@ export default function App() {
 
   useEffect(() => {
     void fetchState();
+
+    if (haBridge?.isHaEmbedded) {
+      return haBridge.subscribeUpdates((next) => {
+        setSystem(next);
+      });
+    }
 
     const sse = new EventSource('/api/events/stream');
     sse.addEventListener('state_update', (e) => {
@@ -135,11 +148,18 @@ export default function App() {
     return () => {
       sse.close();
     };
-  }, [fetchState, notifyPush, speakFr]);
+  }, [fetchState, haBridge, notifyPush, speakFr]);
 
   const apiCall = useCallback(
     async (url: string, body?: unknown, method = 'POST') => {
       setToastError(null);
+      if (haBridge?.isHaEmbedded) {
+        const data = await haBridge.callApi(url, body, method);
+        if (data.state) {
+          setSystem(data.state);
+        }
+        return data;
+      }
       const resp = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
@@ -154,7 +174,7 @@ export default function App() {
       }
       return data;
     },
-    [t]
+    [haBridge, t]
   );
 
   const handlePinAction = async (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => {
@@ -224,10 +244,22 @@ export default function App() {
     }
   };
 
+  const isHaCard = Boolean(haBridge?.isHaEmbedded && haBridge.mode === 'card');
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div
+      className={`${
+        isHaCard
+          ? 'bg-slate-50 text-slate-900 flex flex-col rounded-2xl border border-slate-200 overflow-hidden'
+          : 'min-h-screen bg-slate-50 text-slate-900 flex flex-col'
+      }`}
+    >
       {/* Top Bar Contract: Brand — Nav Links — 1 Primary Action */}
-      <header className="sticky top-0 z-30 h-13 md:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-8 flex items-center justify-between gap-8">
+      <header
+        className={`${
+          isHaCard ? 'relative' : 'sticky top-0 z-30'
+        } h-13 md:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-8 flex items-center justify-between gap-4 md:gap-8`}
+      >
         <button
           type="button"
           onClick={() => handleNavigateTab('dashboard')}
@@ -238,7 +270,9 @@ export default function App() {
 
         <nav
           aria-label={t('nav.ariaMain')}
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+          className={`${
+            isHaCard ? 'flex overflow-x-auto' : 'hidden md:flex'
+          } items-center gap-4 md:gap-6 text-xs md:text-sm font-medium text-slate-600`}
         >
           {navItems.map((item) => (
             <button
@@ -251,13 +285,13 @@ export default function App() {
                   : 'hover:text-slate-900'
               }`}
             >
-              {item.label}
+              {isHaCard ? item.shortLabel : item.label}
             </button>
           ))}
         </nav>
 
         <div className="flex items-center gap-3 shrink-0">
-          <PWAInstallButton />
+          {!haBridge?.isHaEmbedded && <PWAInstallButton />}
         </div>
       </header>
 
@@ -485,31 +519,33 @@ export default function App() {
       </main>
 
       {/* Mobile Bottom Thumb-Zone Tab Bar (56px height) */}
-      <nav
-        aria-label={t('nav.ariaMobile')}
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 h-14 pb-safe"
-      >
-        {navItems.map((item) => {
-          const active = activeTab === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => handleNavigateTab(item.key)}
-              className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
-                active ? 'text-slate-900 font-semibold' : 'text-slate-500'
-              }`}
-            >
-              {renderMobileIcon(item.key)}
-              <span className="text-[10px] tracking-tight whitespace-nowrap">
-                {item.shortLabel}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      {!isHaCard && (
+        <nav
+          aria-label={t('nav.ariaMobile')}
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 h-14 pb-safe"
+        >
+          {navItems.map((item) => {
+            const active = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => handleNavigateTab(item.key)}
+                className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                  active ? 'text-slate-900 font-semibold' : 'text-slate-500'
+                }`}
+              >
+                {renderMobileIcon(item.key)}
+                <span className="text-[10px] tracking-tight whitespace-nowrap">
+                  {item.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
 
-      <OfflineIndicator />
+      {!haBridge?.isHaEmbedded && <OfflineIndicator />}
     </div>
   );
 }
