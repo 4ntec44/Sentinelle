@@ -424,6 +424,9 @@ export default function App() {
                 onTogglePushMobile={(enabled) =>
                   wrapAction(() => apiCall('/api/push/config', { pushMobileEnabled: enabled }))
                 }
+                onUpdateNotifyServices={(notifyServices) =>
+                  wrapAction(() => apiCall('/api/push/config', { notifyServices }))
+                }
                 onTestPush={() => wrapAction(() => apiCall('/api/push/test', {}))}
                 onUpdateDelays={(exitDelaySec, entryDelaySec) =>
                   wrapAction(() =>
@@ -462,6 +465,9 @@ export default function App() {
                   id: string,
                   modeRules: Partial<Record<ArmMode, SensorModeBehavior>>
                 ) => wrapAction(() => apiCall(`/api/sensors/${id}/mode-rules`, { modeRules }))}
+                onUpdateKeypadsConfig={(patch) =>
+                  wrapAction(() => apiCall('/api/keypads/config', patch))
+                }
                 onAddPin={(name: string, code: string, role: PinUser['role']) =>
                   wrapAction(() => apiCall('/api/pins', { name, code, role }))
                 }
@@ -470,6 +476,18 @@ export default function App() {
                 }
                 onDeletePin={(id) =>
                   wrapAction(() => apiCall(`/api/pins/${id}`, undefined, 'DELETE'))
+                }
+                onAddGuest={(payload) =>
+                  wrapAction(() => apiCall('/api/guests', payload))
+                }
+                onUpdateGuest={(id, patch) =>
+                  wrapAction(() => apiCall(`/api/guests/${encodeURIComponent(id)}`, patch))
+                }
+                onDeleteGuest={(id) =>
+                  wrapAction(() => apiCall(`/api/guests/${encodeURIComponent(id)}`, undefined, 'DELETE'))
+                }
+                onUpdateGuestRecipients={(recipients) =>
+                  wrapAction(() => apiCall('/api/guests/recipients', { recipients }))
                 }
                 onUpdateDuressConfig={(patch: Partial<DuressConfig>) =>
                   wrapAction(() => apiCall('/api/duress', patch))
@@ -499,13 +517,33 @@ export default function App() {
                   wrapAction(() => apiCall('/api/tts/announce', { message, speakerIds }))
                 }
                 onToggleCamera={(id, field) =>
-                  wrapAction(() => apiCall(`/api/cameras/${id}/toggle`, { field }))
+                  wrapAction(() => apiCall(`/api/cameras/${encodeURIComponent(id)}/toggle`, { field }))
+                }
+                onAddCamera={(payload) =>
+                  wrapAction(() => apiCall('/api/cameras', payload))
+                }
+                onUpdateCamera={(id, patch) =>
+                  wrapAction(() => apiCall(`/api/cameras/${encodeURIComponent(id)}`, patch))
+                }
+                onDeleteCamera={(id) =>
+                  wrapAction(() => apiCall(`/api/cameras/${encodeURIComponent(id)}`, undefined, 'DELETE'))
                 }
                 onToggleSiren={(id) =>
-                  wrapAction(() => apiCall(`/api/sirens/${id}/toggle`, {}))
+                  wrapAction(() => apiCall(`/api/sirens/${encodeURIComponent(id)}/toggle`, {}))
                 }
                 onUpdateSirenDuration={(id, durationSec) =>
-                  wrapAction(() => apiCall(`/api/sirens/${id}/duration`, { durationSec }))
+                  wrapAction(() =>
+                    apiCall(`/api/sirens/${encodeURIComponent(id)}/duration`, { durationSec })
+                  )
+                }
+                onAddSiren={(payload) =>
+                  wrapAction(() => apiCall('/api/sirens', payload))
+                }
+                onUpdateSiren={(id, patch) =>
+                  wrapAction(() => apiCall(`/api/sirens/${encodeURIComponent(id)}`, patch))
+                }
+                onDeleteSiren={(id) =>
+                  wrapAction(() => apiCall(`/api/sirens/${encodeURIComponent(id)}`, undefined, 'DELETE'))
                 }
                 onSilenceAllSirens={() =>
                   wrapAction(() => apiCall('/api/sirens/silence-all', {}))

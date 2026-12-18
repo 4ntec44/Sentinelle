@@ -15,11 +15,15 @@ import type {
   ArmMode,
   ArmModeConfig,
   CameraDevice,
+  CameraRecordingModes,
   DuressConfig,
   EventSeverity,
+  GuestCategory,
+  GuestPinUser,
   HaAvailableEntity,
   LanguageCode,
   LogicsConfig,
+  ModeSchedule,
   PinUser,
   RfidBadge,
   SensorCategory,
@@ -74,6 +78,52 @@ function createDefaultZonesAndPersons(): ZonesAndPersonsConfig {
   };
 }
 
+function createDefaultSchedules(): Record<ArmMode, ModeSchedule> {
+  return {
+    armed_home: {
+      enabled: false,
+      armTime: '22:00',
+      disarmTime: '07:00',
+      days: [1, 2, 3, 4, 5, 6, 0],
+    },
+    armed_away: {
+      enabled: false,
+      armTime: '08:30',
+      disarmTime: '18:00',
+      days: [1, 2, 3, 4, 5],
+    },
+    armed_night: {
+      enabled: false,
+      armTime: '23:00',
+      disarmTime: '06:30',
+      days: [1, 2, 3, 4, 5, 6, 0],
+    },
+  };
+}
+
+function createDefaultCameraRecordingModes(defaultDisarmed = false): CameraRecordingModes {
+  return {
+    armed_home: false,
+    armed_away: true,
+    armed_night: true,
+    disarmed: defaultDisarmed,
+  };
+}
+
+function syncCameraRecordingForState(): void {
+  const s = state.alarmState;
+  const key: keyof CameraRecordingModes | null =
+    s === 'armed_home' || s === 'armed_away' || s === 'armed_night' || s === 'disarmed'
+      ? s
+      : null;
+  if (!key) return;
+  for (const cam of state.cameras) {
+    if (cam.recordingModes) {
+      cam.recording = Boolean(cam.recordingModes[key]);
+    }
+  }
+}
+
 function createDefaultLogics(): LogicsConfig {
   return {
     intrusionConfirmationEnabled: false,
@@ -82,6 +132,8 @@ function createDefaultLogics(): LogicsConfig {
     geoAutoArmEnabled: false,
     geoReminderDistanceMeters: 250,
     geoAutoDisarmEnabled: false,
+    geoLeaveNotifyEnabled: false,
+    schedules: createDefaultSchedules(),
   };
 }
 
@@ -182,6 +234,18 @@ const SIMULATED_HA_SIRENS_CATALOG: HaAvailableEntity[] = [
   { entityId: 'siren.sirene_etage', name: 'Sirène Intérieure Étage', domain: 'siren', state: 'off', room: 'Étage' },
 ];
 
+const SIMULATED_HA_NOTIFY_CATALOG: HaAvailableEntity[] = [
+  { entityId: 'notify.mobile_app_iphone_xavier', name: 'iPhone Xavier', domain: 'notify', state: 'available', room: 'Application mobile' },
+  { entityId: 'notify.mobile_app_pixel_camille', name: 'Pixel Camille', domain: 'notify', state: 'available', room: 'Application mobile' },
+  { entityId: 'notify.mobile_app_ipad_salon', name: 'iPad Salon', domain: 'notify', state: 'available', room: 'Application mobile' },
+];
+
+const SIMULATED_HA_KEYPADS_CATALOG: HaAvailableEntity[] = [
+  { entityId: 'alarm_control_panel.clavier_entree', name: 'Clavier Entrée Zigbee', domain: 'alarm_control_panel', state: 'disarmed', room: 'Entrée' },
+  { entityId: 'alarm_control_panel.clavier_garage', name: 'Clavier Garage RFID', domain: 'alarm_control_panel', state: 'disarmed', room: 'Garage' },
+  { entityId: 'alarm_control_panel.clavier_terrasse', name: 'Clavier Extérieur Terrasse', domain: 'alarm_control_panel', state: 'disarmed', room: 'Terrasse' },
+];
+
 function createDefaultArmModeConfigs(): Record<ArmMode, ArmModeConfig> {
   return {
     armed_home: {
@@ -249,6 +313,11 @@ function createInitialState(): AlarmSystemState {
     lastAuthBy: 'Xavier (Code PIN)',
     language: 'fr',
     pushMobileEnabled: true,
+    notifyServices: ['notify.mobile_app_iphone_xavier'],
+    availableNotifyServices: SIMULATED_HA_NOTIFY_CATALOG,
+    physicalKeypadsEnabled: false,
+    selectedKeypads: [],
+    availableKeypads: SIMULATED_HA_KEYPADS_CATALOG,
     zonesAndPersons: createDefaultZonesAndPersons(),
     logics: createDefaultLogics(),
     haZones: createDefaultHaZones(),
@@ -516,37 +585,40 @@ function createInitialState(): AlarmSystemState {
         id: 'cam_front',
         name: 'Caméra Entrée & Allée',
         entityId: 'camera.entree_principale',
-        zone: 'Extérieur Avant',
+        zone: 'Maison',
         snapshotUrl: '/src/assets/images/cam_entree_principale_1797458582665.jpg',
         online: true,
         motionDetected: false,
-        recording: true,
+        recording: false,
         nightVision: true,
         lastMotionAt: now,
+        recordingModes: { armed_home: true, armed_away: true, armed_night: true, disarmed: false },
       },
       {
         id: 'cam_garden',
         name: 'Caméra Jardin & Terrasse',
         entityId: 'camera.jardin_terrasse',
-        zone: 'Extérieur Arrière',
+        zone: 'Maison',
         snapshotUrl: '/src/assets/images/cam_jardin_terrasse_1797458584324.jpg',
         online: true,
         motionDetected: false,
-        recording: true,
+        recording: false,
         nightVision: true,
         lastMotionAt: now,
+        recordingModes: { armed_home: false, armed_away: true, armed_night: true, disarmed: false },
       },
       {
         id: 'cam_living',
         name: 'Caméra Salon & Hall',
         entityId: 'camera.salon_interieur',
-        zone: 'Intérieur RDC',
+        zone: 'Maison',
         snapshotUrl: '/src/assets/images/cam_salon_interieur_1797458584086.jpg',
         online: true,
         motionDetected: false,
         recording: false,
         nightVision: false,
         lastMotionAt: now,
+        recordingModes: { armed_home: false, armed_away: true, armed_night: false, disarmed: false },
       },
     ],
     sirens: [
@@ -708,6 +780,8 @@ function createInitialState(): AlarmSystemState {
         active: true,
       },
     ],
+    guestUsers: [],
+    guestAlertRecipients: ['notify.mobile_app_iphone_xavier'],
     duressConfig: createDefaultDuressConfig(),
     rfidBadges: [
       {
@@ -774,17 +848,50 @@ function loadState(): AlarmSystemState {
       if (typeof parsed.pushMobileEnabled !== 'boolean') {
         parsed.pushMobileEnabled = true;
       }
+      if (!Array.isArray(parsed.notifyServices)) {
+        parsed.notifyServices = [];
+      }
+      if (!Array.isArray(parsed.availableNotifyServices) || parsed.availableNotifyServices.length === 0) {
+        parsed.availableNotifyServices = SIMULATED_HA_NOTIFY_CATALOG;
+      }
+      if (typeof parsed.physicalKeypadsEnabled !== 'boolean') {
+        parsed.physicalKeypadsEnabled = false;
+      }
+      if (!Array.isArray(parsed.selectedKeypads)) {
+        parsed.selectedKeypads = [];
+      }
+      if (!Array.isArray(parsed.availableKeypads) || parsed.availableKeypads.length === 0) {
+        parsed.availableKeypads = SIMULATED_HA_KEYPADS_CATALOG;
+      }
       if (!parsed.zonesAndPersons) {
         parsed.zonesAndPersons = createDefaultZonesAndPersons();
       }
       if (!parsed.logics) {
         parsed.logics = createDefaultLogics();
       }
+      if (!parsed.logics.schedules) {
+        parsed.logics.schedules = createDefaultSchedules();
+      }
+      if (typeof parsed.logics.geoLeaveNotifyEnabled !== 'boolean') {
+        parsed.logics.geoLeaveNotifyEnabled = false;
+      }
+      if (!Array.isArray(parsed.guestUsers)) {
+        parsed.guestUsers = [];
+      }
+      if (!Array.isArray(parsed.guestAlertRecipients)) {
+        parsed.guestAlertRecipients = Array.isArray(parsed.notifyServices) ? [...parsed.notifyServices] : [];
+      }
       if (!Array.isArray(parsed.haZones) || parsed.haZones.length === 0) {
         parsed.haZones = createDefaultHaZones();
       }
       if (!Array.isArray(parsed.haPersons) || parsed.haPersons.length === 0) {
         parsed.haPersons = createDefaultHaPersons();
+      }
+      if (Array.isArray(parsed.cameras)) {
+        parsed.cameras = parsed.cameras.map((cam) => ({
+          ...cam,
+          recordingModes: cam.recordingModes || createDefaultCameraRecordingModes(Boolean(cam.recording && parsed.alarmState === 'disarmed')),
+        }));
       }
       parsed.sensors = parsed.sensors.map((s): AlarmSensor => {
         const is24h = s.always24h || s.category === 'tamper' || s.category === 'technical';
@@ -815,6 +922,10 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
     ...src,
     pinUsers: src.pinUsers.map((u) => ({
       ...u,
+      code: '******',
+    })),
+    guestUsers: (src.guestUsers || []).map((g) => ({
+      ...g,
       code: '******',
     })),
     duressConfig: {
@@ -851,6 +962,132 @@ function setHaToken(token: string): void {
 let state: AlarmSystemState = loadState();
 let countdownTimer: NodeJS.Timeout | null = null;
 let pendingIntrusionConfirmations: Array<{ sensorId: string; timestamp: number }> = [];
+const lastPersonAwayState = new Map<string, boolean>();
+
+function guestCategoryLabel(category: GuestCategory): string {
+  switch (category) {
+    case 'friend':
+      return 'Ami';
+    case 'cleaner':
+      return 'Aide ménagère';
+    case 'babysitter':
+      return 'Baby sitter';
+    case 'works':
+      return 'Travaux';
+    case 'family':
+      return 'Famille';
+    default:
+      return 'Invité';
+  }
+}
+
+function localDateStr(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function localTimeStr(date = new Date()): string {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+function isGuestExpired(guest: GuestPinUser, now = new Date()): boolean {
+  const today = localDateStr(now);
+  const currentTime = localTimeStr(now);
+  if (guest.validTo && today > guest.validTo) {
+    return true;
+  }
+  if (guest.validTo && today === guest.validTo && guest.timeTo && currentTime > guest.timeTo) {
+    if (!guest.timeFrom || guest.timeFrom <= guest.timeTo) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isGuestWithinWindow(guest: GuestPinUser, now = new Date()): boolean {
+  if (!guest.active) return false;
+  if (isGuestExpired(guest, now)) return false;
+
+  const today = localDateStr(now);
+  const currentTime = localTimeStr(now);
+  const day = now.getDay();
+
+  if (guest.validFrom && today < guest.validFrom) return false;
+  if (guest.validTo && today > guest.validTo) return false;
+  if (Array.isArray(guest.days) && !guest.days.includes(day)) return false;
+
+  const tf = (guest.timeFrom || '').trim();
+  const tt = (guest.timeTo || '').trim();
+  if (!tf && !tt) return true;
+  if (tf && tt) {
+    if (tf <= tt) {
+      return currentTime >= tf && currentTime <= tt;
+    }
+    // Overnight window
+    return currentTime >= tf || currentTime <= tt;
+  }
+  if (tf) return currentTime >= tf;
+  return currentTime <= tt;
+}
+
+function dispatchMobilePushToTargets(
+  title: string,
+  detail: string,
+  targets: string[],
+  source: string,
+  severity: EventSeverity = 'warning'
+): void {
+  const effectiveTargets = targets.length > 0 ? targets : state.notifyServices || [];
+  if (state.haConfig.connected && state.haConfig.hasToken) {
+    for (const srvFull of effectiveTargets) {
+      if (srvFull.startsWith('notify.')) {
+        const srv = srvFull.replace(/^notify\./, '');
+        void callHomeAssistantService('notify', srv, { title, message: detail });
+      }
+    }
+  }
+  appendEvent(severity, 'push_sent', title, `${detail}${effectiveTargets.length ? ` · Cibles : ${effectiveTargets.join(', ')}` : ''}`, source, true, 'system');
+}
+
+function purgeExpiredGuests(): number {
+  const list = state.guestUsers || [];
+  if (list.length === 0) return 0;
+  const now = new Date();
+  const kept: GuestPinUser[] = [];
+  const removed: GuestPinUser[] = [];
+  for (const g of list) {
+    if (isGuestExpired(g, now)) {
+      removed.push(g);
+    } else {
+      kept.push(g);
+    }
+  }
+  if (removed.length > 0) {
+    state.guestUsers = kept;
+    for (const g of removed) {
+      appendEvent(
+        'info',
+        'pin_auth',
+        `Invité expiré supprimé : ${g.name}`,
+        `La période de validité (${g.validFrom || '—'} → ${g.validTo || '—'}) est dépassée.`,
+        'Sécurité & Accès',
+        false,
+        'system'
+      );
+    }
+    saveState(state);
+    broadcastSse('state_update', state);
+  }
+  return removed.length;
+}
+
+// Run automatic cleanup of expired guest codes on startup and every minute
+purgeExpiredGuests();
+setInterval(() => {
+  purgeExpiredGuests();
+}, 60_000);
 
 function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000;
@@ -1167,7 +1404,8 @@ function triggerAlarmNow(
   broadcastSse('state_update', state);
 }
 
-function beginArming(mode: ArmMode, actor: string): void {
+function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean }): void {
+  const skipTts = Boolean(options?.skipTts);
   clearCountdown();
   pendingIntrusionConfirmations = [];
   silenceSirens();
@@ -1196,6 +1434,7 @@ function beginArming(mode: ArmMode, actor: string): void {
   if (exitDelay <= 0) {
     state.alarmState = mode;
     state.countdownRemaining = 0;
+    syncCameraRecordingForState();
     appendEvent(
       'info',
       'state_change',
@@ -1205,7 +1444,9 @@ function beginArming(mode: ArmMode, actor: string): void {
       true,
       'user'
     );
-    void dispatchTts('armed', { mode: modeLabel(mode), actor });
+    if (!skipTts) {
+      void dispatchTts('armed', { mode: modeLabel(mode), actor });
+    }
     return;
   }
 
@@ -1220,7 +1461,9 @@ function beginArming(mode: ArmMode, actor: string): void {
     false,
     'user'
   );
-  void dispatchTts('arming', { delay: exitDelay, mode: modeLabel(mode), actor });
+  if (!skipTts) {
+    void dispatchTts('arming', { delay: exitDelay, mode: modeLabel(mode), actor });
+  }
 
   countdownTimer = setInterval(() => {
     if (state.alarmState !== 'arming') {
@@ -1232,6 +1475,7 @@ function beginArming(mode: ArmMode, actor: string): void {
       clearCountdown();
       const finalMode = state.targetMode || 'armed_away';
       state.alarmState = finalMode;
+      syncCameraRecordingForState();
       appendEvent(
         'info',
         'state_change',
@@ -1240,7 +1484,9 @@ function beginArming(mode: ArmMode, actor: string): void {
         'Centrale HA',
         true
       );
-      void dispatchTts('armed', { mode: modeLabel(finalMode), actor });
+      if (!skipTts) {
+        void dispatchTts('armed', { mode: modeLabel(finalMode), actor });
+      }
 
       if (state.haConfig.connected && state.haConfig.hasToken) {
         const serviceMap: Record<ArmMode, string> = {
@@ -1263,6 +1509,7 @@ function disarmSystem(actor: string): void {
   clearCountdown();
   pendingIntrusionConfirmations = [];
   state.alarmState = 'disarmed';
+  syncCameraRecordingForState();
   state.targetMode = null;
   state.countdownRemaining = 0;
   state.triggerReason = null;
@@ -1324,8 +1571,26 @@ function evaluateGeolocationLogic(): void {
     p.distanceMeters = dist;
     const isNearOrHome = p.state === 'home' || dist <= Math.max(homeRadius, reminderDistance);
     const isFarAway = p.state !== 'home' && dist >= reminderDistance;
-    return { person: p, dist, isNearOrHome, isFarAway };
+    const prevAway = lastPersonAwayState.get(p.entityId);
+    lastPersonAwayState.set(p.entityId, isFarAway);
+    return { person: p, dist, isNearOrHome, isFarAway, justLeft: prevAway === false && isFarAway };
   });
+
+  if (
+    state.logics?.geoLeaveNotifyEnabled &&
+    state.alarmState === 'disarmed'
+  ) {
+    const departed = withDistances.filter((item) => item.justLeft);
+    for (const item of departed) {
+      dispatchMobilePushToTargets(
+        'Sortie de zone — Alarme désarmée',
+        `${item.person.name} a quitté la zone (${item.dist} m) alors que l’alarme n’est pas armée.`,
+        state.notifyServices || [],
+        'Logique Géolocalisation',
+        'warning'
+      );
+    }
+  }
 
   if (
     state.logics?.geoAutoDisarmEnabled &&
@@ -1358,7 +1623,7 @@ function evaluateGeolocationLogic(): void {
       );
       return;
     }
-    beginArming('armed_away', 'Géolocalisation auto');
+    beginArming('armed_away', 'Géolocalisation auto', { skipTts: true });
   }
 }
 
@@ -1668,26 +1933,69 @@ async function startServer() {
       return;
     }
 
+    purgeExpiredGuests();
+
     const user = state.pinUsers.find((u) => u.active && u.code === trimmedPin);
+    let matchedGuest: GuestPinUser | undefined;
+
     if (!user) {
-      appendEvent(
-        'warning',
-        'pin_auth',
-        'Code PIN refusé',
-        `Tentative avec un code PIN invalide (${action === 'disarm' ? 'désarmement' : 'armement'}).`,
-        'Clavier PIN',
-        true,
-        'user'
-      );
-      res.status(401).json({ error: 'Code PIN invalide ou utilisateur désactivé.' });
-      return;
+      matchedGuest = (state.guestUsers || []).find((g) => g.code === trimmedPin);
+      if (matchedGuest) {
+        if (!isGuestWithinWindow(matchedGuest, new Date())) {
+          const catLabel = guestCategoryLabel(matchedGuest.category);
+          const actionLabel = action === 'disarm' ? 'désarmement' : 'armement';
+          dispatchMobilePushToTargets(
+            'Code invité utilisé hors période',
+            `${matchedGuest.name} (${catLabel}) a tenté un ${actionLabel} en dehors de sa plage autorisée.`,
+            state.guestAlertRecipients || [],
+            'Clavier PIN (Invité)',
+            'warning'
+          );
+          res.status(403).json({
+            error: `Code invité non autorisé en dehors de la période définie (${matchedGuest.name}).`,
+          });
+          return;
+        }
+      } else {
+        appendEvent(
+          'warning',
+          'pin_auth',
+          'Code PIN refusé',
+          `Tentative avec un code PIN invalide (${action === 'disarm' ? 'désarmement' : 'armement'}).`,
+          'Clavier PIN',
+          true,
+          'user'
+        );
+        res.status(401).json({ error: 'Code PIN invalide ou utilisateur désactivé.' });
+        return;
+      }
     }
 
-    user.lastUsedAt = nowIso();
-    const actor = `${user.name} (PIN)`;
+    let actor = '';
+    if (user) {
+      user.lastUsedAt = nowIso();
+      actor = `${user.name} (PIN)`;
+    } else if (matchedGuest) {
+      matchedGuest.lastUsedAt = nowIso();
+      actor = `${matchedGuest.name} (Invité · ${guestCategoryLabel(matchedGuest.category)})`;
+    }
 
     if (action === 'disarm') {
       disarmSystem(actor);
+      if (matchedGuest?.deleteAfterFirstDisarm) {
+        state.guestUsers = (state.guestUsers || []).filter((g) => g.id !== matchedGuest!.id);
+        appendEvent(
+          'info',
+          'pin_auth',
+          `Code invité détruit après usage : ${matchedGuest.name}`,
+          'Le code PIN à usage unique a été automatiquement supprimé après le premier désarmement.',
+          'Sécurité & Accès',
+          false,
+          'system'
+        );
+        saveState(state);
+        broadcastSse('state_update', state);
+      }
       res.json({ ok: true, state: sanitizeStateForClient(state) });
       return;
     }
@@ -2240,7 +2548,12 @@ async function startServer() {
   });
 
   app.post('/api/cameras', (req: Request, res: Response) => {
-    const { name, entityId, zone } = req.body as { name?: string; entityId?: string; zone?: string };
+    const { name, entityId, zone, recordingModes } = req.body as {
+      name?: string;
+      entityId?: string;
+      zone?: string;
+      recordingModes?: Partial<CameraRecordingModes>;
+    };
     if (!entityId) {
       res.status(400).json({ error: 'entityId requis.' });
       return;
@@ -2251,6 +2564,13 @@ async function startServer() {
       res.status(400).json({ error: 'Cette caméra existe déjà.' });
       return;
     }
+    const baseModes = createDefaultCameraRecordingModes(false);
+    const mergedModes: CameraRecordingModes = {
+      armed_home: recordingModes?.armed_home ?? baseModes.armed_home,
+      armed_away: recordingModes?.armed_away ?? baseModes.armed_away,
+      armed_night: recordingModes?.armed_night ?? baseModes.armed_night,
+      disarmed: recordingModes?.disarmed ?? baseModes.disarmed,
+    };
     const newCam: CameraDevice = {
       id,
       name: name?.trim() || entityId,
@@ -2262,8 +2582,10 @@ async function startServer() {
       recording: false,
       nightVision: true,
       lastMotionAt: nowIso(),
+      recordingModes: mergedModes,
     };
     state.cameras.push(newCam);
+    syncCameraRecordingForState();
     appendEvent(
       'info',
       'ha_sync',
@@ -2284,10 +2606,25 @@ async function startServer() {
       res.status(404).json({ error: 'Caméra introuvable.' });
       return;
     }
-    const { name, entityId, zone } = req.body as { name?: string; entityId?: string; zone?: string };
+    const { name, entityId, zone, recordingModes } = req.body as {
+      name?: string;
+      entityId?: string;
+      zone?: string;
+      recordingModes?: Partial<CameraRecordingModes>;
+    };
     if (name) cam.name = name.trim();
     if (entityId) cam.entityId = entityId.trim();
     if (zone) cam.zone = zone.trim();
+    if (recordingModes && typeof recordingModes === 'object') {
+      const current = cam.recordingModes || createDefaultCameraRecordingModes(false);
+      cam.recordingModes = {
+        armed_home: typeof recordingModes.armed_home === 'boolean' ? recordingModes.armed_home : current.armed_home,
+        armed_away: typeof recordingModes.armed_away === 'boolean' ? recordingModes.armed_away : current.armed_away,
+        armed_night: typeof recordingModes.armed_night === 'boolean' ? recordingModes.armed_night : current.armed_night,
+        disarmed: typeof recordingModes.disarmed === 'boolean' ? recordingModes.disarmed : current.disarmed,
+      };
+      syncCameraRecordingForState();
+    }
     appendEvent(
       'info',
       'ha_sync',
@@ -2762,6 +3099,178 @@ async function startServer() {
     res.json({ ok: true, state: sanitizeStateForClient(state) });
   });
 
+  // Guest PIN Users CRUD & Alert Recipients
+  app.post('/api/guests/recipients', (req: Request, res: Response) => {
+    const { recipients } = req.body as { recipients?: string[] };
+    state.guestAlertRecipients = Array.isArray(recipients)
+      ? Array.from(new Set(recipients.map((r) => String(r).trim()).filter(Boolean)))
+      : [];
+    appendEvent(
+      'info',
+      'pin_auth',
+      'Destinataires alertes invités mis à jour',
+      `${state.guestAlertRecipients.length} personne(s)/périphérique(s) configuré(s).`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/guests', (req: Request, res: Response) => {
+    purgeExpiredGuests();
+    const body = req.body as Partial<GuestPinUser>;
+    const name = String(body.name || '').trim();
+    const code = String(body.code || '').trim();
+    if (!name || !/^\d{4,8}$/.test(code)) {
+      res.status(400).json({ error: 'Nom et code PIN numérique (4 à 8 chiffres) requis.' });
+      return;
+    }
+    if (
+      state.pinUsers.some((u) => u.code === code) ||
+      (state.guestUsers || []).some((g) => g.code === code) ||
+      (state.duressConfig?.enabled && state.duressConfig.code === code)
+    ) {
+      res.status(409).json({ error: 'Ce code PIN est déjà utilisé.' });
+      return;
+    }
+    const validCategories: GuestCategory[] = ['friend', 'cleaner', 'babysitter', 'works', 'family'];
+    const category: GuestCategory = validCategories.includes(body.category as GuestCategory)
+      ? (body.category as GuestCategory)
+      : 'friend';
+    const today = localDateStr();
+    const validFrom = typeof body.validFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.validFrom) ? body.validFrom : today;
+    const validTo = typeof body.validTo === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.validTo) ? body.validTo : validFrom;
+    if (validTo < validFrom) {
+      res.status(400).json({ error: 'La date de fin doit être postérieure ou égale à la date de début.' });
+      return;
+    }
+    const timeFrom = typeof body.timeFrom === 'string' && /^\d{2}:\d{2}$/.test(body.timeFrom) ? body.timeFrom : '';
+    const timeTo = typeof body.timeTo === 'string' && /^\d{2}:\d{2}$/.test(body.timeTo) ? body.timeTo : '';
+    const days = Array.isArray(body.days)
+      ? body.days.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6)
+      : [1, 2, 3, 4, 5, 6, 0];
+
+    const guest: GuestPinUser = {
+      id: uid('guest'),
+      name,
+      code,
+      category,
+      deleteAfterFirstDisarm: Boolean(body.deleteAfterFirstDisarm),
+      validFrom,
+      validTo,
+      timeFrom,
+      timeTo,
+      days,
+      active: true,
+      createdAt: nowIso(),
+    };
+    state.guestUsers = [...(state.guestUsers || []), guest];
+    appendEvent(
+      'info',
+      'pin_auth',
+      `Invité ajouté : ${guest.name}`,
+      `Catégorie : ${guestCategoryLabel(guest.category)} · Du ${guest.validFrom} au ${guest.validTo}.`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.status(201).json({ ok: true, guest: { ...guest, code: '******' }, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/guests/:id', (req: Request, res: Response) => {
+    purgeExpiredGuests();
+    const guest = (state.guestUsers || []).find((g) => g.id === req.params.id);
+    if (!guest) {
+      res.status(404).json({ error: 'Invité introuvable.' });
+      return;
+    }
+    const body = req.body as Partial<GuestPinUser>;
+    if (typeof body.name === 'string' && body.name.trim()) {
+      guest.name = body.name.trim();
+    }
+    if (typeof body.code === 'string' && body.code.trim() && body.code.trim() !== '******') {
+      const cleanCode = body.code.trim();
+      if (!/^\d{4,8}$/.test(cleanCode)) {
+        res.status(400).json({ error: 'Le code PIN doit contenir entre 4 et 8 chiffres.' });
+        return;
+      }
+      if (
+        state.pinUsers.some((u) => u.code === cleanCode) ||
+        (state.guestUsers || []).some((g) => g.id !== guest.id && g.code === cleanCode) ||
+        (state.duressConfig?.enabled && state.duressConfig.code === cleanCode)
+      ) {
+        res.status(409).json({ error: 'Ce code PIN est déjà utilisé.' });
+        return;
+      }
+      guest.code = cleanCode;
+    }
+    const validCategories: GuestCategory[] = ['friend', 'cleaner', 'babysitter', 'works', 'family'];
+    if (body.category && validCategories.includes(body.category as GuestCategory)) {
+      guest.category = body.category as GuestCategory;
+    }
+    if (typeof body.deleteAfterFirstDisarm === 'boolean') {
+      guest.deleteAfterFirstDisarm = body.deleteAfterFirstDisarm;
+    }
+    if (typeof body.validFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.validFrom)) {
+      guest.validFrom = body.validFrom;
+    }
+    if (typeof body.validTo === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.validTo)) {
+      guest.validTo = body.validTo;
+    }
+    if (guest.validTo < guest.validFrom) {
+      res.status(400).json({ error: 'La date de fin doit être postérieure ou égale à la date de début.' });
+      return;
+    }
+    if (typeof body.timeFrom === 'string') {
+      guest.timeFrom = /^\d{2}:\d{2}$/.test(body.timeFrom) ? body.timeFrom : '';
+    }
+    if (typeof body.timeTo === 'string') {
+      guest.timeTo = /^\d{2}:\d{2}$/.test(body.timeTo) ? body.timeTo : '';
+    }
+    if (Array.isArray(body.days)) {
+      guest.days = body.days.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6);
+    }
+    if (typeof body.active === 'boolean') {
+      guest.active = body.active;
+    }
+    appendEvent(
+      'info',
+      'pin_auth',
+      `Invité modifié : ${guest.name}`,
+      `Catégorie : ${guestCategoryLabel(guest.category)} · Du ${guest.validFrom} au ${guest.validTo}.`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, guest: { ...guest, code: '******' }, state: sanitizeStateForClient(state) });
+  });
+
+  app.delete('/api/guests/:id', (req: Request, res: Response) => {
+    const removed = (state.guestUsers || []).find((g) => g.id === req.params.id);
+    state.guestUsers = (state.guestUsers || []).filter((g) => g.id !== req.params.id);
+    if (removed) {
+      appendEvent(
+        'info',
+        'pin_auth',
+        `Invité supprimé : ${removed.name}`,
+        'Code invité supprimé de la centrale.',
+        'Sécurité & Accès',
+        false,
+        'user'
+      );
+    }
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
   // RFID Badges CRUD
   app.post('/api/rfid', (req: Request, res: Response) => {
     const { uid: badgeUid, label, userName } = req.body as Partial<RfidBadge>;
@@ -2829,29 +3338,52 @@ async function startServer() {
     res.json({ ok: true, state: sanitizeStateForClient(state) });
   });
 
-  // Push Mobile enable/disable & test notification
+  // notify.mobile_app enable/disable, target devices & test notification
   app.post('/api/push/config', (req: Request, res: Response) => {
-    const { pushMobileEnabled } = req.body as { pushMobileEnabled?: boolean };
-    if (typeof pushMobileEnabled !== 'boolean') {
-      res.status(400).json({ error: 'Paramètre pushMobileEnabled requis.' });
+    const { pushMobileEnabled, notifyServices } = req.body as {
+      pushMobileEnabled?: boolean;
+      notifyServices?: string[];
+    };
+    if (typeof pushMobileEnabled !== 'boolean' && !Array.isArray(notifyServices)) {
+      res.status(400).json({ error: 'Paramètre pushMobileEnabled ou notifyServices requis.' });
       return;
     }
-    state.pushMobileEnabled = pushMobileEnabled;
+    if (typeof pushMobileEnabled === 'boolean') {
+      state.pushMobileEnabled = pushMobileEnabled;
+    }
+    if (Array.isArray(notifyServices)) {
+      state.notifyServices = Array.from(
+        new Set(
+          notifyServices
+            .map((s) => String(s || '').trim())
+            .filter((s) => s.length > 0)
+        )
+      );
+    }
     appendEvent(
       'info',
       'push_sent',
-      `Notifications Push Mobile ${pushMobileEnabled ? 'activées' : 'désactivées'}`,
-      `Canal Push Mobile ${pushMobileEnabled ? 'ouvert' : 'suspendu'} dans les paramètres Diffuseurs.`,
-      'Configuration Diffuseurs',
+      `Notifications notify.mobile_app ${state.pushMobileEnabled ? 'activées' : 'désactivées'}`,
+      state.notifyServices && state.notifyServices.length > 0
+        ? `Périphériques cibles : ${state.notifyServices.join(', ')}.`
+        : 'Aucun périphérique mobile_app sélectionné.',
+      'notify.mobile_app',
       false,
       'user'
     );
-    res.json({ ok: true, pushMobileEnabled, state: sanitizeStateForClient(state) });
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({
+      ok: true,
+      pushMobileEnabled: state.pushMobileEnabled,
+      notifyServices: state.notifyServices,
+      state: sanitizeStateForClient(state),
+    });
   });
 
-  app.post('/api/push/test', (req: Request, res: Response) => {
+  app.post('/api/push/test', async (req: Request, res: Response) => {
     if (state.pushMobileEnabled === false) {
-      res.status(400).json({ error: 'Activez d’abord le Push Mobile avant d’envoyer un test.' });
+      res.status(400).json({ error: 'Activez d’abord les notifications notify.mobile_app avant d’envoyer un test.' });
       return;
     }
     const { title, detail, severity } = req.body as {
@@ -2859,12 +3391,32 @@ async function startServer() {
       detail?: string;
       severity?: EventSeverity;
     };
+    const targets = state.notifyServices || [];
+    const notifTitle = title || 'Test Sentinelle (notify.mobile_app)';
+    const notifMessage =
+      detail ||
+      (targets.length > 0
+        ? `Notification envoyée via ${targets.join(', ')}.`
+        : 'Aucun périphérique mobile_app sélectionné dans les paramètres Diffuseurs.');
+
+    if (state.haConfig.connected && state.haConfig.hasToken) {
+      for (const target of targets) {
+        const srv = target.replace(/^notify\./, '');
+        if (srv) {
+          await callHomeAssistantService('notify', srv, {
+            title: notifTitle,
+            message: notifMessage,
+          });
+        }
+      }
+    }
+
     const evt = appendEvent(
       severity || 'info',
       'push_sent',
-      title || 'Notification Push Mobile vérifiée',
-      detail || 'Canal temps réel actif entre votre centrale Home Assistant et ce terminal.',
-      'Push Temps Réel',
+      notifTitle,
+      notifMessage,
+      'notify.mobile_app',
       true,
       'user'
     );
@@ -2935,7 +3487,35 @@ async function startServer() {
     res.json({ ok: true, person, state: sanitizeStateForClient(state) });
   });
 
-  // Logics (Intrusion confirmation, Bypass, Geolocation)
+  // Physical Keypads Configuration
+  app.post('/api/keypads/config', (req: Request, res: Response) => {
+    const body = req.body as {
+      physicalKeypadsEnabled?: boolean;
+      selectedKeypads?: string[];
+    };
+    if (typeof body.physicalKeypadsEnabled === 'boolean') {
+      state.physicalKeypadsEnabled = body.physicalKeypadsEnabled;
+    }
+    if (Array.isArray(body.selectedKeypads)) {
+      state.selectedKeypads = Array.from(
+        new Set(body.selectedKeypads.map((k) => String(k).trim()).filter(Boolean))
+      );
+    }
+    appendEvent(
+      'info',
+      'ha_sync',
+      'Claviers physiques mis à jour',
+      `Activé : ${state.physicalKeypadsEnabled ? 'Oui' : 'Non'} · ${(state.selectedKeypads || []).length} clavier(s) sélectionné(s).`,
+      'Capteurs',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  // Logics (Intrusion confirmation, Bypass, Geolocation, Schedules)
   app.post('/api/logics', (req: Request, res: Response) => {
     const body = req.body as Partial<LogicsConfig>;
     if (typeof body.intrusionConfirmationEnabled === 'boolean') {
@@ -2963,6 +3543,27 @@ async function startServer() {
     if (typeof body.geoAutoDisarmEnabled === 'boolean') {
       state.logics.geoAutoDisarmEnabled = body.geoAutoDisarmEnabled;
     }
+    if (typeof body.geoLeaveNotifyEnabled === 'boolean') {
+      state.logics.geoLeaveNotifyEnabled = body.geoLeaveNotifyEnabled;
+    }
+    if (body.schedules && typeof body.schedules === 'object') {
+      const currentSchedules = state.logics.schedules || createDefaultSchedules();
+      const nextSchedules: Record<ArmMode, ModeSchedule> = { ...currentSchedules };
+      for (const modeKey of ['armed_home', 'armed_away', 'armed_night'] as ArmMode[]) {
+        const incoming = body.schedules[modeKey];
+        if (incoming && typeof incoming === 'object') {
+          nextSchedules[modeKey] = {
+            enabled: typeof incoming.enabled === 'boolean' ? incoming.enabled : currentSchedules[modeKey].enabled,
+            armTime: typeof incoming.armTime === 'string' && /^\d{2}:\d{2}$/.test(incoming.armTime) ? incoming.armTime : currentSchedules[modeKey].armTime,
+            disarmTime: typeof incoming.disarmTime === 'string' && /^\d{2}:\d{2}$/.test(incoming.disarmTime) ? incoming.disarmTime : currentSchedules[modeKey].disarmTime,
+            days: Array.isArray(incoming.days)
+              ? incoming.days.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6)
+              : currentSchedules[modeKey].days,
+          };
+        }
+      }
+      state.logics.schedules = nextSchedules;
+    }
 
     appendEvent(
       'info',
@@ -2974,6 +3575,8 @@ async function startServer() {
       'user'
     );
     evaluateGeolocationLogic();
+    saveState(state);
+    broadcastSse('state_update', state);
     res.json({ ok: true, logics: state.logics, state: sanitizeStateForClient(state) });
   });
 
@@ -3093,7 +3696,74 @@ async function startServer() {
           if (zones.length > 0) state.haZones = zones;
           if (persons.length > 0) state.haPersons = persons;
 
-          res.json({ ok: true, source: 'home_assistant', sensors, speakers, cameras, sirens, zones, persons });
+          const notifyDevices: HaAvailableEntity[] = [];
+          try {
+            const srvResp = await fetch(`${baseUrl}/api/services`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (srvResp.ok) {
+              const servicesList = (await srvResp.json()) as Array<{
+                domain: string;
+                services: Record<string, { name?: string; description?: string }>;
+              }>;
+              const notifyDomain = servicesList.find((d) => d.domain === 'notify');
+              if (notifyDomain?.services) {
+                for (const [srvName, meta] of Object.entries(notifyDomain.services)) {
+                  if (srvName.startsWith('mobile_app_')) {
+                    const pretty = srvName
+                      .replace(/^mobile_app_/, '')
+                      .replace(/_/g, ' ')
+                      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+                    notifyDevices.push({
+                      entityId: `notify.${srvName}`,
+                      name: meta?.name || pretty,
+                      domain: 'notify',
+                      state: 'available',
+                      room: 'Application mobile',
+                    });
+                  }
+                }
+              }
+            }
+          } catch {
+            // Ignore services fetch failure
+          }
+          const keypads: HaAvailableEntity[] = haStates
+            .filter((e) => {
+              const id = e.entity_id.toLowerCase();
+              const fname = String(e.attributes?.friendly_name || '').toLowerCase();
+              if (id === (state.haConfig.alarmEntityId || '').toLowerCase() || id === 'alarm_control_panel.sentinelle') {
+                return false;
+              }
+              if (id.startsWith('alarm_control_panel.')) return true;
+              if (id.includes('keypad') || id.includes('clavier') || fname.includes('keypad') || fname.includes('clavier')) {
+                return true;
+              }
+              return false;
+            })
+            .map((e) => ({
+              entityId: e.entity_id,
+              name: String(e.attributes?.friendly_name || e.entity_id),
+              domain: e.entity_id.split('.')[0],
+              state: e.state,
+              room: typeof e.attributes?.area_name === 'string' ? e.attributes.area_name : 'Maison',
+            }));
+
+          if (keypads.length > 0) state.availableKeypads = keypads;
+          if (notifyDevices.length > 0) state.availableNotifyServices = notifyDevices;
+
+          res.json({
+            ok: true,
+            source: 'home_assistant',
+            sensors,
+            speakers,
+            cameras,
+            sirens,
+            zones,
+            persons,
+            notifyDevices,
+            keypads,
+          });
           return;
         }
       } catch {
@@ -3119,6 +3789,8 @@ async function startServer() {
       sirens,
       zones: state.haZones,
       persons: state.haPersons,
+      notifyDevices: SIMULATED_HA_NOTIFY_CATALOG,
+      keypads: SIMULATED_HA_KEYPADS_CATALOG,
     });
   });
 
@@ -3339,7 +4011,8 @@ async function startServer() {
     alexa_speakers: state.speakers
       .filter((s) => s.platform === 'alexa' && s.enabled)
       .map((s) => s.entityId),
-    cameras: state.cameras.map((c) => c.entityId),
+    cameras: [],
+    notify_services: state.notifyServices || [],
     zones: state.zonesAndPersons.selectedZones,
     persons: state.zonesAndPersons.selectedPersons,
     logics: {

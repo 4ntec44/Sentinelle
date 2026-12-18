@@ -132,40 +132,43 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
               type="button"
               disabled={!armModeConfigs.armed_away.enabled}
               onClick={() => setSelectedMode('armed_away')}
-              className={`min-h-[40px] px-1.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 ${
+              title={t('modes.armed_away.label')}
+              aria-label={t('modes.armed_away.label')}
+              className={`min-h-[42px] px-2 py-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 ${
                 selectedMode === 'armed_away'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Shield className="w-3 h-3 shrink-0" />
-              <span>{t('modes.armed_away.label')}</span>
+              <Shield className="w-[15px] h-[15px] shrink-0" />
             </button>
             <button
               type="button"
               disabled={!armModeConfigs.armed_home.enabled}
               onClick={() => setSelectedMode('armed_home')}
-              className={`min-h-[40px] px-1.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 ${
+              title={t('modes.armed_home.label')}
+              aria-label={t('modes.armed_home.label')}
+              className={`min-h-[42px] px-2 py-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 ${
                 selectedMode === 'armed_home'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Lock className="w-3 h-3 shrink-0" />
-              <span>{t('modes.armed_home.label')}</span>
+              <Lock className="w-[15px] h-[15px] shrink-0" />
             </button>
             <button
               type="button"
               disabled={!armModeConfigs.armed_night.enabled}
               onClick={() => setSelectedMode('armed_night')}
-              className={`min-h-[40px] px-1.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 ${
+              title={t('modes.armed_night.label')}
+              aria-label={t('modes.armed_night.label')}
+              className={`min-h-[42px] px-2 py-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 ${
                 selectedMode === 'armed_night'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Moon className="w-3 h-3 shrink-0" />
-              <span>{t('modes.armed_night.label')}</span>
+              <Moon className="w-[15px] h-[15px] shrink-0" />
             </button>
           </div>
           <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums">
@@ -182,57 +185,61 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-slate-800/80 border border-slate-700/60">
+          <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-800/80 border border-slate-700/60">
             <button
               type="button"
               onClick={() => setArmedAction('disarm')}
-              className={`min-h-[40px] px-1.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+              title={t('keypad.disarmOption')}
+              aria-label={t('keypad.disarmOption')}
+              className={`min-h-[42px] px-2 py-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                 armedAction === 'disarm'
-                  ? 'bg-emerald-500 text-slate-950 font-semibold shadow-sm'
+                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <ShieldOff className="w-3 h-3 shrink-0" />
-              <span>{t('keypad.disarmOption')}</span>
+              <ShieldOff className="w-[15px] h-[15px] shrink-0" />
             </button>
             <button
               type="button"
               disabled={!armModeConfigs.armed_away.enabled}
               onClick={() => setArmedAction('armed_away')}
-              className={`min-h-[40px] px-1.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 ${
+              title={t('modes.armed_away.label')}
+              aria-label={t('modes.armed_away.label')}
+              className={`min-h-[42px] px-2 py-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 ${
                 armedAction === 'armed_away'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Shield className="w-3 h-3 shrink-0" />
-              <span>{t('modes.armed_away.label')}</span>
+              <Shield className="w-[15px] h-[15px] shrink-0" />
             </button>
             <button
               type="button"
               disabled={!armModeConfigs.armed_home.enabled}
               onClick={() => setArmedAction('armed_home')}
-              className={`min-h-[40px] px-1.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 ${
+              title={t('modes.armed_home.label')}
+              aria-label={t('modes.armed_home.label')}
+              className={`min-h-[42px] px-2 py-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 ${
                 armedAction === 'armed_home'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Lock className="w-3 h-3 shrink-0" />
-              <span>{t('modes.armed_home.label')}</span>
+              <Lock className="w-[15px] h-[15px] shrink-0" />
             </button>
             <button
               type="button"
               disabled={!armModeConfigs.armed_night.enabled}
               onClick={() => setArmedAction('armed_night')}
-              className={`min-h-[40px] px-1.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 ${
+              title={t('modes.armed_night.label')}
+              aria-label={t('modes.armed_night.label')}
+              className={`min-h-[42px] px-2 py-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 ${
                 armedAction === 'armed_night'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
-              <Moon className="w-3 h-3 shrink-0" />
-              <span>{t('modes.armed_night.label')}</span>
+              <Moon className="w-[15px] h-[15px] shrink-0" />
             </button>
           </div>
 

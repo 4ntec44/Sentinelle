@@ -51,6 +51,13 @@ export interface AlarmSensor {
   online?: boolean;
 }
 
+export interface CameraRecordingModes {
+  armed_home: boolean;
+  armed_away: boolean;
+  armed_night: boolean;
+  disarmed: boolean;
+}
+
 export interface CameraDevice {
   id: string;
   name: string;
@@ -62,6 +69,7 @@ export interface CameraDevice {
   recording: boolean;
   nightVision: boolean;
   lastMotionAt: string;
+  recordingModes?: CameraRecordingModes;
 }
 
 export interface SirenDevice {
@@ -194,6 +202,31 @@ export interface ZonesAndPersonsConfig {
   selectedPersons: string[];
 }
 
+export interface ModeSchedule {
+  enabled: boolean;
+  armTime: string;
+  disarmTime: string;
+  days: number[];
+}
+
+export type GuestCategory = 'friend' | 'cleaner' | 'babysitter' | 'works' | 'family';
+
+export interface GuestPinUser {
+  id: string;
+  name: string;
+  code: string;
+  category: GuestCategory;
+  deleteAfterFirstDisarm: boolean;
+  validFrom: string;
+  validTo: string;
+  timeFrom: string;
+  timeTo: string;
+  days: number[];
+  active: boolean;
+  createdAt?: string;
+  lastUsedAt?: string;
+}
+
 export interface LogicsConfig {
   intrusionConfirmationEnabled: boolean;
   intrusionConfirmationDelaySec: number;
@@ -201,6 +234,8 @@ export interface LogicsConfig {
   geoAutoArmEnabled: boolean;
   geoReminderDistanceMeters: number;
   geoAutoDisarmEnabled: boolean;
+  geoLeaveNotifyEnabled?: boolean;
+  schedules?: Record<ArmMode, ModeSchedule>;
 }
 
 export interface AlarmSystemState {
@@ -215,6 +250,11 @@ export interface AlarmSystemState {
   lastAuthBy: string | null;
   language?: LanguageCode;
   pushMobileEnabled: boolean;
+  notifyServices?: string[];
+  availableNotifyServices?: HaAvailableEntity[];
+  physicalKeypadsEnabled?: boolean;
+  selectedKeypads?: string[];
+  availableKeypads?: HaAvailableEntity[];
   zonesAndPersons: ZonesAndPersonsConfig;
   logics: LogicsConfig;
   haZones: HaAvailableEntity[];
@@ -225,6 +265,8 @@ export interface AlarmSystemState {
   speakers: TtsSpeaker[];
   ttsRules: TtsRule[];
   pinUsers: PinUser[];
+  guestUsers?: GuestPinUser[];
+  guestAlertRecipients?: string[];
   duressConfig: DuressConfig;
   rfidBadges: RfidBadge[];
   events: AlarmEvent[];

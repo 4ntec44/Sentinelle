@@ -117,6 +117,9 @@ class SentinelleCoordinator:
         self._unsub_camera_track: CALLBACK_TYPE | None = None
         self._unsub_tag_event: CALLBACK_TYPE | None = None
         self._unsub_timer: CALLBACK_TYPE | None = None
+        self._unsub_guest_purge: CALLBACK_TYPE | None = None
+        self._skip_next_armed_tts: bool = False
+        self._person_away_state: dict[str, bool] = {}
 
         self.alarm_state: str = STATE_DISARMED
         self.target_mode: str | None = None
@@ -140,11 +143,16 @@ class SentinelleCoordinator:
         self.custom_zones: list[str] | None = None
         self.custom_persons: list[str] | None = None
         self.custom_home_zone: str | None = None
+        self.custom_notify_services: list[str] | None = None
+        self.physical_keypads_enabled: bool = False
+        self.selected_keypads: list[str] = []
         self.mode_configs: dict[str, dict[str, Any]] = deepcopy(DEFAULT_MODE_CONFIGS)
         self.logics: dict[str, Any] = deepcopy(DEFAULT_LOGICS)
         self.sensor_rules: dict[str, dict[str, str]] = {}
         self.sensor_categories: dict[str, str] = {}
         self.pin_users: list[dict[str, Any]] = []
+        self.guest_users: list[dict[str, Any]] = []
+        self.guest_alert_recipients: list[str] = []
         self.duress_code: str = ""
         self.duress_config: dict[str, Any] = {
             "enabled": False,
@@ -206,7 +214,56 @@ class SentinelleCoordinator:
 
     @property
     def notify_services(self) -> list[str]:
-        return _as_str_list(self._merged_opt(CONF_NOTIFY_SERVICES, []))
+        if self.custom_notify_services is not None:
+            return list(self.custom_notify_services)
+        return _as_str_list(self._merged_opt(CONF_NOTIFY_SERVICES, PRESET_EXPORT_CONFIG.get("notify_services", [])))
+
+    def _get_available_notify_services(self) -> list[dict[str, str]]:
+        """Retourne tous les périphériques notify.mobile_app_* enregistrés dans Home Assistant."""
+        results: list[dict[str, str]] = []
+        notify_map = self.hass.services.async_services().get("notify", {})
+        for srv_name in sorted(notify_map.keys()):
+            if srv_name.startswith("mobile_app_"):
+                friendly = srv_name.removeprefix("mobile_app_").replace("_", " ").title()
+                results.append(
+                    {
+                        "entity_id": f"notify.{srv_name}",
+                        "name": friendly,
+                    }
+                )
+        return results
+
+    def _get_available_keypads(self) -> list[dict[str, str]]:
+        """Retourne les claviers physiques et panneaux d'alarme déportés disponibles dans Home Assistant."""
+        results: list[dict[str, str]] = []
+        own_ids = self._own_entity_ids()
+        for st in self.hass.states.async_all():
+            eid = st.entity_id
+            if eid in own_ids or eid == "alarm_control_panel.sentinelle":
+                continue
+            domain = eid.split(".")[0]
+            fname = str((st.attributes or {}).get("friendly_name") or eid)
+            low_id = eid.lower()
+            low_name = fname.lower()
+            is_keypad = (
+                domain == "alarm_control_panel"
+                or (
+                    domain != "binary_sensor"
+                    and ("keypad" in low_id or "clavier" in low_id or "keypad" in low_name or "clavier" in low_name)
+                )
+            )
+            if is_keypad:
+                results.append(
+                    {
+                        "entity_id": eid,
+                        "name": fname,
+                        "domain": domain,
+                        "state": str(st.state),
+                        "room": str((st.attributes or {}).get("area_name") or "Maison"),
+                    }
+                )
+        results.sort(key=lambda item: item["name"].lower())
+        return results
 
     @property
     def cameras(self) -> list[str]:
@@ -311,6 +368,9 @@ class SentinelleCoordinator:
         self.custom_zones = list(saved["custom_zones"]) if "custom_zones" in saved else None
         self.custom_persons = list(saved["custom_persons"]) if "custom_persons" in saved else None
         self.custom_home_zone = saved.get("custom_home_zone")
+        self.custom_notify_services = list(saved["custom_notify_services"]) if "custom_notify_services" in saved else None
+        self.physical_keypads_enabled = bool(saved.get("physical_keypads_enabled", False))
+        self.selected_keypads = list(saved.get("selected_keypads", []))
         self.events = list(saved.get("events", []))[:60]
 
         preset_logics = PRESET_EXPORT_CONFIG.get("logics") or DEFAULT_LOGICS
@@ -346,7 +406,19 @@ class SentinelleCoordinator:
                 if "logics" in saved and "geo_auto_disarm_enabled" in saved["logics"]
                 else self._merged_opt(CONF_GEO_AUTO_DISARM, base_logics.get("geo_auto_disarm_enabled", False))
             ),
+            "geo_leave_notify_enabled": bool(
+                saved["logics"]["geo_leave_notify_enabled"]
+                if "logics" in saved and "geo_leave_notify_enabled" in saved["logics"]
+                else base_logics.get("geo_leave_notify_enabled", False)
+            ),
+            "schedules": deepcopy(
+                saved["logics"]["schedules"]
+                if "logics" in saved and isinstance(saved["logics"].get("schedules"), dict)
+                else base_logics.get("schedules", DEFAULT_LOGICS["schedules"])
+            ),
         }
+        self.guest_users = list(saved.get("guest_users", []))
+        self.guest_alert_recipients = list(saved.get("guest_alert_recipients", []))
 
         opt_pin = str(self._merged_opt(CONF_PIN_CODE, "") or "").strip()
         raw_users = self._merged_opt(CONF_PIN_USERS) or PRESET_EXPORT_CONFIG.get("pin_users") or []
@@ -421,10 +493,30 @@ class SentinelleCoordinator:
             "tag_scanned", self._async_on_tag_scanned
         )
 
+        if self._unsub_guest_purge:
+            self._unsub_guest_purge()
+            self._unsub_guest_purge = None
+
+        async def _purge_tick(_now: datetime) -> None:
+            if self._purge_expired_guests():
+                self._notify_entities()
+                await self._async_save()
+
+        self._purge_expired_guests()
+        self._unsub_guest_purge = async_track_time_interval(
+            self.hass, _purge_tick, timedelta(seconds=60)
+        )
+
     async def async_shutdown(self) -> None:
         """Nettoie les écouteurs et temporisations."""
         self._cancel_timer()
-        for unsub_attr in ("_unsub_state_track", "_unsub_person_track", "_unsub_camera_track", "_unsub_tag_event"):
+        for unsub_attr in (
+            "_unsub_state_track",
+            "_unsub_person_track",
+            "_unsub_camera_track",
+            "_unsub_tag_event",
+            "_unsub_guest_purge",
+        ):
             unsub = getattr(self, unsub_attr, None)
             if unsub:
                 unsub()
@@ -480,6 +572,12 @@ class SentinelleCoordinator:
             payload["custom_persons"] = self.custom_persons
         if self.custom_home_zone is not None:
             payload["custom_home_zone"] = self.custom_home_zone
+        if self.custom_notify_services is not None:
+            payload["custom_notify_services"] = self.custom_notify_services
+        payload["physical_keypads_enabled"] = self.physical_keypads_enabled
+        payload["selected_keypads"] = self.selected_keypads
+        payload["guest_users"] = self.guest_users
+        payload["guest_alert_recipients"] = self.guest_alert_recipients
         await self.store.async_save(payload)
 
     def _append_event(self, severity: str, title: str, detail: str, source: str, evt_type: str = "state_change") -> None:
@@ -503,6 +601,84 @@ class SentinelleCoordinator:
             self._unsub_timer = None
         self.countdown_remaining = 0
 
+    def _guest_category_label(self, category: str) -> str:
+        return {
+            "friend": "Ami",
+            "cleaner": "Aide ménagère",
+            "babysitter": "Baby sitter",
+            "works": "Travaux",
+            "family": "Famille",
+        }.get(category, "Invité")
+
+    def _is_guest_expired(self, guest: dict[str, Any], now: datetime | None = None) -> bool:
+        now = now or datetime.now()
+        today = now.strftime("%Y-%m-%d")
+        cur_time = now.strftime("%H:%M")
+        valid_to = str(guest.get("valid_to") or guest.get("validTo") or "").strip()
+        time_from = str(guest.get("time_from") or guest.get("timeFrom") or "").strip()
+        time_to = str(guest.get("time_to") or guest.get("timeTo") or "").strip()
+        if valid_to and today > valid_to:
+            return True
+        if valid_to and today == valid_to and time_to and cur_time > time_to:
+            if not time_from or time_from <= time_to:
+                return True
+        return False
+
+    def _is_guest_within_window(self, guest: dict[str, Any], now: datetime | None = None) -> bool:
+        if not guest.get("active", True):
+            return False
+        now = now or datetime.now()
+        if self._is_guest_expired(guest, now):
+            return False
+        today = now.strftime("%Y-%m-%d")
+        cur_time = now.strftime("%H:%M")
+        # Convert Python weekday (Mon=0..Sun=6) to JS day (Sun=0..Sat=6)
+        js_day = (now.weekday() + 1) % 7
+        valid_from = str(guest.get("valid_from") or guest.get("validFrom") or "").strip()
+        valid_to = str(guest.get("valid_to") or guest.get("validTo") or "").strip()
+        if valid_from and today < valid_from:
+            return False
+        if valid_to and today > valid_to:
+            return False
+        days = guest.get("days")
+        if isinstance(days, list) and js_day not in [int(d) for d in days]:
+            return False
+        tf = str(guest.get("time_from") or guest.get("timeFrom") or "").strip()
+        tt = str(guest.get("time_to") or guest.get("timeTo") or "").strip()
+        if not tf and not tt:
+            return True
+        if tf and tt:
+            if tf <= tt:
+                return tf <= cur_time <= tt
+            return cur_time >= tf or cur_time <= tt
+        if tf:
+            return cur_time >= tf
+        return cur_time <= tt
+
+    def _purge_expired_guests(self) -> bool:
+        if not self.guest_users:
+            return False
+        now = datetime.now()
+        kept: list[dict[str, Any]] = []
+        removed: list[dict[str, Any]] = []
+        for g in self.guest_users:
+            if self._is_guest_expired(g, now):
+                removed.append(g)
+            else:
+                kept.append(g)
+        if not removed:
+            return False
+        self.guest_users = kept
+        for g in removed:
+            self._append_event(
+                "info",
+                f"Invité expiré supprimé : {g.get('name', 'Invité')}",
+                f"Période dépassée ({g.get('valid_from', '—')} → {g.get('valid_to', '—')}).",
+                "Sécurité & Accès",
+                "pin_auth",
+            )
+        return True
+
     def verify_pin(self, code: str | None) -> dict[str, Any] | None:
         if not code:
             return None
@@ -510,6 +686,16 @@ class SentinelleCoordinator:
         for user in self.pin_users:
             if user.get("active", True) and str(user.get("code", "")).strip() == cleaned:
                 return user
+        return None
+
+    def find_guest_by_pin(self, code: str | None) -> dict[str, Any] | None:
+        if not code:
+            return None
+        self._purge_expired_guests()
+        cleaned = str(code).strip()
+        for guest in self.guest_users:
+            if str(guest.get("code", "")).strip() == cleaned:
+                return guest
         return None
 
     def is_duress_pin(self, code: str | None) -> bool:
@@ -538,16 +724,42 @@ class SentinelleCoordinator:
             .get(cat, BEHAVIOR_INSTANT)
         )
 
-    async def async_arm(self, mode: str, code: str | None = None, actor: str | None = None, bypass: bool = False) -> tuple[bool, str]:
+    async def async_arm(
+        self,
+        mode: str,
+        code: str | None = None,
+        actor: str | None = None,
+        bypass: bool = False,
+        skip_tts: bool = False,
+    ) -> tuple[bool, str]:
         """Arme la centrale dans le mode demandé, y compris par bascule directe depuis un autre mode armé."""
         if mode not in ARM_MODES:
             return False, f"Mode d'armement invalide : {mode}"
 
         if actor is None:
             user = self.verify_pin(code)
-            if not user:
-                return False, "Code PIN invalide."
-            actor = f"PIN {user['name']}"
+            if user:
+                actor = f"PIN {user['name']}"
+            else:
+                guest = self.find_guest_by_pin(code)
+                if not guest:
+                    return False, "Code PIN invalide."
+                if not self._is_guest_within_window(guest):
+                    cat_lbl = self._guest_category_label(str(guest.get("category", "friend")))
+                    msg = f"{guest.get('name', 'Invité')} ({cat_lbl}) a tenté un armement hors de la période autorisée."
+                    self._append_event("warning", "Code invité utilisé hors période", msg, "Clavier PIN (Invité)", "pin_auth")
+                    await self.async_send_push_to_targets(
+                        "Code invité utilisé hors période",
+                        msg,
+                        self.guest_alert_recipients,
+                        force=True,
+                    )
+                    self._notify_entities()
+                    await self._async_save()
+                    return False, f"Code invité non autorisé en dehors de la période définie ({guest.get('name', 'Invité')})."
+                guest["last_used_at"] = datetime.now().isoformat()
+                cat_lbl = self._guest_category_label(str(guest.get("category", "friend")))
+                actor = f"Invité {guest.get('name', 'Invité')} ({cat_lbl})"
 
         mode_cfg = self.mode_configs.get(mode, DEFAULT_MODE_CONFIGS[mode])
         auto_bypass = (
@@ -580,18 +792,21 @@ class SentinelleCoordinator:
         self.target_mode = mode
         self.trigger_reason = None
         self.last_auth_by = actor
+        self._skip_next_armed_tts = bool(skip_tts)
 
         if exit_delay <= 0:
             self.alarm_state = mode
             verb = "Bascule directe vers" if was_armed else "Armement immédiat en mode"
             self._append_event("info", f"Alarme armée ({label})", f"{verb} {label} par {actor}.", actor)
-            await self.async_announce_rule("armed", mode=label, actor=actor)
+            if not skip_tts:
+                await self.async_announce_rule("armed", mode=label, actor=actor)
             await self.async_send_push(f"Alarme armée — {label}", f"{verb} {label} ({actor}).")
         else:
             self.alarm_state = STATE_ARMING
             self.countdown_remaining = exit_delay
             self._append_event("info", f"Armement {label} en cours", f"Temporisation de sortie {exit_delay}s ({actor}).", actor)
-            await self.async_announce_rule("arming", mode=label, delay=exit_delay, actor=actor)
+            if not skip_tts:
+                await self.async_announce_rule("arming", mode=label, delay=exit_delay, actor=actor)
             self._start_countdown(exit_delay, self._async_finish_arming)
 
         self._notify_entities()
@@ -603,8 +818,11 @@ class SentinelleCoordinator:
         label = self.mode_configs.get(mode, {}).get("label", mode)
         self.alarm_state = mode
         self.countdown_remaining = 0
+        skip_tts = self._skip_next_armed_tts
+        self._skip_next_armed_tts = False
         self._append_event("info", f"Système armé ({label})", f"Protection active en mode {label}.", "Centrale Sentinelle")
-        await self.async_announce_rule("armed", mode=label)
+        if not skip_tts:
+            await self.async_announce_rule("armed", mode=label)
         await self.async_send_push(f"Alarme armée — {label}", f"La surveillance en mode {label} est désormais active.")
         self._notify_entities()
         await self._async_save()
@@ -612,15 +830,35 @@ class SentinelleCoordinator:
     async def async_disarm(self, code: str | None = None, actor: str | None = None) -> tuple[bool, str]:
         """Désarme la centrale, ou déclenche l'alerte silencieuse si code sous contrainte."""
         is_duress = False
+        matched_guest: dict[str, Any] | None = None
         if actor is None:
             if self.is_duress_pin(code):
                 is_duress = True
                 actor = "Code PIN"
             else:
                 user = self.verify_pin(code)
-                if not user:
-                    return False, "Code PIN invalide."
-                actor = f"PIN {user['name']}"
+                if user:
+                    actor = f"PIN {user['name']}"
+                else:
+                    matched_guest = self.find_guest_by_pin(code)
+                    if not matched_guest:
+                        return False, "Code PIN invalide."
+                    if not self._is_guest_within_window(matched_guest):
+                        cat_lbl = self._guest_category_label(str(matched_guest.get("category", "friend")))
+                        msg = f"{matched_guest.get('name', 'Invité')} ({cat_lbl}) a tenté un désarmement hors de la période autorisée."
+                        self._append_event("warning", "Code invité utilisé hors période", msg, "Clavier PIN (Invité)", "pin_auth")
+                        await self.async_send_push_to_targets(
+                            "Code invité utilisé hors période",
+                            msg,
+                            self.guest_alert_recipients,
+                            force=True,
+                        )
+                        self._notify_entities()
+                        await self._async_save()
+                        return False, f"Code invité non autorisé en dehors de la période définie ({matched_guest.get('name', 'Invité')})."
+                    matched_guest["last_used_at"] = datetime.now().isoformat()
+                    cat_lbl = self._guest_category_label(str(matched_guest.get("category", "friend")))
+                    actor = f"Invité {matched_guest.get('name', 'Invité')} ({cat_lbl})"
 
         self._cancel_timer()
         self._recent_sensor_triggers.clear()
@@ -647,6 +885,17 @@ class SentinelleCoordinator:
             self._append_event("info", "Alarme désarmée", f"Centrale désarmée par {actor}.", actor)
             await self.async_announce_rule("disarmed", actor=actor)
             await self.async_send_push("Alarme désarmée", f"Système désarmé par {actor}.")
+            if matched_guest and bool(matched_guest.get("delete_after_first_disarm") or matched_guest.get("deleteAfterFirstDisarm")):
+                gid = matched_guest.get("id")
+                gname = matched_guest.get("name", "Invité")
+                self.guest_users = [g for g in self.guest_users if g.get("id") != gid]
+                self._append_event(
+                    "info",
+                    f"Code invité détruit après usage : {gname}",
+                    "Code PIN à usage unique supprimé après le premier désarmement.",
+                    "Sécurité & Accès",
+                    "pin_auth",
+                )
 
         self._notify_entities()
         await self._async_save()
@@ -733,11 +982,30 @@ class SentinelleCoordinator:
         tracked = self.persons
         if not tracked:
             return
-        any_home = any(self._is_person_at_home(pid) for pid in tracked)
-        all_away = all(not self._is_person_at_home(pid) for pid in tracked)
+        departed: list[str] = []
+        states_map: dict[str, bool] = {}
+        for pid in tracked:
+            is_away = not self._is_person_at_home(pid)
+            prev_away = self._person_away_state.get(pid)
+            self._person_away_state[pid] = is_away
+            states_map[pid] = is_away
+            if prev_away is False and is_away:
+                departed.append(pid)
+
+        if self.logics.get("geo_leave_notify_enabled") and self.alarm_state == STATE_DISARMED and departed:
+            for pid in departed:
+                pname = self._friendly_name(pid)
+                msg = f"{pname} a quitté la zone alors que l'alarme n'est pas armée."
+                self._append_event("warning", "Sortie de zone — Alarme désarmée", msg, "Logique Géolocalisation", "push_sent")
+                await self.async_send_push("Sortie de zone — Alarme désarmée", msg, force=True)
+            self._notify_entities()
+            await self._async_save()
+
+        any_home = any(not away for away in states_map.values())
+        all_away = all(states_map.values())
 
         if self.logics.get("geo_auto_arm_enabled") and self.alarm_state == STATE_DISARMED and all_away:
-            await self.async_arm(MODE_AWAY, actor="Géolocalisation auto")
+            await self.async_arm(MODE_AWAY, actor="Géolocalisation auto", skip_tts=True)
         elif (
             self.logics.get("geo_auto_disarm_enabled")
             and self.alarm_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT, STATE_ARMING, STATE_PENDING)
@@ -957,11 +1225,12 @@ class SentinelleCoordinator:
                     blocking=False,
                 )
 
-    async def async_send_push(
-        self, title: str, message: str, critical: bool = False, force: bool = False
+    async def async_send_push_to_targets(
+        self, title: str, message: str, targets: list[str], critical: bool = False, force: bool = False
     ) -> None:
         if not self.push_enabled and not force:
             return
+        effective_targets = [t for t in (targets or []) if t] or list(self.notify_services)
         payload: dict[str, Any] = {"title": title, "message": message}
         if critical:
             payload["data"] = {
@@ -969,10 +1238,18 @@ class SentinelleCoordinator:
                 "ttl": 0,
                 "push": {"sound": {"name": "default", "critical": 1, "volume": 1.0}},
             }
-        for srv_full in self.notify_services:
-            srv = srv_full.replace("notify.", "")
-            if self.hass.services.has_service("notify", srv):
-                await self.hass.services.async_call("notify", srv, payload, blocking=False)
+        for srv_full in effective_targets:
+            if srv_full.startswith("notify."):
+                srv = srv_full.replace("notify.", "")
+                if self.hass.services.has_service("notify", srv):
+                    await self.hass.services.async_call("notify", srv, payload, blocking=False)
+
+    async def async_send_push(
+        self, title: str, message: str, critical: bool = False, force: bool = False
+    ) -> None:
+        await self.async_send_push_to_targets(
+            title, message, list(self.notify_services), critical=critical, force=force
+        )
 
     def _friendly_name(self, entity_id: str) -> str:
         st = self.hass.states.get(entity_id)
@@ -1270,6 +1547,124 @@ class SentinelleCoordinator:
             await self._async_save()
             return True, "OK"
 
+        if action == "update_guest_recipients":
+            raw_list = payload.get("recipients")
+            self.guest_alert_recipients = (
+                [str(r).strip() for r in raw_list if str(r).strip()]
+                if isinstance(raw_list, list)
+                else []
+            )
+            self._append_event(
+                "info",
+                "Destinataires alertes invités mis à jour",
+                f"{len(self.guest_alert_recipients)} destinataire(s) sélectionné(s).",
+                "Sécurité & Accès",
+                "pin_auth",
+            )
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "add_guest":
+            self._purge_expired_guests()
+            name = str(payload.get("name") or "").strip()
+            code = str(payload.get("code") or "").strip()
+            if not name or not code.isdigit() or not (4 <= len(code) <= 8):
+                return False, "Nom et code PIN numérique (4 à 8 chiffres) requis."
+            if (
+                any(str(u.get("code", "")).strip() == code for u in self.pin_users)
+                or any(str(g.get("code", "")).strip() == code for g in self.guest_users)
+                or (self.duress_config.get("enabled") and self.duress_code == code)
+            ):
+                return False, "Ce code PIN est déjà utilisé."
+            cat = str(payload.get("category") or "friend")
+            if cat not in ("friend", "cleaner", "babysitter", "works", "family"):
+                cat = "friend"
+            today_str = datetime.now().strftime("%Y-%m-%d")
+            valid_from = str(payload.get("validFrom") or payload.get("valid_from") or today_str)
+            valid_to = str(payload.get("validTo") or payload.get("valid_to") or valid_from)
+            if valid_to < valid_from:
+                return False, "La date de fin doit être postérieure ou égale à la date de début."
+            raw_days = payload.get("days")
+            days = [int(d) for d in raw_days if 0 <= int(d) <= 6] if isinstance(raw_days, list) else [1, 2, 3, 4, 5, 6, 0]
+            guest = {
+                "id": f"guest_{int(datetime.now().timestamp() * 1000)}",
+                "name": name,
+                "code": code,
+                "category": cat,
+                "delete_after_first_disarm": bool(payload.get("deleteAfterFirstDisarm") or payload.get("delete_after_first_disarm")),
+                "valid_from": valid_from,
+                "valid_to": valid_to,
+                "time_from": str(payload.get("timeFrom") or payload.get("time_from") or "").strip(),
+                "time_to": str(payload.get("timeTo") or payload.get("time_to") or "").strip(),
+                "days": days,
+                "active": True,
+                "created_at": datetime.now().isoformat(),
+            }
+            self.guest_users.append(guest)
+            self._append_event(
+                "info",
+                f"Invité ajouté : {name}",
+                f"{self._guest_category_label(cat)} · Du {valid_from} au {valid_to}.",
+                "Sécurité & Accès",
+                "pin_auth",
+            )
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_guest":
+            self._purge_expired_guests()
+            gid = str(payload.get("id") or "")
+            patch = payload.get("patch") if isinstance(payload.get("patch"), dict) else payload
+            target = next((g for g in self.guest_users if g.get("id") == gid), None)
+            if not target:
+                return False, "Invité introuvable."
+            if "name" in patch and str(patch["name"]).strip():
+                target["name"] = str(patch["name"]).strip()
+            new_code = str(patch.get("code") or "").strip()
+            if new_code and new_code != "******":
+                if not new_code.isdigit() or not (4 <= len(new_code) <= 8):
+                    return False, "Le code PIN doit contenir entre 4 et 8 chiffres."
+                if (
+                    any(str(u.get("code", "")).strip() == new_code for u in self.pin_users)
+                    or any(g.get("id") != gid and str(g.get("code", "")).strip() == new_code for g in self.guest_users)
+                    or (self.duress_config.get("enabled") and self.duress_code == new_code)
+                ):
+                    return False, "Ce code PIN est déjà utilisé."
+                target["code"] = new_code
+            if "category" in patch and str(patch["category"]) in ("friend", "cleaner", "babysitter", "works", "family"):
+                target["category"] = str(patch["category"])
+            if "deleteAfterFirstDisarm" in patch or "delete_after_first_disarm" in patch:
+                target["delete_after_first_disarm"] = bool(
+                    patch.get("deleteAfterFirstDisarm") if "deleteAfterFirstDisarm" in patch else patch.get("delete_after_first_disarm")
+                )
+            if "validFrom" in patch or "valid_from" in patch:
+                target["valid_from"] = str(patch.get("validFrom") or patch.get("valid_from") or "")
+            if "validTo" in patch or "valid_to" in patch:
+                target["valid_to"] = str(patch.get("validTo") or patch.get("valid_to") or "")
+            if target.get("valid_to", "") < target.get("valid_from", ""):
+                return False, "La date de fin doit être postérieure ou égale à la date de début."
+            if "timeFrom" in patch or "time_from" in patch:
+                target["time_from"] = str(patch.get("timeFrom") if "timeFrom" in patch else patch.get("time_from") or "").strip()
+            if "timeTo" in patch or "time_to" in patch:
+                target["time_to"] = str(patch.get("timeTo") if "timeTo" in patch else patch.get("time_to") or "").strip()
+            if isinstance(patch.get("days"), list):
+                target["days"] = [int(d) for d in patch["days"] if 0 <= int(d) <= 6]
+            if "active" in patch:
+                target["active"] = bool(patch["active"])
+            self._append_event("info", f"Invité modifié : {target.get('name')}", "Configuration invité mise à jour.", "Sécurité & Accès", "pin_auth")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "delete_guest":
+            gid = str(payload.get("id") or "")
+            self.guest_users = [g for g in self.guest_users if g.get("id") != gid]
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
         if action == "update_duress":
             if "enabled" in payload:
                 self.duress_config["enabled"] = bool(payload["enabled"])
@@ -1426,15 +1821,23 @@ class SentinelleCoordinator:
         if action == "add_camera":
             cameras = self._get_cameras_detail()
             cid = str(payload.get("entityId") or payload.get("id") or f"camera_{int(datetime.now().timestamp() * 1000)}")
+            rec_modes = payload.get("recordingModes") or payload.get("recording_modes") or {
+                "armed_home": False,
+                "armed_away": True,
+                "armed_night": True,
+                "disarmed": False,
+            }
             cameras.append(
                 {
                     "id": cid,
                     "name": str(payload.get("name") or self._friendly_name(cid)),
                     "entity_id": str(payload.get("entityId") or cid),
                     "zone": str(payload.get("zone") or "Domicile"),
+                    "recording_modes": dict(rec_modes),
                 }
             )
             self.custom_cameras = cameras
+            self.camera_overrides.setdefault(cid, {})["recording_modes"] = dict(rec_modes)
             self._register_ha_listeners()
             self._notify_entities()
             await self._async_save()
@@ -1452,6 +1855,19 @@ class SentinelleCoordinator:
                         cam["entity_id"] = str(patch.get("entityId") or patch.get("entity_id"))
                     if "zone" in patch:
                         cam["zone"] = str(patch["zone"])
+                    if isinstance(patch.get("recordingModes"), dict) or isinstance(patch.get("recording_modes"), dict):
+                        incoming_modes = patch.get("recordingModes") or patch.get("recording_modes")
+                        cur_modes = dict(cam.get("recording_modes") or self.camera_overrides.get(cam.get("entity_id") or cid, {}).get("recording_modes") or {
+                            "armed_home": False,
+                            "armed_away": True,
+                            "armed_night": True,
+                            "disarmed": False,
+                        })
+                        for mk in ("armed_home", "armed_away", "armed_night", "disarmed"):
+                            if mk in incoming_modes:
+                                cur_modes[mk] = bool(incoming_modes[mk])
+                        cam["recording_modes"] = cur_modes
+                        self.camera_overrides.setdefault(cam.get("entity_id") or cid, {})["recording_modes"] = cur_modes
             self.custom_cameras = cameras
             self._register_ha_listeners()
             self._notify_entities()
@@ -1543,6 +1959,8 @@ class SentinelleCoordinator:
                 "geoAutoArmEnabled": "geo_auto_arm_enabled",
                 "geoReminderDistanceMeters": "geo_reminder_distance_meters",
                 "geoAutoDisarmEnabled": "geo_auto_disarm_enabled",
+                "geoLeaveNotifyEnabled": "geo_leave_notify_enabled",
+                "schedules": "schedules",
             }
             for k, target_k in keymap.items():
                 if k in payload:
@@ -1550,13 +1968,39 @@ class SentinelleCoordinator:
             await self.async_set_logics(mapped)
             return True, "OK"
 
+        if action == "update_keypads_config":
+            if "physicalKeypadsEnabled" in payload:
+                self.physical_keypads_enabled = bool(payload["physicalKeypadsEnabled"])
+            if isinstance(payload.get("selectedKeypads"), list):
+                self.selected_keypads = [
+                    str(k).strip() for k in payload["selectedKeypads"] if str(k).strip()
+                ]
+            self._append_event(
+                "info",
+                "Claviers physiques mis à jour",
+                f"Activé : {'Oui' if self.physical_keypads_enabled else 'Non'} · {len(self.selected_keypads)} clavier(s).",
+                "Capteurs",
+                "ha_sync",
+            )
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
         if action == "update_push_config":
-            await self.async_set_push_enabled(bool(payload.get("pushMobileEnabled", True)))
+            if "pushMobileEnabled" in payload:
+                self.push_enabled = bool(payload["pushMobileEnabled"])
+            if isinstance(payload.get("notifyServices"), list):
+                self.custom_notify_services = [
+                    str(s).strip() for s in payload["notifyServices"] if str(s).strip()
+                ]
+            self._notify_entities()
+            await self._async_save()
             return True, "OK"
 
         if action == "test_push":
-            await self.async_send_push("Test Sentinelle", "Notification de test envoyée depuis Home Assistant.", force=True)
-            self._append_event("info", "Push de test envoyé", "Notification envoyée aux services mobiles configurés.", "Push Mobile", "push_sent")
+            await self.async_send_push("Test Sentinelle", "Notification notify.mobile_app de test envoyée depuis Home Assistant.", force=True)
+            targets = ", ".join(self.notify_services) if self.notify_services else "aucun périphérique sélectionné"
+            self._append_event("info", "Notification mobile_app de test envoyée", f"Cibles : {targets}.", "notify.mobile_app", "push_sent")
             self._notify_entities()
             await self._async_save()
             return True, "OK"
@@ -1613,6 +2057,12 @@ class SentinelleCoordinator:
             st = self.hass.states.get(cam)
             attrs = st.attributes if (st and st.attributes) else {}
             ov = self.camera_overrides.get(cam, {})
+            rec_modes = ov.get("recording_modes") or cam_meta.get("recording_modes") or {
+                "armed_home": False,
+                "armed_away": True,
+                "armed_night": True,
+                "disarmed": False,
+            }
             last_motion = st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at
             cameras_payload.append(
                 {
@@ -1627,6 +2077,7 @@ class SentinelleCoordinator:
                     "recording": bool(ov.get("recording", bool(st and st.state == "recording"))),
                     "night_vision": bool(ov.get("nightVision", True)),
                     "last_motion_at": last_motion,
+                    "recording_modes": rec_modes,
                 }
             )
 
@@ -1642,6 +2093,26 @@ class SentinelleCoordinator:
             for idx, u in enumerate(self.pin_users)
         ]
 
+        self._purge_expired_guests()
+        masked_guests = [
+            {
+                "id": str(g.get("id") or f"guest_{idx}"),
+                "name": str(g.get("name", f"Invité {idx + 1}")),
+                "code": "******",
+                "category": str(g.get("category", "friend")),
+                "delete_after_first_disarm": bool(g.get("delete_after_first_disarm") or g.get("deleteAfterFirstDisarm")),
+                "valid_from": str(g.get("valid_from") or g.get("validFrom") or ""),
+                "valid_to": str(g.get("valid_to") or g.get("validTo") or ""),
+                "time_from": str(g.get("time_from") or g.get("timeFrom") or ""),
+                "time_to": str(g.get("time_to") or g.get("timeTo") or ""),
+                "days": list(g.get("days") if isinstance(g.get("days"), list) else [1, 2, 3, 4, 5, 6, 0]),
+                "active": bool(g.get("active", True)),
+                "created_at": g.get("created_at"),
+                "last_used_at": g.get("last_used_at"),
+            }
+            for idx, g in enumerate(self.guest_users)
+        ]
+
         return {
             "name": self.name,
             "alarm_state": self.alarm_state,
@@ -1654,6 +2125,11 @@ class SentinelleCoordinator:
             "language": self.language,
             "tts_enabled": self.tts_enabled,
             "push_enabled": self.push_enabled,
+            "notify_services": self.notify_services,
+            "available_notify_services": self._get_available_notify_services(),
+            "physical_keypads_enabled": self.physical_keypads_enabled,
+            "selected_keypads": self.selected_keypads,
+            "available_keypads": self._get_available_keypads(),
             "has_sirens": self.has_sirens,
             "mode_configs": self.mode_configs,
             "logics": self.logics,
@@ -1666,6 +2142,8 @@ class SentinelleCoordinator:
             "speakers_detail": self._get_speakers_detail(),
             "tts_rules": self.tts_rules,
             "pin_users": masked_pins,
+            "guest_users": masked_guests,
+            "guest_alert_recipients": self.guest_alert_recipients,
             "duress_config": {
                 "enabled": bool(self.duress_config.get("enabled", False)),
                 "code": "******",

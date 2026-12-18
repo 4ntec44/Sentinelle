@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Megaphone, Pencil, Plus, Speaker, Trash2, Volume2, X } from 'lucide-react';
 import type { AlarmSystemState, HaAvailableEntity, TtsRule, TtsSpeaker } from '../types/alarm';
 import { useI18n } from '../translations';
+import { SearchableSelect } from './SearchableSelect';
 
 interface TtsViewProps {
   system: AlarmSystemState;
@@ -233,18 +234,20 @@ export const TtsView: React.FC<TtsViewProps> = ({
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {availableSpeakers.length > 0 && (
-                <select
-                  value={selectedHaEntity}
-                  onChange={(e) => handlePickHaSpeaker(e.target.value)}
-                  className="rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900 sm:col-span-2 lg:col-span-4"
-                >
-                  <option value="">{t('tts.pickHaSpeakerPlaceholder')}</option>
-                  {availableSpeakers.map((ent) => (
-                    <option key={ent.entityId} value={ent.entityId}>
-                      {ent.name} ({ent.entityId})
-                    </option>
-                  ))}
-                </select>
+                <div className="sm:col-span-2 lg:col-span-4">
+                  <SearchableSelect
+                    value={selectedHaEntity}
+                    onChange={handlePickHaSpeaker}
+                    placeholder={t('tts.pickHaSpeakerPlaceholder')}
+                    searchPlaceholder={t('common.searchPlaceholder')}
+                    emptyText={t('common.noResults')}
+                    options={availableSpeakers.map((ent) => ({
+                      value: ent.entityId,
+                      label: `${ent.name} (${ent.entityId})`,
+                    }))}
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
               )}
 
               <input
@@ -263,14 +266,17 @@ export const TtsView: React.FC<TtsViewProps> = ({
                 placeholder={t('tts.speakerEntityPlaceholder')}
                 className="rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
               />
-              <select
+              <SearchableSelect
                 value={newPlatform}
-                onChange={(e) => setNewPlatform(e.target.value as 'google_home' | 'alexa')}
-                className="rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
-              >
-                <option value="google_home">Google Home / Cast</option>
-                <option value="alexa">Amazon Alexa</option>
-              </select>
+                onChange={(val) => setNewPlatform(val as 'google_home' | 'alexa')}
+                searchPlaceholder={t('common.searchPlaceholder')}
+                emptyText={t('common.noResults')}
+                options={[
+                  { value: 'google_home', label: 'Google Home / Cast' },
+                  { value: 'alexa', label: 'Amazon Alexa' },
+                ]}
+                className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
+              />
               <input
                 type="text"
                 value={newRoom}
@@ -372,14 +378,17 @@ export const TtsView: React.FC<TtsViewProps> = ({
                         placeholder={t('tts.speakerEntityPlaceholder')}
                         className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono text-slate-900"
                       />
-                      <select
+                      <SearchableSelect
                         value={editPlatform}
-                        onChange={(e) => setEditPlatform(e.target.value as 'google_home' | 'alexa')}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
-                      >
-                        <option value="google_home">Google Home / Cast</option>
-                        <option value="alexa">Amazon Alexa</option>
-                      </select>
+                        onChange={(val) => setEditPlatform(val as 'google_home' | 'alexa')}
+                        searchPlaceholder={t('common.searchPlaceholder')}
+                        emptyText={t('common.noResults')}
+                        options={[
+                          { value: 'google_home', label: 'Google Home / Cast' },
+                          { value: 'alexa', label: 'Amazon Alexa' },
+                        ]}
+                        className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                      />
                       <input
                         type="text"
                         value={editRoom}

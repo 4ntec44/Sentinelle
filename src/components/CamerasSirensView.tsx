@@ -3,8 +3,6 @@ import {
   Camera,
   Check,
   Clock,
-  Eye,
-  Moon,
   Pencil,
   Plus,
   Siren,
@@ -17,19 +15,21 @@ import {
 import type {
   AlarmSystemState,
   CameraDevice,
+  CameraRecordingModes,
   HaAvailableEntity,
   SirenDevice,
 } from '../types/alarm';
 import { useI18n } from '../translations';
+import { SearchableSelect } from './SearchableSelect';
 
 interface CamerasSirensViewProps {
   system: AlarmSystemState;
-  onToggleCamera: (id: string, field: 'recording' | 'nightVision' | 'motionDetected') => Promise<void>;
+  onToggleCamera?: (id: string, field: 'recording' | 'nightVision' | 'motionDetected') => Promise<void>;
   onToggleSiren: (id: string) => Promise<void>;
   onUpdateSirenDuration: (id: string, durationSec: number) => Promise<void>;
   onSilenceAllSirens: () => Promise<void>;
-  onAddCamera?: (camera: { name: string; entityId: string; zone: string }) => Promise<void>;
-  onUpdateCamera?: (id: string, patch: { name?: string; entityId?: string; zone?: string }) => Promise<void>;
+  onAddCamera?: (camera: { name: string; entityId: string; zone: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
+  onUpdateCamera?: (id: string, patch: { name?: string; entityId?: string; zone?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
   onDeleteCamera?: (id: string) => Promise<void>;
   onAddSiren?: (siren: {
     name: string;
@@ -57,7 +57,6 @@ const SIREN_DURATION_PRESETS = [30, 60, 120, 180, 300] as const;
 
 export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   system,
-  onToggleCamera,
   onToggleSiren,
   onUpdateSirenDuration,
   onSilenceAllSirens,
@@ -109,6 +108,56 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
     () => availableSirens.filter((s) => !configuredSirenEntityIds.has(s.entityId)),
     [availableSirens, configuredSirenEntityIds]
   );
+
+  // Build Home Assistant zones / areas dropdown options for camera modal
+  const zoneOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const z of system.haZones || []) {
+      if (z.name?.trim()) names.add(z.name.trim());
+    }
+    for (const s of system.sensors || []) {
+      if (s.room?.trim()) names.add(s.room.trim());
+    }
+    for (const sp of system.speakers || []) {
+      if (sp.room?.trim()) names.add(sp.room.trim());
+    }
+    for (const c of availableCameras) {
+      if (c.room?.trim()) names.add(c.room.trim());
+    }
+    for (const c of system.cameras || []) {
+      if (c.zone?.trim()) names.add(c.zone.trim());
+    }
+    if (camZone.trim()) names.add(camZone.trim());
+    if (names.size === 0) names.add('Domicile');
+    return Array.from(names)
+      .sort((a, b) => a.localeCompare(b))
+      .map((name) => ({ value: name, label: name }));
+  }, [system.haZones, system.sensors, system.speakers, system.cameras, availableCameras, camZone]);
+
+  const recordingModeItems: Array<{ key: keyof CameraRecordingModes; label: string }> = [
+    { key: 'armed_home', label: t('camerasSirens.recModeArmed') },
+    { key: 'armed_away', label: t('camerasSirens.recModeAway') },
+    { key: 'armed_night', label: t('camerasSirens.recModeNight') },
+  ];
+
+  const handleToggleRecordingMode = async (
+    cam: CameraDevice,
+    modeKey: keyof CameraRecordingModes
+  ) => {
+    if (!onUpdateCamera) return;
+    const current: CameraRecordingModes = cam.recordingModes || {
+      armed_home: false,
+      armed_away: true,
+      armed_night: true,
+      disarmed: false,
+    };
+    await onUpdateCamera(cam.id, {
+      recordingModes: {
+        ...current,
+        [modeKey]: !current[modeKey],
+      },
+    });
+  };
 
   // Open add camera
   const handleOpenAddCamera = () => {
@@ -362,64 +411,52 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                 </div>
 
                 <div className="p-4 flex flex-col gap-3">
-                  <div className="text-xs text-slate-500 flex items-center justify-between">
-                    <span>{t('camerasSirens.zoneLabel', { zone: cam.zone })}</span>
-                    <span>
-                      {t('camerasSirens.nightVisionLabel', {
-                        status: cam.nightVision
-                          ? t('camerasSirens.autoIr')
-                          : t('camerasSirens.disabled'),
-                      })}
+                  <div className="text-xs text-slate-500 flex items-center justify-between gap-2">
+                    <span className="truncate">{t('camerasSirens.zoneLabel', { zone: cam.zone })}</span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 shrink-0">
+                      <Video className="w-3.5 h-3.5 text-slate-500" />
+                      <span>{t('camerasSirens.recModesTitle')}</span>
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void onToggleCamera(cam.id, 'recording')}
-                      className={`min-h-[42px] px-2.5 py-2 rounded-lg text-xs font-medium border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                        cam.recording
-                          ? 'bg-slate-900 border-slate-900 text-white'
-                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Video className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">
-                        {cam.recording ? t('camerasSirens.recOn') : t('camerasSirens.recOff')}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => void onToggleCamera(cam.id, 'nightVision')}
-                      className={`min-h-[42px] px-2.5 py-2 rounded-lg text-xs font-medium border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                        cam.nightVision
-                          ? 'bg-slate-900 border-slate-900 text-white'
-                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Moon className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">
-                        {cam.nightVision ? t('camerasSirens.irOn') : t('camerasSirens.irOff')}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => void onToggleCamera(cam.id, 'motionDetected')}
-                      className={`min-h-[42px] px-2.5 py-2 rounded-lg text-xs font-medium border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                        cam.motionDetected
-                          ? 'bg-amber-600 border-amber-700 text-white'
-                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Eye className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">
-                        {cam.motionDetected
-                          ? t('camerasSirens.resetMotion')
-                          : t('camerasSirens.testMotion')}
-                      </span>
-                    </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {recordingModeItems.map(({ key, label }) => {
+                      const modes: CameraRecordingModes = cam.recordingModes || {
+                        armed_home: false,
+                        armed_away: true,
+                        armed_night: true,
+                        disarmed: false,
+                      };
+                      const enabled = Boolean(modes[key]);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          role="switch"
+                          aria-checked={enabled}
+                          disabled={!onUpdateCamera}
+                          onClick={() => void handleToggleRecordingMode(cam, key)}
+                          className={`min-h-[38px] px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                            enabled
+                              ? 'bg-slate-900 border-slate-900 text-white'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          <span className="truncate font-medium">{label}</span>
+                          <span
+                            className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                              enabled ? 'bg-emerald-500' : 'bg-slate-300'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                                enabled ? 'translate-x-3.5' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -661,10 +698,9 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     {t('camerasSirens.pickFromHa')}
                   </label>
-                  <select
+                  <SearchableSelect
                     value={camEntityId}
-                    onChange={(e) => {
-                      const selectedId = e.target.value;
+                    onChange={(selectedId) => {
                       setCamEntityId(selectedId);
                       const match = selectableAvailableCameras.find((c) => c.entityId === selectedId);
                       if (match) {
@@ -672,15 +708,15 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                         if (match.room) setCamZone(match.room);
                       }
                     }}
+                    placeholder={`-- ${t('camerasSirens.customEntity')} --`}
+                    searchPlaceholder={t('common.searchPlaceholder')}
+                    emptyText={t('common.noResults')}
+                    options={selectableAvailableCameras.map((ent) => ({
+                      value: ent.entityId,
+                      label: `${ent.name} (${ent.entityId})`,
+                    }))}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
-                  >
-                    {selectableAvailableCameras.map((ent) => (
-                      <option key={ent.entityId} value={ent.entityId}>
-                        {ent.name} ({ent.entityId})
-                      </option>
-                    ))}
-                    <option value="">-- {t('camerasSirens.customEntity')} --</option>
-                  </select>
+                  />
                 </div>
               )}
 
@@ -717,12 +753,14 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   {t('camerasSirens.cameraZone')}
                 </label>
-                <input
-                  type="text"
-                  placeholder="Entrée, Salon, Terrasse..."
+                <SearchableSelect
+                  ariaLabel={t('camerasSirens.cameraZone')}
                   value={camZone}
-                  onChange={(e) => setCamZone(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
+                  onChange={(val) => setCamZone(val)}
+                  searchPlaceholder={t('common.searchPlaceholder')}
+                  emptyText={t('common.noResults')}
+                  options={zoneOptions}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
                 />
               </div>
 
@@ -776,25 +814,24 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     {t('camerasSirens.pickFromHa')}
                   </label>
-                  <select
+                  <SearchableSelect
                     value={sirenEntityId}
-                    onChange={(e) => {
-                      const selectedId = e.target.value;
+                    onChange={(selectedId) => {
                       setSirenEntityId(selectedId);
                       const match = selectableAvailableSirens.find((s) => s.entityId === selectedId);
                       if (match) {
                         setSirenName(match.name || match.entityId);
                       }
                     }}
+                    placeholder={`-- ${t('camerasSirens.customEntity')} --`}
+                    searchPlaceholder={t('common.searchPlaceholder')}
+                    emptyText={t('common.noResults')}
+                    options={selectableAvailableSirens.map((ent) => ({
+                      value: ent.entityId,
+                      label: `${ent.name} (${ent.entityId})`,
+                    }))}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
-                  >
-                    {selectableAvailableSirens.map((ent) => (
-                      <option key={ent.entityId} value={ent.entityId}>
-                        {ent.name} ({ent.entityId})
-                      </option>
-                    ))}
-                    <option value="">-- {t('camerasSirens.customEntity')} --</option>
-                  </select>
+                  />
                 </div>
               )}
 
@@ -832,20 +869,23 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     {t('camerasSirens.sirenLocation')}
                   </label>
-                  <select
+                  <SearchableSelect
                     value={sirenLocation}
-                    onChange={(e) => {
-                      const loc = e.target.value as 'interior' | 'exterior';
+                    onChange={(val) => {
+                      const loc = val as 'interior' | 'exterior';
                       setSirenLocation(loc);
                       if (!editingSirenId) {
                         setSirenVolume(loc === 'interior' ? 95 : 110);
                       }
                     }}
+                    searchPlaceholder={t('common.searchPlaceholder')}
+                    emptyText={t('common.noResults')}
+                    options={[
+                      { value: 'interior', label: t('camerasSirens.interior') },
+                      { value: 'exterior', label: t('camerasSirens.exterior') },
+                    ]}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
-                  >
-                    <option value="interior">{t('camerasSirens.interior')}</option>
-                    <option value="exterior">{t('camerasSirens.exterior')}</option>
-                  </select>
+                  />
                 </div>
 
                 <div>

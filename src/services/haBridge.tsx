@@ -7,6 +7,8 @@ import type {
   ArmMode,
   ArmModeConfig,
   CameraDevice,
+  GuestCategory,
+  GuestPinUser,
   HaAvailableEntity,
   LanguageCode,
   PinUser,
@@ -33,6 +35,7 @@ export interface HassEntityState {
 
 export interface HassLike {
   states: Record<string, HassEntityState>;
+  services?: Record<string, Record<string, unknown>>;
   config?: { version?: string; location_name?: string };
   callWS: <T = unknown>(msg: Record<string, unknown>) => Promise<T>;
   callService: (
@@ -60,6 +63,8 @@ export interface HaBridgeValue {
     speakers: HaAvailableEntity[];
     cameras: HaAvailableEntity[];
     sirens: HaAvailableEntity[];
+    notifyDevices: HaAvailableEntity[];
+    keypads: HaAvailableEntity[];
   };
   subscribeUpdates: (onState: (next: AlarmSystemState) => void) => () => void;
 }
@@ -140,12 +145,18 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
   speakers: HaAvailableEntity[];
   cameras: HaAvailableEntity[];
   sirens: HaAvailableEntity[];
+  notifyDevices: HaAvailableEntity[];
+  keypads: HaAvailableEntity[];
 } {
-  if (!hass?.states) return { sensors: [], speakers: [], cameras: [], sirens: [] };
+  if (!hass?.states) {
+    return { sensors: [], speakers: [], cameras: [], sirens: [], notifyDevices: [], keypads: [] };
+  }
   const sensors: HaAvailableEntity[] = [];
   const speakers: HaAvailableEntity[] = [];
   const cameras: HaAvailableEntity[] = [];
   const sirens: HaAvailableEntity[] = [];
+  const notifyDevices: HaAvailableEntity[] = [];
+  const keypads: HaAvailableEntity[] = [];
 
   for (const st of Object.values(hass.states)) {
     const entityId = st.entity_id;
@@ -190,6 +201,41 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
         state: st.state,
         room: attrs.area_name ? String(attrs.area_name) : 'Maison',
       });
+    } else if (
+      (domain === 'alarm_control_panel' && entityId !== 'alarm_control_panel.sentinelle') ||
+      (domain !== 'binary_sensor' &&
+        (entityId.toLowerCase().includes('keypad') ||
+          entityId.toLowerCase().includes('clavier') ||
+          name.toLowerCase().includes('keypad') ||
+          name.toLowerCase().includes('clavier')))
+    ) {
+      keypads.push({
+        entityId,
+        name,
+        domain,
+        state: st.state,
+        room: attrs.area_name ? String(attrs.area_name) : 'Maison',
+      });
+    }
+  }
+
+  const notifyServicesObj = hass?.services?.notify;
+  if (notifyServicesObj && typeof notifyServicesObj === 'object') {
+    for (const [srvName, srvMeta] of Object.entries(notifyServicesObj)) {
+      if (srvName.startsWith('mobile_app_')) {
+        const metaObj = srvMeta && typeof srvMeta === 'object' ? (srvMeta as Record<string, unknown>) : {};
+        const pretty = srvName
+          .replace(/^mobile_app_/, '')
+          .replace(/_/g, ' ')
+          .replace(/\b\w/g, (ch) => ch.toUpperCase());
+        notifyDevices.push({
+          entityId: `notify.${srvName}`,
+          name: String(metaObj.name || pretty),
+          domain: 'notify',
+          state: 'available',
+          room: 'Application mobile',
+        });
+      }
     }
   }
 
@@ -197,7 +243,9 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
   speakers.sort((a, b) => a.name.localeCompare(b.name));
   cameras.sort((a, b) => a.name.localeCompare(b.name));
   sirens.sort((a, b) => a.name.localeCompare(b.name));
-  return { sensors, speakers, cameras, sirens };
+  notifyDevices.sort((a, b) => a.name.localeCompare(b.name));
+  keypads.sort((a, b) => a.name.localeCompare(b.name));
+  return { sensors, speakers, cameras, sirens, notifyDevices, keypads };
 }
 
 export function mapHaPayloadToAlarmState(
@@ -280,6 +328,7 @@ export function mapHaPayloadToAlarmState(
     const liveState = hass?.states?.[entityId];
     const entityPicture =
       String(liveState?.attributes?.entity_picture || c.entity_picture || '');
+    const recModesRaw = (c.recording_modes as Record<string, unknown>) || {};
     return {
       id: String(c.id || entityId),
       name: String(c.name || entityId),
@@ -291,6 +340,12 @@ export function mapHaPayloadToAlarmState(
       recording: Boolean(c.recording),
       nightVision: c.night_vision !== false,
       lastMotionAt: String(c.last_motion_at || new Date().toISOString()),
+      recordingModes: {
+        armed_home: Boolean(recModesRaw.armed_home),
+        armed_away: recModesRaw.armed_away !== undefined ? Boolean(recModesRaw.armed_away) : true,
+        armed_night: recModesRaw.armed_night !== undefined ? Boolean(recModesRaw.armed_night) : true,
+        disarmed: Boolean(recModesRaw.disarmed),
+      },
     };
   });
 
@@ -349,6 +404,31 @@ export function mapHaPayloadToAlarmState(
     active: u.active !== false,
     lastUsedAt: u.last_used_at ? String(u.last_used_at) : undefined,
   }));
+
+  const guestUsersRaw = Array.isArray(raw.guest_users)
+    ? (raw.guest_users as Array<Record<string, unknown>>)
+    : [];
+  const guestUsers: GuestPinUser[] = guestUsersRaw.map((g, idx) => ({
+    id: String(g.id || `guest_${idx}`),
+    name: String(g.name || `Invité ${idx + 1}`),
+    code: '******',
+    category: (g.category as GuestCategory) || 'friend',
+    deleteAfterFirstDisarm: Boolean(g.delete_after_first_disarm ?? g.deleteAfterFirstDisarm),
+    validFrom: String(g.valid_from || g.validFrom || ''),
+    validTo: String(g.valid_to || g.validTo || ''),
+    timeFrom: String(g.time_from || g.timeFrom || ''),
+    timeTo: String(g.time_to || g.timeTo || ''),
+    days: Array.isArray(g.days)
+      ? g.days.map((d) => Number(d)).filter((d) => d >= 0 && d <= 6)
+      : [1, 2, 3, 4, 5, 6, 0],
+    active: g.active !== false,
+    createdAt: g.created_at ? String(g.created_at) : undefined,
+    lastUsedAt: g.last_used_at ? String(g.last_used_at) : undefined,
+  }));
+
+  const guestAlertRecipients: string[] = Array.isArray(raw.guest_alert_recipients)
+    ? raw.guest_alert_recipients.map((r) => String(r))
+    : [];
 
   const duressRaw = (raw.duress_config as Record<string, unknown>) || {};
   const duressChannels = (duressRaw.alert_channels as Record<string, unknown>) || {};
@@ -431,6 +511,31 @@ export function mapHaPayloadToAlarmState(
     lastAuthBy: raw.last_auth_by ? String(raw.last_auth_by) : null,
     language: (raw.language as LanguageCode) || 'fr',
     pushMobileEnabled: raw.push_enabled !== false,
+    notifyServices: Array.isArray(raw.notify_services)
+      ? raw.notify_services.map((s) => String(s))
+      : [],
+    availableNotifyServices: Array.isArray(raw.available_notify_services)
+      ? (raw.available_notify_services as Array<Record<string, unknown>>).map((n) => ({
+          entityId: String(n.entity_id || ''),
+          name: String(n.name || n.entity_id || ''),
+          domain: 'notify',
+          state: 'available',
+          room: 'Application mobile',
+        }))
+      : [],
+    physicalKeypadsEnabled: Boolean(raw.physical_keypads_enabled),
+    selectedKeypads: Array.isArray(raw.selected_keypads)
+      ? raw.selected_keypads.map((k) => String(k))
+      : [],
+    availableKeypads: Array.isArray(raw.available_keypads)
+      ? (raw.available_keypads as Array<Record<string, unknown>>).map((k) => ({
+          entityId: String(k.entity_id || ''),
+          name: String(k.name || k.entity_id || ''),
+          domain: String(k.domain || 'alarm_control_panel'),
+          state: String(k.state || 'disarmed'),
+          room: String(k.room || 'Maison'),
+        }))
+      : [],
     zonesAndPersons: {
       homeZoneId,
       selectedZones: Array.isArray(raw.zones) ? raw.zones.map(String) : [homeZoneId],
@@ -443,6 +548,24 @@ export function mapHaPayloadToAlarmState(
       geoAutoArmEnabled: Boolean(logicsRaw.geo_auto_arm_enabled),
       geoReminderDistanceMeters: Number(logicsRaw.geo_reminder_distance_meters ?? 250),
       geoAutoDisarmEnabled: Boolean(logicsRaw.geo_auto_disarm_enabled),
+      geoLeaveNotifyEnabled: Boolean(logicsRaw.geo_leave_notify_enabled),
+      schedules: (() => {
+        const sRaw = (logicsRaw.schedules as Record<string, Record<string, unknown>>) || {};
+        const parseSched = (m: ArmMode, defArm: string, defDisarm: string) => {
+          const item = sRaw[m] || {};
+          return {
+            enabled: Boolean(item.enabled),
+            armTime: typeof item.armTime === 'string' ? item.armTime : typeof item.arm_time === 'string' ? item.arm_time : defArm,
+            disarmTime: typeof item.disarmTime === 'string' ? item.disarmTime : typeof item.disarm_time === 'string' ? item.disarm_time : defDisarm,
+            days: Array.isArray(item.days) ? item.days.map((d) => Number(d)).filter((d) => d >= 0 && d <= 6) : [1, 2, 3, 4, 5, 6, 0],
+          };
+        };
+        return {
+          armed_home: parseSched('armed_home', '22:00', '07:00'),
+          armed_away: parseSched('armed_away', '08:30', '18:00'),
+          armed_night: parseSched('armed_night', '23:00', '06:30'),
+        };
+      })(),
     },
     haZones,
     haPersons,
@@ -452,6 +575,8 @@ export function mapHaPayloadToAlarmState(
     speakers,
     ttsRules,
     pinUsers,
+    guestUsers,
+    guestAlertRecipients,
     duressConfig: {
       enabled: Boolean(duressRaw.enabled),
       code: '******',
@@ -532,6 +657,18 @@ export async function dispatchHaApiCall(
   } else if (url.startsWith('/api/pins/') && method === 'DELETE') {
     action = 'delete_pin';
     payload = { id: decodeURIComponent(url.replace('/api/pins/', '')) };
+  } else if (url === '/api/guests/recipients') {
+    action = 'update_guest_recipients';
+  } else if (url === '/api/guests' && method === 'POST') {
+    action = 'add_guest';
+  } else if (url.match(/^\/api\/guests\/([^/]+)$/) && method === 'DELETE') {
+    const m = url.match(/^\/api\/guests\/([^/]+)$/);
+    action = 'delete_guest';
+    payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.match(/^\/api\/guests\/([^/]+)$/) && method === 'POST') {
+    const m = url.match(/^\/api\/guests\/([^/]+)$/);
+    action = 'update_guest';
+    payload = { id: decodeURIComponent(m![1]), patch: obj };
   } else if (url === '/api/duress') {
     action = 'update_duress';
   } else if (url === '/api/rfid' && method === 'POST') {
@@ -597,6 +734,8 @@ export async function dispatchHaApiCall(
     action = 'update_zones_persons';
   } else if (url === '/api/logics') {
     action = 'update_logics';
+  } else if (url === '/api/keypads/config') {
+    action = 'update_keypads_config';
   } else if (url === '/api/push/config') {
     action = 'update_push_config';
   } else if (url === '/api/push/test') {

@@ -10,7 +10,7 @@ PLATFORMS: Final = ["alarm_control_panel", "button", "sensor", "binary_sensor", 
 STORAGE_KEY: Final = "sentinelle.state"
 STORAGE_VERSION: Final = 1
 
-FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.2.5.js"
+FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.2.6.js"
 PANEL_URL_PATH: Final = "sentinelle"
 PANEL_TITLE: Final = "Sentinelle"
 PANEL_ICON: Final = "mdi:shield-home"
@@ -128,6 +128,12 @@ DEFAULT_LOGICS: Final[dict[str, Any]] = {
     "geo_auto_arm_enabled": False,
     "geo_reminder_distance_meters": 250,
     "geo_auto_disarm_enabled": False,
+    "geo_leave_notify_enabled": False,
+    "schedules": {
+        "armed_home": {"enabled": False, "armTime": "22:00", "disarmTime": "07:00", "days": [1, 2, 3, 4, 5, 6, 0]},
+        "armed_away": {"enabled": False, "armTime": "08:30", "disarmTime": "18:00", "days": [1, 2, 3, 4, 5]},
+        "armed_night": {"enabled": False, "armTime": "23:00", "disarmTime": "06:30", "days": [1, 2, 3, 4, 5, 6, 0]},
+    },
 }
 
 DEFAULT_TTS_RULES: Final[dict[str, dict]] = {

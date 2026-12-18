@@ -1,0 +1,254 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
+
+export interface SearchableSelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  className?: string;
+}
+
+interface SearchableSelectProps {
+  options: SearchableSelectOption[];
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  className?: string;
+  disabled?: boolean;
+  required?: boolean;
+  ariaLabel?: string;
+  searchThreshold?: number;
+}
+
+export const SearchableSelect: React.FC<SearchableSelectProps> = ({
+  options,
+  value,
+  onChange,
+  placeholder,
+  searchPlaceholder = 'Rechercher...',
+  emptyText = 'Aucun résultat',
+  className = '',
+  disabled = false,
+  required = false,
+  ariaLabel,
+  searchThreshold = 10,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const containerRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const shouldSearch = options.length > searchThreshold;
+
+  const selectedOption = useMemo(
+    () => options.find((opt) => opt.value === value) || null,
+    [options, value]
+  );
+
+  const filteredOptions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q)
+    );
+  }, [options, search]);
+
+  useEffect(() => {
+    if (!open) {
+      setSearch('');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 10);
+
+    const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
+      const targetEl = containerRef.current;
+      if (!targetEl) return;
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      if (path.length > 0) {
+        if (!path.includes(targetEl)) {
+          setOpen(false);
+        }
+      } else if (!targetEl.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('touchstart', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  if (!shouldSearch) {
+    return (
+      <select
+        aria-label={ariaLabel}
+        required={required}
+        disabled={disabled}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={className}
+      >
+        {placeholder !== undefined && <option value="">{placeholder}</option>}
+        {options.map((opt) => (
+          <option
+            key={`${opt.value}-${opt.label}`}
+            value={opt.value}
+            disabled={opt.disabled}
+            className={opt.className}
+          >
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    );
+  }
+
+  const displayLabel = selectedOption
+    ? selectedOption.label
+    : placeholder !== undefined
+    ? placeholder
+    : options[0]?.label || '';
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      {required && (
+        <input
+          type="text"
+          tabIndex={-1}
+          required
+          value={value}
+          onChange={() => undefined}
+          className="sr-only"
+          aria-hidden="true"
+        />
+      )}
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => {
+          if (!disabled) setOpen((prev) => !prev);
+        }}
+        className={`${className} flex items-center justify-between gap-2 text-left cursor-pointer disabled:cursor-not-allowed`}
+      >
+        <span className="truncate">{displayLabel}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 shrink-0 opacity-60 transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 z-50 mt-1 rounded-xl border border-slate-300 bg-white shadow-xl overflow-hidden"
+        >
+          <div className="p-2 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+            <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  const first = filteredOptions.find((o) => !o.disabled);
+                  if (first) {
+                    onChange(first.value);
+                    setOpen(false);
+                  }
+                }
+              }}
+              placeholder={searchPlaceholder}
+              className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-60 overflow-y-auto py-1">
+            {placeholder !== undefined && !search.trim() && (
+              <button
+                type="button"
+                role="option"
+                aria-selected={value === ''}
+                onClick={() => {
+                  onChange('');
+                  setOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  value === ''
+                    ? 'bg-slate-100 text-slate-900 font-medium'
+                    : 'text-slate-500 hover:bg-slate-50'
+                }`}
+              >
+                <span className="truncate">{placeholder}</span>
+                {value === '' && <Check className="w-3.5 h-3.5 text-slate-700 shrink-0" />}
+              </button>
+            )}
+
+            {filteredOptions.length === 0 ? (
+              <div className="px-3 py-3 text-xs text-slate-400 text-center italic">
+                {emptyText}
+              </div>
+            ) : (
+              filteredOptions.map((opt) => {
+                const isSelected = opt.value === value;
+                return (
+                  <button
+                    key={`${opt.value}-${opt.label}`}
+                    type="button"
+                    role="option"
+                    disabled={opt.disabled}
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      if (opt.disabled) return;
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                      isSelected
+                        ? 'bg-slate-900 text-white font-medium'
+                        : 'text-slate-800 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

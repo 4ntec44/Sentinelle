@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BatteryWarning,
   Bell,
+  CalendarClock,
   Camera,
   Check,
   ChevronDown,
@@ -14,6 +15,7 @@ import {
   Footprints,
   Globe,
   KeyRound,
+  Keyboard,
   Layers,
   Lock,
   MapPin,
@@ -25,6 +27,7 @@ import {
   Shield,
   ShieldAlert,
   Sliders,
+  Smartphone,
   Trash2,
   UserCheck,
   Users,
@@ -40,10 +43,13 @@ import type {
   AlarmSystemState,
   ArmMode,
   ArmModeConfig,
+  CameraRecordingModes,
   DuressConfig,
+  GuestPinUser,
   HaAvailableEntity,
   LanguageCode,
   LogicsConfig,
+  ModeSchedule,
   PinUser,
   SensorCategory,
   SensorModeBehavior,
@@ -57,6 +63,8 @@ import { LANGUAGES, useI18n } from '../translations';
 import { useHaBridge } from '../services/haBridge';
 import { TtsView } from './TtsView';
 import { CamerasSirensView } from './CamerasSirensView';
+import { SearchableSelect } from './SearchableSelect';
+import { GuestUsersSection } from './GuestUsersSection';
 
 export type SettingsSection =
   | 'modes'
@@ -73,9 +81,10 @@ interface SettingsViewProps {
   initialSection?: SettingsSection;
   audioEnabled: boolean;
   onToggleAudio: () => void;
-  pushPermission: NotificationPermission;
-  onRequestPush: () => Promise<NotificationPermission | void>;
+  pushPermission?: NotificationPermission;
+  onRequestPush?: () => Promise<NotificationPermission | void>;
   onTogglePushMobile: (enabled: boolean) => Promise<void>;
+  onUpdateNotifyServices: (notifyServices: string[]) => Promise<void>;
   onTestPush: () => Promise<void>;
   onUpdateDelays: (exitDelaySec: number, entryDelaySec: number) => Promise<void>;
   onUpdateModeConfig: (mode: ArmMode, patch: Partial<ArmModeConfig>) => Promise<void>;
@@ -94,9 +103,20 @@ interface SettingsViewProps {
     id: string,
     modeRules: Partial<Record<ArmMode, SensorModeBehavior>>
   ) => Promise<void>;
+  onUpdateKeypadsConfig: (patch: {
+    physicalKeypadsEnabled?: boolean;
+    selectedKeypads?: string[];
+  }) => Promise<void>;
   onAddPin: (name: string, code: string, role: PinUser['role']) => Promise<void>;
   onTogglePin: (id: string) => Promise<void>;
   onDeletePin: (id: string) => Promise<void>;
+  onAddGuest: (payload: Omit<GuestPinUser, 'id' | 'active' | 'createdAt' | 'lastUsedAt'>) => Promise<void>;
+  onUpdateGuest: (
+    id: string,
+    patch: Partial<Omit<GuestPinUser, 'id' | 'createdAt' | 'lastUsedAt'>>
+  ) => Promise<void>;
+  onDeleteGuest: (id: string) => Promise<void>;
+  onUpdateGuestRecipients: (recipients: string[]) => Promise<void>;
   onUpdateDuressConfig: (patch: Partial<DuressConfig>) => Promise<void>;
   onAddRfid: (uid: string, label: string, userName: string) => Promise<void>;
   onToggleRfid: (id: string) => Promise<void>;
@@ -116,8 +136,29 @@ interface SettingsViewProps {
   onUpdateRule: (id: string, patch: Partial<TtsRule>) => Promise<void>;
   onAnnounce: (message: string, speakerIds: string[]) => Promise<void>;
   onToggleCamera: (id: string, field: 'recording' | 'nightVision' | 'motionDetected') => Promise<void>;
+  onAddCamera: (camera: { name: string; entityId: string; zone: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
+  onUpdateCamera: (id: string, patch: { name?: string; entityId?: string; zone?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
+  onDeleteCamera: (id: string) => Promise<void>;
   onToggleSiren: (id: string) => Promise<void>;
   onUpdateSirenDuration: (id: string, durationSec: number) => Promise<void>;
+  onAddSiren: (siren: {
+    name: string;
+    entityId: string;
+    location: 'interior' | 'exterior';
+    durationSec: number;
+    volumeDb?: number;
+  }) => Promise<void>;
+  onUpdateSiren: (
+    id: string,
+    patch: {
+      name?: string;
+      entityId?: string;
+      location?: 'interior' | 'exterior';
+      durationSec?: number;
+      volumeDb?: number;
+    }
+  ) => Promise<void>;
+  onDeleteSiren: (id: string) => Promise<void>;
   onSilenceAllSirens: () => Promise<void>;
   onUpdateZonesPersons: (patch: Partial<ZonesAndPersonsConfig>) => Promise<void>;
   onSimulatePerson: (entityId: string, away: boolean) => Promise<void>;
@@ -155,9 +196,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   initialSection = 'modes',
   audioEnabled,
   onToggleAudio,
-  pushPermission,
-  onRequestPush,
   onTogglePushMobile,
+  onUpdateNotifyServices,
   onTestPush,
   onUpdateDelays,
   onUpdateModeConfig,
@@ -169,9 +209,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onPollSensors,
   onToggleSensorOnline,
   onUpdateSensorModeRules,
+  onUpdateKeypadsConfig,
   onAddPin,
   onTogglePin,
   onDeletePin,
+  onAddGuest,
+  onUpdateGuest,
+  onDeleteGuest,
+  onUpdateGuestRecipients,
   onUpdateDuressConfig,
   onAddRfid,
   onToggleRfid,
@@ -182,8 +227,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateRule,
   onAnnounce,
   onToggleCamera,
+  onAddCamera,
+  onUpdateCamera,
+  onDeleteCamera,
   onToggleSiren,
   onUpdateSirenDuration,
+  onAddSiren,
+  onUpdateSiren,
+  onDeleteSiren,
   onSilenceAllSirens,
   onUpdateZonesPersons,
   onSimulatePerson,
@@ -205,10 +256,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setEntryDelay(system.entryDelaySec);
   }, [system.exitDelaySec, system.entryDelaySec]);
 
-  // Available Home Assistant entities for cascading dropdowns (sensors + speakers)
+  // Available Home Assistant entities for cascading dropdowns (sensors, speakers, cameras, sirens, notify.mobile_app, keypads)
   const [haSensorsCatalog, setHaSensorsCatalog] = useState<HaAvailableEntity[]>([]);
   const [haSpeakersCatalog, setHaSpeakersCatalog] = useState<HaAvailableEntity[]>([]);
+  const [haCamerasCatalog, setHaCamerasCatalog] = useState<HaAvailableEntity[]>([]);
+  const [haSirensCatalog, setHaSirensCatalog] = useState<HaAvailableEntity[]>([]);
+  const [haNotifyCatalog, setHaNotifyCatalog] = useState<HaAvailableEntity[]>([]);
+  const [haKeypadsCatalog, setHaKeypadsCatalog] = useState<HaAvailableEntity[]>([]);
   const [loadingEntities, setLoadingEntities] = useState(false);
+  const [customKeypadEntity, setCustomKeypadEntity] = useState('');
 
   const loadHaEntities = useCallback(async () => {
     setLoadingEntities(true);
@@ -217,6 +273,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         const data = haBridge.getCatalogEntities();
         setHaSensorsCatalog(data.sensors);
         setHaSpeakersCatalog(data.speakers);
+        setHaCamerasCatalog(data.cameras);
+        setHaSirensCatalog(data.sirens);
+        setHaNotifyCatalog(data.notifyDevices);
+        setHaKeypadsCatalog(data.keypads);
         return;
       }
       const resp = await fetch('/api/ha/entities');
@@ -224,9 +284,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         const data = (await resp.json()) as {
           sensors?: HaAvailableEntity[];
           speakers?: HaAvailableEntity[];
+          cameras?: HaAvailableEntity[];
+          sirens?: HaAvailableEntity[];
+          notifyDevices?: HaAvailableEntity[];
+          keypads?: HaAvailableEntity[];
         };
         if (Array.isArray(data.sensors)) setHaSensorsCatalog(data.sensors);
         if (Array.isArray(data.speakers)) setHaSpeakersCatalog(data.speakers);
+        if (Array.isArray(data.cameras)) setHaCamerasCatalog(data.cameras);
+        if (Array.isArray(data.sirens)) setHaSirensCatalog(data.sirens);
+        if (Array.isArray(data.notifyDevices)) setHaNotifyCatalog(data.notifyDevices);
+        if (Array.isArray(data.keypads)) setHaKeypadsCatalog(data.keypads);
       }
     } catch {
       // Ignore network error
@@ -237,7 +305,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   useEffect(() => {
     void loadHaEntities();
-  }, [loadHaEntities, system.sensors.length, system.speakers.length]);
+  }, [
+    loadHaEntities,
+    system.sensors.length,
+    system.speakers.length,
+    system.cameras.length,
+    system.sirens.length,
+  ]);
+
+  const availableKeypads = useMemo(() => {
+    const map = new Map<string, HaAvailableEntity>();
+    for (const item of system.availableKeypads || []) {
+      map.set(item.entityId, item);
+    }
+    for (const item of haKeypadsCatalog) {
+      if (!map.has(item.entityId)) {
+        map.set(item.entityId, item);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [system.availableKeypads, haKeypadsCatalog]);
+
+  const availableNotifyDevices = useMemo(() => {
+    const map = new Map<string, HaAvailableEntity>();
+    for (const item of system.availableNotifyServices || []) {
+      map.set(item.entityId, item);
+    }
+    for (const item of haNotifyCatalog) {
+      if (!map.has(item.entityId)) {
+        map.set(item.entityId, item);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [system.availableNotifyServices, haNotifyCatalog]);
 
   // Sensors state
   const [filter, setFilter] = useState<SensorCategory>('opening');
@@ -253,8 +353,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     armed_night: 'instant',
   });
 
-  // Broadcasters / Push status feedback
+  // Broadcasters / notify.mobile_app state
   const [pushFeedback, setPushFeedback] = useState<string | null>(null);
+  const [customNotifyService, setCustomNotifyService] = useState('');
   const [duressNote, setDuressNote] = useState(system.duressConfig?.otherNote || '');
 
   // Users state (never prefill plaintext duress/user codes)
@@ -442,9 +543,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           [
             ['modes', t('settings.tabs.modes'), <Shield key="m" className="w-3.5 h-3.5 shrink-0" />],
             ['sensors', t('settings.tabs.sensors'), <DoorOpen key="s" className="w-3.5 h-3.5 shrink-0" />],
+            ['cameras', t('settings.tabs.cameras'), <Camera key="c" className="w-3.5 h-3.5 shrink-0" />],
             ['broadcasters', t('settings.tabs.broadcasters'), <Megaphone key="b" className="w-3.5 h-3.5 shrink-0" />],
             ['users', t('settings.tabs.users'), <Users key="u" className="w-3.5 h-3.5 shrink-0" />],
-            ['cameras', t('settings.tabs.cameras'), <Camera key="c" className="w-3.5 h-3.5 shrink-0" />],
             ['zones_persons', t('settings.tabs.zonesPersons'), <MapPin key="z" className="w-3.5 h-3.5 shrink-0" />],
             ['logics', t('settings.tabs.logics'), <Cpu key="l" className="w-3.5 h-3.5 shrink-0" />],
             ['interface', t('settings.tabs.interface'), <Globe key="i" className="w-3.5 h-3.5 shrink-0" />],
@@ -585,21 +686,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           <label className="block text-[11px] font-medium text-slate-600 mb-1">
                             {t('settings.modesSection.sirenPolicy')}
                           </label>
-                          <select
+                          <SearchableSelect
                             value={cfg.sirenPolicy}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               void onUpdateModeConfig(modeKey, {
-                                sirenPolicy: e.target.value as SirenPolicy,
+                                sirenPolicy: val as SirenPolicy,
                               })
                             }
+                            searchPlaceholder={t('common.searchPlaceholder')}
+                            emptyText={t('common.noResults')}
+                            options={[
+                              { value: 'all', label: t('settings.modesSection.sirenAll') },
+                              { value: 'interior_only', label: t('settings.modesSection.sirenInterior') },
+                              { value: 'silent', label: t('settings.modesSection.sirenSilent') },
+                            ]}
                             className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
-                          >
-                            <option value="all">{t('settings.modesSection.sirenAll')}</option>
-                            <option value="interior_only">
-                              {t('settings.modesSection.sirenInterior')}
-                            </option>
-                            <option value="silent">{t('settings.modesSection.sirenSilent')}</option>
-                          </select>
+                          />
                         </div>
                       )}
 
@@ -628,47 +730,57 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       <span className="text-xs text-slate-600">
                         {t('settings.modesSection.openings')}
                       </span>
-                      <select
-                        aria-label={t('settings.modesSection.ruleAriaOpening', {
-                          label: modeLabel,
-                        })}
-                        value={cfg.categoryDefaults.opening}
-                        onChange={(e) =>
-                          void onApplyCategoryRule(
-                            modeKey,
-                            'opening',
-                            e.target.value as SensorModeBehavior
-                          )
-                        }
-                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
-                      >
-                        <option value="off">{t('settings.modesSection.bulkOff')}</option>
-                        <option value="delayed">{t('settings.modesSection.bulkDelayed')}</option>
-                        <option value="instant">{t('settings.modesSection.bulkInstant')}</option>
-                      </select>
+                      <div className="min-w-[145px]">
+                        <SearchableSelect
+                          ariaLabel={t('settings.modesSection.ruleAriaOpening', {
+                            label: modeLabel,
+                          })}
+                          value={cfg.categoryDefaults.opening}
+                          onChange={(val) =>
+                            void onApplyCategoryRule(
+                              modeKey,
+                              'opening',
+                              val as SensorModeBehavior
+                            )
+                          }
+                          searchPlaceholder={t('common.searchPlaceholder')}
+                          emptyText={t('common.noResults')}
+                          options={[
+                            { value: 'off', label: t('settings.modesSection.bulkOff') },
+                            { value: 'delayed', label: t('settings.modesSection.bulkDelayed') },
+                            { value: 'instant', label: t('settings.modesSection.bulkInstant') },
+                          ]}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                        />
+                      </div>
                     </div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs text-slate-600">
                         {t('settings.modesSection.motions')}
                       </span>
-                      <select
-                        aria-label={t('settings.modesSection.ruleAriaMotion', {
-                          label: modeLabel,
-                        })}
-                        value={cfg.categoryDefaults.motion}
-                        onChange={(e) =>
-                          void onApplyCategoryRule(
-                            modeKey,
-                            'motion',
-                            e.target.value as SensorModeBehavior
-                          )
-                        }
-                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
-                      >
-                        <option value="off">{t('settings.modesSection.bulkOff')}</option>
-                        <option value="delayed">{t('settings.modesSection.bulkDelayed')}</option>
-                        <option value="instant">{t('settings.modesSection.bulkInstant')}</option>
-                      </select>
+                      <div className="min-w-[145px]">
+                        <SearchableSelect
+                          ariaLabel={t('settings.modesSection.ruleAriaMotion', {
+                            label: modeLabel,
+                          })}
+                          value={cfg.categoryDefaults.motion}
+                          onChange={(val) =>
+                            void onApplyCategoryRule(
+                              modeKey,
+                              'motion',
+                              val as SensorModeBehavior
+                            )
+                          }
+                          searchPlaceholder={t('common.searchPlaceholder')}
+                          emptyText={t('common.noResults')}
+                          options={[
+                            { value: 'off', label: t('settings.modesSection.bulkOff') },
+                            { value: 'delayed', label: t('settings.modesSection.bulkDelayed') },
+                            { value: 'instant', label: t('settings.modesSection.bulkInstant') },
+                          ]}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                        />
+                      </div>
                     </div>
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                       <span>{t('settings.modesSection.tamperTech')}</span>
@@ -824,46 +936,45 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <label className="block text-[11px] font-medium text-slate-700 mb-1">
                     {t('settings.sensorsSection.selectTypeLabel')}
                   </label>
-                  <select
+                  <SearchableSelect
                     value={newCat}
-                    onChange={(e) => handleCategoryChange(e.target.value as SensorCategory)}
+                    onChange={(val) => handleCategoryChange(val as SensorCategory)}
+                    searchPlaceholder={t('common.searchPlaceholder')}
+                    emptyText={t('common.noResults')}
+                    options={[
+                      { value: 'opening', label: t('settings.sensorsSection.catOpeningOption') },
+                      { value: 'motion', label: t('settings.sensorsSection.catMotionOption') },
+                      { value: 'tamper', label: t('settings.sensorsSection.catTamperOption') },
+                      { value: 'technical', label: t('settings.sensorsSection.catTechnicalOption') },
+                    ]}
                     className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
-                  >
-                    <option value="opening">{t('settings.sensorsSection.catOpeningOption')}</option>
-                    <option value="motion">{t('settings.sensorsSection.catMotionOption')}</option>
-                    <option value="tamper">{t('settings.sensorsSection.catTamperOption')}</option>
-                    <option value="technical">
-                      {t('settings.sensorsSection.catTechnicalOption')}
-                    </option>
-                  </select>
+                  />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-medium text-slate-700 mb-1">
                     {t('settings.sensorsSection.selectHaSensorLabel')}
                   </label>
-                  <select
+                  <SearchableSelect
                     required
                     disabled={loadingEntities || availableSensorsForCategory.length === 0}
                     value={selectedSensorEntityId}
-                    onChange={(e) => handlePickSensorEntity(e.target.value)}
-                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
-                  >
-                    {availableSensorsForCategory.length === 0 ? (
-                      <option value="">
-                        {loadingEntities
+                    onChange={(val) => handlePickSensorEntity(val)}
+                    placeholder={
+                      availableSensorsForCategory.length === 0
+                        ? loadingEntities
                           ? t('settings.sensorsSection.loadingHaSensors')
-                          : t('settings.sensorsSection.noHaSensorsForType')}
-                      </option>
-                    ) : (
-                      availableSensorsForCategory.map((ent) => (
-                        <option key={ent.entityId} value={ent.entityId}>
-                          {ent.name} ({ent.entityId}
-                          {ent.room ? ` · ${ent.room}` : ''})
-                        </option>
-                      ))
-                    )}
-                  </select>
+                          : t('settings.sensorsSection.noHaSensorsForType')
+                        : undefined
+                    }
+                    searchPlaceholder={t('common.searchPlaceholder')}
+                    emptyText={t('common.noResults')}
+                    options={availableSensorsForCategory.map((ent) => ({
+                      value: ent.entityId,
+                      label: `${ent.name} (${ent.entityId}${ent.room ? ` · ${ent.room}` : ''})`,
+                    }))}
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
+                  />
                 </div>
               </div>
 
@@ -872,16 +983,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <label className="block text-[11px] font-medium text-slate-700 mb-1">
                     {t('settings.sensorsSection.techSubtypeLabel')}
                   </label>
-                  <select
+                  <SearchableSelect
                     value={newTechType}
-                    onChange={(e) => setNewTechType(e.target.value as TechnicalSubtype)}
+                    onChange={(val) => setNewTechType(val as TechnicalSubtype)}
+                    searchPlaceholder={t('common.searchPlaceholder')}
+                    emptyText={t('common.noResults')}
+                    options={[
+                      { value: 'smoke', label: t('settings.sensorsSection.techSmoke') },
+                      { value: 'no_co', label: t('settings.sensorsSection.techNoCo') },
+                      { value: 'gas', label: t('settings.sensorsSection.techGas') },
+                      { value: 'flood', label: t('settings.sensorsSection.techFlood') },
+                    ]}
                     className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
-                  >
-                    <option value="smoke">{t('settings.sensorsSection.techSmoke')}</option>
-                    <option value="no_co">{t('settings.sensorsSection.techNoCo')}</option>
-                    <option value="gas">{t('settings.sensorsSection.techGas')}</option>
-                    <option value="flood">{t('settings.sensorsSection.techFlood')}</option>
-                  </select>
+                  />
                 </div>
               )}
 
@@ -897,24 +1011,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           label: t(`modes.${m}.label`),
                         })}
                       </span>
-                      <select
-                        value={newModeRules[m]}
-                        onChange={(e) =>
-                          setNewModeRules((prev) => ({
-                            ...prev,
-                            [m]: e.target.value as SensorModeBehavior,
-                          }))
-                        }
-                        className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900"
-                      >
-                        <option value="off">{t('settings.sensorsSection.behaviors.off')}</option>
-                        <option value="delayed">
-                          {t('settings.sensorsSection.behaviors.delayed')}
-                        </option>
-                        <option value="instant">
-                          {t('settings.sensorsSection.behaviors.instant')}
-                        </option>
-                      </select>
+                      <div className="min-w-[115px]">
+                        <SearchableSelect
+                          value={newModeRules[m]}
+                          onChange={(val) =>
+                            setNewModeRules((prev) => ({
+                              ...prev,
+                              [m]: val as SensorModeBehavior,
+                            }))
+                          }
+                          searchPlaceholder={t('common.searchPlaceholder')}
+                          emptyText={t('common.noResults')}
+                          options={[
+                            { value: 'off', label: t('settings.sensorsSection.behaviors.off') },
+                            { value: 'delayed', label: t('settings.sensorsSection.behaviors.delayed') },
+                            { value: 'instant', label: t('settings.sensorsSection.behaviors.instant') },
+                          ]}
+                          className="w-full rounded border border-slate-300 px-2 py-1 text-xs text-slate-900 bg-white"
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1076,29 +1191,38 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                 <span className="text-[10px] font-medium text-slate-500 px-1">
                                   {label}
                                 </span>
-                                <select
-                                  aria-label={t('settings.sensorsSection.sensorModeAria', {
+                                <SearchableSelect
+                                  ariaLabel={t('settings.sensorsSection.sensorModeAria', {
                                     name: sensor.name,
                                     label,
                                   })}
                                   value={val}
-                                  onChange={(e) =>
+                                  onChange={(nextVal) =>
                                     void onUpdateSensorModeRules(sensor.id, {
-                                      [m]: e.target.value as SensorModeBehavior,
+                                      [m]: nextVal as SensorModeBehavior,
                                     })
                                   }
-                                  className={`min-h-[36px] rounded-lg border px-2 py-1 text-xs font-medium cursor-pointer ${BEHAVIOR_STYLES[val]}`}
-                                >
-                                  <option value="off" className="bg-white text-slate-900">
-                                    {t('settings.sensorsSection.behaviors.off')}
-                                  </option>
-                                  <option value="delayed" className="bg-white text-slate-900">
-                                    {t('settings.sensorsSection.behaviors.delayed')}
-                                  </option>
-                                  <option value="instant" className="bg-white text-slate-900">
-                                    {t('settings.sensorsSection.behaviors.instant')}
-                                  </option>
-                                </select>
+                                  searchPlaceholder={t('common.searchPlaceholder')}
+                                  emptyText={t('common.noResults')}
+                                  options={[
+                                    {
+                                      value: 'off',
+                                      label: t('settings.sensorsSection.behaviors.off'),
+                                      className: 'bg-white text-slate-900',
+                                    },
+                                    {
+                                      value: 'delayed',
+                                      label: t('settings.sensorsSection.behaviors.delayed'),
+                                      className: 'bg-white text-slate-900',
+                                    },
+                                    {
+                                      value: 'instant',
+                                      label: t('settings.sensorsSection.behaviors.instant'),
+                                      className: 'bg-white text-slate-900',
+                                    },
+                                  ]}
+                                  className={`w-full min-h-[36px] rounded-lg border px-2 py-1 text-xs font-medium cursor-pointer ${BEHAVIOR_STYLES[val]}`}
+                                />
                               </div>
                             );
                           })}
@@ -1146,6 +1270,147 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               })}
             </div>
           )}
+
+          {/* Claviers Physiques déportés */}
+          <div className="mt-6 pt-6 border-t border-slate-200 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                  <Keyboard className="w-4 h-4 text-slate-700" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900">
+                    {t('settings.sensorsSection.physicalKeypadsTitle')}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {t('settings.sensorsSection.physicalKeypadsSubtitle')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void loadHaEntities()}
+                  className="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingEntities ? 'animate-spin' : ''}`} />
+                  <span>{t('settings.broadcastersSection.refreshDevices')}</span>
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(system.physicalKeypadsEnabled)}
+                  onClick={() =>
+                    void onUpdateKeypadsConfig({
+                      physicalKeypadsEnabled: !system.physicalKeypadsEnabled,
+                    })
+                  }
+                  className={`min-h-[34px] px-3 py-1 rounded-lg border flex items-center gap-2 text-xs font-medium cursor-pointer transition-colors ${
+                    system.physicalKeypadsEnabled
+                      ? 'bg-emerald-600 border-emerald-700 text-white'
+                      : 'bg-white border-slate-300 text-slate-600'
+                  }`}
+                >
+                  <span>{system.physicalKeypadsEnabled ? 'ON' : 'OFF'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <SearchableSelect
+                ariaLabel={t('settings.sensorsSection.physicalKeypadsTitle')}
+                value=""
+                onChange={(entityId) => {
+                  if (!entityId) return;
+                  const current = system.selectedKeypads || [];
+                  if (!current.includes(entityId)) {
+                    void onUpdateKeypadsConfig({ selectedKeypads: [...current, entityId] });
+                  }
+                }}
+                placeholder={
+                  availableKeypads.length === 0
+                    ? t('settings.sensorsSection.noKeypadsAvailable')
+                    : `-- ${t('settings.sensorsSection.addKeypadOption')} --`
+                }
+                searchPlaceholder={t('common.searchPlaceholder')}
+                emptyText={t('common.noResults')}
+                options={availableKeypads
+                  .filter((kp) => !(system.selectedKeypads || []).includes(kp.entityId))
+                  .map((kp) => ({
+                    value: kp.entityId,
+                    label: `${kp.name} (${kp.entityId}${kp.room ? ` · ${kp.room}` : ''})`,
+                  }))}
+                disabled={availableKeypads.length === 0}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
+              />
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = customKeypadEntity.trim();
+                  if (!val) return;
+                  const current = system.selectedKeypads || [];
+                  if (!current.includes(val)) {
+                    void onUpdateKeypadsConfig({ selectedKeypads: [...current, val] });
+                  }
+                  setCustomKeypadEntity('');
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={customKeypadEntity}
+                  onChange={(e) => setCustomKeypadEntity(e.target.value)}
+                  placeholder={t('settings.sensorsSection.keypadCustomPlaceholder')}
+                  className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400"
+                />
+                <button
+                  type="submit"
+                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-800 cursor-pointer shrink-0"
+                >
+                  {t('settings.broadcastersSection.addCustomBtn')}
+                </button>
+              </form>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(system.selectedKeypads || []).map((entityId) => {
+                const match = availableKeypads.find((k) => k.entityId === entityId);
+                return (
+                  <span
+                    key={entityId}
+                    title={entityId}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-medium"
+                  >
+                    <Keyboard className="w-3 h-3 text-slate-300 shrink-0" />
+                    <span>{match ? match.name : entityId}</span>
+                    {match && (
+                      <span className="text-[10px] font-mono text-slate-300 hidden sm:inline">
+                        ({entityId})
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = (system.selectedKeypads || []).filter((id) => id !== entityId);
+                        void onUpdateKeypadsConfig({ selectedKeypads: next });
+                      }}
+                      className="w-3.5 h-3.5 rounded-full hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
+                      title={t('common.remove')}
+                    >
+                      ×
+                    </button>
+                  </span>
+                );
+              })}
+              {(!system.selectedKeypads || system.selectedKeypads.length === 0) && (
+                <span className="text-xs text-slate-400 italic">
+                  {t('settings.sensorsSection.noKeypadsSelected')}
+                </span>
+              )}
+            </div>
+          </div>
         </section>
       )}
 
@@ -1232,54 +1497,149 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
 
-            {/* Push & Browser Audio Controls */}
-            <div className="pt-4 border-t border-slate-100 space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-700">
-                  {t('settings.broadcastersSection.browserStatusLabel')}
-                </span>
-                <span className="font-mono text-slate-900">
-                  {pushPermission === 'granted'
-                    ? t('settings.broadcastersSection.statusGranted')
-                    : pushPermission === 'denied'
-                    ? t('settings.broadcastersSection.statusDenied')
-                    : t('settings.broadcastersSection.statusDefault')}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
+            {/* Home Assistant notify.mobile_app Controls & Browser Audio */}
+            <div className="pt-4 border-t border-slate-100 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
+                    <Smartphone className="w-4 h-4 text-slate-700" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-slate-800">
+                      {t('settings.broadcastersSection.mobileAppLabel')}
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      {t('settings.broadcastersSection.mobileAppHint')}
+                    </p>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  onClick={async () => {
+                  onClick={() => void loadHaEntities()}
+                  className="min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingEntities ? 'animate-spin' : ''}`} />
+                  <span>{t('settings.broadcastersSection.refreshDevices')}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <SearchableSelect
+                  ariaLabel={t('settings.broadcastersSection.mobileAppLabel')}
+                  value=""
+                  onChange={(serviceId) => {
+                    if (!serviceId) return;
                     setPushFeedback(null);
-                    const nextPerm = await onRequestPush();
-                    if (!pushMobileEnabled) {
-                      await onTogglePushMobile(true);
-                    }
-                    if (nextPerm === 'denied') {
-                      setPushFeedback(t('settings.broadcastersSection.permissionDeniedNote'));
-                    } else if (nextPerm === 'granted') {
-                      setPushFeedback(t('settings.broadcastersSection.permissionGrantedNote'));
-                    } else {
-                      setPushFeedback(t('settings.broadcastersSection.pushChannelActivatedNote'));
+                    const current = system.notifyServices || [];
+                    if (!current.includes(serviceId)) {
+                      void onUpdateNotifyServices([...current, serviceId]);
                     }
                   }}
-                  className="min-h-[42px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-800 inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <Bell className="w-4 h-4" />
-                  <span>
-                    {pushPermission === 'granted'
-                      ? t('settings.broadcastersSection.pushActiveBtn')
-                      : t('settings.broadcastersSection.allowPushBtn')}
-                  </span>
-                </button>
+                  placeholder={
+                    availableNotifyDevices.length === 0
+                      ? t('settings.broadcastersSection.noMobileAppAvailable')
+                      : `-- ${t('settings.broadcastersSection.addMobileAppOption')} --`
+                  }
+                  searchPlaceholder={t('common.searchPlaceholder')}
+                  emptyText={t('common.noResults')}
+                  options={availableNotifyDevices
+                    .filter((dev) => !(system.notifyServices || []).includes(dev.entityId))
+                    .map((dev) => ({
+                      value: dev.entityId,
+                      label: `${dev.name} (${dev.entityId})`,
+                    }))}
+                  disabled={availableNotifyDevices.length === 0}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
+                />
 
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const raw = customNotifyService.trim().toLowerCase();
+                    if (!raw) return;
+                    const normalized = raw.startsWith('notify.') ? raw : `notify.${raw}`;
+                    if (!normalized.startsWith('notify.mobile_app_')) {
+                      setPushFeedback(t('settings.broadcastersSection.mobileAppInvalidService'));
+                      return;
+                    }
+                    setPushFeedback(null);
+                    const current = system.notifyServices || [];
+                    if (!current.includes(normalized)) {
+                      void onUpdateNotifyServices([...current, normalized]);
+                    }
+                    setCustomNotifyService('');
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="text"
+                    value={customNotifyService}
+                    onChange={(e) => setCustomNotifyService(e.target.value)}
+                    placeholder={t('settings.broadcastersSection.mobileAppCustomPlaceholder')}
+                    className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-800 cursor-pointer shrink-0"
+                  >
+                    {t('settings.broadcastersSection.addCustomBtn')}
+                  </button>
+                </form>
+              </div>
+
+              {/* Selected notify.mobile_app devices chips */}
+              <div className="flex flex-wrap gap-1.5">
+                {(system.notifyServices || []).map((serviceId) => {
+                  const devMatch = availableNotifyDevices.find((d) => d.entityId === serviceId);
+                  const displayName = devMatch ? `${devMatch.name}` : serviceId.replace(/^notify\.mobile_app_/, '');
+                  return (
+                    <span
+                      key={serviceId}
+                      title={serviceId}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-medium"
+                    >
+                      <Smartphone className="w-3 h-3 text-slate-300 shrink-0" />
+                      <span>{displayName}</span>
+                      <span className="text-[10px] font-mono text-slate-300 hidden sm:inline">
+                        ({serviceId})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = (system.notifyServices || []).filter((id) => id !== serviceId);
+                          void onUpdateNotifyServices(next);
+                        }}
+                        className="w-3.5 h-3.5 rounded-full hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
+                        title={t('common.remove')}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
+                {(!system.notifyServices || system.notifyServices.length === 0) && (
+                  <span className="text-xs text-slate-400 italic">
+                    {t('settings.broadcastersSection.noMobileAppSelected')}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="button"
                   disabled={!pushMobileEnabled}
-                  onClick={() => void onTestPush()}
+                  onClick={async () => {
+                    setPushFeedback(null);
+                    try {
+                      await onTestPush();
+                      setPushFeedback(t('settings.broadcastersSection.mobileAppTestSent'));
+                    } catch {
+                      setPushFeedback(t('settings.broadcastersSection.mobileAppTestError'));
+                    }
+                  }}
                   className="min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
                 >
+                  <Bell className="w-4 h-4" />
                   <span>{t('settings.broadcastersSection.testPushBtn')}</span>
                 </button>
 
@@ -1444,15 +1804,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 placeholder={t('settings.usersSection.pinPlaceholder')}
                 className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
               />
-              <select
+              <SearchableSelect
                 value={pinRole}
-                onChange={(e) => setPinRole(e.target.value as PinUser['role'])}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
-              >
-                <option value="admin">{t('settings.usersSection.roles.admin')}</option>
-                <option value="resident">{t('settings.usersSection.roles.resident')}</option>
-                <option value="invite">{t('settings.usersSection.roles.invite')}</option>
-              </select>
+                onChange={(val) => setPinRole(val as PinUser['role'])}
+                searchPlaceholder={t('common.searchPlaceholder')}
+                emptyText={t('common.noResults')}
+                options={[
+                  { value: 'admin', label: t('settings.usersSection.roles.admin') },
+                  { value: 'resident', label: t('settings.usersSection.roles.resident') },
+                  { value: 'invite', label: t('settings.usersSection.roles.invite') },
+                ]}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+              />
               <button
                 type="submit"
                 className="min-h-[40px] rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 cursor-pointer"
@@ -1683,6 +2046,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
           </section>
+
+          {/* Guest PIN Management (Invités) */}
+          <GuestUsersSection
+            guests={system.guestUsers || []}
+            recipients={system.guestAlertRecipients || []}
+            availableRecipients={availableNotifyDevices}
+            onAddGuest={onAddGuest}
+            onUpdateGuest={onUpdateGuest}
+            onDeleteGuest={onDeleteGuest}
+            onUpdateRecipients={onUpdateGuestRecipients}
+          />
         </div>
       )}
 
@@ -1691,9 +2065,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <CamerasSirensView
           system={system}
           onToggleCamera={onToggleCamera}
+          onAddCamera={onAddCamera}
+          onUpdateCamera={onUpdateCamera}
+          onDeleteCamera={onDeleteCamera}
           onToggleSiren={onToggleSiren}
           onUpdateSirenDuration={onUpdateSirenDuration}
+          onAddSiren={onAddSiren}
+          onUpdateSiren={onUpdateSiren}
+          onDeleteSiren={onDeleteSiren}
           onSilenceAllSirens={onSilenceAllSirens}
+          availableCameras={haCamerasCatalog}
+          availableSirens={haSirensCatalog}
         />
       )}
 
@@ -1720,17 +2102,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 {t('settings.zonesPersonsSection.homeZoneLabel')}
               </label>
-              <select
+              <SearchableSelect
                 value={system.zonesAndPersons?.homeZoneId || 'zone.home'}
-                onChange={(e) => void onUpdateZonesPersons({ homeZoneId: e.target.value })}
+                onChange={(val) => void onUpdateZonesPersons({ homeZoneId: val })}
+                searchPlaceholder={t('common.searchPlaceholder')}
+                emptyText={t('common.noResults')}
+                options={(system.haZones || []).map((z) => ({
+                  value: z.entityId,
+                  label: `${z.name} (${z.entityId})`,
+                }))}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-              >
-                {(system.haZones || []).map((z) => (
-                  <option key={z.entityId} value={z.entityId}>
-                    {z.name} ({z.entityId})
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div className="space-y-3">
@@ -1738,30 +2120,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 {t('settings.zonesPersonsSection.monitoredZonesLabel')}
               </div>
               <div className="relative">
-                <select
-                  aria-label={t('settings.zonesPersonsSection.monitoredZonesLabel')}
-                  onChange={(e) => {
-                    const zoneId = e.target.value;
+                <SearchableSelect
+                  ariaLabel={t('settings.zonesPersonsSection.monitoredZonesLabel')}
+                  value=""
+                  onChange={(zoneId) => {
                     if (!zoneId) return;
                     const current = system.zonesAndPersons?.selectedZones || [];
                     if (!current.includes(zoneId)) {
                       void onUpdateZonesPersons({ selectedZones: [...current, zoneId] });
                     }
-                    e.target.value = '';
                   }}
+                  placeholder={`-- ${t('settings.zonesPersonsSection.addZoneOption')} --`}
+                  searchPlaceholder={t('common.searchPlaceholder')}
+                  emptyText={t('common.noResults')}
+                  options={(system.haZones || [])
+                    .filter(
+                      (zone) =>
+                        !(system.zonesAndPersons?.selectedZones || []).includes(zone.entityId)
+                    )
+                    .map((zone) => ({
+                      value: zone.entityId,
+                      label: `${zone.name} (${zone.entityId})`,
+                    }))}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
-                >
-                  <option value="">-- {t('settings.zonesPersonsSection.addZoneOption')} --</option>
-                  {(system.haZones || []).map((zone) => {
-                    const alreadySelected = (system.zonesAndPersons?.selectedZones || []).includes(zone.entityId);
-                    if (alreadySelected) return null;
-                    return (
-                      <option key={zone.entityId} value={zone.entityId}>
-                        {zone.name} ({zone.entityId})
-                      </option>
-                    );
-                  })}
-                </select>
+                />
               </div>
 
               {/* Selected Zones Chips */}
@@ -2117,6 +2499,183 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               >
                 {system.logics?.geoAutoDisarmEnabled ? 'ON' : 'OFF'}
               </button>
+            </div>
+
+            {/* Notification mobile lors de sortie de zone (alarme désarmée) */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-900">
+                  {t('settings.logicsSection.geoLeaveNotifyTitle')}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                  {t('settings.logicsSection.geoLeaveNotifyDesc')}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(system.logics?.geoLeaveNotifyEnabled)}
+                onClick={() =>
+                  void onUpdateLogics({
+                    geoLeaveNotifyEnabled: !system.logics?.geoLeaveNotifyEnabled,
+                  })
+                }
+                className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${
+                  system.logics?.geoLeaveNotifyEnabled
+                    ? 'bg-emerald-600 border-emerald-700 text-white'
+                    : 'bg-white border-slate-300 text-slate-600'
+                }`}
+              >
+                {system.logics?.geoLeaveNotifyEnabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+          </section>
+
+          {/* Planification (Armement / Désarmement automatique par mode) */}
+          <section className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
+            <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                <CalendarClock className="w-4 h-4 text-slate-700" />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  {t('settings.logicsSection.scheduleTitle')}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {t('settings.logicsSection.scheduleSubtitle')}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {MODE_ORDER.map((modeKey) => {
+                const defaultTimes: Record<ArmMode, { armTime: string; disarmTime: string; days: number[] }> = {
+                  armed_home: { armTime: '22:00', disarmTime: '07:00', days: [1, 2, 3, 4, 5, 6, 0] },
+                  armed_away: { armTime: '08:30', disarmTime: '18:00', days: [1, 2, 3, 4, 5] },
+                  armed_night: { armTime: '23:00', disarmTime: '06:30', days: [1, 2, 3, 4, 5, 6, 0] },
+                };
+                const sched: ModeSchedule = system.logics?.schedules?.[modeKey] || {
+                  enabled: false,
+                  ...defaultTimes[modeKey],
+                };
+                const patchSchedule = (patch: Partial<ModeSchedule>) => {
+                  const baseAll: Record<ArmMode, ModeSchedule> = {
+                    armed_home: system.logics?.schedules?.armed_home || { enabled: false, ...defaultTimes.armed_home },
+                    armed_away: system.logics?.schedules?.armed_away || { enabled: false, ...defaultTimes.armed_away },
+                    armed_night: system.logics?.schedules?.armed_night || { enabled: false, ...defaultTimes.armed_night },
+                  };
+                  void onUpdateLogics({
+                    schedules: {
+                      ...baseAll,
+                      [modeKey]: { ...sched, ...patch },
+                    },
+                  });
+                };
+                const dayButtons: Array<{ day: number; label: string }> = [
+                  { day: 1, label: t('settings.logicsSection.days.mon') },
+                  { day: 2, label: t('settings.logicsSection.days.tue') },
+                  { day: 3, label: t('settings.logicsSection.days.wed') },
+                  { day: 4, label: t('settings.logicsSection.days.thu') },
+                  { day: 5, label: t('settings.logicsSection.days.fri') },
+                  { day: 6, label: t('settings.logicsSection.days.sat') },
+                  { day: 0, label: t('settings.logicsSection.days.sun') },
+                ];
+
+                return (
+                  <div
+                    key={modeKey}
+                    className={`rounded-xl border p-4 space-y-4 transition-colors ${
+                      sched.enabled
+                        ? 'bg-white border-slate-900/20 shadow-xs'
+                        : 'bg-slate-50/80 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                          {modeIcon(modeKey)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-900 truncate">
+                            {t('settings.modesSection.modeTitle', { label: t(`modes.${modeKey}.label`) })}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={sched.enabled}
+                        onClick={() => patchSchedule({ enabled: !sched.enabled })}
+                        className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer shrink-0 transition-colors ${
+                          sched.enabled
+                            ? 'bg-emerald-600 border-emerald-700 text-white'
+                            : 'bg-white border-slate-300 text-slate-600'
+                        }`}
+                      >
+                        {sched.enabled ? 'ON' : 'OFF'}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          {t('settings.logicsSection.scheduleArmTime')}
+                        </label>
+                        <input
+                          type="time"
+                          value={sched.armTime}
+                          disabled={!sched.enabled}
+                          onChange={(e) => patchSchedule({ armTime: e.target.value })}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          {t('settings.logicsSection.scheduleDisarmTime')}
+                        </label>
+                        <input
+                          type="time"
+                          value={sched.disarmTime}
+                          disabled={!sched.enabled}
+                          onChange={(e) => patchSchedule({ disarmTime: e.target.value })}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-[11px] font-medium text-slate-600 mb-1.5">
+                        {t('settings.logicsSection.scheduleDaysLabel')}
+                      </div>
+                      <div className="grid grid-cols-7 gap-1">
+                        {dayButtons.map(({ day, label }) => {
+                          const active = sched.days.includes(day);
+                          return (
+                            <button
+                              key={day}
+                              type="button"
+                              disabled={!sched.enabled}
+                              onClick={() => {
+                                const nextDays = active
+                                  ? sched.days.filter((d) => d !== day)
+                                  : [...sched.days, day];
+                                patchSchedule({ days: nextDays });
+                              }}
+                              className={`min-h-[30px] rounded-md text-[10px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                                active
+                                  ? 'bg-slate-900 border-slate-900 text-white'
+                                  : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-100'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
         </div>
