@@ -380,7 +380,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
                 connection.send_error(msg["id"], "action_failed", err)
                 return
             result = coord.serialize_for_frontend()
-            if msg["action"] == "test_storage":
+            if msg["action"] in ("test_storage", "test_camera_recording"):
                 result["_action_message"] = err
             connection.send_result(msg["id"], result)
         except Exception as err:

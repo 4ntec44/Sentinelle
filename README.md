@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.3.8`  
+**Version :** `1.3.9`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** HACS & installation manuelle (`local_push`)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
 
@@ -53,6 +53,8 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Sélection de la **Zone / Pièce** depuis un menu déroulant synchronisé avec les zones/pièces Home Assistant.
   - Association d’un **capteur de mouvement dédié** à chaque caméra pour suivre la détection de mouvement en temps réel, avec liste déroulante affichée **au-dessus de la modale** (non tronquée).
   - Interrupteurs **Rec On/Off** indépendants par mode d’alarme (**Présent**, **Absent**, **Nuit**).
+  - Bouton **Tester l’enregistrement** sur chaque caméra pour capturer un snapshot et un court extrait (5 s) vers tous les stockages activés dans *Paramètres → Stockage* (**Local**, **WebDAV**, **FTP**).
+  - Badge **`REC` / `VEILLE`** du tableau de bord indiquant uniquement les enregistrements déclenchés par **Sentinelle**.
   - **Interrupteur On/Off individuel sur chaque sirène** (intérieure et extérieure) libellé *Activé / Désactivé* permettant de lancer et d’arrêter manuellement la sirène, avec **arrêt automatique** à l’expiration de la durée configurée et repli sécurisé `homeassistant.turn_off`.
   - Bouton **Couper toutes les sirènes** affiché dès qu’une sirène est active ou que l’alarme est déclenchée.
 - **Diffuseurs TTS & Notifications push mobiles flexibles** :

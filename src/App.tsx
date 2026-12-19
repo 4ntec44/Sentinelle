@@ -533,6 +533,52 @@ export default function App() {
                 onDeleteCamera={(id) =>
                   wrapAction(() => apiCall(`/api/cameras/${encodeURIComponent(id)}`, undefined, 'DELETE'))
                 }
+                onTestCameraRecording={async (id) => {
+                  try {
+                    if (haBridge?.isHaEmbedded) {
+                      const res = (await haBridge.callApi(
+                        `/api/cameras/${encodeURIComponent(id)}/test-recording`,
+                        {}
+                      )) as {
+                        ok?: boolean;
+                        message?: string;
+                        error?: string;
+                        state?: AlarmSystemState;
+                      };
+                      if (res.state) setSystem(res.state);
+                      return {
+                        ok: Boolean(res.ok),
+                        message: res.message,
+                        error: res.error,
+                      };
+                    }
+                    const resp = await fetch(
+                      `/api/cameras/${encodeURIComponent(id)}/test-recording`,
+                      {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({}),
+                      }
+                    );
+                    const data = (await resp.json()) as {
+                      ok?: boolean;
+                      message?: string;
+                      error?: string;
+                      state?: AlarmSystemState;
+                    };
+                    if (data.state) setSystem(data.state);
+                    return {
+                      ok: Boolean(data.ok && resp.ok),
+                      message: data.message,
+                      error: data.error,
+                    };
+                  } catch (err: unknown) {
+                    return {
+                      ok: false,
+                      error: err instanceof Error ? err.message : 'Erreur lors du test d’enregistrement.',
+                    };
+                  }
+                }}
                 onToggleSiren={(id) =>
                   wrapAction(() => apiCall(`/api/sirens/${encodeURIComponent(id)}/toggle`, {}))
                 }

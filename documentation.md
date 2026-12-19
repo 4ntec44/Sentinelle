@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.8)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.9)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -144,6 +144,8 @@ Cet onglet est placé immédiatement après **Capteurs**.
   - **Absent** : active ou désactive l’enregistrement en mode **Absent**.
   - **Nuit** : active ou désactive l’enregistrement en mode **Nuit**.
   - *(Aucun enregistrement forcé en mode Désarmé.)*
+- **Bouton `Tester l’enregistrement`** : disponible sur chaque carte caméra ; déclenche une capture réelle (snapshot JPEG + court extrait MP4 de 5 s) et l’envoie vers **toutes les destinations activées** dans *Paramètres → Stockage* (**Local**, **WebDAV** et/ou **FTP**), avec affichage immédiat du résultat et inscription dans le journal. Si aucun stockage n’est activé, un message d’erreur clair est affiché.
+- **Badge `REC` / `VEILLE` (Tableau de bord)** : reflète exclusivement les enregistrements lancés par **Sentinelle** (alarme déclenchée), indépendamment de l’état natif d’enregistrement continu de la caméra dans Home Assistant.
 
 ### Gestion des sirènes
 - **Création / Modification** via modale : nom, entité Home Assistant (`siren.*` ou `switch.*`), emplacement (**Intérieure** ou **Extérieure**) et **durée de sonnerie (en secondes)**.

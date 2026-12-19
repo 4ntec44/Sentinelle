@@ -711,7 +711,9 @@
     "recModeDisarmed": "Désarmé",
     "cameraMotionSensor": "Capteur de mouvement associé (optionnel)",
     "noMotionSensor": "Aucun capteur lié",
-    "motionSensorShort": "Mvt"
+    "motionSensorShort": "Mvt",
+    "testRecording": "Tester l’enregistrement",
+    "testingRecording": "Test en cours…"
   },
   "ha": {
     "title": "Passerelle Home Assistant",

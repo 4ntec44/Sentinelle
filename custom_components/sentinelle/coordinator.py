@@ -1923,6 +1923,160 @@ class SentinelleCoordinator:
                     blocking=False,
                 )
 
+    async def _async_test_camera_recording(self, cam_id: str) -> tuple[bool, str]:
+        """Teste la capture (snapshot + clip 5s) d'une caméra vers tous les stockages activés."""
+        cam_entity = ""
+        cam_name = cam_id
+        for meta in self._get_cameras_detail():
+            if str(meta.get("id") or "") == cam_id or str(meta.get("entity_id") or "") == cam_id:
+                cam_entity = str(meta.get("entity_id") or meta.get("id") or "")
+                cam_name = str(meta.get("name") or cam_entity)
+                break
+        if not cam_entity:
+            return False, "Caméra introuvable."
+
+        loc_cfg = self.storage_config.get("local", {})
+        wd_cfg = self.storage_config.get("webdav", {})
+        ftp_cfg = self.storage_config.get("ftp", {})
+
+        use_local = bool(loc_cfg.get("enabled"))
+        use_webdav = bool(wd_cfg.get("enabled") and str(wd_cfg.get("url") or "").strip())
+        use_ftp = bool(ftp_cfg.get("enabled") and str(ftp_cfg.get("host") or "").strip())
+
+        if not (use_local or use_webdav or use_ftp):
+            return False, "Aucun espace de stockage n’est activé dans Paramètres → Stockage."
+
+        base_dir = (
+            self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
+            if use_local
+            else tempfile.gettempdir()
+        )
+        try:
+            await self.hass.async_add_executor_job(lambda: os.makedirs(base_dir, exist_ok=True))
+        except Exception as err:  # noqa: BLE001
+            return False, f"Impossible de créer le dossier de stockage ({base_dir}) : {err}"
+
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        safe_cam = cam_entity.replace(".", "_")
+        candidates: list[tuple[str, str]] = []
+        capture_errors: list[str] = []
+
+        if self.hass.services.has_service("camera", "snapshot"):
+            jpg_name = f"sentinelle_test_{stamp}_{safe_cam}.jpg"
+            jpg_path = os.path.join(base_dir, jpg_name)
+            try:
+                await self.hass.services.async_call(
+                    "camera",
+                    "snapshot",
+                    {"entity_id": cam_entity, "filename": jpg_path},
+                    blocking=True,
+                )
+                candidates.append((jpg_path, jpg_name))
+            except Exception as err:  # noqa: BLE001
+                capture_errors.append(f"snapshot : {err}")
+        else:
+            capture_errors.append("service camera.snapshot indisponible")
+
+        record_started = False
+        if self.hass.services.has_service("camera", "record"):
+            mp4_name = f"sentinelle_test_{stamp}_{safe_cam}.mp4"
+            mp4_path = os.path.join(base_dir, mp4_name)
+            try:
+                await self.hass.services.async_call(
+                    "camera",
+                    "record",
+                    {
+                        "entity_id": cam_entity,
+                        "filename": mp4_path,
+                        "duration": 5,
+                        "lookback": 0,
+                    },
+                    blocking=False,
+                )
+                candidates.append((mp4_path, mp4_name))
+                record_started = True
+            except Exception as err:  # noqa: BLE001
+                capture_errors.append(f"record : {err}")
+
+        # Attendre que le snapshot/clip soit bien écrit sur disque
+        if record_started:
+            for _ in range(10):
+                await asyncio.sleep(1)
+                if all(os.path.isfile(p) and os.path.getsize(p) > 0 for p, _ in candidates):
+                    break
+        elif candidates:
+            for _ in range(4):
+                if all(os.path.isfile(p) and os.path.getsize(p) > 0 for p, _ in candidates):
+                    break
+                await asyncio.sleep(0.5)
+
+        created_files = [(p, n) for p, n in candidates if os.path.isfile(p) and os.path.getsize(p) > 0]
+        if not created_files:
+            detail = " ; ".join(capture_errors) if capture_errors else "Aucun fichier généré par Home Assistant."
+            self._append_event(
+                "warning",
+                f"Test d’enregistrement échoué ({cam_name})",
+                detail,
+                cam_entity,
+            )
+            self._notify_entities()
+            await self._async_save()
+            return False, f"Échec de la capture pour {cam_name} : {detail}"
+
+        ok_dests: list[str] = []
+        err_dests: list[str] = []
+        file_names = ", ".join(n for _, n in created_files)
+
+        if use_local:
+            ok_dests.append(f"Local ({base_dir})")
+
+        if use_webdav:
+            try:
+                for fpath, fname in created_files:
+                    await self.hass.async_add_executor_job(
+                        self._upload_webdav_file_sync, wd_cfg, fpath, fname
+                    )
+                ok_dests.append("WebDAV")
+            except Exception as err:  # noqa: BLE001
+                err_dests.append(f"WebDAV ({err})")
+
+        if use_ftp:
+            try:
+                for fpath, fname in created_files:
+                    await self.hass.async_add_executor_job(
+                        self._upload_ftp_file_sync, ftp_cfg, fpath, fname
+                    )
+                ok_dests.append("FTP")
+            except Exception as err:  # noqa: BLE001
+                err_dests.append(f"FTP ({err})")
+
+        if not use_local:
+            for fpath, _ in created_files:
+                try:
+                    os.remove(fpath)
+                except OSError:
+                    pass
+
+        if ok_dests and not err_dests:
+            msg = f"Test réussi ({cam_name}) : {file_names} → {', '.join(ok_dests)}."
+            self._append_event("info", f"Test d’enregistrement réussi ({cam_name})", msg, cam_entity)
+            self._notify_entities()
+            await self._async_save()
+            return True, msg
+
+        if ok_dests and err_dests:
+            msg = f"Test partiel ({cam_name}) : OK sur {', '.join(ok_dests)} · Échec sur {', '.join(err_dests)}."
+            self._append_event("warning", f"Test d’enregistrement partiel ({cam_name})", msg, cam_entity)
+            self._notify_entities()
+            await self._async_save()
+            return False, msg
+
+        msg = f"Échec de l’envoi ({cam_name}) : {', '.join(err_dests)}."
+        self._append_event("warning", f"Test d’enregistrement échoué ({cam_name})", msg, cam_entity)
+        self._notify_entities()
+        await self._async_save()
+        return False, msg
+
     def _render_announcement_rule(self, rule_key: str, **kwargs: Any) -> str:
         rule = self.tts_rules.get(rule_key)
         if not rule:
@@ -3119,6 +3273,10 @@ class SentinelleCoordinator:
                 }
                 return await self.hass.async_add_executor_job(self._test_ftp_sync, eff_cfg)
             return False, "Type de stockage inconnu."
+
+        if action == "test_camera_recording":
+            cid = str(payload.get("id") or "")
+            return await self._async_test_camera_recording(cid)
 
         return False, f"Action inconnue : {action}"
 

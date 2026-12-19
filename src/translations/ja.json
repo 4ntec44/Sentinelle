@@ -711,7 +711,9 @@
     "recModeDisarmed": "解除",
     "cameraMotionSensor": "連携する人感センサー（任意）",
     "noMotionSensor": "連携センサーなし",
-    "motionSensorShort": "動体"
+    "motionSensorShort": "動体",
+    "testRecording": "録画をテスト",
+    "testingRecording": "テスト中…"
   },
   "ha": {
     "title": "Home Assistant ゲートウェイ",

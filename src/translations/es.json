@@ -711,7 +711,9 @@
     "recModeDisarmed": "Desarmado",
     "cameraMotionSensor": "Sensor de movimiento asociado (opcional)",
     "noMotionSensor": "Ningún sensor vinculado",
-    "motionSensorShort": "Mov"
+    "motionSensorShort": "Mov",
+    "testRecording": "Probar grabación",
+    "testingRecording": "Probando…"
   },
   "ha": {
     "title": "Pasarela Home Assistant",

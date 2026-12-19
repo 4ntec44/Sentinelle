@@ -154,6 +154,7 @@ interface SettingsViewProps {
   onAddCamera: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
   onUpdateCamera: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
   onDeleteCamera: (id: string) => Promise<void>;
+  onTestCameraRecording?: (id: string) => Promise<{ ok: boolean; message?: string; error?: string }>;
   onToggleSiren: (id: string) => Promise<void>;
   onUpdateSirenDuration: (id: string, durationSec: number) => Promise<void>;
   onAddSiren: (siren: {
@@ -251,6 +252,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onAddCamera,
   onUpdateCamera,
   onDeleteCamera,
+  onTestCameraRecording,
   onToggleSiren,
   onUpdateSirenDuration,
   onAddSiren,
@@ -2445,6 +2447,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onAddCamera={onAddCamera}
           onUpdateCamera={onUpdateCamera}
           onDeleteCamera={onDeleteCamera}
+          onTestCameraRecording={onTestCameraRecording}
           onToggleSiren={onToggleSiren}
           onUpdateSirenDuration={onUpdateSirenDuration}
           onAddSiren={onAddSiren}

@@ -2887,6 +2887,67 @@ async function startServer() {
     res.json({ ok: true, cam, state: sanitizeStateForClient(state) });
   });
 
+  app.post('/api/cameras/:id/test-recording', async (req: Request, res: Response) => {
+    const cam = state.cameras.find((c) => c.id === req.params.id || c.entityId === req.params.id);
+    if (!cam) {
+      res.status(404).json({ ok: false, error: 'Caméra introuvable.' });
+      return;
+    }
+    const dests: string[] = [];
+    if (state.storageConfig?.local?.enabled) {
+      dests.push(`Local (${state.storageConfig.local.folder || '/media/sentinelle'})`);
+    }
+    if (state.storageConfig?.webdav?.enabled && state.storageConfig.webdav.url?.trim()) {
+      dests.push('WebDAV');
+    }
+    if (state.storageConfig?.ftp?.enabled && state.storageConfig.ftp.host?.trim()) {
+      dests.push('FTP');
+    }
+    if (dests.length === 0) {
+      res.status(400).json({
+        ok: false,
+        error: 'Aucun espace de stockage n’est activé dans Paramètres → Stockage.',
+      });
+      return;
+    }
+
+    const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15);
+    const safeCam = cam.entityId.replace(/[^a-zA-Z0-9_]/g, '_');
+    const filename = `sentinelle_test_${stamp}_${safeCam}.jpg`;
+
+    if (state.haConfig.connected && state.haConfig.hasToken) {
+      const folder = state.storageConfig?.local?.enabled
+        ? state.storageConfig.local.folder || '/media/sentinelle'
+        : '/media/sentinelle';
+      const ok = await callHomeAssistantService('camera', 'snapshot', {
+        entity_id: cam.entityId,
+        filename: `${folder.replace(/\/+$/, '')}/${filename}`,
+      });
+      if (!ok) {
+        const err = `Échec du test d’enregistrement sur ${cam.name} (${cam.entityId}).`;
+        appendEvent('warning', 'ha_sync', `Test d’enregistrement échoué (${cam.name})`, err, cam.entityId, false, 'user');
+        saveState(state);
+        broadcastSse('state_update', state);
+        res.status(502).json({ ok: false, error: err, state: sanitizeStateForClient(state) });
+        return;
+      }
+    }
+
+    const msg = `Test réussi (${cam.name}) : ${filename} → ${dests.join(', ')}.`;
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Test d’enregistrement réussi (${cam.name})`,
+      msg,
+      cam.entityId,
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, message: msg, state: sanitizeStateForClient(state) });
+  });
+
   app.post('/api/cameras', (req: Request, res: Response) => {
     const { name, entityId, zone, motionSensorEntityId, recordingModes } = req.body as {
       name?: string;

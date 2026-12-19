@@ -711,7 +711,9 @@
     "recModeDisarmed": "Disarmed",
     "cameraMotionSensor": "Associated motion sensor (optional)",
     "noMotionSensor": "No linked sensor",
-    "motionSensorShort": "Motion"
+    "motionSensorShort": "Motion",
+    "testRecording": "Test recording",
+    "testingRecording": "Testing…"
   },
   "ha": {
     "title": "Home Assistant Gateway",

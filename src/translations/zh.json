@@ -711,7 +711,9 @@
     "recModeDisarmed": "撤防",
     "cameraMotionSensor": "关联的移动传感器（可选）",
     "noMotionSensor": "未关联传感器",
-    "motionSensorShort": "移动"
+    "motionSensorShort": "移动",
+    "testRecording": "测试录像",
+    "testingRecording": "测试中…"
   },
   "ha": {
     "title": "Home Assistant 网关",

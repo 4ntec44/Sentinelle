@@ -711,7 +711,9 @@
     "recModeDisarmed": "Disarmato",
     "cameraMotionSensor": "Sensore di movimento associato (opzionale)",
     "noMotionSensor": "Nessun sensore collegato",
-    "motionSensorShort": "Mov"
+    "motionSensorShort": "Mov",
+    "testRecording": "Testa registrazione",
+    "testingRecording": "Test in corso…"
   },
   "ha": {
     "title": "Gateway Home Assistant",

@@ -953,6 +953,10 @@ export async function dispatchHaApiCall(
     payload = { id: decodeURIComponent(m![1]), patch: obj };
   } else if (url === '/api/tts/announce') {
     action = 'announce_tts';
+  } else if (url.match(/^\/api\/cameras\/(.+)\/test-recording$/)) {
+    const m = url.match(/^\/api\/cameras\/(.+)\/test-recording$/);
+    action = 'test_camera_recording';
+    payload = { id: decodeURIComponent(m![1]) };
   } else if (url.match(/^\/api\/cameras\/(.+)\/toggle$/)) {
     const m = url.match(/^\/api\/cameras\/(.+)\/toggle$/);
     action = 'toggle_camera';

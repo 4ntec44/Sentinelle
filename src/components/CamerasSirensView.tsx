@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Camera,
   Check,
+  CheckCircle2,
   Clock,
+  Loader2,
   Pencil,
   Plus,
   Siren,
@@ -31,6 +34,7 @@ interface CamerasSirensViewProps {
   onAddCamera?: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
   onUpdateCamera?: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
   onDeleteCamera?: (id: string) => Promise<void>;
+  onTestCameraRecording?: (id: string) => Promise<{ ok: boolean; message?: string; error?: string }>;
   onAddSiren?: (siren: {
     name: string;
     entityId: string;
@@ -64,6 +68,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   onAddCamera,
   onUpdateCamera,
   onDeleteCamera,
+  onTestCameraRecording,
   onAddSiren,
   onUpdateSiren,
   onDeleteSiren,
@@ -82,6 +87,10 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   const [camZone, setCamZone] = useState('Domicile');
   const [camMotionSensor, setCamMotionSensor] = useState('');
   const [savingCamera, setSavingCamera] = useState(false);
+  const [testingCamId, setTestingCamId] = useState<string | null>(null);
+  const [camTestResults, setCamTestResults] = useState<
+    Record<string, { ok: boolean; text: string }>
+  >({});
 
   // Siren modal state
   const [showSirenModal, setShowSirenModal] = useState(false);
@@ -180,6 +189,39 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
         [modeKey]: !current[modeKey],
       },
     });
+  };
+
+  const handleTestCameraRecording = async (cam: CameraDevice) => {
+    if (!onTestCameraRecording || testingCamId) return;
+    setTestingCamId(cam.id);
+    setCamTestResults((prev) => {
+      const next = { ...prev };
+      delete next[cam.id];
+      return next;
+    });
+    try {
+      const res = await onTestCameraRecording(cam.id);
+      setCamTestResults((prev) => ({
+        ...prev,
+        [cam.id]: {
+          ok: res.ok,
+          text:
+            res.ok
+              ? res.message || t('camerasSirens.testRecording')
+              : res.error || res.message || 'Erreur lors du test.',
+        },
+      }));
+    } catch (err: unknown) {
+      setCamTestResults((prev) => ({
+        ...prev,
+        [cam.id]: {
+          ok: false,
+          text: err instanceof Error ? err.message : 'Erreur lors du test.',
+        },
+      }));
+    } finally {
+      setTestingCamId(null);
+    }
   };
 
   // Open add camera
@@ -486,6 +528,45 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                       );
                     })}
                   </div>
+
+                  {onTestCameraRecording && (
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      <button
+                        type="button"
+                        disabled={testingCamId === cam.id || Boolean(testingCamId)}
+                        onClick={() => void handleTestCameraRecording(cam)}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 text-xs font-medium hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {testingCamId === cam.id ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>{t('camerasSirens.testingRecording')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Video className="w-3.5 h-3.5" />
+                            <span>{t('camerasSirens.testRecording')}</span>
+                          </>
+                        )}
+                      </button>
+                      {camTestResults[cam.id] && (
+                        <div
+                          className={`flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] leading-snug ${
+                            camTestResults[cam.id].ok
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : 'bg-rose-50 border-rose-200 text-rose-800'
+                          }`}
+                        >
+                          {camTestResults[cam.id].ok ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-600" />
+                          ) : (
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-600" />
+                          )}
+                          <span className="break-words">{camTestResults[cam.id].text}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
