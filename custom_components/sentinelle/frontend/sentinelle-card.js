@@ -43904,7 +43904,8 @@ var tD = ({ events: e, onClearEvents: t }) => {
 		}, n = (e) => {
 			e.key === "Escape" && f(!1);
 		}, r = (e) => {
-			y.current && e.target instanceof Node && y.current.contains(e.target) || T();
+			let t = typeof e.composedPath == "function" ? e.composedPath() : [];
+			y.current && (t.includes(y.current) || e.target instanceof Node && y.current.contains(e.target)) || T();
 		};
 		return document.addEventListener("mousedown", t), document.addEventListener("touchstart", t), document.addEventListener("keydown", n), window.addEventListener("resize", r), window.addEventListener("scroll", r, !0), () => {
 			window.clearTimeout(e), document.removeEventListener("mousedown", t), document.removeEventListener("touchstart", t), document.removeEventListener("keydown", n), window.removeEventListener("resize", r), window.removeEventListener("scroll", r, !0);
@@ -44037,7 +44038,10 @@ var tD = ({ events: e, onClearEvents: t }) => {
 					children: D
 				}), /* @__PURE__ */ X.jsx(R, { className: `w-3.5 h-3.5 shrink-0 opacity-60 transition-transform duration-150 ${d ? "rotate-180" : ""}` })]
 			}),
-			O && typeof document < "u" && nD.createPortal(O, document.body)
+			O && typeof document < "u" && nD.createPortal(O, (() => {
+				let e = _.current?.getRootNode();
+				return e instanceof ShadowRoot ? e.querySelector(".sentinelle-root") || e : document.body;
+			})())
 		]
 	});
 }, iD = ({ system: e, availableSpeakers: t, onAddSpeaker: n, onUpdateSpeaker: r, onDeleteSpeaker: i, onUpdateRule: a, onAnnounce: o }) => {

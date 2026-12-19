@@ -140,7 +140,12 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     };
 
     const handleScrollOrResize = (event: Event) => {
-      if (listboxRef.current && event.target instanceof Node && listboxRef.current.contains(event.target)) {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      if (
+        listboxRef.current &&
+        (path.includes(listboxRef.current) ||
+          (event.target instanceof Node && listboxRef.current.contains(event.target)))
+      ) {
         return;
       }
       updatePosition();
@@ -346,7 +351,16 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
       {dropdownNode &&
         typeof document !== 'undefined' &&
-        createPortal(dropdownNode, document.body)}
+        createPortal(
+          dropdownNode,
+          (() => {
+            const root = containerRef.current?.getRootNode();
+            if (root instanceof ShadowRoot) {
+              return (root.querySelector('.sentinelle-root') as Element | null) || root;
+            }
+            return document.body;
+          })()
+        )}
     </div>
   );
 };
