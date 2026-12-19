@@ -418,7 +418,9 @@
       "customScriptNoParams": "This script requires no input parameters.",
       "customScriptConfigureBtn": "Configure parameters",
       "customScriptParamsTitle": "Script parameters",
-      "customScriptParamsSubtitle": "Fill in the input parameters required by this script. You can use $TEXTE$ for the message and {title} for the title.",
+      "customScriptParamsSubtitle": "Fill in the input parameters required by this script.",
+      "customScriptAutoMessageNote": "The alert message is populated automatically from the automatic announcement rules configured in this tab.",
+      "customScriptNoSpeakers": "No speaker configured in \"Connected Speakers\"",
       "customScriptSaveBtn": "Save",
       "customScriptCancelBtn": "Cancel",
       "customScriptTestSent": "Test sent via the custom script."

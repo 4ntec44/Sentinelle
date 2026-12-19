@@ -418,7 +418,9 @@
       "customScriptNoParams": "Ce script ne demande aucun paramètre.",
       "customScriptConfigureBtn": "Configurer les paramètres",
       "customScriptParamsTitle": "Paramètres du script",
-      "customScriptParamsSubtitle": "Renseignez les paramètres attendus par ce script. Vous pouvez utiliser $TEXTE$ pour le message et {title} pour le titre.",
+      "customScriptParamsSubtitle": "Renseignez les paramètres attendus par ce script.",
+      "customScriptAutoMessageNote": "Le message d’alerte est rempli automatiquement à partir des règles d’annonces automatiques définies dans cet onglet.",
+      "customScriptNoSpeakers": "Aucune enceinte configurée dans « Hauts-parleurs Connectés »",
       "customScriptSaveBtn": "Enregistrer",
       "customScriptCancelBtn": "Annuler",
       "customScriptTestSent": "Test envoyé via le script personnalisé."

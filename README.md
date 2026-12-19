@@ -1,41 +1,76 @@
 # Sentinelle — Centrale d’Alarme Domotique
 
 <p align="left">
-  <img src="custom_components/sentinelle/icon.png" alt="Icône Sentinelle" width="96" height="96" />
-  <img src="custom_components/sentinelle/logo.png" alt="Logo Sentinelle" width="96" height="96" />
+  <img src="custom_components/sentinelle/brand/icon.png" alt="Icône Sentinelle" width="96" height="96" />
+  <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.3.0`  
-**Domaine Home Assistant :** `sentinelle` · **Compatibilité :** HACS & installation manuelle (`local_push`)
+**Version :** `1.3.1`  
+**Domaine Home Assistant :** `sentinelle` · **Compatibilité :** HACS & installation manuelle (`local_push`)  
+**Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
 
 ## Description
 
-**Sentinelle** est une intégration complète de centrale d’alarme domotique pour Home Assistant, pensée pour fonctionner immédiatement dès l’installation (sans assistant de paramétrage initial bloquant) tout en offrant une administration fine des capteurs, caméras, sirènes, diffuseurs TTS, notifications push mobiles, zones et logiques d’intrusion avancées.
+**Sentinelle** est une intégration complète de centrale d’alarme domotique pour Home Assistant, pensée pour fonctionner immédiatement dès l’installation (sans assistant de paramétrage initial bloquant) tout en offrant une administration moderne des capteurs, claviers physiques, caméras, sirènes, diffuseurs TTS, notifications push mobiles (natives ou par script personnalisé), utilisateurs/invités, badges RFID, zones de géolocalisation et planifications horaires.
 
-Elle expose une entité officielle `alarm_control_panel.sentinelle`, un bouton de test **Panic**, les états en temps réel de tous vos détecteurs et caméras, des services dédiés ainsi qu’une carte Lovelace et un panneau latéral JavaScript natifs.
+Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sentinelle`, bouton **Panic**, capteur **Journal**, interrupteur **Panneau Latéral**), un panneau latéral JavaScript natif ainsi que la carte Lovelace `custom:sentinelle-card`.
 
 ---
 
 ## Documentation des principales fonctionnalités
 
-- **Installation simplifiée sans paramétrage initial (Zero-Config)** :
-  - Ajout en un clic depuis *Paramètres → Appareils et services → Ajouter une intégration → Sentinelle*.
-  - Découverte automatique des capteurs (`binary_sensor.*`) et caméras (`camera.*`) disponibles si aucun équipement spécifique n’a encore été restreint dans les options.
-- **Administration & Contrôles Home Assistant** :
-  - **Contrôles** : état d’activation de l’alarme (`disarmed`, `arming`, `armed_home`, `armed_away`, `armed_night`, `pending`, `triggered`), bouton **Panic** pour tester le déclenchement immédiat, interrupteurs TTS / Push Mobile / Logiques.
-  - **Capteurs** : suivi individuel de l’état de tous les détecteurs (ouverture, mouvement, sabotage 24h, technique 24h) et de l’état en direct de toutes les caméras connectées.
-- **3 modes d’armement & bascule directe** :
-  - Modes **Présent**, **Absent** et **Nuit** avec temporisations configurables (sortie/entrée sur Présent et Absent) et politique de sirènes conditionnelle (affichée uniquement lorsque des sirènes sont configurées).
-  - Passage direct d’un mode armé à un autre depuis le clavier sans désarmement préalable, tout en conservant le désarmement disponible à tout moment.
-- **Logiques avancées & Géolocalisation** :
-  - **Confirmation d’intrusion** : déclenchement uniquement si au moins 2 capteurs distincts sont activés dans un délai configurable (en secondes).
-  - **Contournement (Bypass)** : autorisation d’armer même si un capteur est resté ouvert.
-  - **Zones & Personnes** : armement automatique géolocalisé lorsque toutes les personnes sélectionnées quittent la zone domicile (avec distance de rappel en mètres) et désarmement automatique dès qu’une personne s’approche du domicile.
-- **Sécurité des accès & Code sous contrainte** :
-  - Codes PIN utilisateurs masqués (`******`) dans l’interface et badges **RFID / NFC** (`tag_scanned`).
-  - Code de désactivation sous contrainte : désarme l’alarme silencieusement tout en envoyant une alerte critique configurable.
-- **Diffuseurs TTS, Caméras, Sirènes & Notifications Push** :
-  - Gestion complète des enceintes **Google Home / Alexa**, réglage du temps de fonctionnement par sirène, activation/désactivation du **Push Mobile**, et carte Lovelace `custom:sentinelle-card` avec support multilingue (`fr`, `en`, `es`, `it`, `ja`, `zh-Hans`).
+- **Installation simplifiée (Zero-Config) & ressources graphiques `brand/`** :
+  - Ajout en un clic depuis *Paramètres → Appareils et services → Ajouter une intégration → Sentinelle*, sans formulaire bloquant préalable.
+  - Dossier `custom_components/sentinelle/brand/` intégré contenant les 2 icônes et 2 logos officiels (`icon.png`, `icon@2x.png`, `logo.png`, `logo@2x.png`).
+  - **Aucune caméra n’est enregistrée par défaut à l’installation** : l’ajout et la configuration se font ensuite depuis *Paramètres → Caméras & Sirènes*.
+- **Administration Home Assistant épurée** :
+  - **Contrôles** :
+    - `Sentinelle` : état et pilotage natif de l’alarme (`disarmed`, `arming`, `armed_home`, `armed_away`, `armed_night`, `pending`, `triggered`).
+    - `Panic` : bouton de test permettant de déclencher immédiatement l’alarme en mode test.
+  - **Capteurs** :
+    - `Journal` : affiche le dernier évènement enregistré dans le journal (avec titre, détail, horodatage, sévérité et source en attributs).
+  - **Configuration** :
+    - `Panneau Latéral` : interrupteur On/Off pour afficher ou masquer le tableau de bord Sentinelle dans la barre latérale de Home Assistant.
+  - Purge automatique des anciennes entités obsolètes (capteurs individuels, sélecteurs `unavailable`, anciens switches) lors de la mise à jour.
+- **Clavier PIN & RFID optimisé** :
+  - Saisie directe en 2 temps : tapez votre code PIN puis touchez directement l’icône du mode souhaité (**Présent**, **Absent**, **Nuit** ou **Désarmé**) pour exécuter l’action immédiatement.
+  - Bouton **X** pour effacer rapidement une saisie erronée (remplace l’ancien bouton « Armer »).
+  - Affichage minimaliste avec icônes agrandies (+56 % cumulé) sans libellés superflus.
+  - Bascule directe d’un mode armé à un autre sans désarmement préalable.
+- **Modes d’armement, capteurs & claviers physiques** :
+  - Modes **Présent**, **Absent** et **Nuit** avec temporisations de sortie/entrée, politique de sirènes conditionnelle et auto-contournement par mode.
+  - Onglet **Équipements** : bouton **Réduire/Développer** global et affichage du nom réel de la pièce/zone Home Assistant (résolu via les registres entité/appareil/zone).
+  - **Capteurs de sabotage** : sélection du comportement par mode incluant le mode **Désarmé** (pratique pour le changement de piles sans déclenchement intempestif).
+  - **Capteurs techniques** : filtrage strict selon le sous-type sélectionné (ex. détecteur de fumée = capteurs `smoke` uniquement).
+  - **Claviers physiques déportés** : activation On/Off et sélection multi-périphériques parmi les claviers/panneaux déclarés dans Home Assistant.
+  - Listes déroulantes avec **champ de recherche intégré** insensible aux accents dès qu’une liste dépasse 10 éléments.
+- **Caméras & Sirènes (gestion complète CRUD)** :
+  - Onglet **Caméras & Sirènes** placé juste après **Capteurs**.
+  - Création, modification et suppression directe (sans fenêtre de confirmation superflue) des caméras et des sirènes.
+  - Sélection de la **Zone / Pièce** depuis un menu déroulant synchronisé avec les zones/pièces Home Assistant.
+  - Association d’un **capteur de mouvement dédié** à chaque caméra pour suivre la détection de mouvement en temps réel.
+  - Interrupteurs **Rec On/Off** indépendants par mode d’alarme (**Présent**, **Absent**, **Nuit**).
+- **Diffuseurs TTS & Notifications push mobiles flexibles** :
+  - Gestion des enceintes **Google Home / Alexa** (*Hauts-parleurs Connectés*) et règles d’annonces vocales automatiques par évènement.
+  - Choix du mode de notification push mobile dans *Paramètres → Diffuseurs → Temporisations & Notifications Mobile App* :
+    - **Notification par défaut** : envoi standard via les périphériques `notify.mobile_app_*` sélectionnés (sans paramètres additionnels).
+    - **Script personnalisé de notification** : sélection de n’importe quel script Home Assistant dans une liste déroulante avec recherche.
+      - Ouverture automatique d’une modale de configuration **uniquement si le script attend des paramètres d’entrée visibles**.
+      - Les champs **Message** / **Message d’alerte** sont automatiquement masqués et alimentés dynamiquement par le texte issu des **règles d’annonces automatiques** du même onglet.
+      - Tout champ **Enceinte** propose automatiquement un menu déroulant des enceintes enregistrées dans **Hauts-parleurs Connectés**.
+- **Utilisateurs, Invités temporaires & Code sous contrainte** :
+  - Codes PIN résidents/administrateurs masqués (`******`) et badges **RFID / NFC** (`tag_scanned`).
+  - **Gestion des invités** via modale complète : nom, code PIN, catégorie (*Ami*, *Aide ménagère*, *Baby sitter*, *Travaux*, *Famille*), option de **destruction après le 1er désarmement**, plage de dates via calendrier (`jj/mm/aaaa`), plage horaire optionnelle (24h/24 si vide) et jours de la semaine autorisés.
+  - Purge automatique des codes invités expirés et notification mobile aux destinataires configurés si un code invité est utilisé en dehors de sa période autorisée.
+  - **Code de désactivation sous contrainte** : désarme silencieusement tout en déclenchant une alerte critique discrète.
+- **Logiques avancées, Géolocalisation & Planification** :
+  - **Confirmation d’intrusion** multi-capteurs avec délai configurable et **contournement** des capteurs ouverts.
+  - **Armement automatique géolocalisé** (sans annonce vocale inutile lorsque le logement est vide).
+  - **Désarmement automatique géolocalisé** : si l’alarme a été désarmée par géolocalisation, elle se **réactive automatiquement en mode Présent après 5 minutes de présence** dans la zone définie.
+  - **Notification de sortie de zone** : option On/Off alertant par notification mobile lorsqu’une personne quitte la zone alors que l’alarme n’est pas armée.
+  - **Planification horaire** : cadre dédié permettant d’activer/désactiver et programmer les heures d’armement et désarmement automatique par mode et par jour de la semaine.
+- **Interface multilingue** :
+  - Prise en charge complète de 6 langues : Français (`fr`), Anglais (`en`), Espagnol (`es`), Italien (`it`), Japonais (`ja`) et Chinois simplifié (`zh-Hans`).
 
 ---
 
@@ -48,18 +83,19 @@ L’intégration `custom_components/sentinelle/` et le fichier `hacs.json` se tr
 3. Recherchez **Sentinelle**, installez l’intégration et redémarrez Home Assistant.
 
 ### Installation manuelle
-1. Copiez le dossier `custom_components/sentinelle/` dans `/config/custom_components/sentinelle/` (ou téléchargez le package `.zip` depuis l’onglet **Home Assistant** de l’application compagnon).
+1. Copiez le dossier `custom_components/sentinelle/` dans `/config/custom_components/sentinelle/` (ou téléchargez l’archive `.zip` depuis l’onglet **Home Assistant** de l’application compagnon).
 2. Redémarrez Home Assistant.
 
 ### Configuration initiale
 1. Allez dans **Paramètres → Appareils et services → Ajouter une intégration → Sentinelle** (installation immédiate sans formulaire préalable).
-2. Ouvrez **Configurer** sur l’intégration pour ajuster vos capteurs, caméras, zones, personnes, logiques ou badges RFID, et utilisez le panneau latéral **Sentinelle** ou la carte `custom:sentinelle-card`.
+2. Ouvrez le panneau latéral **Sentinelle** (ou ajoutez la carte `custom:sentinelle-card`) pour configurer vos capteurs, caméras, sirènes, enceintes, notifications, utilisateurs et logiques.
+3. Consultez [`documentation.md`](documentation.md) pour le détail complet de chaque option et de son impact.
 
 ---
 
 ## Application web compagnon (optionnelle)
 
-Le dépôt inclut également l’interface web compagnon (`src/`, `server.ts`) permettant de concevoir vos règles, générer vos exports YAML/PDF et pré-injecter votre configuration dans le package de l’intégration :
+Le dépôt inclut également l’interface web compagnon (`src/`, `server.ts`) permettant de configurer, simuler, exporter vos règles YAML/PDF et générer le package complet de l’intégration :
 
 ```bash
 npm install

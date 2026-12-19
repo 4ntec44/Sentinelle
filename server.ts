@@ -1123,33 +1123,60 @@ function isGuestWithinWindow(guest: GuestPinUser, now = new Date()): boolean {
   return currentTime <= tt;
 }
 
+function normalizeScriptFieldKey(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function isScriptMessageField(name: string, label = ''): boolean {
+  const n = normalizeScriptFieldKey(name);
+  const l = normalizeScriptFieldKey(label);
+  return n.includes('message') || n.includes('texte_alerte') || n === 'msg' || l.includes('message');
+}
+
 function buildCustomScriptPayload(
   rawParams: Record<string, unknown> | undefined,
   title: string,
-  detail: string
+  detail: string,
+  scriptEntityId?: string
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  if (!rawParams || typeof rawParams !== 'object') return out;
-  for (const [key, val] of Object.entries(rawParams)) {
-    if (val === undefined || val === null) continue;
-    if (typeof val === 'string') {
-      const trimmed = val.trim();
-      if (!trimmed) {
-        const lower = key.toLowerCase();
-        if (lower.includes('message') || lower.includes('texte') || lower.includes('text')) {
-          out[key] = detail;
-        } else if (lower.includes('titre') || lower.includes('title')) {
-          out[key] = title;
+  if (rawParams && typeof rawParams === 'object') {
+    for (const [key, val] of Object.entries(rawParams)) {
+      if (val === undefined || val === null || isScriptMessageField(key)) continue;
+      if (typeof val === 'string') {
+        const trimmed = val.trim();
+        if (!trimmed) {
+          const lower = normalizeScriptFieldKey(key);
+          if (lower.includes('titre') || lower.includes('title')) {
+            out[key] = title;
+          }
+          continue;
         }
-        continue;
+        out[key] = trimmed
+          .replace(/\$TEXTE\$/g, detail)
+          .replace(/\{message\}/g, detail)
+          .replace(/\$TITRE\$/g, title)
+          .replace(/\{title\}/g, title);
+      } else {
+        out[key] = val;
       }
-      out[key] = trimmed
-        .replace(/\$TEXTE\$/g, detail)
-        .replace(/\{message\}/g, detail)
-        .replace(/\$TITRE\$/g, title)
-        .replace(/\{title\}/g, title);
-    } else {
-      out[key] = val;
+    }
+  }
+  const scriptsPool =
+    state.availableScripts && state.availableScripts.length > 0
+      ? state.availableScripts
+      : SIMULATED_HA_SCRIPTS_CATALOG;
+  const meta = scriptEntityId
+    ? scriptsPool.find((sc) => sc.entityId === scriptEntityId)
+    : undefined;
+  if (meta) {
+    for (const f of meta.fields) {
+      if (isScriptMessageField(f.name, f.label)) {
+        out[f.name] = detail;
+      }
     }
   }
   return out;
@@ -1170,7 +1197,12 @@ function dispatchMobilePushToTargets(
     const serviceName = scriptId.startsWith('script.')
       ? scriptId.slice('script.'.length)
       : scriptId;
-    const scriptData = buildCustomScriptPayload(state.pushCustomScriptParams, title, detail);
+    const scriptData = buildCustomScriptPayload(
+      state.pushCustomScriptParams,
+      title,
+      detail,
+      scriptId
+    );
     if (state.haConfig.connected && state.haConfig.hasToken && serviceName) {
       void callHomeAssistantService('script', serviceName, scriptData);
     }
@@ -3645,7 +3677,7 @@ async function startServer() {
         await callHomeAssistantService(
           'script',
           serviceName,
-          buildCustomScriptPayload(state.pushCustomScriptParams, notifTitle, notifMessage)
+          buildCustomScriptPayload(state.pushCustomScriptParams, notifTitle, notifMessage, scriptId)
         );
       }
     } else {
@@ -4325,7 +4357,7 @@ async function startServer() {
 
   // Home Assistant Custom Integration (Python + JS Lovelace) Explorer & ZIP Export (at repo root)
   const HA_CUSTOM_COMPONENTS_DIR = path.join(__dirname, 'custom_components');
-  const HA_ROOT_FILES = ['hacs.json', 'README.md'];
+  const HA_ROOT_FILES = ['hacs.json', 'README.md', 'documentation.md'];
 
   const buildPresetPayload = (maskCodes = false) => ({
     sensors: [],

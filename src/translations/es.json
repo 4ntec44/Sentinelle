@@ -418,7 +418,9 @@
       "customScriptNoParams": "Este script no requiere parámetros.",
       "customScriptConfigureBtn": "Configurar parámetros",
       "customScriptParamsTitle": "Parámetros del script",
-      "customScriptParamsSubtitle": "Complete los parámetros esperados. Puede usar $TEXTE$ para el mensaje y {title} para el título.",
+      "customScriptParamsSubtitle": "Complete los parámetros esperados por este script.",
+      "customScriptAutoMessageNote": "El mensaje de alerta se rellena automáticamente a partir de las reglas de anuncios automáticos de esta pestaña.",
+      "customScriptNoSpeakers": "Ningún altavoz configurado en «Altavoces conectados»",
       "customScriptSaveBtn": "Guardar",
       "customScriptCancelBtn": "Cancelar",
       "customScriptTestSent": "Prueba enviada mediante el script personalizado."

@@ -371,11 +371,51 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [system.availableScripts, haScriptsCatalog]);
 
+  const normalizeScriptFieldKey = (value: string) =>
+    value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+  const isScriptMessageField = (field: { name: string; label?: string }) => {
+    const n = normalizeScriptFieldKey(field.name || '');
+    const l = normalizeScriptFieldKey(field.label || '');
+    return (
+      n.includes('message') ||
+      n.includes('texte_alerte') ||
+      n === 'msg' ||
+      l.includes('message')
+    );
+  };
+
+  const isScriptSpeakerField = (field: { name: string; label?: string }) => {
+    const n = normalizeScriptFieldKey(field.name || '');
+    const l = normalizeScriptFieldKey(field.label || '');
+    return (
+      n.includes('enceinte') ||
+      n.includes('speaker') ||
+      n.includes('haut_parleur') ||
+      n.includes('hautparleur') ||
+      l.includes('enceinte') ||
+      l.includes('speaker') ||
+      l.includes('haut-parleur') ||
+      l.includes('haut parleur')
+    );
+  };
+
   const pushMode: PushNotificationMode =
     system.pushNotificationMode === 'custom_script' ? 'custom_script' : 'default';
   const selectedScriptObj = useMemo(
     () => availableScripts.find((sc) => sc.entityId === system.pushCustomScriptEntityId) || null,
     [availableScripts, system.pushCustomScriptEntityId]
+  );
+  const selectedScriptVisibleFields = useMemo(
+    () => (selectedScriptObj ? selectedScriptObj.fields.filter((f) => !isScriptMessageField(f)) : []),
+    [selectedScriptObj]
+  );
+  const selectedScriptHasMessageField = useMemo(
+    () => (selectedScriptObj ? selectedScriptObj.fields.some((f) => isScriptMessageField(f)) : false),
+    [selectedScriptObj]
   );
 
   const [scriptModalOpen, setScriptModalOpen] = useState(false);
@@ -385,7 +425,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const openScriptParamsModal = useCallback(
     (script: HaScriptOption, initialValues?: Record<string, unknown>) => {
       const nextParams: Record<string, unknown> = {};
-      for (const f of script.fields) {
+      const visibleFields = script.fields.filter((f) => !isScriptMessageField(f));
+      for (const f of visibleFields) {
         if (initialValues && Object.prototype.hasOwnProperty.call(initialValues, f.name)) {
           nextParams[f.name] = initialValues[f.name];
         } else if (f.type === 'boolean') {
@@ -1894,7 +1935,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           if (!scriptId) return;
                           setPushFeedback(null);
                           const chosen = availableScripts.find((sc) => sc.entityId === scriptId);
-                          if (chosen && chosen.fields.length > 0) {
+                          const visibleFields = chosen
+                            ? chosen.fields.filter((f) => !isScriptMessageField(f))
+                            : [];
+                          if (chosen && visibleFields.length > 0) {
                             const existingParams =
                               system.pushCustomScriptEntityId === scriptId
                                 ? system.pushCustomScriptParams
@@ -1924,7 +1968,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       />
                     </div>
 
-                    {selectedScriptObj && selectedScriptObj.fields.length > 0 && (
+                    {selectedScriptObj && selectedScriptVisibleFields.length > 0 && (
                       <button
                         type="button"
                         onClick={() =>
@@ -1938,26 +1982,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     )}
                   </div>
 
-                  {selectedScriptObj && selectedScriptObj.fields.length === 0 && (
+                  {selectedScriptObj && selectedScriptVisibleFields.length === 0 && (
                     <p className="text-[11px] text-slate-500">
                       {t('settings.broadcastersSection.customScriptNoParams')}
                     </p>
                   )}
 
+                  {selectedScriptHasMessageField && (
+                    <p className="text-[11px] text-slate-500">
+                      {t('settings.broadcastersSection.customScriptAutoMessageNote')}
+                    </p>
+                  )}
+
                   {selectedScriptObj &&
-                    selectedScriptObj.fields.length > 0 &&
+                    selectedScriptVisibleFields.length > 0 &&
                     system.pushCustomScriptParams &&
                     Object.keys(system.pushCustomScriptParams).length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
-                        {Object.entries(system.pushCustomScriptParams).map(([k, v]) => (
-                          <span
-                            key={k}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] text-slate-700 font-mono"
-                          >
-                            <span className="text-slate-500">{k}:</span>
-                            <span>{String(v)}</span>
-                          </span>
-                        ))}
+                        {Object.entries(system.pushCustomScriptParams)
+                          .filter(([k]) => {
+                            const fMeta = selectedScriptObj.fields.find((f) => f.name === k);
+                            return !isScriptMessageField({ name: k, label: fMeta?.label });
+                          })
+                          .map(([k, v]) => (
+                            <span
+                              key={k}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] text-slate-700 font-mono"
+                            >
+                              <span className="text-slate-500">{k}:</span>
+                              <span>{String(v)}</span>
+                            </span>
+                          ))}
                       </div>
                     )}
                 </div>
@@ -3166,90 +3221,121 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               }}
               className="space-y-3.5"
             >
-              {scriptDraft.fields.map((field) => {
-                const val = scriptDraftParams[field.name];
-                return (
-                  <div key={field.name} className="space-y-1">
-                    <label className="flex items-center justify-between text-xs font-medium text-slate-700">
-                      <span>
-                        {field.label}
-                        {field.required && <span className="text-red-600 ml-1">*</span>}
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-400">{field.name}</span>
-                    </label>
+              {scriptDraft.fields.some((f) => isScriptMessageField(f)) && (
+                <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+                  {t('settings.broadcastersSection.customScriptAutoMessageNote')}
+                </div>
+              )}
 
-                    {field.type === 'boolean' ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setScriptDraftParams((prev) => ({
-                            ...prev,
-                            [field.name]: !Boolean(prev[field.name]),
-                          }))
-                        }
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
-                          Boolean(val)
-                            ? 'bg-emerald-600 border-emerald-700 text-white'
-                            : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        <span>{Boolean(val) ? 'ON' : 'OFF'}</span>
-                      </button>
-                    ) : field.type === 'select' && field.options && field.options.length > 0 ? (
-                      <select
-                        value={String(val ?? '')}
-                        onChange={(e) =>
-                          setScriptDraftParams((prev) => ({
-                            ...prev,
-                            [field.name]: e.target.value,
-                          }))
-                        }
-                        required={Boolean(field.required)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                      >
-                        <option value="">--</option>
-                        {field.options.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    ) : field.type === 'number' ? (
-                      <input
-                        type="number"
-                        value={val !== undefined && val !== null ? String(val) : ''}
-                        onChange={(e) =>
-                          setScriptDraftParams((prev) => ({
-                            ...prev,
-                            [field.name]: e.target.value === '' ? '' : Number(e.target.value),
-                          }))
-                        }
-                        required={Boolean(field.required)}
-                        placeholder={field.defaultValue || ''}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                      />
-                    ) : (
-                      <input
-                        type="text"
-                        value={String(val ?? '')}
-                        onChange={(e) =>
-                          setScriptDraftParams((prev) => ({
-                            ...prev,
-                            [field.name]: e.target.value,
-                          }))
-                        }
-                        required={Boolean(field.required)}
-                        placeholder={field.defaultValue || ''}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-                      />
-                    )}
+              {scriptDraft.fields
+                .filter((field) => !isScriptMessageField(field))
+                .map((field) => {
+                  const val = scriptDraftParams[field.name];
+                  const isSpeaker = isScriptSpeakerField(field);
+                  return (
+                    <div key={field.name} className="space-y-1">
+                      <label className="flex items-center justify-between text-xs font-medium text-slate-700">
+                        <span>
+                          {field.label}
+                          {field.required && <span className="text-red-600 ml-1">*</span>}
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-400">{field.name}</span>
+                      </label>
 
-                    {field.description && (
-                      <p className="text-[11px] text-slate-500">{field.description}</p>
-                    )}
-                  </div>
-                );
-              })}
+                      {isSpeaker ? (
+                        system.speakers.length > 0 ? (
+                          <SearchableSelect
+                            ariaLabel={field.label}
+                            value={String(val ?? '')}
+                            onChange={(nextVal) =>
+                              setScriptDraftParams((prev) => ({
+                                ...prev,
+                                [field.name]: nextVal,
+                              }))
+                            }
+                            placeholder="--"
+                            searchPlaceholder={t('common.searchPlaceholder')}
+                            emptyText={t('common.noResults')}
+                            options={system.speakers.map((sp) => ({
+                              value: sp.name,
+                              label: `${sp.name} (${sp.entityId})`,
+                            }))}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                          />
+                        ) : (
+                          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                            {t('settings.broadcastersSection.customScriptNoSpeakers')}
+                          </div>
+                        )
+                      ) : field.type === 'boolean' ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setScriptDraftParams((prev) => ({
+                              ...prev,
+                              [field.name]: !Boolean(prev[field.name]),
+                            }))
+                          }
+                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                            Boolean(val)
+                              ? 'bg-emerald-600 border-emerald-700 text-white'
+                              : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span>{Boolean(val) ? 'ON' : 'OFF'}</span>
+                        </button>
+                      ) : field.type === 'select' && field.options && field.options.length > 0 ? (
+                        <SearchableSelect
+                          ariaLabel={field.label}
+                          value={String(val ?? '')}
+                          onChange={(nextVal) =>
+                            setScriptDraftParams((prev) => ({
+                              ...prev,
+                              [field.name]: nextVal,
+                            }))
+                          }
+                          placeholder="--"
+                          searchPlaceholder={t('common.searchPlaceholder')}
+                          emptyText={t('common.noResults')}
+                          options={field.options.map((opt) => ({ value: opt, label: opt }))}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                        />
+                      ) : field.type === 'number' ? (
+                        <input
+                          type="number"
+                          value={val !== undefined && val !== null ? String(val) : ''}
+                          onChange={(e) =>
+                            setScriptDraftParams((prev) => ({
+                              ...prev,
+                              [field.name]: e.target.value === '' ? '' : Number(e.target.value),
+                            }))
+                          }
+                          required={Boolean(field.required)}
+                          placeholder={field.defaultValue || ''}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                        />
+                      ) : (
+                        <input
+                          type="text"
+                          value={String(val ?? '')}
+                          onChange={(e) =>
+                            setScriptDraftParams((prev) => ({
+                              ...prev,
+                              [field.name]: e.target.value,
+                            }))
+                          }
+                          required={Boolean(field.required)}
+                          placeholder={field.defaultValue || ''}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                        />
+                      )}
+
+                      {field.description && (
+                        <p className="text-[11px] text-slate-500">{field.description}</p>
+                      )}
+                    </div>
+                  );
+                })}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button

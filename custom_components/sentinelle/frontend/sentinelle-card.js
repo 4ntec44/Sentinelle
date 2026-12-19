@@ -10359,7 +10359,7 @@ var yt = {
 			push_sent: "Push Mobile"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Paramètres du système\",\"subtitle\":\"Centralisation des réglages : modes d’armement, capteurs, diffuseurs TTS & push, utilisateurs/RFID, caméras, sirènes et interface\",\"navAria\":\"Sections des paramètres\",\"tabs\":{\"modes\":\"Modes d’armement\",\"sensors\":\"Capteurs\",\"broadcasters\":\"Diffuseurs\",\"users\":\"Utilisateurs\",\"cameras\":\"Caméras & Sirènes\",\"zonesPersons\":\"Zones & Personnes\",\"logics\":\"Logiques\",\"interface\":\"Interface\"},\"modesSection\":{\"title\":\"Configuration des modes d’armement\",\"subtitle\":\"Définissez les temporisations, sirènes et règles d’activation par type de capteur pour les modes Présent, Absent et Nuit\",\"modeTitle\":\"Mode {label}\",\"activeIntrusion\":\"{active}/{total} capteurs intrus. actifs\",\"enabled\":\"Activé\",\"hidden\":\"Masqué\",\"exitDelaySec\":\"Délai sortie (s)\",\"entryDelaySec\":\"Délai entrée (s)\",\"sirenPolicy\":\"Politique des sirènes\",\"sirenAll\":\"Sirènes intérieure + extérieure\",\"sirenInterior\":\"Sirène intérieure uniquement\",\"sirenSilent\":\"Silencieux (Push & TTS uniquement)\",\"autoBypassOpen\":\"Contourner auto si fenêtre ouverte\",\"rulesByType\":\"Règles par type de capteur\",\"openings\":\"Ouvertures\",\"motions\":\"Mouvements\",\"tamperTech\":\"Sabotage & Technique\",\"instant24h\":\"Immédiat 24h/24\",\"ruleAriaOpening\":\"Règle ouvertures pour {label}\",\"ruleAriaMotion\":\"Règle mouvements pour {label}\",\"bulkOff\":\"Ignorer tous\",\"bulkDelayed\":\"Temporisé (tous)\",\"bulkInstant\":\"Immédiat (tous)\"},\"sensorsSection\":{\"title\":\"Paramétrage individuel par détecteur & Équipements\",\"subtitle\":\"Réglez le comportement exact de chaque capteur pour les modes Présent, Absent et Nuit (Ignoré, Temporisé ou Immédiat)\",\"polling\":\"Interrogation…\",\"pollNetwork\":\"Interroger le réseau\",\"addSensor\":\"Ajouter un capteur\",\"availableDetectors\":\"Détecteurs disponibles\",\"reachableCount\":\"{available}/{total} accessibles sur le réseau\",\"totalEquipments\":\"Équipements au total\",\"equipmentsBreakdown\":\"{sensors} capteurs · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batterie faible (< 10%)\",\"noLowBattery\":\"Aucun capteur sous 10%\",\"namePlaceholder\":\"Nom (ex: Fenêtre bureau)\",\"entityPlaceholder\":\"Entité HA (ex: binary_sensor...)\",\"roomPlaceholder\":\"Pièce (ex: Bureau)\",\"defaultRoom\":\"Maison\",\"catOpeningOption\":\"Capteur d’ouverture\",\"catMotionOption\":\"Capteur de mouvement\",\"catTamperOption\":\"Capteur de sabotage\",\"catTechnicalOption\":\"Capteur technique 24h/24\",\"techSmoke\":\"Détecteur de fumée\",\"techNoCo\":\"Monoxyde d’azote (NO/CO)\",\"techGas\":\"Détecteur de gaz\",\"techFlood\":\"Détecteur d’inondation\",\"configure3ModesHint\":\"Paramétrez les 3 modes ci-dessous\",\"selectTypeLabel\":\"Type de capteur\",\"selectHaSensorLabel\":\"Capteur disponible dans Home Assistant\",\"loadingHaSensors\":\"Chargement des capteurs Home Assistant…\",\"noHaSensorsForType\":\"Aucun capteur disponible dans Home Assistant pour ce type\",\"techSubtypeLabel\":\"Sous-type technique\",\"cancelAddSensor\":\"Annuler\",\"saveSensor\":\"Enregistrer le capteur\",\"categories\":{\"opening\":\"Ouverture\",\"motion\":\"Mouvement\",\"tamper\":\"Sabotage\",\"technical\":\"Technique 24h\"},\"searchPlaceholder\":\"Rechercher capteur, pièce ou entité…\",\"empty\":\"Aucun capteur ne correspond à votre recherche.\",\"triggered\":\"DÉCLENCHÉ\",\"bypassed\":\"Contourné\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Cliquer pour tester/basculer l’accessibilité réseau\",\"networkReachable\":\"Accessible réseau\",\"networkUnreachable\":\"Inaccessible réseau\",\"batteryPct\":\"Batterie {pct}%\",\"lastPolled\":\"Dernière interrogation :\",\"unknown\":\"Inconnue\",\"active24hInstant\":\"Actif 24h/24 · Déclenchement immédiat\",\"sensorModeAria\":\"{name} en mode {label}\",\"behaviors\":{\"off\":\"Ignoré\",\"delayed\":\"Temporisé\",\"instant\":\"Immédiat\"},\"closeNormal\":\"Fermer / Normal\",\"simulate\":\"Simuler\",\"reintegrate\":\"Réintégrer\",\"bypass\":\"Contourner\",\"deleteAria\":\"Supprimer {name}\",\"physicalKeypadsTitle\":\"Claviers Physiques\",\"physicalKeypadsSubtitle\":\"Activez et sélectionnez les claviers physiques déportés déclarés dans Home Assistant\",\"noKeypadsAvailable\":\"Aucun clavier physique détecté dans Home Assistant\",\"addKeypadOption\":\"Ajouter un clavier physique…\",\"keypadCustomPlaceholder\":\"Entité manuelle (ex : alarm_control_panel.clavier_entree)\",\"noKeypadsSelected\":\"Aucun clavier physique sélectionné\"},\"broadcastersSection\":{\"title\":\"Temporisations & Notifications Mobile App\",\"subtitle\":\"Délais globaux d’entrée/sortie et alertes temps réel via notify.mobile_app ou script Home Assistant\",\"pushAllowed\":\"Push autorisé\",\"pushBlocked\":\"Push bloqué\",\"pushInactive\":\"Push non activé\",\"globalExitDelay\":\"Délai de sortie (armement)\",\"globalEntryDelay\":\"Délai d’entrée (porte principale)\",\"browserStatusLabel\":\"Statut notifications navigateur / PWA\",\"statusGranted\":\"Autorisées\",\"statusDenied\":\"Bloquées\",\"statusDefault\":\"Non demandées\",\"pushActiveBtn\":\"Notifications Push actives\",\"allowPushBtn\":\"Autoriser Push Mobile\",\"pushMobileOn\":\"notify.mobile_app : Activé\",\"pushMobileOff\":\"notify.mobile_app : Désactivé\",\"permissionDeniedNote\":\"Permission navigateur refusée — autorisez les notifications dans les réglages du navigateur.\",\"permissionGrantedNote\":\"Notifications navigateur autorisées et actives.\",\"pushChannelActivatedNote\":\"Canal Push activé pour l’alerte sous contrainte.\",\"duressAlertHint\":\"Paramétrage des alertes en cas de désactivation sous contrainte\",\"testPushBtn\":\"Envoyer notification test\",\"voiceOnBtn\":\"Synthèse vocale navigateur activée\",\"voiceOffBtn\":\"Synthèse vocale navigateur coupée\",\"mobileAppLabel\":\"Périphériques « Application mobile » (notify.mobile_app)\",\"mobileAppHint\":\"Sélectionnez les appareils Home Assistant de l’intégration Application mobile qui recevront les alertes\",\"addMobileAppOption\":\"Ajouter un périphérique mobile…\",\"noMobileAppSelected\":\"Aucun périphérique sélectionné (aucun envoi ciblé)\",\"noMobileAppAvailable\":\"Aucun périphérique Application mobile (notify.mobile_app) détecté\",\"mobileAppCustomPlaceholder\":\"Service manuel (ex : notify.mobile_app_iphone)\",\"addCustomBtn\":\"Ajouter\",\"mobileAppInvalidService\":\"Format attendu : notify.mobile_app_nom_du_périphérique\",\"mobileAppTestSent\":\"Notification de test envoyée via notify.mobile_app.\",\"mobileAppTestError\":\"Impossible d’envoyer la notification de test.\",\"refreshDevices\":\"Actualiser\",\"pushModeLabel\":\"Mode de notification push mobile\",\"pushModeDefault\":\"Notification par défaut\",\"pushModeDefaultHint\":\"Envoie une notification standard via notify.mobile_app sans paramètres personnalisés.\",\"pushModeCustomScript\":\"Script personnalisé de notification\",\"pushModeCustomScriptHint\":\"Exécute un script Home Assistant choisi pour envoyer vos alertes.\",\"customScriptSelectLabel\":\"Script Home Assistant\",\"customScriptPlaceholder\":\"Sélectionnez un script…\",\"noScriptsAvailable\":\"Aucun script Home Assistant détecté\",\"customScriptNoParams\":\"Ce script ne demande aucun paramètre.\",\"customScriptConfigureBtn\":\"Configurer les paramètres\",\"customScriptParamsTitle\":\"Paramètres du script\",\"customScriptParamsSubtitle\":\"Renseignez les paramètres attendus par ce script. Vous pouvez utiliser $TEXTE$ pour le message et {title} pour le titre.\",\"customScriptSaveBtn\":\"Enregistrer\",\"customScriptCancelBtn\":\"Annuler\",\"customScriptTestSent\":\"Test envoyé via le script personnalisé.\"},\"usersSection\":{\"pinTitle\":\"Codes PIN utilisateurs\",\"pinSubtitle\":\"Codes personnels pour armer et désarmer depuis le clavier ou mobile\",\"namePlaceholder\":\"Nom\",\"pinPlaceholder\":\"PIN (4-8 ch.)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Résident\",\"invite\":\"Invité\"},\"addPin\":\"Ajouter PIN\",\"codePrefix\":\"Code {code}\",\"active\":\"Actif\",\"disabled\":\"Désactivé\",\"suspend\":\"Suspendre\",\"activate\":\"Activer\",\"deleteAria\":\"Supprimer {name}\",\"rfidTitle\":\"Badges & Tags RFID / NFC\",\"rfidSubtitle\":\"Identifiants UID compatibles lecteur ESPHome PN532, Zigbee et NFC mobile\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Libellé badge\",\"holderPlaceholder\":\"Porteur\",\"enrollBadge\":\"Enrôler badge\",\"scansCount\":\"{count} lectures\",\"authorized\":\"Autorisé\",\"revoked\":\"Révoqué\",\"revoke\":\"Révoquer\",\"authorize\":\"Autoriser\",\"duressTitle\":\"Code de désactivation sous contrainte\",\"duressSubtitle\":\"Permet de désarmer l’alarme normalement en apparence tout en déclenchant une alerte silencieuse\",\"duressEnabled\":\"Activé\",\"duressDisabled\":\"Désactivé\",\"duressCodeLabel\":\"Code PIN sous contrainte (4 à 8 chiffres, distinct des codes utilisateurs)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Enregistrer le code\",\"duressAlertMovedHint\":\"Le paramétrage des canaux d’alerte (Notification push, autres) est disponible dans l’onglet Diffuseurs.\",\"duressActionsTitle\":\"Actions exécutées lors de la saisie de ce code :\",\"duressActionDisarm\":\"Désactivation immédiate et silencieuse de l’alarme (sans annonce TTS)\",\"duressActionAlert\":\"Envoi d’une alerte selon les canaux configurés dans Diffuseurs\",\"alertConfigTitle\":\"Paramétrage de l’alerte\",\"alertPushTitle\":\"Notification push\",\"alertPushDesc\":\"Envoie immédiatement une notification critique via notify.mobile_app sur les périphériques sélectionnés\",\"alertOtherTitle\":\"Autres (non défini pour le moment)\",\"alertOtherDesc\":\"Canal complémentaire réservé (ex : télésurveillance, SMS ou webhook externe)\",\"alertOtherPlaceholder\":\"Précision optionnelle (ex : à définir ultérieurement)\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zones Home Assistant\",\"zonesSubtitle\":\"Sélectionnez la zone domicile et les zones surveillées par la géolocalisation\",\"homeZoneLabel\":\"Zone domicile de référence\",\"monitoredZonesLabel\":\"Zones sélectionnées pour le suivi\",\"addZoneOption\":\"Ajouter une zone…\",\"noZonesSelected\":\"Aucune zone sélectionnée\",\"personsTitle\":\"Personnes Home Assistant\",\"personsSubtitle\":\"Sélectionnez les personnes prises en compte pour l’armement et le désarmement géolocalisés\",\"personHome\":\"À la maison\",\"personAway\":\"Absent\",\"simHome\":\"Simuler Présent\",\"simAway\":\"Simuler Absent\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportements & détections\",\"behaviorsSubtitle\":\"Règles de confirmation multi-capteurs et gestion des détecteurs ouverts à l’armement\",\"intrusionConfirmTitle\":\"Confirmation d’intrusion\",\"intrusionConfirmDesc\":\"L’alarme se déclenche uniquement si au moins 2 capteurs distincts sont activés dans le délai configuré\",\"intrusionDelayLabel\":\"Délai de confirmation d’intrusion\",\"secondsUnit\":\"secondes\",\"applyBtn\":\"Appliquer\",\"bypassTitle\":\"Contournement\",\"bypassDesc\":\"Autoriser l’armement même si un capteur d’ouverture ou de mouvement est resté ouvert\",\"geoTitle\":\"Géolocalisation\",\"geoSubtitle\":\"Automatisation de l’armement et du désarmement selon la position des personnes sélectionnées\",\"geoAutoArmTitle\":\"Armement Automatique Géolocalisé\",\"geoAutoArmDesc\":\"Arme automatiquement l’alarme lorsque toutes les personnes sélectionnées ont quitté la zone de la maison\",\"geoDistanceLabel\":\"Distance pour rappel\",\"metersUnit\":\"mètres\",\"geoAutoDisarmTitle\":\"Désarmement Automatique Géolocalisé\",\"geoAutoDisarmDesc\":\"Désarme automatiquement l’alarme dès qu’une des personnes sélectionnées s’approche de la zone définie. Après 5 min de présence dans la zone, l’alarme s’active automatiquement en mode Présent.\",\"scheduleTitle\":\"Planification\",\"scheduleSubtitle\":\"Planifiez l’armement et le désarmement automatique de l’alarme pour chaque mode\",\"scheduleArmTime\":\"Heure d’armement\",\"scheduleDisarmTime\":\"Heure de désarmement\",\"scheduleDaysLabel\":\"Jours actifs\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mer\",\"thu\":\"Jeu\",\"fri\":\"Ven\",\"sat\":\"Sam\",\"sun\":\"Dim\"},\"geoLeaveNotifyTitle\":\"Notification de sortie de zone (alarme désarmée)\",\"geoLeaveNotifyDesc\":\"Envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme n’est pas armée.\"},\"interfaceSection\":{\"title\":\"Préférences d’interface & Langue\",\"subtitle\":\"Choisissez la langue d’affichage de l’application, des libellés système et du retour vocal navigateur\",\"activeLanguageLabel\":\"Langue active\",\"languagesHeading\":\"Langues disponibles\",\"currentBadge\":\"Sélectionnée\",\"selectButton\":\"Choisir\",\"ttsHint\":\"La synthèse vocale du navigateur s’adapte automatiquement à la langue sélectionnée.\",\"haHint\":\"Les fichiers de traduction multilingues sont disponibles dans le dossier translations du composant.\"},\"guestsSection\":{\"title\":\"Invités\",\"subtitle\":\"Créez des codes PIN temporaires limités à une plage de dates, d’horaires et de jours. Les codes expirés sont supprimés automatiquement.\",\"addGuest\":\"Ajouter un invité\",\"editGuest\":\"Modifier l’invité\",\"alertRecipientsLabel\":\"Personnes à notifier en cas d’utilisation hors période\",\"alertRecipientsHint\":\"Sélectionnez les appareils mobiles (notify.mobile_app) recevant une alerte si un code invité est utilisé en dehors de sa plage autorisée.\",\"addRecipientOption\":\"Ajouter un destinataire…\",\"noRecipientsAvailable\":\"Aucun périphérique mobile disponible\",\"noRecipientsSelected\":\"Aucun destinataire spécifique sélectionné (les notifications utiliseront les appareils configurés dans Diffuseurs).\",\"emptyList\":\"Aucun code invité configuré pour le moment.\",\"oneTimeBadge\":\"Usage unique\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Valide du {from} au {to}\",\"nameLabel\":\"Nom\",\"namePlaceholder\":\"Ex : Julie (Baby sitter)\",\"pinLabel\":\"Code PIN\",\"pinKeepPlaceholder\":\"Laisser vide pour conserver\",\"categoryLabel\":\"Catégorie\",\"categories\":{\"friend\":\"Ami\",\"cleaner\":\"Aide ménagère\",\"babysitter\":\"Baby sitter\",\"works\":\"Travaux\",\"family\":\"Famille\"},\"deleteAfterFirstDisarm\":\"Détruire le code après le 1er désarmement de l’alarme\",\"dateRangeLabel\":\"Plage de dates de validité\",\"validFromLabel\":\"Valide du\",\"validToLabel\":\"Au\",\"timeRangeLabel\":\"Plage horaire autorisée\",\"timeFromLabel\":\"De\",\"timeToLabel\":\"À\",\"timeRangeHint\":\"Laissez vide pour autoriser 24h/24.\",\"daysLabel\":\"Jours de la semaine\",\"errNameRequired\":\"Veuillez saisir le nom de l’invité.\",\"errPinInvalid\":\"Le code PIN doit contenir entre 4 et 8 chiffres.\",\"errDateRange\":\"La date de fin doit être postérieure ou égale à la date de début.\",\"errDaysRequired\":\"Veuillez sélectionner au moins un jour de la semaine.\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Paramètres du système\",\"subtitle\":\"Centralisation des réglages : modes d’armement, capteurs, diffuseurs TTS & push, utilisateurs/RFID, caméras, sirènes et interface\",\"navAria\":\"Sections des paramètres\",\"tabs\":{\"modes\":\"Modes d’armement\",\"sensors\":\"Capteurs\",\"broadcasters\":\"Diffuseurs\",\"users\":\"Utilisateurs\",\"cameras\":\"Caméras & Sirènes\",\"zonesPersons\":\"Zones & Personnes\",\"logics\":\"Logiques\",\"interface\":\"Interface\"},\"modesSection\":{\"title\":\"Configuration des modes d’armement\",\"subtitle\":\"Définissez les temporisations, sirènes et règles d’activation par type de capteur pour les modes Présent, Absent et Nuit\",\"modeTitle\":\"Mode {label}\",\"activeIntrusion\":\"{active}/{total} capteurs intrus. actifs\",\"enabled\":\"Activé\",\"hidden\":\"Masqué\",\"exitDelaySec\":\"Délai sortie (s)\",\"entryDelaySec\":\"Délai entrée (s)\",\"sirenPolicy\":\"Politique des sirènes\",\"sirenAll\":\"Sirènes intérieure + extérieure\",\"sirenInterior\":\"Sirène intérieure uniquement\",\"sirenSilent\":\"Silencieux (Push & TTS uniquement)\",\"autoBypassOpen\":\"Contourner auto si fenêtre ouverte\",\"rulesByType\":\"Règles par type de capteur\",\"openings\":\"Ouvertures\",\"motions\":\"Mouvements\",\"tamperTech\":\"Sabotage & Technique\",\"instant24h\":\"Immédiat 24h/24\",\"ruleAriaOpening\":\"Règle ouvertures pour {label}\",\"ruleAriaMotion\":\"Règle mouvements pour {label}\",\"bulkOff\":\"Ignorer tous\",\"bulkDelayed\":\"Temporisé (tous)\",\"bulkInstant\":\"Immédiat (tous)\"},\"sensorsSection\":{\"title\":\"Paramétrage individuel par détecteur & Équipements\",\"subtitle\":\"Réglez le comportement exact de chaque capteur pour les modes Présent, Absent et Nuit (Ignoré, Temporisé ou Immédiat)\",\"polling\":\"Interrogation…\",\"pollNetwork\":\"Interroger le réseau\",\"addSensor\":\"Ajouter un capteur\",\"availableDetectors\":\"Détecteurs disponibles\",\"reachableCount\":\"{available}/{total} accessibles sur le réseau\",\"totalEquipments\":\"Équipements au total\",\"equipmentsBreakdown\":\"{sensors} capteurs · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batterie faible (< 10%)\",\"noLowBattery\":\"Aucun capteur sous 10%\",\"namePlaceholder\":\"Nom (ex: Fenêtre bureau)\",\"entityPlaceholder\":\"Entité HA (ex: binary_sensor...)\",\"roomPlaceholder\":\"Pièce (ex: Bureau)\",\"defaultRoom\":\"Maison\",\"catOpeningOption\":\"Capteur d’ouverture\",\"catMotionOption\":\"Capteur de mouvement\",\"catTamperOption\":\"Capteur de sabotage\",\"catTechnicalOption\":\"Capteur technique 24h/24\",\"techSmoke\":\"Détecteur de fumée\",\"techNoCo\":\"Monoxyde d’azote (NO/CO)\",\"techGas\":\"Détecteur de gaz\",\"techFlood\":\"Détecteur d’inondation\",\"configure3ModesHint\":\"Paramétrez les 3 modes ci-dessous\",\"selectTypeLabel\":\"Type de capteur\",\"selectHaSensorLabel\":\"Capteur disponible dans Home Assistant\",\"loadingHaSensors\":\"Chargement des capteurs Home Assistant…\",\"noHaSensorsForType\":\"Aucun capteur disponible dans Home Assistant pour ce type\",\"techSubtypeLabel\":\"Sous-type technique\",\"cancelAddSensor\":\"Annuler\",\"saveSensor\":\"Enregistrer le capteur\",\"categories\":{\"opening\":\"Ouverture\",\"motion\":\"Mouvement\",\"tamper\":\"Sabotage\",\"technical\":\"Technique 24h\"},\"searchPlaceholder\":\"Rechercher capteur, pièce ou entité…\",\"empty\":\"Aucun capteur ne correspond à votre recherche.\",\"triggered\":\"DÉCLENCHÉ\",\"bypassed\":\"Contourné\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Cliquer pour tester/basculer l’accessibilité réseau\",\"networkReachable\":\"Accessible réseau\",\"networkUnreachable\":\"Inaccessible réseau\",\"batteryPct\":\"Batterie {pct}%\",\"lastPolled\":\"Dernière interrogation :\",\"unknown\":\"Inconnue\",\"active24hInstant\":\"Actif 24h/24 · Déclenchement immédiat\",\"sensorModeAria\":\"{name} en mode {label}\",\"behaviors\":{\"off\":\"Ignoré\",\"delayed\":\"Temporisé\",\"instant\":\"Immédiat\"},\"closeNormal\":\"Fermer / Normal\",\"simulate\":\"Simuler\",\"reintegrate\":\"Réintégrer\",\"bypass\":\"Contourner\",\"deleteAria\":\"Supprimer {name}\",\"physicalKeypadsTitle\":\"Claviers Physiques\",\"physicalKeypadsSubtitle\":\"Activez et sélectionnez les claviers physiques déportés déclarés dans Home Assistant\",\"noKeypadsAvailable\":\"Aucun clavier physique détecté dans Home Assistant\",\"addKeypadOption\":\"Ajouter un clavier physique…\",\"keypadCustomPlaceholder\":\"Entité manuelle (ex : alarm_control_panel.clavier_entree)\",\"noKeypadsSelected\":\"Aucun clavier physique sélectionné\"},\"broadcastersSection\":{\"title\":\"Temporisations & Notifications Mobile App\",\"subtitle\":\"Délais globaux d’entrée/sortie et alertes temps réel via notify.mobile_app ou script Home Assistant\",\"pushAllowed\":\"Push autorisé\",\"pushBlocked\":\"Push bloqué\",\"pushInactive\":\"Push non activé\",\"globalExitDelay\":\"Délai de sortie (armement)\",\"globalEntryDelay\":\"Délai d’entrée (porte principale)\",\"browserStatusLabel\":\"Statut notifications navigateur / PWA\",\"statusGranted\":\"Autorisées\",\"statusDenied\":\"Bloquées\",\"statusDefault\":\"Non demandées\",\"pushActiveBtn\":\"Notifications Push actives\",\"allowPushBtn\":\"Autoriser Push Mobile\",\"pushMobileOn\":\"notify.mobile_app : Activé\",\"pushMobileOff\":\"notify.mobile_app : Désactivé\",\"permissionDeniedNote\":\"Permission navigateur refusée — autorisez les notifications dans les réglages du navigateur.\",\"permissionGrantedNote\":\"Notifications navigateur autorisées et actives.\",\"pushChannelActivatedNote\":\"Canal Push activé pour l’alerte sous contrainte.\",\"duressAlertHint\":\"Paramétrage des alertes en cas de désactivation sous contrainte\",\"testPushBtn\":\"Envoyer notification test\",\"voiceOnBtn\":\"Synthèse vocale navigateur activée\",\"voiceOffBtn\":\"Synthèse vocale navigateur coupée\",\"mobileAppLabel\":\"Périphériques « Application mobile » (notify.mobile_app)\",\"mobileAppHint\":\"Sélectionnez les appareils Home Assistant de l’intégration Application mobile qui recevront les alertes\",\"addMobileAppOption\":\"Ajouter un périphérique mobile…\",\"noMobileAppSelected\":\"Aucun périphérique sélectionné (aucun envoi ciblé)\",\"noMobileAppAvailable\":\"Aucun périphérique Application mobile (notify.mobile_app) détecté\",\"mobileAppCustomPlaceholder\":\"Service manuel (ex : notify.mobile_app_iphone)\",\"addCustomBtn\":\"Ajouter\",\"mobileAppInvalidService\":\"Format attendu : notify.mobile_app_nom_du_périphérique\",\"mobileAppTestSent\":\"Notification de test envoyée via notify.mobile_app.\",\"mobileAppTestError\":\"Impossible d’envoyer la notification de test.\",\"refreshDevices\":\"Actualiser\",\"pushModeLabel\":\"Mode de notification push mobile\",\"pushModeDefault\":\"Notification par défaut\",\"pushModeDefaultHint\":\"Envoie une notification standard via notify.mobile_app sans paramètres personnalisés.\",\"pushModeCustomScript\":\"Script personnalisé de notification\",\"pushModeCustomScriptHint\":\"Exécute un script Home Assistant choisi pour envoyer vos alertes.\",\"customScriptSelectLabel\":\"Script Home Assistant\",\"customScriptPlaceholder\":\"Sélectionnez un script…\",\"noScriptsAvailable\":\"Aucun script Home Assistant détecté\",\"customScriptNoParams\":\"Ce script ne demande aucun paramètre.\",\"customScriptConfigureBtn\":\"Configurer les paramètres\",\"customScriptParamsTitle\":\"Paramètres du script\",\"customScriptParamsSubtitle\":\"Renseignez les paramètres attendus par ce script.\",\"customScriptAutoMessageNote\":\"Le message d’alerte est rempli automatiquement à partir des règles d’annonces automatiques définies dans cet onglet.\",\"customScriptNoSpeakers\":\"Aucune enceinte configurée dans « Hauts-parleurs Connectés »\",\"customScriptSaveBtn\":\"Enregistrer\",\"customScriptCancelBtn\":\"Annuler\",\"customScriptTestSent\":\"Test envoyé via le script personnalisé.\"},\"usersSection\":{\"pinTitle\":\"Codes PIN utilisateurs\",\"pinSubtitle\":\"Codes personnels pour armer et désarmer depuis le clavier ou mobile\",\"namePlaceholder\":\"Nom\",\"pinPlaceholder\":\"PIN (4-8 ch.)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Résident\",\"invite\":\"Invité\"},\"addPin\":\"Ajouter PIN\",\"codePrefix\":\"Code {code}\",\"active\":\"Actif\",\"disabled\":\"Désactivé\",\"suspend\":\"Suspendre\",\"activate\":\"Activer\",\"deleteAria\":\"Supprimer {name}\",\"rfidTitle\":\"Badges & Tags RFID / NFC\",\"rfidSubtitle\":\"Identifiants UID compatibles lecteur ESPHome PN532, Zigbee et NFC mobile\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Libellé badge\",\"holderPlaceholder\":\"Porteur\",\"enrollBadge\":\"Enrôler badge\",\"scansCount\":\"{count} lectures\",\"authorized\":\"Autorisé\",\"revoked\":\"Révoqué\",\"revoke\":\"Révoquer\",\"authorize\":\"Autoriser\",\"duressTitle\":\"Code de désactivation sous contrainte\",\"duressSubtitle\":\"Permet de désarmer l’alarme normalement en apparence tout en déclenchant une alerte silencieuse\",\"duressEnabled\":\"Activé\",\"duressDisabled\":\"Désactivé\",\"duressCodeLabel\":\"Code PIN sous contrainte (4 à 8 chiffres, distinct des codes utilisateurs)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Enregistrer le code\",\"duressAlertMovedHint\":\"Le paramétrage des canaux d’alerte (Notification push, autres) est disponible dans l’onglet Diffuseurs.\",\"duressActionsTitle\":\"Actions exécutées lors de la saisie de ce code :\",\"duressActionDisarm\":\"Désactivation immédiate et silencieuse de l’alarme (sans annonce TTS)\",\"duressActionAlert\":\"Envoi d’une alerte selon les canaux configurés dans Diffuseurs\",\"alertConfigTitle\":\"Paramétrage de l’alerte\",\"alertPushTitle\":\"Notification push\",\"alertPushDesc\":\"Envoie immédiatement une notification critique via notify.mobile_app sur les périphériques sélectionnés\",\"alertOtherTitle\":\"Autres (non défini pour le moment)\",\"alertOtherDesc\":\"Canal complémentaire réservé (ex : télésurveillance, SMS ou webhook externe)\",\"alertOtherPlaceholder\":\"Précision optionnelle (ex : à définir ultérieurement)\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zones Home Assistant\",\"zonesSubtitle\":\"Sélectionnez la zone domicile et les zones surveillées par la géolocalisation\",\"homeZoneLabel\":\"Zone domicile de référence\",\"monitoredZonesLabel\":\"Zones sélectionnées pour le suivi\",\"addZoneOption\":\"Ajouter une zone…\",\"noZonesSelected\":\"Aucune zone sélectionnée\",\"personsTitle\":\"Personnes Home Assistant\",\"personsSubtitle\":\"Sélectionnez les personnes prises en compte pour l’armement et le désarmement géolocalisés\",\"personHome\":\"À la maison\",\"personAway\":\"Absent\",\"simHome\":\"Simuler Présent\",\"simAway\":\"Simuler Absent\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportements & détections\",\"behaviorsSubtitle\":\"Règles de confirmation multi-capteurs et gestion des détecteurs ouverts à l’armement\",\"intrusionConfirmTitle\":\"Confirmation d’intrusion\",\"intrusionConfirmDesc\":\"L’alarme se déclenche uniquement si au moins 2 capteurs distincts sont activés dans le délai configuré\",\"intrusionDelayLabel\":\"Délai de confirmation d’intrusion\",\"secondsUnit\":\"secondes\",\"applyBtn\":\"Appliquer\",\"bypassTitle\":\"Contournement\",\"bypassDesc\":\"Autoriser l’armement même si un capteur d’ouverture ou de mouvement est resté ouvert\",\"geoTitle\":\"Géolocalisation\",\"geoSubtitle\":\"Automatisation de l’armement et du désarmement selon la position des personnes sélectionnées\",\"geoAutoArmTitle\":\"Armement Automatique Géolocalisé\",\"geoAutoArmDesc\":\"Arme automatiquement l’alarme lorsque toutes les personnes sélectionnées ont quitté la zone de la maison\",\"geoDistanceLabel\":\"Distance pour rappel\",\"metersUnit\":\"mètres\",\"geoAutoDisarmTitle\":\"Désarmement Automatique Géolocalisé\",\"geoAutoDisarmDesc\":\"Désarme automatiquement l’alarme dès qu’une des personnes sélectionnées s’approche de la zone définie. Après 5 min de présence dans la zone, l’alarme s’active automatiquement en mode Présent.\",\"scheduleTitle\":\"Planification\",\"scheduleSubtitle\":\"Planifiez l’armement et le désarmement automatique de l’alarme pour chaque mode\",\"scheduleArmTime\":\"Heure d’armement\",\"scheduleDisarmTime\":\"Heure de désarmement\",\"scheduleDaysLabel\":\"Jours actifs\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mer\",\"thu\":\"Jeu\",\"fri\":\"Ven\",\"sat\":\"Sam\",\"sun\":\"Dim\"},\"geoLeaveNotifyTitle\":\"Notification de sortie de zone (alarme désarmée)\",\"geoLeaveNotifyDesc\":\"Envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme n’est pas armée.\"},\"interfaceSection\":{\"title\":\"Préférences d’interface & Langue\",\"subtitle\":\"Choisissez la langue d’affichage de l’application, des libellés système et du retour vocal navigateur\",\"activeLanguageLabel\":\"Langue active\",\"languagesHeading\":\"Langues disponibles\",\"currentBadge\":\"Sélectionnée\",\"selectButton\":\"Choisir\",\"ttsHint\":\"La synthèse vocale du navigateur s’adapte automatiquement à la langue sélectionnée.\",\"haHint\":\"Les fichiers de traduction multilingues sont disponibles dans le dossier translations du composant.\"},\"guestsSection\":{\"title\":\"Invités\",\"subtitle\":\"Créez des codes PIN temporaires limités à une plage de dates, d’horaires et de jours. Les codes expirés sont supprimés automatiquement.\",\"addGuest\":\"Ajouter un invité\",\"editGuest\":\"Modifier l’invité\",\"alertRecipientsLabel\":\"Personnes à notifier en cas d’utilisation hors période\",\"alertRecipientsHint\":\"Sélectionnez les appareils mobiles (notify.mobile_app) recevant une alerte si un code invité est utilisé en dehors de sa plage autorisée.\",\"addRecipientOption\":\"Ajouter un destinataire…\",\"noRecipientsAvailable\":\"Aucun périphérique mobile disponible\",\"noRecipientsSelected\":\"Aucun destinataire spécifique sélectionné (les notifications utiliseront les appareils configurés dans Diffuseurs).\",\"emptyList\":\"Aucun code invité configuré pour le moment.\",\"oneTimeBadge\":\"Usage unique\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Valide du {from} au {to}\",\"nameLabel\":\"Nom\",\"namePlaceholder\":\"Ex : Julie (Baby sitter)\",\"pinLabel\":\"Code PIN\",\"pinKeepPlaceholder\":\"Laisser vide pour conserver\",\"categoryLabel\":\"Catégorie\",\"categories\":{\"friend\":\"Ami\",\"cleaner\":\"Aide ménagère\",\"babysitter\":\"Baby sitter\",\"works\":\"Travaux\",\"family\":\"Famille\"},\"deleteAfterFirstDisarm\":\"Détruire le code après le 1er désarmement de l’alarme\",\"dateRangeLabel\":\"Plage de dates de validité\",\"validFromLabel\":\"Valide du\",\"validToLabel\":\"Au\",\"timeRangeLabel\":\"Plage horaire autorisée\",\"timeFromLabel\":\"De\",\"timeToLabel\":\"À\",\"timeRangeHint\":\"Laissez vide pour autoriser 24h/24.\",\"daysLabel\":\"Jours de la semaine\",\"errNameRequired\":\"Veuillez saisir le nom de l’invité.\",\"errPinInvalid\":\"Le code PIN doit contenir entre 4 et 8 chiffres.\",\"errDateRange\":\"La date de fin doit être postérieure ou égale à la date de début.\",\"errDaysRequired\":\"Veuillez sélectionner au moins un jour de la semaine.\"}}"),
 	tts: {
 		title: "Annonces vocales TTS — Google Home & Alexa",
 		subtitle: "Diffusez les états de l’alarme, ouvertures de portes et alertes critiques sur vos enceintes connectées",
@@ -10767,7 +10767,7 @@ var yt = {
 			push_sent: "Mobile Push"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"System settings\",\"subtitle\":\"Centralized settings: arming modes, sensors, TTS & push broadcasters, users/RFID, cameras, sirens and interface\",\"navAria\":\"Settings sections\",\"tabs\":{\"modes\":\"Arming modes\",\"sensors\":\"Sensors\",\"broadcasters\":\"Broadcasters\",\"users\":\"Users\",\"cameras\":\"Cameras & Sirens\",\"zonesPersons\":\"Zones & Persons\",\"logics\":\"Logics\",\"interface\":\"Interface\"},\"modesSection\":{\"title\":\"Arming modes configuration\",\"subtitle\":\"Configure delays, sirens and sensor activation rules for Home, Away and Night modes\",\"modeTitle\":\"{label} Mode\",\"activeIntrusion\":\"{active}/{total} intrusion sensors active\",\"enabled\":\"Enabled\",\"hidden\":\"Hidden\",\"exitDelaySec\":\"Exit delay (s)\",\"entryDelaySec\":\"Entry delay (s)\",\"sirenPolicy\":\"Siren policy\",\"sirenAll\":\"Indoor + outdoor sirens\",\"sirenInterior\":\"Indoor siren only\",\"sirenSilent\":\"Silent (Push & TTS only)\",\"autoBypassOpen\":\"Auto-bypass if window open\",\"rulesByType\":\"Rules by sensor type\",\"openings\":\"Openings\",\"motions\":\"Motion\",\"tamperTech\":\"Tamper & Technical\",\"instant24h\":\"24/7 Instant\",\"ruleAriaOpening\":\"Openings rule for {label}\",\"ruleAriaMotion\":\"Motion rule for {label}\",\"bulkOff\":\"Ignore all\",\"bulkDelayed\":\"Delayed (all)\",\"bulkInstant\":\"Instant (all)\"},\"sensorsSection\":{\"title\":\"Per-detector & Equipment Settings\",\"subtitle\":\"Set the exact behavior of each sensor for Home, Away and Night modes (Ignored, Delayed or Instant)\",\"polling\":\"Polling…\",\"pollNetwork\":\"Poll network\",\"addSensor\":\"Add sensor\",\"availableDetectors\":\"Available detectors\",\"reachableCount\":\"{available}/{total} reachable on network\",\"totalEquipments\":\"Total devices\",\"equipmentsBreakdown\":\"{sensors} sensors · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Low battery (< 10%)\",\"noLowBattery\":\"No sensor below 10%\",\"namePlaceholder\":\"Name (e.g. Office window)\",\"entityPlaceholder\":\"HA Entity (e.g. binary_sensor...)\",\"roomPlaceholder\":\"Room (e.g. Office)\",\"defaultRoom\":\"Home\",\"catOpeningOption\":\"Opening sensor\",\"catMotionOption\":\"Motion sensor\",\"catTamperOption\":\"Tamper sensor\",\"catTechnicalOption\":\"24/7 Technical sensor\",\"techSmoke\":\"Smoke detector\",\"techNoCo\":\"Nitrogen Monoxide (NO/CO)\",\"techGas\":\"Gas detector\",\"techFlood\":\"Flood detector\",\"configure3ModesHint\":\"Configure the 3 modes below\",\"selectTypeLabel\":\"Sensor type\",\"selectHaSensorLabel\":\"Available Home Assistant sensor\",\"loadingHaSensors\":\"Loading Home Assistant sensors…\",\"noHaSensorsForType\":\"No Home Assistant sensors available for this type\",\"techSubtypeLabel\":\"Technical subtype\",\"cancelAddSensor\":\"Cancel\",\"saveSensor\":\"Save sensor\",\"categories\":{\"opening\":\"Openings\",\"motion\":\"Motion\",\"tamper\":\"Tamper\",\"technical\":\"24h Technical\"},\"searchPlaceholder\":\"Search sensor, room or entity…\",\"empty\":\"No sensors match your search.\",\"triggered\":\"TRIGGERED\",\"bypassed\":\"Bypassed\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Click to test/toggle network reachability\",\"networkReachable\":\"Network reachable\",\"networkUnreachable\":\"Network unreachable\",\"batteryPct\":\"Battery {pct}%\",\"lastPolled\":\"Last polled:\",\"unknown\":\"Unknown\",\"active24hInstant\":\"Active 24/7 · Instant trigger\",\"sensorModeAria\":\"{name} in {label} mode\",\"behaviors\":{\"off\":\"Ignored\",\"delayed\":\"Delayed\",\"instant\":\"Instant\"},\"closeNormal\":\"Close / Normal\",\"simulate\":\"Simulate\",\"reintegrate\":\"Re-enable\",\"bypass\":\"Bypass\",\"deleteAria\":\"Delete {name}\",\"physicalKeypadsTitle\":\"Physical Keypads\",\"physicalKeypadsSubtitle\":\"Enable and select remote physical keypads registered in Home Assistant\",\"noKeypadsAvailable\":\"No physical keypad detected in Home Assistant\",\"addKeypadOption\":\"Add a physical keypad…\",\"keypadCustomPlaceholder\":\"Manual entity (e.g. alarm_control_panel.entry_keypad)\",\"noKeypadsSelected\":\"No physical keypad selected\"},\"broadcastersSection\":{\"title\":\"Delays & Mobile App Notifications\",\"subtitle\":\"Global entry/exit delays and real-time alerts via notify.mobile_app or a Home Assistant script\",\"pushAllowed\":\"Push allowed\",\"pushBlocked\":\"Push blocked\",\"pushInactive\":\"Push not enabled\",\"globalExitDelay\":\"Exit delay (arming)\",\"globalEntryDelay\":\"Entry delay (main door)\",\"browserStatusLabel\":\"Browser / PWA notification status\",\"statusGranted\":\"Allowed\",\"statusDenied\":\"Blocked\",\"statusDefault\":\"Not requested\",\"pushActiveBtn\":\"Push notifications active\",\"allowPushBtn\":\"Allow Mobile Push\",\"pushMobileOn\":\"notify.mobile_app: Enabled\",\"pushMobileOff\":\"notify.mobile_app: Disabled\",\"permissionDeniedNote\":\"Browser permission denied — allow notifications in browser settings.\",\"permissionGrantedNote\":\"Browser notifications allowed and active.\",\"pushChannelActivatedNote\":\"Push channel enabled for duress alerts.\",\"duressAlertHint\":\"Alert configuration for duress disarming\",\"testPushBtn\":\"Send test notification\",\"voiceOnBtn\":\"Browser speech synthesis enabled\",\"voiceOffBtn\":\"Browser speech synthesis muted\",\"mobileAppLabel\":\"Mobile App devices (notify.mobile_app)\",\"mobileAppHint\":\"Select the Home Assistant Mobile App integration devices that will receive alerts\",\"addMobileAppOption\":\"Add a mobile device…\",\"noMobileAppSelected\":\"No device selected\",\"noMobileAppAvailable\":\"No Mobile App device (notify.mobile_app) detected\",\"mobileAppCustomPlaceholder\":\"Manual service (e.g. notify.mobile_app_iphone)\",\"addCustomBtn\":\"Add\",\"mobileAppInvalidService\":\"Expected format: notify.mobile_app_device_name\",\"mobileAppTestSent\":\"Test notification sent via notify.mobile_app.\",\"mobileAppTestError\":\"Unable to send test notification.\",\"refreshDevices\":\"Refresh\",\"pushModeLabel\":\"Mobile push notification mode\",\"pushModeDefault\":\"Default notification\",\"pushModeDefaultHint\":\"Sends a standard notification via notify.mobile_app with no custom parameters.\",\"pushModeCustomScript\":\"Custom notification script\",\"pushModeCustomScriptHint\":\"Runs a selected Home Assistant script to deliver your alerts.\",\"customScriptSelectLabel\":\"Home Assistant script\",\"customScriptPlaceholder\":\"Select a script…\",\"noScriptsAvailable\":\"No Home Assistant scripts detected\",\"customScriptNoParams\":\"This script requires no input parameters.\",\"customScriptConfigureBtn\":\"Configure parameters\",\"customScriptParamsTitle\":\"Script parameters\",\"customScriptParamsSubtitle\":\"Fill in the input parameters required by this script. You can use $TEXTE$ for the message and {title} for the title.\",\"customScriptSaveBtn\":\"Save\",\"customScriptCancelBtn\":\"Cancel\",\"customScriptTestSent\":\"Test sent via the custom script.\"},\"usersSection\":{\"pinTitle\":\"User PIN codes\",\"pinSubtitle\":\"Personal codes to arm and disarm from the keypad or mobile\",\"namePlaceholder\":\"Name\",\"pinPlaceholder\":\"PIN (4-8 digits)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Resident\",\"invite\":\"Guest\"},\"addPin\":\"Add PIN\",\"codePrefix\":\"Code {code}\",\"active\":\"Active\",\"disabled\":\"Disabled\",\"suspend\":\"Suspend\",\"activate\":\"Activate\",\"deleteAria\":\"Delete {name}\",\"rfidTitle\":\"RFID / NFC Badges & Tags\",\"rfidSubtitle\":\"UID identifiers compatible with ESPHome PN532, Zigbee and mobile NFC\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Badge label\",\"holderPlaceholder\":\"Holder\",\"enrollBadge\":\"Enroll badge\",\"scansCount\":\"{count} scans\",\"authorized\":\"Authorized\",\"revoked\":\"Revoked\",\"revoke\":\"Revoke\",\"authorize\":\"Authorize\",\"duressTitle\":\"Duress disarm code\",\"duressSubtitle\":\"Disarms the alarm normally on screen while silently triggering an emergency alert\",\"duressEnabled\":\"Enabled\",\"duressDisabled\":\"Disabled\",\"duressCodeLabel\":\"Duress PIN code (4 to 8 digits, distinct from user codes)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Save code\",\"duressAlertMovedHint\":\"Alert channel settings (Push notification, other) are available in the Broadcasters tab.\",\"duressActionsTitle\":\"Actions executed when this code is entered:\",\"duressActionDisarm\":\"Immediate and silent alarm disarm (no TTS announcement)\",\"duressActionAlert\":\"Dispatches an alert using the channels configured in Broadcasters\",\"alertConfigTitle\":\"Alert configuration\",\"alertPushTitle\":\"Push notification\",\"alertPushDesc\":\"Immediately sends a critical alert via notify.mobile_app to the selected devices\",\"alertOtherTitle\":\"Other (not defined yet)\",\"alertOtherDesc\":\"Reserved secondary channel (e.g. monitoring center, SMS or external webhook)\",\"alertOtherPlaceholder\":\"Optional note (e.g. to be defined later)\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Home Assistant Zones\",\"zonesSubtitle\":\"Select your home zone and monitored zones for geolocation rules\",\"homeZoneLabel\":\"Reference home zone\",\"monitoredZonesLabel\":\"Selected zones for tracking\",\"addZoneOption\":\"Add zone...\",\"noZonesSelected\":\"No zones selected\",\"personsTitle\":\"Home Assistant Persons\",\"personsSubtitle\":\"Select persons tracked for geolocation auto-arm and auto-disarm\",\"personHome\":\"Home\",\"personAway\":\"Away\",\"simHome\":\"Simulate Home\",\"simAway\":\"Simulate Away\"},\"logicsSection\":{\"behaviorsTitle\":\"Behaviors & Detections\",\"behaviorsSubtitle\":\"Multi-sensor intrusion confirmation rules and handling of open sensors during arming\",\"intrusionConfirmTitle\":\"Intrusion confirmation\",\"intrusionConfirmDesc\":\"Alarm triggers only if at least 2 distinct sensors activate within the configured time window\",\"intrusionDelayLabel\":\"Intrusion confirmation delay\",\"secondsUnit\":\"seconds\",\"applyBtn\":\"Apply\",\"bypassTitle\":\"Bypass\",\"bypassDesc\":\"Allow arming even if an opening or motion sensor remains open\",\"geoTitle\":\"Geolocation\",\"geoSubtitle\":\"Automate arming and disarming based on the location of selected persons\",\"geoAutoArmTitle\":\"Geolocation Auto-Arm\",\"geoAutoArmDesc\":\"Automatically arms the alarm when all selected persons have left the home zone\",\"geoDistanceLabel\":\"Distance for reminder / trigger\",\"metersUnit\":\"meters\",\"geoAutoDisarmTitle\":\"Geolocation Auto-Disarm\",\"geoAutoDisarmDesc\":\"Automatically disarms the alarm as soon as one of the selected persons approaches the defined zone. After 5 minutes of presence in the zone, the alarm automatically arms in Home mode.\",\"scheduleTitle\":\"Scheduling\",\"scheduleSubtitle\":\"Schedule automatic arming and disarming of the alarm for each mode\",\"scheduleArmTime\":\"Arm time\",\"scheduleDisarmTime\":\"Disarm time\",\"scheduleDaysLabel\":\"Active days\",\"days\":{\"mon\":\"Mon\",\"tue\":\"Tue\",\"wed\":\"Wed\",\"thu\":\"Thu\",\"fri\":\"Fri\",\"sat\":\"Sat\",\"sun\":\"Sun\"},\"geoLeaveNotifyTitle\":\"Zone-exit notification (alarm disarmed)\",\"geoLeaveNotifyDesc\":\"Sends a mobile notification when a tracked person leaves the zone while the alarm is not armed.\"},\"interfaceSection\":{\"title\":\"Interface & Language Preferences\",\"subtitle\":\"Select the display language for the interface, system labels and browser voice feedback\",\"activeLanguageLabel\":\"Active language\",\"languagesHeading\":\"Available languages\",\"currentBadge\":\"Selected\",\"selectButton\":\"Select\",\"ttsHint\":\"Browser speech synthesis automatically adapts to the selected language.\",\"haHint\":\"Multilingual translation files are stored in the component's translations folder.\"},\"guestsSection\":{\"title\":\"Guests\",\"subtitle\":\"Create temporary PIN codes restricted to specific dates, hours, and weekdays. Expired codes are automatically deleted.\",\"addGuest\":\"Add guest\",\"editGuest\":\"Edit guest\",\"alertRecipientsLabel\":\"People to notify for out-of-period usage\",\"alertRecipientsHint\":\"Select the mobile devices (notify.mobile_app) alerted if a guest code is used outside its allowed window.\",\"addRecipientOption\":\"Add a recipient…\",\"noRecipientsAvailable\":\"No mobile device available\",\"noRecipientsSelected\":\"No specific recipient selected (alerts will use devices configured in Broadcasters).\",\"emptyList\":\"No guest code configured yet.\",\"oneTimeBadge\":\"One-time use\",\"allDay\":\"24/7\",\"validRangeDisplay\":\"Valid from {from} to {to}\",\"nameLabel\":\"Name\",\"namePlaceholder\":\"e.g. Sarah (Babysitter)\",\"pinLabel\":\"PIN code\",\"pinKeepPlaceholder\":\"Leave blank to keep\",\"categoryLabel\":\"Category\",\"categories\":{\"friend\":\"Friend\",\"cleaner\":\"Cleaner\",\"babysitter\":\"Babysitter\",\"works\":\"Maintenance / Works\",\"family\":\"Family\"},\"deleteAfterFirstDisarm\":\"Delete code after the 1st alarm disarm\",\"dateRangeLabel\":\"Validity date range\",\"validFromLabel\":\"Valid from\",\"validToLabel\":\"To\",\"timeRangeLabel\":\"Allowed time range\",\"timeFromLabel\":\"From\",\"timeToLabel\":\"To\",\"timeRangeHint\":\"Leave empty to allow 24/7.\",\"daysLabel\":\"Days of the week\",\"errNameRequired\":\"Please enter the guest name.\",\"errPinInvalid\":\"PIN code must be 4 to 8 digits.\",\"errDateRange\":\"End date must be on or after the start date.\",\"errDaysRequired\":\"Please select at least one day of the week.\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"System settings\",\"subtitle\":\"Centralized settings: arming modes, sensors, TTS & push broadcasters, users/RFID, cameras, sirens and interface\",\"navAria\":\"Settings sections\",\"tabs\":{\"modes\":\"Arming modes\",\"sensors\":\"Sensors\",\"broadcasters\":\"Broadcasters\",\"users\":\"Users\",\"cameras\":\"Cameras & Sirens\",\"zonesPersons\":\"Zones & Persons\",\"logics\":\"Logics\",\"interface\":\"Interface\"},\"modesSection\":{\"title\":\"Arming modes configuration\",\"subtitle\":\"Configure delays, sirens and sensor activation rules for Home, Away and Night modes\",\"modeTitle\":\"{label} Mode\",\"activeIntrusion\":\"{active}/{total} intrusion sensors active\",\"enabled\":\"Enabled\",\"hidden\":\"Hidden\",\"exitDelaySec\":\"Exit delay (s)\",\"entryDelaySec\":\"Entry delay (s)\",\"sirenPolicy\":\"Siren policy\",\"sirenAll\":\"Indoor + outdoor sirens\",\"sirenInterior\":\"Indoor siren only\",\"sirenSilent\":\"Silent (Push & TTS only)\",\"autoBypassOpen\":\"Auto-bypass if window open\",\"rulesByType\":\"Rules by sensor type\",\"openings\":\"Openings\",\"motions\":\"Motion\",\"tamperTech\":\"Tamper & Technical\",\"instant24h\":\"24/7 Instant\",\"ruleAriaOpening\":\"Openings rule for {label}\",\"ruleAriaMotion\":\"Motion rule for {label}\",\"bulkOff\":\"Ignore all\",\"bulkDelayed\":\"Delayed (all)\",\"bulkInstant\":\"Instant (all)\"},\"sensorsSection\":{\"title\":\"Per-detector & Equipment Settings\",\"subtitle\":\"Set the exact behavior of each sensor for Home, Away and Night modes (Ignored, Delayed or Instant)\",\"polling\":\"Polling…\",\"pollNetwork\":\"Poll network\",\"addSensor\":\"Add sensor\",\"availableDetectors\":\"Available detectors\",\"reachableCount\":\"{available}/{total} reachable on network\",\"totalEquipments\":\"Total devices\",\"equipmentsBreakdown\":\"{sensors} sensors · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Low battery (< 10%)\",\"noLowBattery\":\"No sensor below 10%\",\"namePlaceholder\":\"Name (e.g. Office window)\",\"entityPlaceholder\":\"HA Entity (e.g. binary_sensor...)\",\"roomPlaceholder\":\"Room (e.g. Office)\",\"defaultRoom\":\"Home\",\"catOpeningOption\":\"Opening sensor\",\"catMotionOption\":\"Motion sensor\",\"catTamperOption\":\"Tamper sensor\",\"catTechnicalOption\":\"24/7 Technical sensor\",\"techSmoke\":\"Smoke detector\",\"techNoCo\":\"Nitrogen Monoxide (NO/CO)\",\"techGas\":\"Gas detector\",\"techFlood\":\"Flood detector\",\"configure3ModesHint\":\"Configure the 3 modes below\",\"selectTypeLabel\":\"Sensor type\",\"selectHaSensorLabel\":\"Available Home Assistant sensor\",\"loadingHaSensors\":\"Loading Home Assistant sensors…\",\"noHaSensorsForType\":\"No Home Assistant sensors available for this type\",\"techSubtypeLabel\":\"Technical subtype\",\"cancelAddSensor\":\"Cancel\",\"saveSensor\":\"Save sensor\",\"categories\":{\"opening\":\"Openings\",\"motion\":\"Motion\",\"tamper\":\"Tamper\",\"technical\":\"24h Technical\"},\"searchPlaceholder\":\"Search sensor, room or entity…\",\"empty\":\"No sensors match your search.\",\"triggered\":\"TRIGGERED\",\"bypassed\":\"Bypassed\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Click to test/toggle network reachability\",\"networkReachable\":\"Network reachable\",\"networkUnreachable\":\"Network unreachable\",\"batteryPct\":\"Battery {pct}%\",\"lastPolled\":\"Last polled:\",\"unknown\":\"Unknown\",\"active24hInstant\":\"Active 24/7 · Instant trigger\",\"sensorModeAria\":\"{name} in {label} mode\",\"behaviors\":{\"off\":\"Ignored\",\"delayed\":\"Delayed\",\"instant\":\"Instant\"},\"closeNormal\":\"Close / Normal\",\"simulate\":\"Simulate\",\"reintegrate\":\"Re-enable\",\"bypass\":\"Bypass\",\"deleteAria\":\"Delete {name}\",\"physicalKeypadsTitle\":\"Physical Keypads\",\"physicalKeypadsSubtitle\":\"Enable and select remote physical keypads registered in Home Assistant\",\"noKeypadsAvailable\":\"No physical keypad detected in Home Assistant\",\"addKeypadOption\":\"Add a physical keypad…\",\"keypadCustomPlaceholder\":\"Manual entity (e.g. alarm_control_panel.entry_keypad)\",\"noKeypadsSelected\":\"No physical keypad selected\"},\"broadcastersSection\":{\"title\":\"Delays & Mobile App Notifications\",\"subtitle\":\"Global entry/exit delays and real-time alerts via notify.mobile_app or a Home Assistant script\",\"pushAllowed\":\"Push allowed\",\"pushBlocked\":\"Push blocked\",\"pushInactive\":\"Push not enabled\",\"globalExitDelay\":\"Exit delay (arming)\",\"globalEntryDelay\":\"Entry delay (main door)\",\"browserStatusLabel\":\"Browser / PWA notification status\",\"statusGranted\":\"Allowed\",\"statusDenied\":\"Blocked\",\"statusDefault\":\"Not requested\",\"pushActiveBtn\":\"Push notifications active\",\"allowPushBtn\":\"Allow Mobile Push\",\"pushMobileOn\":\"notify.mobile_app: Enabled\",\"pushMobileOff\":\"notify.mobile_app: Disabled\",\"permissionDeniedNote\":\"Browser permission denied — allow notifications in browser settings.\",\"permissionGrantedNote\":\"Browser notifications allowed and active.\",\"pushChannelActivatedNote\":\"Push channel enabled for duress alerts.\",\"duressAlertHint\":\"Alert configuration for duress disarming\",\"testPushBtn\":\"Send test notification\",\"voiceOnBtn\":\"Browser speech synthesis enabled\",\"voiceOffBtn\":\"Browser speech synthesis muted\",\"mobileAppLabel\":\"Mobile App devices (notify.mobile_app)\",\"mobileAppHint\":\"Select the Home Assistant Mobile App integration devices that will receive alerts\",\"addMobileAppOption\":\"Add a mobile device…\",\"noMobileAppSelected\":\"No device selected\",\"noMobileAppAvailable\":\"No Mobile App device (notify.mobile_app) detected\",\"mobileAppCustomPlaceholder\":\"Manual service (e.g. notify.mobile_app_iphone)\",\"addCustomBtn\":\"Add\",\"mobileAppInvalidService\":\"Expected format: notify.mobile_app_device_name\",\"mobileAppTestSent\":\"Test notification sent via notify.mobile_app.\",\"mobileAppTestError\":\"Unable to send test notification.\",\"refreshDevices\":\"Refresh\",\"pushModeLabel\":\"Mobile push notification mode\",\"pushModeDefault\":\"Default notification\",\"pushModeDefaultHint\":\"Sends a standard notification via notify.mobile_app with no custom parameters.\",\"pushModeCustomScript\":\"Custom notification script\",\"pushModeCustomScriptHint\":\"Runs a selected Home Assistant script to deliver your alerts.\",\"customScriptSelectLabel\":\"Home Assistant script\",\"customScriptPlaceholder\":\"Select a script…\",\"noScriptsAvailable\":\"No Home Assistant scripts detected\",\"customScriptNoParams\":\"This script requires no input parameters.\",\"customScriptConfigureBtn\":\"Configure parameters\",\"customScriptParamsTitle\":\"Script parameters\",\"customScriptParamsSubtitle\":\"Fill in the input parameters required by this script.\",\"customScriptAutoMessageNote\":\"The alert message is populated automatically from the automatic announcement rules configured in this tab.\",\"customScriptNoSpeakers\":\"No speaker configured in \\\"Connected Speakers\\\"\",\"customScriptSaveBtn\":\"Save\",\"customScriptCancelBtn\":\"Cancel\",\"customScriptTestSent\":\"Test sent via the custom script.\"},\"usersSection\":{\"pinTitle\":\"User PIN codes\",\"pinSubtitle\":\"Personal codes to arm and disarm from the keypad or mobile\",\"namePlaceholder\":\"Name\",\"pinPlaceholder\":\"PIN (4-8 digits)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Resident\",\"invite\":\"Guest\"},\"addPin\":\"Add PIN\",\"codePrefix\":\"Code {code}\",\"active\":\"Active\",\"disabled\":\"Disabled\",\"suspend\":\"Suspend\",\"activate\":\"Activate\",\"deleteAria\":\"Delete {name}\",\"rfidTitle\":\"RFID / NFC Badges & Tags\",\"rfidSubtitle\":\"UID identifiers compatible with ESPHome PN532, Zigbee and mobile NFC\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Badge label\",\"holderPlaceholder\":\"Holder\",\"enrollBadge\":\"Enroll badge\",\"scansCount\":\"{count} scans\",\"authorized\":\"Authorized\",\"revoked\":\"Revoked\",\"revoke\":\"Revoke\",\"authorize\":\"Authorize\",\"duressTitle\":\"Duress disarm code\",\"duressSubtitle\":\"Disarms the alarm normally on screen while silently triggering an emergency alert\",\"duressEnabled\":\"Enabled\",\"duressDisabled\":\"Disabled\",\"duressCodeLabel\":\"Duress PIN code (4 to 8 digits, distinct from user codes)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Save code\",\"duressAlertMovedHint\":\"Alert channel settings (Push notification, other) are available in the Broadcasters tab.\",\"duressActionsTitle\":\"Actions executed when this code is entered:\",\"duressActionDisarm\":\"Immediate and silent alarm disarm (no TTS announcement)\",\"duressActionAlert\":\"Dispatches an alert using the channels configured in Broadcasters\",\"alertConfigTitle\":\"Alert configuration\",\"alertPushTitle\":\"Push notification\",\"alertPushDesc\":\"Immediately sends a critical alert via notify.mobile_app to the selected devices\",\"alertOtherTitle\":\"Other (not defined yet)\",\"alertOtherDesc\":\"Reserved secondary channel (e.g. monitoring center, SMS or external webhook)\",\"alertOtherPlaceholder\":\"Optional note (e.g. to be defined later)\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Home Assistant Zones\",\"zonesSubtitle\":\"Select your home zone and monitored zones for geolocation rules\",\"homeZoneLabel\":\"Reference home zone\",\"monitoredZonesLabel\":\"Selected zones for tracking\",\"addZoneOption\":\"Add zone...\",\"noZonesSelected\":\"No zones selected\",\"personsTitle\":\"Home Assistant Persons\",\"personsSubtitle\":\"Select persons tracked for geolocation auto-arm and auto-disarm\",\"personHome\":\"Home\",\"personAway\":\"Away\",\"simHome\":\"Simulate Home\",\"simAway\":\"Simulate Away\"},\"logicsSection\":{\"behaviorsTitle\":\"Behaviors & Detections\",\"behaviorsSubtitle\":\"Multi-sensor intrusion confirmation rules and handling of open sensors during arming\",\"intrusionConfirmTitle\":\"Intrusion confirmation\",\"intrusionConfirmDesc\":\"Alarm triggers only if at least 2 distinct sensors activate within the configured time window\",\"intrusionDelayLabel\":\"Intrusion confirmation delay\",\"secondsUnit\":\"seconds\",\"applyBtn\":\"Apply\",\"bypassTitle\":\"Bypass\",\"bypassDesc\":\"Allow arming even if an opening or motion sensor remains open\",\"geoTitle\":\"Geolocation\",\"geoSubtitle\":\"Automate arming and disarming based on the location of selected persons\",\"geoAutoArmTitle\":\"Geolocation Auto-Arm\",\"geoAutoArmDesc\":\"Automatically arms the alarm when all selected persons have left the home zone\",\"geoDistanceLabel\":\"Distance for reminder / trigger\",\"metersUnit\":\"meters\",\"geoAutoDisarmTitle\":\"Geolocation Auto-Disarm\",\"geoAutoDisarmDesc\":\"Automatically disarms the alarm as soon as one of the selected persons approaches the defined zone. After 5 minutes of presence in the zone, the alarm automatically arms in Home mode.\",\"scheduleTitle\":\"Scheduling\",\"scheduleSubtitle\":\"Schedule automatic arming and disarming of the alarm for each mode\",\"scheduleArmTime\":\"Arm time\",\"scheduleDisarmTime\":\"Disarm time\",\"scheduleDaysLabel\":\"Active days\",\"days\":{\"mon\":\"Mon\",\"tue\":\"Tue\",\"wed\":\"Wed\",\"thu\":\"Thu\",\"fri\":\"Fri\",\"sat\":\"Sat\",\"sun\":\"Sun\"},\"geoLeaveNotifyTitle\":\"Zone-exit notification (alarm disarmed)\",\"geoLeaveNotifyDesc\":\"Sends a mobile notification when a tracked person leaves the zone while the alarm is not armed.\"},\"interfaceSection\":{\"title\":\"Interface & Language Preferences\",\"subtitle\":\"Select the display language for the interface, system labels and browser voice feedback\",\"activeLanguageLabel\":\"Active language\",\"languagesHeading\":\"Available languages\",\"currentBadge\":\"Selected\",\"selectButton\":\"Select\",\"ttsHint\":\"Browser speech synthesis automatically adapts to the selected language.\",\"haHint\":\"Multilingual translation files are stored in the component's translations folder.\"},\"guestsSection\":{\"title\":\"Guests\",\"subtitle\":\"Create temporary PIN codes restricted to specific dates, hours, and weekdays. Expired codes are automatically deleted.\",\"addGuest\":\"Add guest\",\"editGuest\":\"Edit guest\",\"alertRecipientsLabel\":\"People to notify for out-of-period usage\",\"alertRecipientsHint\":\"Select the mobile devices (notify.mobile_app) alerted if a guest code is used outside its allowed window.\",\"addRecipientOption\":\"Add a recipient…\",\"noRecipientsAvailable\":\"No mobile device available\",\"noRecipientsSelected\":\"No specific recipient selected (alerts will use devices configured in Broadcasters).\",\"emptyList\":\"No guest code configured yet.\",\"oneTimeBadge\":\"One-time use\",\"allDay\":\"24/7\",\"validRangeDisplay\":\"Valid from {from} to {to}\",\"nameLabel\":\"Name\",\"namePlaceholder\":\"e.g. Sarah (Babysitter)\",\"pinLabel\":\"PIN code\",\"pinKeepPlaceholder\":\"Leave blank to keep\",\"categoryLabel\":\"Category\",\"categories\":{\"friend\":\"Friend\",\"cleaner\":\"Cleaner\",\"babysitter\":\"Babysitter\",\"works\":\"Maintenance / Works\",\"family\":\"Family\"},\"deleteAfterFirstDisarm\":\"Delete code after the 1st alarm disarm\",\"dateRangeLabel\":\"Validity date range\",\"validFromLabel\":\"Valid from\",\"validToLabel\":\"To\",\"timeRangeLabel\":\"Allowed time range\",\"timeFromLabel\":\"From\",\"timeToLabel\":\"To\",\"timeRangeHint\":\"Leave empty to allow 24/7.\",\"daysLabel\":\"Days of the week\",\"errNameRequired\":\"Please enter the guest name.\",\"errPinInvalid\":\"PIN code must be 4 to 8 digits.\",\"errDateRange\":\"End date must be on or after the start date.\",\"errDaysRequired\":\"Please select at least one day of the week.\"}}"),
 	tts: {
 		title: "TTS Voice Announcements — Google Home & Alexa",
 		subtitle: "Broadcast alarm states, door openings and critical alerts on your smart speakers",
@@ -11175,7 +11175,7 @@ var yt = {
 			push_sent: "Push Mobile"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Impostazioni di sistema\",\"subtitle\":\"Impostazioni centralizzate: modalità di inserimento, sensori, diffusori TTS & push, utenti/RFID, telecamere, sirene e interfaccia\",\"navAria\":\"Sezioni impostazioni\",\"tabs\":{\"modes\":\"Modalità di inserimento\",\"sensors\":\"Sensori\",\"broadcasters\":\"Diffusori\",\"users\":\"Utenti\",\"cameras\":\"Telecamere & Sirene\",\"zonesPersons\":\"Zone & Persone\",\"logics\":\"Logiche\",\"interface\":\"Interfaccia\"},\"modesSection\":{\"title\":\"Configurazione delle modalità di inserimento\",\"subtitle\":\"Definisci ritardi, sirene e regole di attivazione per tipo di sensore per Casa, Assente e Notte\",\"modeTitle\":\"Modalità {label}\",\"activeIntrusion\":\"{active}/{total} sensori intrus. attivi\",\"enabled\":\"Attivata\",\"hidden\":\"Nascosta\",\"exitDelaySec\":\"Ritardo uscita (s)\",\"entryDelaySec\":\"Ritardo ingresso (s)\",\"sirenPolicy\":\"Politica sirene\",\"sirenAll\":\"Sirene interna + esterna\",\"sirenInterior\":\"Solo sirena interna\",\"sirenSilent\":\"Silenzioso (solo Push & TTS)\",\"autoBypassOpen\":\"Escludi auto se finestra aperta\",\"rulesByType\":\"Regole per tipo di sensore\",\"openings\":\"Aperture\",\"motions\":\"Movimento\",\"tamperTech\":\"Manomissione & Tecnici\",\"instant24h\":\"Immediato 24/24\",\"ruleAriaOpening\":\"Regola aperture per {label}\",\"ruleAriaMotion\":\"Regola movimento per {label}\",\"bulkOff\":\"Ignora tutti\",\"bulkDelayed\":\"Ritardato (tutti)\",\"bulkInstant\":\"Immediato (tutti)\"},\"sensorsSection\":{\"title\":\"Configurazione individuale per rilevatore & Dispositivi\",\"subtitle\":\"Imposta il comportamento esatto di ciascun sensore per Casa, Assente e Notte (Ignorato, Ritardato o Immediato)\",\"polling\":\"Interrogazione…\",\"pollNetwork\":\"Interroga la rete\",\"addSensor\":\"Aggiungi sensore\",\"availableDetectors\":\"Rilevatori disponibili\",\"reachableCount\":\"{available}/{total} raggiungibili in rete\",\"totalEquipments\":\"Totale dispositivi\",\"equipmentsBreakdown\":\"{sensors} sensori · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batteria scarica (< 10%)\",\"noLowBattery\":\"Nessun sensore sotto il 10%\",\"namePlaceholder\":\"Nome (es: Finestra studio)\",\"entityPlaceholder\":\"Entità HA (es: binary_sensor...)\",\"roomPlaceholder\":\"Stanza (es: Studio)\",\"defaultRoom\":\"Casa\",\"catOpeningOption\":\"Sensore di apertura\",\"catMotionOption\":\"Sensore di movimento\",\"catTamperOption\":\"Sensore di manomissione\",\"catTechnicalOption\":\"Sensore tecnico 24/24\",\"techSmoke\":\"Rilevatore di fumo\",\"techNoCo\":\"Monossido di azoto (NO/CO)\",\"techGas\":\"Rilevatore di gas\",\"techFlood\":\"Rilevatore allagamento\",\"configure3ModesHint\":\"Configura le 3 modalità qui sotto\",\"selectTypeLabel\":\"Tipo di sensore\",\"selectHaSensorLabel\":\"Sensore disponibile in Home Assistant\",\"loadingHaSensors\":\"Caricamento sensori Home Assistant…\",\"noHaSensorsForType\":\"Nessun sensore Home Assistant disponibile per questo tipo\",\"techSubtypeLabel\":\"Sottotipo tecnico\",\"cancelAddSensor\":\"Annulla\",\"saveSensor\":\"Salva sensore\",\"categories\":{\"opening\":\"Aperture\",\"motion\":\"Movimento\",\"tamper\":\"Manomissione\",\"technical\":\"Tecnico 24h\"},\"searchPlaceholder\":\"Cerca sensore, stanza o entità…\",\"empty\":\"Nessun sensore corrisponde alla ricerca.\",\"triggered\":\"ATTIVATO\",\"bypassed\":\"Escluso\",\"normal\":\"Normale\",\"toggleOnlineTitle\":\"Clicca per testare/commutare la raggiungibilità di rete\",\"networkReachable\":\"Raggiungibile in rete\",\"networkUnreachable\":\"Irraggiungibile in rete\",\"batteryPct\":\"Batteria {pct}%\",\"lastPolled\":\"Ultima interrogazione:\",\"unknown\":\"Sconosciuta\",\"active24hInstant\":\"Attivo 24/24 · Attivazione immediata\",\"sensorModeAria\":\"{name} in modalità {label}\",\"behaviors\":{\"off\":\"Ignorato\",\"delayed\":\"Ritardato\",\"instant\":\"Immediato\"},\"closeNormal\":\"Chiudi / Normale\",\"simulate\":\"Simula\",\"reintegrate\":\"Reintegra\",\"bypass\":\"Escludi\",\"deleteAria\":\"Elimina {name}\",\"physicalKeypadsTitle\":\"Tastiere Fisiche\",\"physicalKeypadsSubtitle\":\"Attiva e seleziona le tastiere fisiche remote registrate in Home Assistant\",\"noKeypadsAvailable\":\"Nessuna tastiera fisica rilevata in Home Assistant\",\"addKeypadOption\":\"Aggiungi una tastiera fisica…\",\"keypadCustomPlaceholder\":\"Entità manuale (es.: alarm_control_panel.tastiera_ingresso)\",\"noKeypadsSelected\":\"Nessuna tastiera fisica selezionata\"},\"broadcastersSection\":{\"title\":\"Ritardi e Notifiche Mobile App\",\"subtitle\":\"Ritardi globali e avvisi in tempo reale tramite notify.mobile_app o uno script di Home Assistant\",\"pushAllowed\":\"Push consentite\",\"pushBlocked\":\"Push bloccate\",\"pushInactive\":\"Push non attive\",\"globalExitDelay\":\"Ritardo di uscita (inserimento)\",\"globalEntryDelay\":\"Ritardo di ingresso (porta principale)\",\"browserStatusLabel\":\"Stato notifiche browser / PWA\",\"statusGranted\":\"Consentite\",\"statusDenied\":\"Bloccate\",\"statusDefault\":\"Non richieste\",\"pushActiveBtn\":\"Notifiche Push attive\",\"allowPushBtn\":\"Consenti Push Mobile\",\"pushMobileOn\":\"notify.mobile_app: Attivo\",\"pushMobileOff\":\"notify.mobile_app: Disattivato\",\"permissionDeniedNote\":\"Autorizzazione browser negata — consenti le notifiche nelle impostazioni del browser.\",\"permissionGrantedNote\":\"Notifiche browser consentite e attive.\",\"pushChannelActivatedNote\":\"Canale Push attivato per allerte sotto costrizione.\",\"duressAlertHint\":\"Configurazione allerte per disattivazione sotto costrizione\",\"testPushBtn\":\"Invia notifica di test\",\"voiceOnBtn\":\"Sintesi vocale browser attivata\",\"voiceOffBtn\":\"Sintesi vocale browser disattivata\",\"mobileAppLabel\":\"Dispositivi «App mobile» (notify.mobile_app)\",\"mobileAppHint\":\"Seleziona i dispositivi Home Assistant dell’integrazione App mobile che riceveranno gli avvisi\",\"addMobileAppOption\":\"Aggiungi un dispositivo mobile…\",\"noMobileAppSelected\":\"Nessun dispositivo selezionato\",\"noMobileAppAvailable\":\"Nessun dispositivo App mobile (notify.mobile_app) rilevato\",\"mobileAppCustomPlaceholder\":\"Servizio manuale (es: notify.mobile_app_iphone)\",\"addCustomBtn\":\"Aggiungi\",\"mobileAppInvalidService\":\"Formato atteso: notify.mobile_app_dispositivo\",\"mobileAppTestSent\":\"Notifica di test inviata tramite notify.mobile_app.\",\"mobileAppTestError\":\"Impossibile inviare la notifica di test.\",\"refreshDevices\":\"Aggiorna\",\"pushModeLabel\":\"Modalità notifica push mobile\",\"pushModeDefault\":\"Notifica predefinita\",\"pushModeDefaultHint\":\"Invia una notifica standard tramite notify.mobile_app senza parametri personalizzati.\",\"pushModeCustomScript\":\"Script personalizzato di notifica\",\"pushModeCustomScriptHint\":\"Esegue uno script di Home Assistant selezionato per inviare gli avvisi.\",\"customScriptSelectLabel\":\"Script di Home Assistant\",\"customScriptPlaceholder\":\"Seleziona uno script…\",\"noScriptsAvailable\":\"Nessuno script di Home Assistant rilevato\",\"customScriptNoParams\":\"Questo script non richiede parametri.\",\"customScriptConfigureBtn\":\"Configura parametri\",\"customScriptParamsTitle\":\"Parametri dello script\",\"customScriptParamsSubtitle\":\"Compila i parametri richiesti. Puoi usare $TEXTE$ per il messaggio e {title} per il titolo.\",\"customScriptSaveBtn\":\"Salva\",\"customScriptCancelBtn\":\"Annulla\",\"customScriptTestSent\":\"Test inviato tramite lo script personalizzato.\"},\"usersSection\":{\"pinTitle\":\"Codici PIN utenti\",\"pinSubtitle\":\"Codici personali per inserire e disinserire da tastiera o dispositivo mobile\",\"namePlaceholder\":\"Nome\",\"pinPlaceholder\":\"PIN (4-8 cifre)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Residente\",\"invite\":\"Ospite\"},\"addPin\":\"Aggiungi PIN\",\"codePrefix\":\"Codice {code}\",\"active\":\"Attivo\",\"disabled\":\"Disattivato\",\"suspend\":\"Sospendi\",\"activate\":\"Attiva\",\"deleteAria\":\"Elimina {name}\",\"rfidTitle\":\"Badge & Tag RFID / NFC\",\"rfidSubtitle\":\"Identificativi UID compatibili con lettori ESPHome PN532, Zigbee e NFC mobile\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Etichetta badge\",\"holderPlaceholder\":\"Titolare\",\"enrollBadge\":\"Registra badge\",\"scansCount\":\"{count} letture\",\"authorized\":\"Autorizzato\",\"revoked\":\"Revocato\",\"revoke\":\"Revoca\",\"authorize\":\"Autorizza\",\"duressTitle\":\"Codice di disattivazione sotto costrizione\",\"duressSubtitle\":\"Disinserisce l’allarme normalmente in apparenza inviando silenziosamente un’allerta di emergenza\",\"duressEnabled\":\"Attivato\",\"duressDisabled\":\"Disattivato\",\"duressCodeLabel\":\"Codice PIN sotto costrizione (4-8 cifre, distinto dai codici utente)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Salva codice\",\"duressAlertMovedHint\":\"La configurazione dei canali di allerta (Notifica push, altro) è disponibile nella scheda Diffusori.\",\"duressActionsTitle\":\"Azioni eseguite all’inserimento di questo codice:\",\"duressActionDisarm\":\"Disattivazione immediata e silenziosa dell’allarme (nessun annuncio TTS)\",\"duressActionAlert\":\"Invio di un’allerta tramite i canali configurati in Diffusori\",\"alertConfigTitle\":\"Configurazione dell’allerta\",\"alertPushTitle\":\"Notifica push\",\"alertPushDesc\":\"Invia immediatamente una notifica critica tramite notify.mobile_app ai dispositivi selezionati\",\"alertOtherTitle\":\"Altro (non ancora definito)\",\"alertOtherDesc\":\"Canale secondario riservato (es: vigilanza, SMS o webhook esterno)\",\"alertOtherPlaceholder\":\"Nota opzionale (es: da definire in seguito)\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zone Home Assistant\",\"zonesSubtitle\":\"Seleziona la zona casa e le zone monitorate dalla geolocalizzazione\",\"homeZoneLabel\":\"Zona casa di riferimento\",\"monitoredZonesLabel\":\"Zone selezionate per il tracciamento\",\"addZoneOption\":\"Aggiungi zona...\",\"noZonesSelected\":\"Nessuna zona selezionata\",\"personsTitle\":\"Persone Home Assistant\",\"personsSubtitle\":\"Seleziona le persone incluse nell’inserimento e disinserimento geolocalizzati\",\"personHome\":\"In casa\",\"personAway\":\"Assente\",\"simHome\":\"Simula In casa\",\"simAway\":\"Simula Assente\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportamenti e Rilevamenti\",\"behaviorsSubtitle\":\"Regole di conferma multi-sensore e gestione dei rilevatori aperti all’inserimento\",\"intrusionConfirmTitle\":\"Conferma intrusione\",\"intrusionConfirmDesc\":\"L’allarme scatta solo se almeno 2 sensori distinti si attivano entro la finestra temporale impostata\",\"intrusionDelayLabel\":\"Ritardo conferma intrusione\",\"secondsUnit\":\"secondi\",\"applyBtn\":\"Applica\",\"bypassTitle\":\"Esclusione (Bypass)\",\"bypassDesc\":\"Consenti l’inserimento anche se un sensore di apertura o movimento è rimasto aperto\",\"geoTitle\":\"Geolocalizzazione\",\"geoSubtitle\":\"Automazione di inserimento e disinserimento in base alla posizione delle persone selezionate\",\"geoAutoArmTitle\":\"Inserimento Automatico Geolocalizzato\",\"geoAutoArmDesc\":\"Inserisce automaticamente l’allarme quando tutte le persone selezionate hanno lasciato la zona casa\",\"geoDistanceLabel\":\"Distanza per promemoria\",\"metersUnit\":\"metri\",\"geoAutoDisarmTitle\":\"Disinserimento Automatico Geolocalizzato\",\"geoAutoDisarmDesc\":\"Disinserisce automaticamente l’allarme appena una delle persone selezionate si avvicina alla zona definita. Dopo 5 min di presenza nella zona, l’allarme si attiva automaticamente in modalità Presente.\",\"scheduleTitle\":\"Pianificazione\",\"scheduleSubtitle\":\"Pianifica l’inserimento e il disinserimento automatico dell’allarme per ogni modalità\",\"scheduleArmTime\":\"Ora di inserimento\",\"scheduleDisarmTime\":\"Ora di disinserimento\",\"scheduleDaysLabel\":\"Giorni attivi\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mer\",\"thu\":\"Gio\",\"fri\":\"Ven\",\"sat\":\"Sab\",\"sun\":\"Dom\"},\"geoLeaveNotifyTitle\":\"Notifica uscita zona (allarme disinserito)\",\"geoLeaveNotifyDesc\":\"Invia una notifica mobile quando una persona tracciata lascia la zona mentre l’allarme non è inserito.\"},\"interfaceSection\":{\"title\":\"Preferenze Interfaccia & Lingua\",\"subtitle\":\"Seleziona la lingua di visualizzazione dell’applicazione, delle etichette e della sintesi vocale\",\"activeLanguageLabel\":\"Lingua attiva\",\"languagesHeading\":\"Lingue disponibili\",\"currentBadge\":\"Selezionata\",\"selectButton\":\"Seleziona\",\"ttsHint\":\"La sintesi vocale del browser si adatta automaticamente alla lingua selezionata.\",\"haHint\":\"I file di traduzione multilingua sono presenti nella cartella translations del componente.\"},\"guestsSection\":{\"title\":\"Ospiti\",\"subtitle\":\"Crea codici PIN temporanei limitati a date, orari e giorni. I codici scaduti vengono eliminati automaticamente.\",\"addGuest\":\"Aggiungi ospite\",\"editGuest\":\"Modifica ospite\",\"alertRecipientsLabel\":\"Persone da notificare per utilizzo fuori periodo\",\"alertRecipientsHint\":\"Seleziona i dispositivi mobili (notify.mobile_app) che riceveranno un avviso se un codice ospite viene usato fuori fascia.\",\"addRecipientOption\":\"Aggiungi un destinatario…\",\"noRecipientsAvailable\":\"Nessun dispositivo mobile disponibile\",\"noRecipientsSelected\":\"Nessun destinatario specifico selezionato (verranno usati i dispositivi di Diffusori).\",\"emptyList\":\"Nessun codice ospite configurato.\",\"oneTimeBadge\":\"Uso singolo\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Valido dal {from} al {to}\",\"nameLabel\":\"Nome\",\"namePlaceholder\":\"Es.: Giulia (Babysitter)\",\"pinLabel\":\"Codice PIN\",\"pinKeepPlaceholder\":\"Lascia vuoto per mantenere\",\"categoryLabel\":\"Categoria\",\"categories\":{\"friend\":\"Amico\",\"cleaner\":\"Collaboratrice domestica\",\"babysitter\":\"Babysitter\",\"works\":\"Lavori\",\"family\":\"Famiglia\"},\"deleteAfterFirstDisarm\":\"Elimina il codice dopo il 1° disinserimento\",\"dateRangeLabel\":\"Periodo di validità\",\"validFromLabel\":\"Valido dal\",\"validToLabel\":\"Al\",\"timeRangeLabel\":\"Fascia oraria consentita\",\"timeFromLabel\":\"Dalle\",\"timeToLabel\":\"Alle\",\"timeRangeHint\":\"Lascia vuoto per consentire 24h/24.\",\"daysLabel\":\"Giorni della settimana\",\"errNameRequired\":\"Inserisci il nome dell’ospite.\",\"errPinInvalid\":\"Il PIN deve contenere da 4 a 8 cifre.\",\"errDateRange\":\"La data finale deve essere successiva o uguale a quella iniziale.\",\"errDaysRequired\":\"Seleziona almeno un giorno della settimana.\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Impostazioni di sistema\",\"subtitle\":\"Impostazioni centralizzate: modalità di inserimento, sensori, diffusori TTS & push, utenti/RFID, telecamere, sirene e interfaccia\",\"navAria\":\"Sezioni impostazioni\",\"tabs\":{\"modes\":\"Modalità di inserimento\",\"sensors\":\"Sensori\",\"broadcasters\":\"Diffusori\",\"users\":\"Utenti\",\"cameras\":\"Telecamere & Sirene\",\"zonesPersons\":\"Zone & Persone\",\"logics\":\"Logiche\",\"interface\":\"Interfaccia\"},\"modesSection\":{\"title\":\"Configurazione delle modalità di inserimento\",\"subtitle\":\"Definisci ritardi, sirene e regole di attivazione per tipo di sensore per Casa, Assente e Notte\",\"modeTitle\":\"Modalità {label}\",\"activeIntrusion\":\"{active}/{total} sensori intrus. attivi\",\"enabled\":\"Attivata\",\"hidden\":\"Nascosta\",\"exitDelaySec\":\"Ritardo uscita (s)\",\"entryDelaySec\":\"Ritardo ingresso (s)\",\"sirenPolicy\":\"Politica sirene\",\"sirenAll\":\"Sirene interna + esterna\",\"sirenInterior\":\"Solo sirena interna\",\"sirenSilent\":\"Silenzioso (solo Push & TTS)\",\"autoBypassOpen\":\"Escludi auto se finestra aperta\",\"rulesByType\":\"Regole per tipo di sensore\",\"openings\":\"Aperture\",\"motions\":\"Movimento\",\"tamperTech\":\"Manomissione & Tecnici\",\"instant24h\":\"Immediato 24/24\",\"ruleAriaOpening\":\"Regola aperture per {label}\",\"ruleAriaMotion\":\"Regola movimento per {label}\",\"bulkOff\":\"Ignora tutti\",\"bulkDelayed\":\"Ritardato (tutti)\",\"bulkInstant\":\"Immediato (tutti)\"},\"sensorsSection\":{\"title\":\"Configurazione individuale per rilevatore & Dispositivi\",\"subtitle\":\"Imposta il comportamento esatto di ciascun sensore per Casa, Assente e Notte (Ignorato, Ritardato o Immediato)\",\"polling\":\"Interrogazione…\",\"pollNetwork\":\"Interroga la rete\",\"addSensor\":\"Aggiungi sensore\",\"availableDetectors\":\"Rilevatori disponibili\",\"reachableCount\":\"{available}/{total} raggiungibili in rete\",\"totalEquipments\":\"Totale dispositivi\",\"equipmentsBreakdown\":\"{sensors} sensori · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batteria scarica (< 10%)\",\"noLowBattery\":\"Nessun sensore sotto il 10%\",\"namePlaceholder\":\"Nome (es: Finestra studio)\",\"entityPlaceholder\":\"Entità HA (es: binary_sensor...)\",\"roomPlaceholder\":\"Stanza (es: Studio)\",\"defaultRoom\":\"Casa\",\"catOpeningOption\":\"Sensore di apertura\",\"catMotionOption\":\"Sensore di movimento\",\"catTamperOption\":\"Sensore di manomissione\",\"catTechnicalOption\":\"Sensore tecnico 24/24\",\"techSmoke\":\"Rilevatore di fumo\",\"techNoCo\":\"Monossido di azoto (NO/CO)\",\"techGas\":\"Rilevatore di gas\",\"techFlood\":\"Rilevatore allagamento\",\"configure3ModesHint\":\"Configura le 3 modalità qui sotto\",\"selectTypeLabel\":\"Tipo di sensore\",\"selectHaSensorLabel\":\"Sensore disponibile in Home Assistant\",\"loadingHaSensors\":\"Caricamento sensori Home Assistant…\",\"noHaSensorsForType\":\"Nessun sensore Home Assistant disponibile per questo tipo\",\"techSubtypeLabel\":\"Sottotipo tecnico\",\"cancelAddSensor\":\"Annulla\",\"saveSensor\":\"Salva sensore\",\"categories\":{\"opening\":\"Aperture\",\"motion\":\"Movimento\",\"tamper\":\"Manomissione\",\"technical\":\"Tecnico 24h\"},\"searchPlaceholder\":\"Cerca sensore, stanza o entità…\",\"empty\":\"Nessun sensore corrisponde alla ricerca.\",\"triggered\":\"ATTIVATO\",\"bypassed\":\"Escluso\",\"normal\":\"Normale\",\"toggleOnlineTitle\":\"Clicca per testare/commutare la raggiungibilità di rete\",\"networkReachable\":\"Raggiungibile in rete\",\"networkUnreachable\":\"Irraggiungibile in rete\",\"batteryPct\":\"Batteria {pct}%\",\"lastPolled\":\"Ultima interrogazione:\",\"unknown\":\"Sconosciuta\",\"active24hInstant\":\"Attivo 24/24 · Attivazione immediata\",\"sensorModeAria\":\"{name} in modalità {label}\",\"behaviors\":{\"off\":\"Ignorato\",\"delayed\":\"Ritardato\",\"instant\":\"Immediato\"},\"closeNormal\":\"Chiudi / Normale\",\"simulate\":\"Simula\",\"reintegrate\":\"Reintegra\",\"bypass\":\"Escludi\",\"deleteAria\":\"Elimina {name}\",\"physicalKeypadsTitle\":\"Tastiere Fisiche\",\"physicalKeypadsSubtitle\":\"Attiva e seleziona le tastiere fisiche remote registrate in Home Assistant\",\"noKeypadsAvailable\":\"Nessuna tastiera fisica rilevata in Home Assistant\",\"addKeypadOption\":\"Aggiungi una tastiera fisica…\",\"keypadCustomPlaceholder\":\"Entità manuale (es.: alarm_control_panel.tastiera_ingresso)\",\"noKeypadsSelected\":\"Nessuna tastiera fisica selezionata\"},\"broadcastersSection\":{\"title\":\"Ritardi e Notifiche Mobile App\",\"subtitle\":\"Ritardi globali e avvisi in tempo reale tramite notify.mobile_app o uno script di Home Assistant\",\"pushAllowed\":\"Push consentite\",\"pushBlocked\":\"Push bloccate\",\"pushInactive\":\"Push non attive\",\"globalExitDelay\":\"Ritardo di uscita (inserimento)\",\"globalEntryDelay\":\"Ritardo di ingresso (porta principale)\",\"browserStatusLabel\":\"Stato notifiche browser / PWA\",\"statusGranted\":\"Consentite\",\"statusDenied\":\"Bloccate\",\"statusDefault\":\"Non richieste\",\"pushActiveBtn\":\"Notifiche Push attive\",\"allowPushBtn\":\"Consenti Push Mobile\",\"pushMobileOn\":\"notify.mobile_app: Attivo\",\"pushMobileOff\":\"notify.mobile_app: Disattivato\",\"permissionDeniedNote\":\"Autorizzazione browser negata — consenti le notifiche nelle impostazioni del browser.\",\"permissionGrantedNote\":\"Notifiche browser consentite e attive.\",\"pushChannelActivatedNote\":\"Canale Push attivato per allerte sotto costrizione.\",\"duressAlertHint\":\"Configurazione allerte per disattivazione sotto costrizione\",\"testPushBtn\":\"Invia notifica di test\",\"voiceOnBtn\":\"Sintesi vocale browser attivata\",\"voiceOffBtn\":\"Sintesi vocale browser disattivata\",\"mobileAppLabel\":\"Dispositivi «App mobile» (notify.mobile_app)\",\"mobileAppHint\":\"Seleziona i dispositivi Home Assistant dell’integrazione App mobile che riceveranno gli avvisi\",\"addMobileAppOption\":\"Aggiungi un dispositivo mobile…\",\"noMobileAppSelected\":\"Nessun dispositivo selezionato\",\"noMobileAppAvailable\":\"Nessun dispositivo App mobile (notify.mobile_app) rilevato\",\"mobileAppCustomPlaceholder\":\"Servizio manuale (es: notify.mobile_app_iphone)\",\"addCustomBtn\":\"Aggiungi\",\"mobileAppInvalidService\":\"Formato atteso: notify.mobile_app_dispositivo\",\"mobileAppTestSent\":\"Notifica di test inviata tramite notify.mobile_app.\",\"mobileAppTestError\":\"Impossibile inviare la notifica di test.\",\"refreshDevices\":\"Aggiorna\",\"pushModeLabel\":\"Modalità notifica push mobile\",\"pushModeDefault\":\"Notifica predefinita\",\"pushModeDefaultHint\":\"Invia una notifica standard tramite notify.mobile_app senza parametri personalizzati.\",\"pushModeCustomScript\":\"Script personalizzato di notifica\",\"pushModeCustomScriptHint\":\"Esegue uno script di Home Assistant selezionato per inviare gli avvisi.\",\"customScriptSelectLabel\":\"Script di Home Assistant\",\"customScriptPlaceholder\":\"Seleziona uno script…\",\"noScriptsAvailable\":\"Nessuno script di Home Assistant rilevato\",\"customScriptNoParams\":\"Questo script non richiede parametri.\",\"customScriptConfigureBtn\":\"Configura parametri\",\"customScriptParamsTitle\":\"Parametri dello script\",\"customScriptParamsSubtitle\":\"Compila i parametri richiesti da questo script.\",\"customScriptAutoMessageNote\":\"Il messaggio di avviso viene compilato automaticamente dalle regole di annuncio automatico di questa scheda.\",\"customScriptNoSpeakers\":\"Nessun altoparlante configurato in «Altoparlanti connessi»\",\"customScriptSaveBtn\":\"Salva\",\"customScriptCancelBtn\":\"Annulla\",\"customScriptTestSent\":\"Test inviato tramite lo script personalizzato.\"},\"usersSection\":{\"pinTitle\":\"Codici PIN utenti\",\"pinSubtitle\":\"Codici personali per inserire e disinserire da tastiera o dispositivo mobile\",\"namePlaceholder\":\"Nome\",\"pinPlaceholder\":\"PIN (4-8 cifre)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Residente\",\"invite\":\"Ospite\"},\"addPin\":\"Aggiungi PIN\",\"codePrefix\":\"Codice {code}\",\"active\":\"Attivo\",\"disabled\":\"Disattivato\",\"suspend\":\"Sospendi\",\"activate\":\"Attiva\",\"deleteAria\":\"Elimina {name}\",\"rfidTitle\":\"Badge & Tag RFID / NFC\",\"rfidSubtitle\":\"Identificativi UID compatibili con lettori ESPHome PN532, Zigbee e NFC mobile\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Etichetta badge\",\"holderPlaceholder\":\"Titolare\",\"enrollBadge\":\"Registra badge\",\"scansCount\":\"{count} letture\",\"authorized\":\"Autorizzato\",\"revoked\":\"Revocato\",\"revoke\":\"Revoca\",\"authorize\":\"Autorizza\",\"duressTitle\":\"Codice di disattivazione sotto costrizione\",\"duressSubtitle\":\"Disinserisce l’allarme normalmente in apparenza inviando silenziosamente un’allerta di emergenza\",\"duressEnabled\":\"Attivato\",\"duressDisabled\":\"Disattivato\",\"duressCodeLabel\":\"Codice PIN sotto costrizione (4-8 cifre, distinto dai codici utente)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Salva codice\",\"duressAlertMovedHint\":\"La configurazione dei canali di allerta (Notifica push, altro) è disponibile nella scheda Diffusori.\",\"duressActionsTitle\":\"Azioni eseguite all’inserimento di questo codice:\",\"duressActionDisarm\":\"Disattivazione immediata e silenziosa dell’allarme (nessun annuncio TTS)\",\"duressActionAlert\":\"Invio di un’allerta tramite i canali configurati in Diffusori\",\"alertConfigTitle\":\"Configurazione dell’allerta\",\"alertPushTitle\":\"Notifica push\",\"alertPushDesc\":\"Invia immediatamente una notifica critica tramite notify.mobile_app ai dispositivi selezionati\",\"alertOtherTitle\":\"Altro (non ancora definito)\",\"alertOtherDesc\":\"Canale secondario riservato (es: vigilanza, SMS o webhook esterno)\",\"alertOtherPlaceholder\":\"Nota opzionale (es: da definire in seguito)\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zone Home Assistant\",\"zonesSubtitle\":\"Seleziona la zona casa e le zone monitorate dalla geolocalizzazione\",\"homeZoneLabel\":\"Zona casa di riferimento\",\"monitoredZonesLabel\":\"Zone selezionate per il tracciamento\",\"addZoneOption\":\"Aggiungi zona...\",\"noZonesSelected\":\"Nessuna zona selezionata\",\"personsTitle\":\"Persone Home Assistant\",\"personsSubtitle\":\"Seleziona le persone incluse nell’inserimento e disinserimento geolocalizzati\",\"personHome\":\"In casa\",\"personAway\":\"Assente\",\"simHome\":\"Simula In casa\",\"simAway\":\"Simula Assente\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportamenti e Rilevamenti\",\"behaviorsSubtitle\":\"Regole di conferma multi-sensore e gestione dei rilevatori aperti all’inserimento\",\"intrusionConfirmTitle\":\"Conferma intrusione\",\"intrusionConfirmDesc\":\"L’allarme scatta solo se almeno 2 sensori distinti si attivano entro la finestra temporale impostata\",\"intrusionDelayLabel\":\"Ritardo conferma intrusione\",\"secondsUnit\":\"secondi\",\"applyBtn\":\"Applica\",\"bypassTitle\":\"Esclusione (Bypass)\",\"bypassDesc\":\"Consenti l’inserimento anche se un sensore di apertura o movimento è rimasto aperto\",\"geoTitle\":\"Geolocalizzazione\",\"geoSubtitle\":\"Automazione di inserimento e disinserimento in base alla posizione delle persone selezionate\",\"geoAutoArmTitle\":\"Inserimento Automatico Geolocalizzato\",\"geoAutoArmDesc\":\"Inserisce automaticamente l’allarme quando tutte le persone selezionate hanno lasciato la zona casa\",\"geoDistanceLabel\":\"Distanza per promemoria\",\"metersUnit\":\"metri\",\"geoAutoDisarmTitle\":\"Disinserimento Automatico Geolocalizzato\",\"geoAutoDisarmDesc\":\"Disinserisce automaticamente l’allarme appena una delle persone selezionate si avvicina alla zona definita. Dopo 5 min di presenza nella zona, l’allarme si attiva automaticamente in modalità Presente.\",\"scheduleTitle\":\"Pianificazione\",\"scheduleSubtitle\":\"Pianifica l’inserimento e il disinserimento automatico dell’allarme per ogni modalità\",\"scheduleArmTime\":\"Ora di inserimento\",\"scheduleDisarmTime\":\"Ora di disinserimento\",\"scheduleDaysLabel\":\"Giorni attivi\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mer\",\"thu\":\"Gio\",\"fri\":\"Ven\",\"sat\":\"Sab\",\"sun\":\"Dom\"},\"geoLeaveNotifyTitle\":\"Notifica uscita zona (allarme disinserito)\",\"geoLeaveNotifyDesc\":\"Invia una notifica mobile quando una persona tracciata lascia la zona mentre l’allarme non è inserito.\"},\"interfaceSection\":{\"title\":\"Preferenze Interfaccia & Lingua\",\"subtitle\":\"Seleziona la lingua di visualizzazione dell’applicazione, delle etichette e della sintesi vocale\",\"activeLanguageLabel\":\"Lingua attiva\",\"languagesHeading\":\"Lingue disponibili\",\"currentBadge\":\"Selezionata\",\"selectButton\":\"Seleziona\",\"ttsHint\":\"La sintesi vocale del browser si adatta automaticamente alla lingua selezionata.\",\"haHint\":\"I file di traduzione multilingua sono presenti nella cartella translations del componente.\"},\"guestsSection\":{\"title\":\"Ospiti\",\"subtitle\":\"Crea codici PIN temporanei limitati a date, orari e giorni. I codici scaduti vengono eliminati automaticamente.\",\"addGuest\":\"Aggiungi ospite\",\"editGuest\":\"Modifica ospite\",\"alertRecipientsLabel\":\"Persone da notificare per utilizzo fuori periodo\",\"alertRecipientsHint\":\"Seleziona i dispositivi mobili (notify.mobile_app) che riceveranno un avviso se un codice ospite viene usato fuori fascia.\",\"addRecipientOption\":\"Aggiungi un destinatario…\",\"noRecipientsAvailable\":\"Nessun dispositivo mobile disponibile\",\"noRecipientsSelected\":\"Nessun destinatario specifico selezionato (verranno usati i dispositivi di Diffusori).\",\"emptyList\":\"Nessun codice ospite configurato.\",\"oneTimeBadge\":\"Uso singolo\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Valido dal {from} al {to}\",\"nameLabel\":\"Nome\",\"namePlaceholder\":\"Es.: Giulia (Babysitter)\",\"pinLabel\":\"Codice PIN\",\"pinKeepPlaceholder\":\"Lascia vuoto per mantenere\",\"categoryLabel\":\"Categoria\",\"categories\":{\"friend\":\"Amico\",\"cleaner\":\"Collaboratrice domestica\",\"babysitter\":\"Babysitter\",\"works\":\"Lavori\",\"family\":\"Famiglia\"},\"deleteAfterFirstDisarm\":\"Elimina il codice dopo il 1° disinserimento\",\"dateRangeLabel\":\"Periodo di validità\",\"validFromLabel\":\"Valido dal\",\"validToLabel\":\"Al\",\"timeRangeLabel\":\"Fascia oraria consentita\",\"timeFromLabel\":\"Dalle\",\"timeToLabel\":\"Alle\",\"timeRangeHint\":\"Lascia vuoto per consentire 24h/24.\",\"daysLabel\":\"Giorni della settimana\",\"errNameRequired\":\"Inserisci il nome dell’ospite.\",\"errPinInvalid\":\"Il PIN deve contenere da 4 a 8 cifre.\",\"errDateRange\":\"La data finale deve essere successiva o uguale a quella iniziale.\",\"errDaysRequired\":\"Seleziona almeno un giorno della settimana.\"}}"),
 	tts: {
 		title: "Annunci vocali TTS — Google Home & Alexa",
 		subtitle: "Trasmetti stati dell’allarme, aperture porte e allerte critiche sugli altoparlanti smart",
@@ -11583,7 +11583,7 @@ var yt = {
 			push_sent: "Push Móvil"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Ajustes del sistema\",\"subtitle\":\"Configuración centralizada: modos de armado, sensores, difusores TTS y push, usuarios/RFID, cámaras, sirenas e interfaz\",\"navAria\":\"Secciones de ajustes\",\"tabs\":{\"modes\":\"Modos de armado\",\"sensors\":\"Sensores\",\"broadcasters\":\"Difusores\",\"users\":\"Usuarios\",\"cameras\":\"Cámaras y Sirenas\",\"zonesPersons\":\"Zonas y Personas\",\"logics\":\"Lógicas\",\"interface\":\"Interfaz\"},\"modesSection\":{\"title\":\"Configuración de los modos de armado\",\"subtitle\":\"Define los retardos, sirenas y reglas por tipo de sensor para En casa, Ausente y Noche\",\"modeTitle\":\"Modo {label}\",\"activeIntrusion\":\"{active}/{total} sensores intrus. activos\",\"enabled\":\"Activado\",\"hidden\":\"Oculto\",\"exitDelaySec\":\"Retardo salida (s)\",\"entryDelaySec\":\"Retardo entrada (s)\",\"sirenPolicy\":\"Política de sirenas\",\"sirenAll\":\"Sirenas interior + exterior\",\"sirenInterior\":\"Solo sirena interior\",\"sirenSilent\":\"Silencioso (solo Push y TTS)\",\"autoBypassOpen\":\"Anular auto si ventana abierta\",\"rulesByType\":\"Reglas por tipo de sensor\",\"openings\":\"Aperturas\",\"motions\":\"Movimiento\",\"tamperTech\":\"Sabotaje y Técnico\",\"instant24h\":\"Inmediato 24/7\",\"ruleAriaOpening\":\"Regla aperturas para {label}\",\"ruleAriaMotion\":\"Regla movimiento para {label}\",\"bulkOff\":\"Ignorar todos\",\"bulkDelayed\":\"Temporizado (todos)\",\"bulkInstant\":\"Inmediato (todos)\"},\"sensorsSection\":{\"title\":\"Configuración individual por detector y Equipos\",\"subtitle\":\"Ajusta el comportamiento exacto de cada sensor para En casa, Ausente y Noche (Ignorado, Temporizado o Inmediato)\",\"polling\":\"Consultando…\",\"pollNetwork\":\"Consultar red\",\"addSensor\":\"Añadir sensor\",\"availableDetectors\":\"Detectores disponibles\",\"reachableCount\":\"{available}/{total} accesibles en red\",\"totalEquipments\":\"Total de equipos\",\"equipmentsBreakdown\":\"{sensors} sensores · {cameras} cám. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batería baja (< 10%)\",\"noLowBattery\":\"Ningún sensor bajo 10%\",\"namePlaceholder\":\"Nombre (ej: Ventana despacho)\",\"entityPlaceholder\":\"Entidad HA (ej: binary_sensor...)\",\"roomPlaceholder\":\"Estancia (ej: Despacho)\",\"defaultRoom\":\"Casa\",\"catOpeningOption\":\"Sensor de apertura\",\"catMotionOption\":\"Sensor de movimiento\",\"catTamperOption\":\"Sensor de sabotaje\",\"catTechnicalOption\":\"Sensor técnico 24/7\",\"techSmoke\":\"Detector de humo\",\"techNoCo\":\"Monóxido de nitrógeno (NO/CO)\",\"techGas\":\"Detector de gas\",\"techFlood\":\"Detector de inundación\",\"configure3ModesHint\":\"Configura los 3 modos abajo\",\"selectTypeLabel\":\"Tipo de sensor\",\"selectHaSensorLabel\":\"Sensor disponible en Home Assistant\",\"loadingHaSensors\":\"Cargando sensores de Home Assistant…\",\"noHaSensorsForType\":\"No hay sensores de Home Assistant disponibles para este tipo\",\"techSubtypeLabel\":\"Subtipo técnico\",\"cancelAddSensor\":\"Cancelar\",\"saveSensor\":\"Guardar sensor\",\"categories\":{\"opening\":\"Apertura\",\"motion\":\"Movimiento\",\"tamper\":\"Sabotaje\",\"technical\":\"Técnico 24h\"},\"searchPlaceholder\":\"Buscar sensor, estancia o entidad…\",\"empty\":\"Ningún sensor coincide con tu búsqueda.\",\"triggered\":\"ACTIVADO\",\"bypassed\":\"Anulado\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Haz clic para probar/alternar la accesibilidad de red\",\"networkReachable\":\"Accesible en red\",\"networkUnreachable\":\"Inaccesible en red\",\"batteryPct\":\"Batería {pct}%\",\"lastPolled\":\"Última consulta:\",\"unknown\":\"Desconocida\",\"active24hInstant\":\"Activo 24/7 · Disparo inmediato\",\"sensorModeAria\":\"{name} en modo {label}\",\"behaviors\":{\"off\":\"Ignorado\",\"delayed\":\"Temporizado\",\"instant\":\"Inmediato\"},\"closeNormal\":\"Cerrar / Normal\",\"simulate\":\"Simular\",\"reintegrate\":\"Reintegrar\",\"bypass\":\"Anular\",\"deleteAria\":\"Eliminar {name}\",\"physicalKeypadsTitle\":\"Teclados Físicos\",\"physicalKeypadsSubtitle\":\"Active y seleccione los teclados físicos remotos registrados en Home Assistant\",\"noKeypadsAvailable\":\"Ningún teclado físico detectado en Home Assistant\",\"addKeypadOption\":\"Añadir un teclado físico…\",\"keypadCustomPlaceholder\":\"Entidad manual (ej.: alarm_control_panel.teclado_entrada)\",\"noKeypadsSelected\":\"Ningún teclado físico seleccionado\"},\"broadcastersSection\":{\"title\":\"Temporizaciones y Notificaciones Mobile App\",\"subtitle\":\"Retardos globales y alertas en tiempo real mediante notify.mobile_app o un script de Home Assistant\",\"pushAllowed\":\"Push permitido\",\"pushBlocked\":\"Push bloqueado\",\"pushInactive\":\"Push inactivo\",\"globalExitDelay\":\"Retardo de salida (armado)\",\"globalEntryDelay\":\"Retardo de entrada (puerta principal)\",\"browserStatusLabel\":\"Estado notificaciones navegador / PWA\",\"statusGranted\":\"Permitidas\",\"statusDenied\":\"Bloqueadas\",\"statusDefault\":\"No solicitadas\",\"pushActiveBtn\":\"Notificaciones Push activas\",\"allowPushBtn\":\"Permitir Push Móvil\",\"pushMobileOn\":\"notify.mobile_app: Activado\",\"pushMobileOff\":\"notify.mobile_app: Desactivado\",\"permissionDeniedNote\":\"Permiso del navegador denegado — habilite las notificaciones en los ajustes del navegador.\",\"permissionGrantedNote\":\"Notificaciones del navegador permitidas y activas.\",\"pushChannelActivatedNote\":\"Canal Push activado para alertas bajo coacción.\",\"duressAlertHint\":\"Configuración de alertas ante desactivación bajo coacción\",\"testPushBtn\":\"Enviar notificación de prueba\",\"voiceOnBtn\":\"Síntesis de voz del navegador activada\",\"voiceOffBtn\":\"Síntesis de voz del navegador silenciada\",\"mobileAppLabel\":\"Dispositivos «Aplicación móvil» (notify.mobile_app)\",\"mobileAppHint\":\"Seleccione los dispositivos de Home Assistant de la integración Aplicación móvil que recibirán alertas\",\"addMobileAppOption\":\"Añadir un dispositivo móvil…\",\"noMobileAppSelected\":\"Ningún dispositivo seleccionado\",\"noMobileAppAvailable\":\"No se detectaron dispositivos Mobile App (notify.mobile_app)\",\"mobileAppCustomPlaceholder\":\"Servicio manual (ej: notify.mobile_app_iphone)\",\"addCustomBtn\":\"Añadir\",\"mobileAppInvalidService\":\"Formato esperado: notify.mobile_app_dispositivo\",\"mobileAppTestSent\":\"Notificación de prueba enviada vía notify.mobile_app.\",\"mobileAppTestError\":\"No se pudo enviar la notificación de prueba.\",\"refreshDevices\":\"Actualizar\",\"pushModeLabel\":\"Modo de notificación push móvil\",\"pushModeDefault\":\"Notificación predeterminada\",\"pushModeDefaultHint\":\"Envía una notificación estándar mediante notify.mobile_app sin parámetros personalizados.\",\"pushModeCustomScript\":\"Script personalizado de notificación\",\"pushModeCustomScriptHint\":\"Ejecuta un script de Home Assistant seleccionado para enviar alertas.\",\"customScriptSelectLabel\":\"Script de Home Assistant\",\"customScriptPlaceholder\":\"Seleccione un script…\",\"noScriptsAvailable\":\"No se detectaron scripts en Home Assistant\",\"customScriptNoParams\":\"Este script no requiere parámetros.\",\"customScriptConfigureBtn\":\"Configurar parámetros\",\"customScriptParamsTitle\":\"Parámetros del script\",\"customScriptParamsSubtitle\":\"Complete los parámetros esperados. Puede usar $TEXTE$ para el mensaje y {title} para el título.\",\"customScriptSaveBtn\":\"Guardar\",\"customScriptCancelBtn\":\"Cancelar\",\"customScriptTestSent\":\"Prueba enviada mediante el script personalizado.\"},\"usersSection\":{\"pinTitle\":\"Códigos PIN de usuarios\",\"pinSubtitle\":\"Códigos personales para armar y desarmar desde teclado o móvil\",\"namePlaceholder\":\"Nombre\",\"pinPlaceholder\":\"PIN (4-8 díg.)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Residente\",\"invite\":\"Invitado\"},\"addPin\":\"Añadir PIN\",\"codePrefix\":\"Código {code}\",\"active\":\"Activo\",\"disabled\":\"Desactivado\",\"suspend\":\"Suspender\",\"activate\":\"Activar\",\"deleteAria\":\"Eliminar {name}\",\"rfidTitle\":\"Tarjetas y Etiquetas RFID / NFC\",\"rfidSubtitle\":\"Identificadores UID compatibles con ESPHome PN532, Zigbee y NFC móvil\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Etiqueta tarjeta\",\"holderPlaceholder\":\"Titular\",\"enrollBadge\":\"Registrar tarjeta\",\"scansCount\":\"{count} lecturas\",\"authorized\":\"Autorizada\",\"revoked\":\"Revocada\",\"revoke\":\"Revocar\",\"authorize\":\"Autorizar\",\"duressTitle\":\"Código de desactivación bajo coacción\",\"duressSubtitle\":\"Permite desarmar la alarma aparentemente con normalidad mientras envía una alerta silenciosa\",\"duressEnabled\":\"Activado\",\"duressDisabled\":\"Desactivado\",\"duressCodeLabel\":\"Código PIN de coacción (4 a 8 dígitos, distinto a los códigos de usuario)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Guardar código\",\"duressAlertMovedHint\":\"La configuración de canales de alerta (Notificación push, otros) está en la pestaña Difusores.\",\"duressActionsTitle\":\"Acciones ejecutadas al introducir este código:\",\"duressActionDisarm\":\"Desactivación inmediata y silenciosa de la alarma (sin anuncio TTS)\",\"duressActionAlert\":\"Envío de una alerta según los canales configurados en Difusores\",\"alertConfigTitle\":\"Configuración de la alerta\",\"alertPushTitle\":\"Notificación push\",\"alertPushDesc\":\"Envía inmediatamente una notificación crítica mediante notify.mobile_app a los dispositivos seleccionados\",\"alertOtherTitle\":\"Otros (sin definir por ahora)\",\"alertOtherDesc\":\"Canal adicional reservado (ej: central receptora, SMS o webhook externo)\",\"alertOtherPlaceholder\":\"Nota opcional (ej: por definir más adelante)\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zonas de Home Assistant\",\"zonesSubtitle\":\"Selecciona la zona del hogar y las zonas supervisadas por geolocalización\",\"homeZoneLabel\":\"Zona de referencia del hogar\",\"monitoredZonesLabel\":\"Zonas seleccionadas para seguimiento\",\"addZoneOption\":\"Añadir zona...\",\"noZonesSelected\":\"Ninguna zona seleccionada\",\"personsTitle\":\"Personas de Home Assistant\",\"personsSubtitle\":\"Selecciona las personas consideradas para el armado y desarmado geolocalizados\",\"personHome\":\"En casa\",\"personAway\":\"Ausente\",\"simHome\":\"Simular En casa\",\"simAway\":\"Simular Ausente\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportamientos y detecciones\",\"behaviorsSubtitle\":\"Reglas de confirmación multi-sensor y gestión de detectores abiertos al armar\",\"intrusionConfirmTitle\":\"Confirmación de intrusión\",\"intrusionConfirmDesc\":\"La alarma se dispara solo si al menos 2 sensores distintos se activan dentro del plazo configurado\",\"intrusionDelayLabel\":\"Retardo de confirmación de intrusión\",\"secondsUnit\":\"segundos\",\"applyBtn\":\"Aplicar\",\"bypassTitle\":\"Contorneado / Anulación\",\"bypassDesc\":\"Permitir el armado incluso si un sensor de apertura o movimiento permanece abierto\",\"geoTitle\":\"Geolocalización\",\"geoSubtitle\":\"Automatización del armado y desarmado según la ubicación de las personas seleccionadas\",\"geoAutoArmTitle\":\"Armado Automático Geolocalizado\",\"geoAutoArmDesc\":\"Arma automáticamente la alarma cuando todas las personas seleccionadas han salido de la zona del hogar\",\"geoDistanceLabel\":\"Distancia para aviso\",\"metersUnit\":\"metros\",\"geoAutoDisarmTitle\":\"Desarmado Automático Geolocalizado\",\"geoAutoDisarmDesc\":\"Desarma automáticamente la alarma cuando una de las personas seleccionadas se acerca a la zona definida. Tras 5 min de presencia en la zona, la alarma se activa automáticamente en modo Presente.\",\"scheduleTitle\":\"Planificación\",\"scheduleSubtitle\":\"Programe el armado y desarmado automático de la alarma para cada modo\",\"scheduleArmTime\":\"Hora de armado\",\"scheduleDisarmTime\":\"Hora de desarmado\",\"scheduleDaysLabel\":\"Días activos\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mié\",\"thu\":\"Jue\",\"fri\":\"Vie\",\"sat\":\"Sáb\",\"sun\":\"Dom\"},\"geoLeaveNotifyTitle\":\"Notificación de salida de zona (alarma desarmada)\",\"geoLeaveNotifyDesc\":\"Envía una notificación móvil cuando una persona seguida sale de la zona mientras la alarma no está armada.\"},\"interfaceSection\":{\"title\":\"Preferencias de Interfaz e Idioma\",\"subtitle\":\"Elige el idioma de la aplicación, de las etiquetas del sistema y de la voz del navegador\",\"activeLanguageLabel\":\"Idioma activo\",\"languagesHeading\":\"Idiomas disponibles\",\"currentBadge\":\"Seleccionado\",\"selectButton\":\"Elegir\",\"ttsHint\":\"La síntesis de voz del navegador se adapta automáticamente al idioma elegido.\",\"haHint\":\"Los archivos de traducción multilingüe se guardan en la carpeta translations del componente.\"},\"guestsSection\":{\"title\":\"Invitados\",\"subtitle\":\"Cree códigos PIN temporales limitados a fechas, horarios y días. Los códigos caducados se eliminan automáticamente.\",\"addGuest\":\"Añadir invitado\",\"editGuest\":\"Editar invitado\",\"alertRecipientsLabel\":\"Personas a notificar por uso fuera de período\",\"alertRecipientsHint\":\"Seleccione los dispositivos móviles (notify.mobile_app) que recibirán alerta si se usa un código fuera de su horario autorizado.\",\"addRecipientOption\":\"Añadir un destinatario…\",\"noRecipientsAvailable\":\"Ningún dispositivo móvil disponible\",\"noRecipientsSelected\":\"Ningún destinatario específico seleccionado (se usarán los dispositivos de Difusores).\",\"emptyList\":\"Aún no hay códigos de invitado configurados.\",\"oneTimeBadge\":\"Uso único\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Válido del {from} al {to}\",\"nameLabel\":\"Nombre\",\"namePlaceholder\":\"Ej.: Laura (Canguro)\",\"pinLabel\":\"Código PIN\",\"pinKeepPlaceholder\":\"Dejar vacío para mantener\",\"categoryLabel\":\"Categoría\",\"categories\":{\"friend\":\"Amigo\",\"cleaner\":\"Limpieza\",\"babysitter\":\"Canguro\",\"works\":\"Obras\",\"family\":\"Familia\"},\"deleteAfterFirstDisarm\":\"Eliminar el código tras el primer desarmado\",\"dateRangeLabel\":\"Rango de fechas de validez\",\"validFromLabel\":\"Válido desde\",\"validToLabel\":\"Hasta\",\"timeRangeLabel\":\"Horario permitido\",\"timeFromLabel\":\"Desde\",\"timeToLabel\":\"Hasta\",\"timeRangeHint\":\"Dejar vacío para permitir 24h/24.\",\"daysLabel\":\"Días de la semana\",\"errNameRequired\":\"Introduzca el nombre del invitado.\",\"errPinInvalid\":\"El PIN debe tener entre 4 y 8 dígitos.\",\"errDateRange\":\"La fecha final debe ser igual o posterior a la inicial.\",\"errDaysRequired\":\"Seleccione al menos un día de la semana.\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Ajustes del sistema\",\"subtitle\":\"Configuración centralizada: modos de armado, sensores, difusores TTS y push, usuarios/RFID, cámaras, sirenas e interfaz\",\"navAria\":\"Secciones de ajustes\",\"tabs\":{\"modes\":\"Modos de armado\",\"sensors\":\"Sensores\",\"broadcasters\":\"Difusores\",\"users\":\"Usuarios\",\"cameras\":\"Cámaras y Sirenas\",\"zonesPersons\":\"Zonas y Personas\",\"logics\":\"Lógicas\",\"interface\":\"Interfaz\"},\"modesSection\":{\"title\":\"Configuración de los modos de armado\",\"subtitle\":\"Define los retardos, sirenas y reglas por tipo de sensor para En casa, Ausente y Noche\",\"modeTitle\":\"Modo {label}\",\"activeIntrusion\":\"{active}/{total} sensores intrus. activos\",\"enabled\":\"Activado\",\"hidden\":\"Oculto\",\"exitDelaySec\":\"Retardo salida (s)\",\"entryDelaySec\":\"Retardo entrada (s)\",\"sirenPolicy\":\"Política de sirenas\",\"sirenAll\":\"Sirenas interior + exterior\",\"sirenInterior\":\"Solo sirena interior\",\"sirenSilent\":\"Silencioso (solo Push y TTS)\",\"autoBypassOpen\":\"Anular auto si ventana abierta\",\"rulesByType\":\"Reglas por tipo de sensor\",\"openings\":\"Aperturas\",\"motions\":\"Movimiento\",\"tamperTech\":\"Sabotaje y Técnico\",\"instant24h\":\"Inmediato 24/7\",\"ruleAriaOpening\":\"Regla aperturas para {label}\",\"ruleAriaMotion\":\"Regla movimiento para {label}\",\"bulkOff\":\"Ignorar todos\",\"bulkDelayed\":\"Temporizado (todos)\",\"bulkInstant\":\"Inmediato (todos)\"},\"sensorsSection\":{\"title\":\"Configuración individual por detector y Equipos\",\"subtitle\":\"Ajusta el comportamiento exacto de cada sensor para En casa, Ausente y Noche (Ignorado, Temporizado o Inmediato)\",\"polling\":\"Consultando…\",\"pollNetwork\":\"Consultar red\",\"addSensor\":\"Añadir sensor\",\"availableDetectors\":\"Detectores disponibles\",\"reachableCount\":\"{available}/{total} accesibles en red\",\"totalEquipments\":\"Total de equipos\",\"equipmentsBreakdown\":\"{sensors} sensores · {cameras} cám. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batería baja (< 10%)\",\"noLowBattery\":\"Ningún sensor bajo 10%\",\"namePlaceholder\":\"Nombre (ej: Ventana despacho)\",\"entityPlaceholder\":\"Entidad HA (ej: binary_sensor...)\",\"roomPlaceholder\":\"Estancia (ej: Despacho)\",\"defaultRoom\":\"Casa\",\"catOpeningOption\":\"Sensor de apertura\",\"catMotionOption\":\"Sensor de movimiento\",\"catTamperOption\":\"Sensor de sabotaje\",\"catTechnicalOption\":\"Sensor técnico 24/7\",\"techSmoke\":\"Detector de humo\",\"techNoCo\":\"Monóxido de nitrógeno (NO/CO)\",\"techGas\":\"Detector de gas\",\"techFlood\":\"Detector de inundación\",\"configure3ModesHint\":\"Configura los 3 modos abajo\",\"selectTypeLabel\":\"Tipo de sensor\",\"selectHaSensorLabel\":\"Sensor disponible en Home Assistant\",\"loadingHaSensors\":\"Cargando sensores de Home Assistant…\",\"noHaSensorsForType\":\"No hay sensores de Home Assistant disponibles para este tipo\",\"techSubtypeLabel\":\"Subtipo técnico\",\"cancelAddSensor\":\"Cancelar\",\"saveSensor\":\"Guardar sensor\",\"categories\":{\"opening\":\"Apertura\",\"motion\":\"Movimiento\",\"tamper\":\"Sabotaje\",\"technical\":\"Técnico 24h\"},\"searchPlaceholder\":\"Buscar sensor, estancia o entidad…\",\"empty\":\"Ningún sensor coincide con tu búsqueda.\",\"triggered\":\"ACTIVADO\",\"bypassed\":\"Anulado\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Haz clic para probar/alternar la accesibilidad de red\",\"networkReachable\":\"Accesible en red\",\"networkUnreachable\":\"Inaccesible en red\",\"batteryPct\":\"Batería {pct}%\",\"lastPolled\":\"Última consulta:\",\"unknown\":\"Desconocida\",\"active24hInstant\":\"Activo 24/7 · Disparo inmediato\",\"sensorModeAria\":\"{name} en modo {label}\",\"behaviors\":{\"off\":\"Ignorado\",\"delayed\":\"Temporizado\",\"instant\":\"Inmediato\"},\"closeNormal\":\"Cerrar / Normal\",\"simulate\":\"Simular\",\"reintegrate\":\"Reintegrar\",\"bypass\":\"Anular\",\"deleteAria\":\"Eliminar {name}\",\"physicalKeypadsTitle\":\"Teclados Físicos\",\"physicalKeypadsSubtitle\":\"Active y seleccione los teclados físicos remotos registrados en Home Assistant\",\"noKeypadsAvailable\":\"Ningún teclado físico detectado en Home Assistant\",\"addKeypadOption\":\"Añadir un teclado físico…\",\"keypadCustomPlaceholder\":\"Entidad manual (ej.: alarm_control_panel.teclado_entrada)\",\"noKeypadsSelected\":\"Ningún teclado físico seleccionado\"},\"broadcastersSection\":{\"title\":\"Temporizaciones y Notificaciones Mobile App\",\"subtitle\":\"Retardos globales y alertas en tiempo real mediante notify.mobile_app o un script de Home Assistant\",\"pushAllowed\":\"Push permitido\",\"pushBlocked\":\"Push bloqueado\",\"pushInactive\":\"Push inactivo\",\"globalExitDelay\":\"Retardo de salida (armado)\",\"globalEntryDelay\":\"Retardo de entrada (puerta principal)\",\"browserStatusLabel\":\"Estado notificaciones navegador / PWA\",\"statusGranted\":\"Permitidas\",\"statusDenied\":\"Bloqueadas\",\"statusDefault\":\"No solicitadas\",\"pushActiveBtn\":\"Notificaciones Push activas\",\"allowPushBtn\":\"Permitir Push Móvil\",\"pushMobileOn\":\"notify.mobile_app: Activado\",\"pushMobileOff\":\"notify.mobile_app: Desactivado\",\"permissionDeniedNote\":\"Permiso del navegador denegado — habilite las notificaciones en los ajustes del navegador.\",\"permissionGrantedNote\":\"Notificaciones del navegador permitidas y activas.\",\"pushChannelActivatedNote\":\"Canal Push activado para alertas bajo coacción.\",\"duressAlertHint\":\"Configuración de alertas ante desactivación bajo coacción\",\"testPushBtn\":\"Enviar notificación de prueba\",\"voiceOnBtn\":\"Síntesis de voz del navegador activada\",\"voiceOffBtn\":\"Síntesis de voz del navegador silenciada\",\"mobileAppLabel\":\"Dispositivos «Aplicación móvil» (notify.mobile_app)\",\"mobileAppHint\":\"Seleccione los dispositivos de Home Assistant de la integración Aplicación móvil que recibirán alertas\",\"addMobileAppOption\":\"Añadir un dispositivo móvil…\",\"noMobileAppSelected\":\"Ningún dispositivo seleccionado\",\"noMobileAppAvailable\":\"No se detectaron dispositivos Mobile App (notify.mobile_app)\",\"mobileAppCustomPlaceholder\":\"Servicio manual (ej: notify.mobile_app_iphone)\",\"addCustomBtn\":\"Añadir\",\"mobileAppInvalidService\":\"Formato esperado: notify.mobile_app_dispositivo\",\"mobileAppTestSent\":\"Notificación de prueba enviada vía notify.mobile_app.\",\"mobileAppTestError\":\"No se pudo enviar la notificación de prueba.\",\"refreshDevices\":\"Actualizar\",\"pushModeLabel\":\"Modo de notificación push móvil\",\"pushModeDefault\":\"Notificación predeterminada\",\"pushModeDefaultHint\":\"Envía una notificación estándar mediante notify.mobile_app sin parámetros personalizados.\",\"pushModeCustomScript\":\"Script personalizado de notificación\",\"pushModeCustomScriptHint\":\"Ejecuta un script de Home Assistant seleccionado para enviar alertas.\",\"customScriptSelectLabel\":\"Script de Home Assistant\",\"customScriptPlaceholder\":\"Seleccione un script…\",\"noScriptsAvailable\":\"No se detectaron scripts en Home Assistant\",\"customScriptNoParams\":\"Este script no requiere parámetros.\",\"customScriptConfigureBtn\":\"Configurar parámetros\",\"customScriptParamsTitle\":\"Parámetros del script\",\"customScriptParamsSubtitle\":\"Complete los parámetros esperados por este script.\",\"customScriptAutoMessageNote\":\"El mensaje de alerta se rellena automáticamente a partir de las reglas de anuncios automáticos de esta pestaña.\",\"customScriptNoSpeakers\":\"Ningún altavoz configurado en «Altavoces conectados»\",\"customScriptSaveBtn\":\"Guardar\",\"customScriptCancelBtn\":\"Cancelar\",\"customScriptTestSent\":\"Prueba enviada mediante el script personalizado.\"},\"usersSection\":{\"pinTitle\":\"Códigos PIN de usuarios\",\"pinSubtitle\":\"Códigos personales para armar y desarmar desde teclado o móvil\",\"namePlaceholder\":\"Nombre\",\"pinPlaceholder\":\"PIN (4-8 díg.)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Residente\",\"invite\":\"Invitado\"},\"addPin\":\"Añadir PIN\",\"codePrefix\":\"Código {code}\",\"active\":\"Activo\",\"disabled\":\"Desactivado\",\"suspend\":\"Suspender\",\"activate\":\"Activar\",\"deleteAria\":\"Eliminar {name}\",\"rfidTitle\":\"Tarjetas y Etiquetas RFID / NFC\",\"rfidSubtitle\":\"Identificadores UID compatibles con ESPHome PN532, Zigbee y NFC móvil\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Etiqueta tarjeta\",\"holderPlaceholder\":\"Titular\",\"enrollBadge\":\"Registrar tarjeta\",\"scansCount\":\"{count} lecturas\",\"authorized\":\"Autorizada\",\"revoked\":\"Revocada\",\"revoke\":\"Revocar\",\"authorize\":\"Autorizar\",\"duressTitle\":\"Código de desactivación bajo coacción\",\"duressSubtitle\":\"Permite desarmar la alarma aparentemente con normalidad mientras envía una alerta silenciosa\",\"duressEnabled\":\"Activado\",\"duressDisabled\":\"Desactivado\",\"duressCodeLabel\":\"Código PIN de coacción (4 a 8 dígitos, distinto a los códigos de usuario)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Guardar código\",\"duressAlertMovedHint\":\"La configuración de canales de alerta (Notificación push, otros) está en la pestaña Difusores.\",\"duressActionsTitle\":\"Acciones ejecutadas al introducir este código:\",\"duressActionDisarm\":\"Desactivación inmediata y silenciosa de la alarma (sin anuncio TTS)\",\"duressActionAlert\":\"Envío de una alerta según los canales configurados en Difusores\",\"alertConfigTitle\":\"Configuración de la alerta\",\"alertPushTitle\":\"Notificación push\",\"alertPushDesc\":\"Envía inmediatamente una notificación crítica mediante notify.mobile_app a los dispositivos seleccionados\",\"alertOtherTitle\":\"Otros (sin definir por ahora)\",\"alertOtherDesc\":\"Canal adicional reservado (ej: central receptora, SMS o webhook externo)\",\"alertOtherPlaceholder\":\"Nota opcional (ej: por definir más adelante)\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zonas de Home Assistant\",\"zonesSubtitle\":\"Selecciona la zona del hogar y las zonas supervisadas por geolocalización\",\"homeZoneLabel\":\"Zona de referencia del hogar\",\"monitoredZonesLabel\":\"Zonas seleccionadas para seguimiento\",\"addZoneOption\":\"Añadir zona...\",\"noZonesSelected\":\"Ninguna zona seleccionada\",\"personsTitle\":\"Personas de Home Assistant\",\"personsSubtitle\":\"Selecciona las personas consideradas para el armado y desarmado geolocalizados\",\"personHome\":\"En casa\",\"personAway\":\"Ausente\",\"simHome\":\"Simular En casa\",\"simAway\":\"Simular Ausente\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportamientos y detecciones\",\"behaviorsSubtitle\":\"Reglas de confirmación multi-sensor y gestión de detectores abiertos al armar\",\"intrusionConfirmTitle\":\"Confirmación de intrusión\",\"intrusionConfirmDesc\":\"La alarma se dispara solo si al menos 2 sensores distintos se activan dentro del plazo configurado\",\"intrusionDelayLabel\":\"Retardo de confirmación de intrusión\",\"secondsUnit\":\"segundos\",\"applyBtn\":\"Aplicar\",\"bypassTitle\":\"Contorneado / Anulación\",\"bypassDesc\":\"Permitir el armado incluso si un sensor de apertura o movimiento permanece abierto\",\"geoTitle\":\"Geolocalización\",\"geoSubtitle\":\"Automatización del armado y desarmado según la ubicación de las personas seleccionadas\",\"geoAutoArmTitle\":\"Armado Automático Geolocalizado\",\"geoAutoArmDesc\":\"Arma automáticamente la alarma cuando todas las personas seleccionadas han salido de la zona del hogar\",\"geoDistanceLabel\":\"Distancia para aviso\",\"metersUnit\":\"metros\",\"geoAutoDisarmTitle\":\"Desarmado Automático Geolocalizado\",\"geoAutoDisarmDesc\":\"Desarma automáticamente la alarma cuando una de las personas seleccionadas se acerca a la zona definida. Tras 5 min de presencia en la zona, la alarma se activa automáticamente en modo Presente.\",\"scheduleTitle\":\"Planificación\",\"scheduleSubtitle\":\"Programe el armado y desarmado automático de la alarma para cada modo\",\"scheduleArmTime\":\"Hora de armado\",\"scheduleDisarmTime\":\"Hora de desarmado\",\"scheduleDaysLabel\":\"Días activos\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mié\",\"thu\":\"Jue\",\"fri\":\"Vie\",\"sat\":\"Sáb\",\"sun\":\"Dom\"},\"geoLeaveNotifyTitle\":\"Notificación de salida de zona (alarma desarmada)\",\"geoLeaveNotifyDesc\":\"Envía una notificación móvil cuando una persona seguida sale de la zona mientras la alarma no está armada.\"},\"interfaceSection\":{\"title\":\"Preferencias de Interfaz e Idioma\",\"subtitle\":\"Elige el idioma de la aplicación, de las etiquetas del sistema y de la voz del navegador\",\"activeLanguageLabel\":\"Idioma activo\",\"languagesHeading\":\"Idiomas disponibles\",\"currentBadge\":\"Seleccionado\",\"selectButton\":\"Elegir\",\"ttsHint\":\"La síntesis de voz del navegador se adapta automáticamente al idioma elegido.\",\"haHint\":\"Los archivos de traducción multilingüe se guardan en la carpeta translations del componente.\"},\"guestsSection\":{\"title\":\"Invitados\",\"subtitle\":\"Cree códigos PIN temporales limitados a fechas, horarios y días. Los códigos caducados se eliminan automáticamente.\",\"addGuest\":\"Añadir invitado\",\"editGuest\":\"Editar invitado\",\"alertRecipientsLabel\":\"Personas a notificar por uso fuera de período\",\"alertRecipientsHint\":\"Seleccione los dispositivos móviles (notify.mobile_app) que recibirán alerta si se usa un código fuera de su horario autorizado.\",\"addRecipientOption\":\"Añadir un destinatario…\",\"noRecipientsAvailable\":\"Ningún dispositivo móvil disponible\",\"noRecipientsSelected\":\"Ningún destinatario específico seleccionado (se usarán los dispositivos de Difusores).\",\"emptyList\":\"Aún no hay códigos de invitado configurados.\",\"oneTimeBadge\":\"Uso único\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Válido del {from} al {to}\",\"nameLabel\":\"Nombre\",\"namePlaceholder\":\"Ej.: Laura (Canguro)\",\"pinLabel\":\"Código PIN\",\"pinKeepPlaceholder\":\"Dejar vacío para mantener\",\"categoryLabel\":\"Categoría\",\"categories\":{\"friend\":\"Amigo\",\"cleaner\":\"Limpieza\",\"babysitter\":\"Canguro\",\"works\":\"Obras\",\"family\":\"Familia\"},\"deleteAfterFirstDisarm\":\"Eliminar el código tras el primer desarmado\",\"dateRangeLabel\":\"Rango de fechas de validez\",\"validFromLabel\":\"Válido desde\",\"validToLabel\":\"Hasta\",\"timeRangeLabel\":\"Horario permitido\",\"timeFromLabel\":\"Desde\",\"timeToLabel\":\"Hasta\",\"timeRangeHint\":\"Dejar vacío para permitir 24h/24.\",\"daysLabel\":\"Días de la semana\",\"errNameRequired\":\"Introduzca el nombre del invitado.\",\"errPinInvalid\":\"El PIN debe tener entre 4 y 8 dígitos.\",\"errDateRange\":\"La fecha final debe ser igual o posterior a la inicial.\",\"errDaysRequired\":\"Seleccione al menos un día de la semana.\"}}"),
 	tts: {
 		title: "Anuncios de voz TTS — Google Home & Alexa",
 		subtitle: "Difunde estados de alarma, aperturas de puertas y alertas críticas en tus altavoces conectados",
@@ -11991,7 +11991,7 @@ var yt = {
 			push_sent: "移动推送"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"系统设置\",\"subtitle\":\"集中管理所有配置：布防模式、传感器、TTS 与推送、用户/RFID、摄像头、警笛及界面语言\",\"navAria\":\"设置分区\",\"tabs\":{\"modes\":\"布防模式\",\"sensors\":\"传感器\",\"broadcasters\":\"播报与推送\",\"users\":\"用户管理\",\"cameras\":\"摄像头与警笛\",\"zonesPersons\":\"区域与人员\",\"logics\":\"逻辑策略\",\"interface\":\"界面\"},\"modesSection\":{\"title\":\"布防模式配置\",\"subtitle\":\"为在家、离家与夜间模式设置延时、警笛策略及各类传感器规则\",\"modeTitle\":\"{label}模式\",\"activeIntrusion\":\"{active}/{total} 个防盗传感器启用\",\"enabled\":\"已启用\",\"hidden\":\"已隐藏\",\"exitDelaySec\":\"退出延时 (秒)\",\"entryDelaySec\":\"进入延时 (秒)\",\"sirenPolicy\":\"警笛策略\",\"sirenAll\":\"室内 + 室外警笛\",\"sirenInterior\":\"仅室内警笛\",\"sirenSilent\":\"静音（仅推送与 TTS）\",\"autoBypassOpen\":\"窗户未关时自动旁路\",\"rulesByType\":\"按传感器类型规则\",\"openings\":\"门窗磁\",\"motions\":\"移动\",\"tamperTech\":\"防拆与技术\",\"instant24h\":\"24小时立即触发\",\"ruleAriaOpening\":\"{label}模式的门窗规则\",\"ruleAriaMotion\":\"{label}模式的移动规则\",\"bulkOff\":\"全部忽略\",\"bulkDelayed\":\"全部延时\",\"bulkInstant\":\"全部立即\"},\"sensorsSection\":{\"title\":\"单探测器与设备参数设置\",\"subtitle\":\"精细设置每个传感器在在家、离家和夜间模式下的响应方式（忽略、延时或立即）\",\"polling\":\"轮询中…\",\"pollNetwork\":\"刷新网络状态\",\"addSensor\":\"添加传感器\",\"availableDetectors\":\"在线探测器比例\",\"reachableCount\":\"{available}/{total} 个网络可达\",\"totalEquipments\":\"设备总数\",\"equipmentsBreakdown\":\"{sensors} 传感器 · {cameras} 摄像头 · {sirens} 警笛 · {speakers} 音箱\",\"lowBattery\":\"低电量 (< 10%)\",\"noLowBattery\":\"无电量低于 10% 的传感器\",\"namePlaceholder\":\"名称（例：书房窗户）\",\"entityPlaceholder\":\"HA 实体 ID（例：binary_sensor...）\",\"roomPlaceholder\":\"房间（例：书房）\",\"defaultRoom\":\"住宅\",\"catOpeningOption\":\"门窗开合传感器\",\"catMotionOption\":\"移动传感器\",\"catTamperOption\":\"防拆传感器\",\"catTechnicalOption\":\"24小时技术传感器\",\"techSmoke\":\"烟雾探测器\",\"techNoCo\":\"一氧化氮/一氧化碳 (NO/CO)\",\"techGas\":\"燃气探测器\",\"techFlood\":\"水浸探测器\",\"configure3ModesHint\":\"请在下方设置 3 种模式\",\"selectTypeLabel\":\"传感器类型\",\"selectHaSensorLabel\":\"Home Assistant 可用传感器\",\"loadingHaSensors\":\"正在加载 Home Assistant 传感器…\",\"noHaSensorsForType\":\"Home Assistant 中暂无此类型的可用传感器\",\"techSubtypeLabel\":\"技术子类型\",\"cancelAddSensor\":\"取消\",\"saveSensor\":\"保存传感器\",\"categories\":{\"opening\":\"门窗\",\"motion\":\"移动\",\"tamper\":\"防拆\",\"technical\":\"24小时技术\"},\"searchPlaceholder\":\"搜索传感器、房间或实体…\",\"empty\":\"没有符合条件的传感器。\",\"triggered\":\"已触发\",\"bypassed\":\"已旁路\",\"normal\":\"正常\",\"toggleOnlineTitle\":\"点击测试/切换网络在线状态\",\"networkReachable\":\"网络可达\",\"networkUnreachable\":\"网络不可达\",\"batteryPct\":\"电量 {pct}%\",\"lastPolled\":\"最近轮询：\",\"unknown\":\"未知\",\"active24hInstant\":\"24小时激活 · 立即触发\",\"sensorModeAria\":\"{name} 在 {label} 模式\",\"behaviors\":{\"off\":\"忽略\",\"delayed\":\"延时\",\"instant\":\"立即\"},\"closeNormal\":\"复位 / 正常\",\"simulate\":\"模拟触发\",\"reintegrate\":\"恢复接入\",\"bypass\":\"旁路\",\"deleteAria\":\"删除 {name}\",\"physicalKeypadsTitle\":\"物理键盘\",\"physicalKeypadsSubtitle\":\"启用并选择在 Home Assistant 中注册的远程物理键盘\",\"noKeypadsAvailable\":\"在 Home Assistant 中未检测到物理键盘\",\"addKeypadOption\":\"添加物理键盘…\",\"keypadCustomPlaceholder\":\"手动实体（例如：alarm_control_panel.entry_keypad）\",\"noKeypadsSelected\":\"未选择物理键盘\"},\"broadcastersSection\":{\"title\":\"延时设置与 Mobile App 通知\",\"subtitle\":\"全局进出延时，以及通过 notify.mobile_app 或 Home Assistant 脚本的实时告警\",\"pushAllowed\":\"推送已允许\",\"pushBlocked\":\"推送被拦截\",\"pushInactive\":\"推送未启用\",\"globalExitDelay\":\"退出延时（布防）\",\"globalEntryDelay\":\"进入延时（主门）\",\"browserStatusLabel\":\"浏览器 / PWA 通知权限状态\",\"statusGranted\":\"已允许\",\"statusDenied\":\"已阻止\",\"statusDefault\":\"未请求\",\"pushActiveBtn\":\"推送通知已启用\",\"allowPushBtn\":\"允许手机推送\",\"pushMobileOn\":\"notify.mobile_app：已启用\",\"pushMobileOff\":\"notify.mobile_app：已禁用\",\"permissionDeniedNote\":\"浏览器通知权限被拒绝 — 请在浏览器设置中允许通知。\",\"permissionGrantedNote\":\"浏览器通知已允许并激活。\",\"pushChannelActivatedNote\":\"胁迫警报推送渠道已启用。\",\"duressAlertHint\":\"胁迫撤防时的警报通知配置\",\"testPushBtn\":\"发送测试通知\",\"voiceOnBtn\":\"浏览器语音合成已开启\",\"voiceOffBtn\":\"浏览器语音合成已静音\",\"mobileAppLabel\":\"Mobile App 设备 (notify.mobile_app)\",\"mobileAppHint\":\"选择接收告警的 Home Assistant 移动应用集成设备\",\"addMobileAppOption\":\"添加移动设备…\",\"noMobileAppSelected\":\"未选择任何设备\",\"noMobileAppAvailable\":\"未检测到 Mobile App 设备 (notify.mobile_app)\",\"mobileAppCustomPlaceholder\":\"手动输入服务 (如: notify.mobile_app_iphone)\",\"addCustomBtn\":\"添加\",\"mobileAppInvalidService\":\"格式要求: notify.mobile_app_设备名\",\"mobileAppTestSent\":\"已通过 notify.mobile_app 发送测试通知。\",\"mobileAppTestError\":\"无法发送测试通知。\",\"refreshDevices\":\"刷新\",\"pushModeLabel\":\"手机推送通知模式\",\"pushModeDefault\":\"默认通知\",\"pushModeDefaultHint\":\"使用 notify.mobile_app 发送标准通知（不带自定义参数）。\",\"pushModeCustomScript\":\"自定义通知脚本\",\"pushModeCustomScriptHint\":\"运行所选的 Home Assistant 脚本发送警报。\",\"customScriptSelectLabel\":\"Home Assistant 脚本\",\"customScriptPlaceholder\":\"选择脚本…\",\"noScriptsAvailable\":\"未检测到 Home Assistant 脚本\",\"customScriptNoParams\":\"此脚本无需任何参数。\",\"customScriptConfigureBtn\":\"配置参数\",\"customScriptParamsTitle\":\"脚本参数\",\"customScriptParamsSubtitle\":\"填写该脚本所需的参数。可使用 $TEXTE$ 表示内容，{title} 表示标题。\",\"customScriptSaveBtn\":\"保存\",\"customScriptCancelBtn\":\"取消\",\"customScriptTestSent\":\"已通过自定义脚本发送测试。\"},\"usersSection\":{\"pinTitle\":\"用户 PIN 码\",\"pinSubtitle\":\"用于通过键盘或手机端布防与撤防的个人密码\",\"namePlaceholder\":\"姓名\",\"pinPlaceholder\":\"PIN（4-8位）\",\"roles\":{\"admin\":\"管理员\",\"resident\":\"住户\",\"invite\":\"访客\"},\"addPin\":\"添加 PIN\",\"codePrefix\":\"密码 {code}\",\"active\":\"有效\",\"disabled\":\"已停用\",\"suspend\":\"暂停\",\"activate\":\"启用\",\"deleteAria\":\"删除 {name}\",\"rfidTitle\":\"RFID / NFC 卡片与标签\",\"rfidSubtitle\":\"兼容 ESPHome PN532、Zigbee 与手机 NFC 的 UID 标识符\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"卡片名称\",\"holderPlaceholder\":\"持卡人\",\"enrollBadge\":\"录入卡片\",\"scansCount\":\"刷卡 {count} 次\",\"authorized\":\"已授权\",\"revoked\":\"已吊销\",\"revoke\":\"吊销\",\"authorize\":\"授权\",\"duressTitle\":\"胁迫撤防密码\",\"duressSubtitle\":\"表面上正常解除警报，同时在后台静默发送紧急求助警报\",\"duressEnabled\":\"已启用\",\"duressDisabled\":\"已停用\",\"duressCodeLabel\":\"胁迫 PIN 码（4 至 8 位数字，需与普通用户密码不同）\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"保存密码\",\"duressAlertMovedHint\":\"警报渠道设置（推送通知、其他）已移至「播报与推送」选项卡。\",\"duressActionsTitle\":\"输入此密码时将执行以下操作：\",\"duressActionDisarm\":\"立即静默解除警报（不触发任何 TTS 语音播报）\",\"duressActionAlert\":\"按「播报与推送」中配置的渠道发送紧急警报\",\"alertConfigTitle\":\"警报渠道设置\",\"alertPushTitle\":\"推送通知\",\"alertPushDesc\":\"立即通过 notify.mobile_app 向选定设备发送紧急告警通知\",\"alertOtherTitle\":\"其他（暂未定义）\",\"alertOtherDesc\":\"预留扩展渠道（例如：安保中心、短信或外部 Webhook）\",\"alertOtherPlaceholder\":\"可选备注（例：待后续配置）\",\"ok\":\"确定\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Home Assistant 区域\",\"zonesSubtitle\":\"选择家庭区域及用于地理围栏监控的区域\",\"homeZoneLabel\":\"默认家庭参考区域\",\"monitoredZonesLabel\":\"已选追踪区域\",\"addZoneOption\":\"添加区域...\",\"noZonesSelected\":\"未选择区域\",\"personsTitle\":\"Home Assistant 人员\",\"personsSubtitle\":\"选择用于地理位置自动布防与撤防的人员\",\"personHome\":\"在家\",\"personAway\":\"离家\",\"simHome\":\"模拟在家\",\"simAway\":\"模拟离家\"},\"logicsSection\":{\"behaviorsTitle\":\"行为与检测逻辑\",\"behaviorsSubtitle\":\"多传感器入侵确认规则与布防时未闭合传感器旁路策略\",\"intrusionConfirmTitle\":\"入侵确认\",\"intrusionConfirmDesc\":\"仅当在设定时间窗口内至少有 2 个不同传感器触发时才触发警报\",\"intrusionDelayLabel\":\"入侵确认时间窗口\",\"secondsUnit\":\"秒\",\"applyBtn\":\"应用\",\"bypassTitle\":\"旁路跳过\",\"bypassDesc\":\"即使门窗或移动传感器处于开启状态也允许强行布防\",\"geoTitle\":\"地理围栏自动化\",\"geoSubtitle\":\"根据所选人员的地理位置自动布防与撤防\",\"geoAutoArmTitle\":\"地理围栏自动布防\",\"geoAutoArmDesc\":\"当所有所选人员离开家庭区域时自动布防警报\",\"geoDistanceLabel\":\"触发/提醒距离\",\"metersUnit\":\"米\",\"geoAutoDisarmTitle\":\"地理围栏自动撤防\",\"geoAutoDisarmDesc\":\"当任一所选人员接近指定区域时自动解除警报。在区域内停留满 5 分钟后，系统将自动启用在家模式。\",\"scheduleTitle\":\"定时计划\",\"scheduleSubtitle\":\"为每种模式设置自动布防和撤防时间\",\"scheduleArmTime\":\"布防时间\",\"scheduleDisarmTime\":\"撤防时间\",\"scheduleDaysLabel\":\"启用日期\",\"days\":{\"mon\":\"一\",\"tue\":\"二\",\"wed\":\"三\",\"thu\":\"四\",\"fri\":\"五\",\"sat\":\"六\",\"sun\":\"日\"},\"geoLeaveNotifyTitle\":\"离开区域通知（未布防）\",\"geoLeaveNotifyDesc\":\"当系统未布防且被追踪人员离开区域时发送手机通知。\"},\"interfaceSection\":{\"title\":\"界面与语言设置\",\"subtitle\":\"选择系统界面显示语言、状态标签及浏览器语音播报语言\",\"activeLanguageLabel\":\"当前语言\",\"languagesHeading\":\"可选语言\",\"currentBadge\":\"当前使用\",\"selectButton\":\"选择\",\"ttsHint\":\"浏览器语音合成将自动匹配所选语言。\",\"haHint\":\"多语言翻译文件已保存在组件的 translations 文件夹中。\"},\"guestsSection\":{\"title\":\"访客\",\"subtitle\":\"创建限定日期、时段和星期的临时 PIN 码。过期代码将自动删除。\",\"addGuest\":\"添加访客\",\"editGuest\":\"编辑访客\",\"alertRecipientsLabel\":\"超时使用通知对象\",\"alertRecipientsHint\":\"选择在访客码于允许时段外被使用时接收提醒的移动设备 (notify.mobile_app)。\",\"addRecipientOption\":\"添加通知对象…\",\"noRecipientsAvailable\":\"无可用移动设备\",\"noRecipientsSelected\":\"未指定通知对象（将使用广播设置中配置的设备）。\",\"emptyList\":\"尚未配置访客码。\",\"oneTimeBadge\":\"单次有效\",\"allDay\":\"24小时\",\"validRangeDisplay\":\"有效期：{from} 至 {to}\",\"nameLabel\":\"姓名\",\"namePlaceholder\":\"例如：保姆\",\"pinLabel\":\"PIN 码\",\"pinKeepPlaceholder\":\"留空则保持不变\",\"categoryLabel\":\"类别\",\"categories\":{\"friend\":\"朋友\",\"cleaner\":\"保洁\",\"babysitter\":\"保姆\",\"works\":\"施工\",\"family\":\"家人\"},\"deleteAfterFirstDisarm\":\"首次撤防后自动销毁该 PIN 码\",\"dateRangeLabel\":\"有效日期范围\",\"validFromLabel\":\"开始日期\",\"validToLabel\":\"结束日期\",\"timeRangeLabel\":\"允许时段\",\"timeFromLabel\":\"开始时间\",\"timeToLabel\":\"结束时间\",\"timeRangeHint\":\"留空则全天 24 小时有效。\",\"daysLabel\":\"星期\",\"errNameRequired\":\"请输入访客姓名。\",\"errPinInvalid\":\"PIN 码必须为 4 到 8 位数字。\",\"errDateRange\":\"结束日期必须晚于或等于开始日期。\",\"errDaysRequired\":\"请至少选择一天。\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"系统设置\",\"subtitle\":\"集中管理所有配置：布防模式、传感器、TTS 与推送、用户/RFID、摄像头、警笛及界面语言\",\"navAria\":\"设置分区\",\"tabs\":{\"modes\":\"布防模式\",\"sensors\":\"传感器\",\"broadcasters\":\"播报与推送\",\"users\":\"用户管理\",\"cameras\":\"摄像头与警笛\",\"zonesPersons\":\"区域与人员\",\"logics\":\"逻辑策略\",\"interface\":\"界面\"},\"modesSection\":{\"title\":\"布防模式配置\",\"subtitle\":\"为在家、离家与夜间模式设置延时、警笛策略及各类传感器规则\",\"modeTitle\":\"{label}模式\",\"activeIntrusion\":\"{active}/{total} 个防盗传感器启用\",\"enabled\":\"已启用\",\"hidden\":\"已隐藏\",\"exitDelaySec\":\"退出延时 (秒)\",\"entryDelaySec\":\"进入延时 (秒)\",\"sirenPolicy\":\"警笛策略\",\"sirenAll\":\"室内 + 室外警笛\",\"sirenInterior\":\"仅室内警笛\",\"sirenSilent\":\"静音（仅推送与 TTS）\",\"autoBypassOpen\":\"窗户未关时自动旁路\",\"rulesByType\":\"按传感器类型规则\",\"openings\":\"门窗磁\",\"motions\":\"移动\",\"tamperTech\":\"防拆与技术\",\"instant24h\":\"24小时立即触发\",\"ruleAriaOpening\":\"{label}模式的门窗规则\",\"ruleAriaMotion\":\"{label}模式的移动规则\",\"bulkOff\":\"全部忽略\",\"bulkDelayed\":\"全部延时\",\"bulkInstant\":\"全部立即\"},\"sensorsSection\":{\"title\":\"单探测器与设备参数设置\",\"subtitle\":\"精细设置每个传感器在在家、离家和夜间模式下的响应方式（忽略、延时或立即）\",\"polling\":\"轮询中…\",\"pollNetwork\":\"刷新网络状态\",\"addSensor\":\"添加传感器\",\"availableDetectors\":\"在线探测器比例\",\"reachableCount\":\"{available}/{total} 个网络可达\",\"totalEquipments\":\"设备总数\",\"equipmentsBreakdown\":\"{sensors} 传感器 · {cameras} 摄像头 · {sirens} 警笛 · {speakers} 音箱\",\"lowBattery\":\"低电量 (< 10%)\",\"noLowBattery\":\"无电量低于 10% 的传感器\",\"namePlaceholder\":\"名称（例：书房窗户）\",\"entityPlaceholder\":\"HA 实体 ID（例：binary_sensor...）\",\"roomPlaceholder\":\"房间（例：书房）\",\"defaultRoom\":\"住宅\",\"catOpeningOption\":\"门窗开合传感器\",\"catMotionOption\":\"移动传感器\",\"catTamperOption\":\"防拆传感器\",\"catTechnicalOption\":\"24小时技术传感器\",\"techSmoke\":\"烟雾探测器\",\"techNoCo\":\"一氧化氮/一氧化碳 (NO/CO)\",\"techGas\":\"燃气探测器\",\"techFlood\":\"水浸探测器\",\"configure3ModesHint\":\"请在下方设置 3 种模式\",\"selectTypeLabel\":\"传感器类型\",\"selectHaSensorLabel\":\"Home Assistant 可用传感器\",\"loadingHaSensors\":\"正在加载 Home Assistant 传感器…\",\"noHaSensorsForType\":\"Home Assistant 中暂无此类型的可用传感器\",\"techSubtypeLabel\":\"技术子类型\",\"cancelAddSensor\":\"取消\",\"saveSensor\":\"保存传感器\",\"categories\":{\"opening\":\"门窗\",\"motion\":\"移动\",\"tamper\":\"防拆\",\"technical\":\"24小时技术\"},\"searchPlaceholder\":\"搜索传感器、房间或实体…\",\"empty\":\"没有符合条件的传感器。\",\"triggered\":\"已触发\",\"bypassed\":\"已旁路\",\"normal\":\"正常\",\"toggleOnlineTitle\":\"点击测试/切换网络在线状态\",\"networkReachable\":\"网络可达\",\"networkUnreachable\":\"网络不可达\",\"batteryPct\":\"电量 {pct}%\",\"lastPolled\":\"最近轮询：\",\"unknown\":\"未知\",\"active24hInstant\":\"24小时激活 · 立即触发\",\"sensorModeAria\":\"{name} 在 {label} 模式\",\"behaviors\":{\"off\":\"忽略\",\"delayed\":\"延时\",\"instant\":\"立即\"},\"closeNormal\":\"复位 / 正常\",\"simulate\":\"模拟触发\",\"reintegrate\":\"恢复接入\",\"bypass\":\"旁路\",\"deleteAria\":\"删除 {name}\",\"physicalKeypadsTitle\":\"物理键盘\",\"physicalKeypadsSubtitle\":\"启用并选择在 Home Assistant 中注册的远程物理键盘\",\"noKeypadsAvailable\":\"在 Home Assistant 中未检测到物理键盘\",\"addKeypadOption\":\"添加物理键盘…\",\"keypadCustomPlaceholder\":\"手动实体（例如：alarm_control_panel.entry_keypad）\",\"noKeypadsSelected\":\"未选择物理键盘\"},\"broadcastersSection\":{\"title\":\"延时设置与 Mobile App 通知\",\"subtitle\":\"全局进出延时，以及通过 notify.mobile_app 或 Home Assistant 脚本的实时告警\",\"pushAllowed\":\"推送已允许\",\"pushBlocked\":\"推送被拦截\",\"pushInactive\":\"推送未启用\",\"globalExitDelay\":\"退出延时（布防）\",\"globalEntryDelay\":\"进入延时（主门）\",\"browserStatusLabel\":\"浏览器 / PWA 通知权限状态\",\"statusGranted\":\"已允许\",\"statusDenied\":\"已阻止\",\"statusDefault\":\"未请求\",\"pushActiveBtn\":\"推送通知已启用\",\"allowPushBtn\":\"允许手机推送\",\"pushMobileOn\":\"notify.mobile_app：已启用\",\"pushMobileOff\":\"notify.mobile_app：已禁用\",\"permissionDeniedNote\":\"浏览器通知权限被拒绝 — 请在浏览器设置中允许通知。\",\"permissionGrantedNote\":\"浏览器通知已允许并激活。\",\"pushChannelActivatedNote\":\"胁迫警报推送渠道已启用。\",\"duressAlertHint\":\"胁迫撤防时的警报通知配置\",\"testPushBtn\":\"发送测试通知\",\"voiceOnBtn\":\"浏览器语音合成已开启\",\"voiceOffBtn\":\"浏览器语音合成已静音\",\"mobileAppLabel\":\"Mobile App 设备 (notify.mobile_app)\",\"mobileAppHint\":\"选择接收告警的 Home Assistant 移动应用集成设备\",\"addMobileAppOption\":\"添加移动设备…\",\"noMobileAppSelected\":\"未选择任何设备\",\"noMobileAppAvailable\":\"未检测到 Mobile App 设备 (notify.mobile_app)\",\"mobileAppCustomPlaceholder\":\"手动输入服务 (如: notify.mobile_app_iphone)\",\"addCustomBtn\":\"添加\",\"mobileAppInvalidService\":\"格式要求: notify.mobile_app_设备名\",\"mobileAppTestSent\":\"已通过 notify.mobile_app 发送测试通知。\",\"mobileAppTestError\":\"无法发送测试通知。\",\"refreshDevices\":\"刷新\",\"pushModeLabel\":\"手机推送通知模式\",\"pushModeDefault\":\"默认通知\",\"pushModeDefaultHint\":\"使用 notify.mobile_app 发送标准通知（不带自定义参数）。\",\"pushModeCustomScript\":\"自定义通知脚本\",\"pushModeCustomScriptHint\":\"运行所选的 Home Assistant 脚本发送警报。\",\"customScriptSelectLabel\":\"Home Assistant 脚本\",\"customScriptPlaceholder\":\"选择脚本…\",\"noScriptsAvailable\":\"未检测到 Home Assistant 脚本\",\"customScriptNoParams\":\"此脚本无需任何参数。\",\"customScriptConfigureBtn\":\"配置参数\",\"customScriptParamsTitle\":\"脚本参数\",\"customScriptParamsSubtitle\":\"请填写此脚本所需的参数。\",\"customScriptAutoMessageNote\":\"告警消息将自动取自本选项卡中配置的自动播报规则。\",\"customScriptNoSpeakers\":\"“已连接扬声器”中尚未配置任何扬声器\",\"customScriptSaveBtn\":\"保存\",\"customScriptCancelBtn\":\"取消\",\"customScriptTestSent\":\"已通过自定义脚本发送测试。\"},\"usersSection\":{\"pinTitle\":\"用户 PIN 码\",\"pinSubtitle\":\"用于通过键盘或手机端布防与撤防的个人密码\",\"namePlaceholder\":\"姓名\",\"pinPlaceholder\":\"PIN（4-8位）\",\"roles\":{\"admin\":\"管理员\",\"resident\":\"住户\",\"invite\":\"访客\"},\"addPin\":\"添加 PIN\",\"codePrefix\":\"密码 {code}\",\"active\":\"有效\",\"disabled\":\"已停用\",\"suspend\":\"暂停\",\"activate\":\"启用\",\"deleteAria\":\"删除 {name}\",\"rfidTitle\":\"RFID / NFC 卡片与标签\",\"rfidSubtitle\":\"兼容 ESPHome PN532、Zigbee 与手机 NFC 的 UID 标识符\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"卡片名称\",\"holderPlaceholder\":\"持卡人\",\"enrollBadge\":\"录入卡片\",\"scansCount\":\"刷卡 {count} 次\",\"authorized\":\"已授权\",\"revoked\":\"已吊销\",\"revoke\":\"吊销\",\"authorize\":\"授权\",\"duressTitle\":\"胁迫撤防密码\",\"duressSubtitle\":\"表面上正常解除警报，同时在后台静默发送紧急求助警报\",\"duressEnabled\":\"已启用\",\"duressDisabled\":\"已停用\",\"duressCodeLabel\":\"胁迫 PIN 码（4 至 8 位数字，需与普通用户密码不同）\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"保存密码\",\"duressAlertMovedHint\":\"警报渠道设置（推送通知、其他）已移至「播报与推送」选项卡。\",\"duressActionsTitle\":\"输入此密码时将执行以下操作：\",\"duressActionDisarm\":\"立即静默解除警报（不触发任何 TTS 语音播报）\",\"duressActionAlert\":\"按「播报与推送」中配置的渠道发送紧急警报\",\"alertConfigTitle\":\"警报渠道设置\",\"alertPushTitle\":\"推送通知\",\"alertPushDesc\":\"立即通过 notify.mobile_app 向选定设备发送紧急告警通知\",\"alertOtherTitle\":\"其他（暂未定义）\",\"alertOtherDesc\":\"预留扩展渠道（例如：安保中心、短信或外部 Webhook）\",\"alertOtherPlaceholder\":\"可选备注（例：待后续配置）\",\"ok\":\"确定\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Home Assistant 区域\",\"zonesSubtitle\":\"选择家庭区域及用于地理围栏监控的区域\",\"homeZoneLabel\":\"默认家庭参考区域\",\"monitoredZonesLabel\":\"已选追踪区域\",\"addZoneOption\":\"添加区域...\",\"noZonesSelected\":\"未选择区域\",\"personsTitle\":\"Home Assistant 人员\",\"personsSubtitle\":\"选择用于地理位置自动布防与撤防的人员\",\"personHome\":\"在家\",\"personAway\":\"离家\",\"simHome\":\"模拟在家\",\"simAway\":\"模拟离家\"},\"logicsSection\":{\"behaviorsTitle\":\"行为与检测逻辑\",\"behaviorsSubtitle\":\"多传感器入侵确认规则与布防时未闭合传感器旁路策略\",\"intrusionConfirmTitle\":\"入侵确认\",\"intrusionConfirmDesc\":\"仅当在设定时间窗口内至少有 2 个不同传感器触发时才触发警报\",\"intrusionDelayLabel\":\"入侵确认时间窗口\",\"secondsUnit\":\"秒\",\"applyBtn\":\"应用\",\"bypassTitle\":\"旁路跳过\",\"bypassDesc\":\"即使门窗或移动传感器处于开启状态也允许强行布防\",\"geoTitle\":\"地理围栏自动化\",\"geoSubtitle\":\"根据所选人员的地理位置自动布防与撤防\",\"geoAutoArmTitle\":\"地理围栏自动布防\",\"geoAutoArmDesc\":\"当所有所选人员离开家庭区域时自动布防警报\",\"geoDistanceLabel\":\"触发/提醒距离\",\"metersUnit\":\"米\",\"geoAutoDisarmTitle\":\"地理围栏自动撤防\",\"geoAutoDisarmDesc\":\"当任一所选人员接近指定区域时自动解除警报。在区域内停留满 5 分钟后，系统将自动启用在家模式。\",\"scheduleTitle\":\"定时计划\",\"scheduleSubtitle\":\"为每种模式设置自动布防和撤防时间\",\"scheduleArmTime\":\"布防时间\",\"scheduleDisarmTime\":\"撤防时间\",\"scheduleDaysLabel\":\"启用日期\",\"days\":{\"mon\":\"一\",\"tue\":\"二\",\"wed\":\"三\",\"thu\":\"四\",\"fri\":\"五\",\"sat\":\"六\",\"sun\":\"日\"},\"geoLeaveNotifyTitle\":\"离开区域通知（未布防）\",\"geoLeaveNotifyDesc\":\"当系统未布防且被追踪人员离开区域时发送手机通知。\"},\"interfaceSection\":{\"title\":\"界面与语言设置\",\"subtitle\":\"选择系统界面显示语言、状态标签及浏览器语音播报语言\",\"activeLanguageLabel\":\"当前语言\",\"languagesHeading\":\"可选语言\",\"currentBadge\":\"当前使用\",\"selectButton\":\"选择\",\"ttsHint\":\"浏览器语音合成将自动匹配所选语言。\",\"haHint\":\"多语言翻译文件已保存在组件的 translations 文件夹中。\"},\"guestsSection\":{\"title\":\"访客\",\"subtitle\":\"创建限定日期、时段和星期的临时 PIN 码。过期代码将自动删除。\",\"addGuest\":\"添加访客\",\"editGuest\":\"编辑访客\",\"alertRecipientsLabel\":\"超时使用通知对象\",\"alertRecipientsHint\":\"选择在访客码于允许时段外被使用时接收提醒的移动设备 (notify.mobile_app)。\",\"addRecipientOption\":\"添加通知对象…\",\"noRecipientsAvailable\":\"无可用移动设备\",\"noRecipientsSelected\":\"未指定通知对象（将使用广播设置中配置的设备）。\",\"emptyList\":\"尚未配置访客码。\",\"oneTimeBadge\":\"单次有效\",\"allDay\":\"24小时\",\"validRangeDisplay\":\"有效期：{from} 至 {to}\",\"nameLabel\":\"姓名\",\"namePlaceholder\":\"例如：保姆\",\"pinLabel\":\"PIN 码\",\"pinKeepPlaceholder\":\"留空则保持不变\",\"categoryLabel\":\"类别\",\"categories\":{\"friend\":\"朋友\",\"cleaner\":\"保洁\",\"babysitter\":\"保姆\",\"works\":\"施工\",\"family\":\"家人\"},\"deleteAfterFirstDisarm\":\"首次撤防后自动销毁该 PIN 码\",\"dateRangeLabel\":\"有效日期范围\",\"validFromLabel\":\"开始日期\",\"validToLabel\":\"结束日期\",\"timeRangeLabel\":\"允许时段\",\"timeFromLabel\":\"开始时间\",\"timeToLabel\":\"结束时间\",\"timeRangeHint\":\"留空则全天 24 小时有效。\",\"daysLabel\":\"星期\",\"errNameRequired\":\"请输入访客姓名。\",\"errPinInvalid\":\"PIN 码必须为 4 到 8 位数字。\",\"errDateRange\":\"结束日期必须晚于或等于开始日期。\",\"errDaysRequired\":\"请至少选择一天。\"}}"),
 	tts: {
 		title: "TTS 语音播报 — Google Home & Alexa",
 		subtitle: "在智能音箱上播报警报状态、门窗开启与紧急安全提示",
@@ -12399,7 +12399,7 @@ var yt = {
 			push_sent: "プッシュ通知"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"システム設定\",\"subtitle\":\"一括設定：警戒モード、センサー、TTS/プッシュ配信、ユーザー/RFID、カメラ、サイレン、インターフェース\",\"navAria\":\"設定セクション\",\"tabs\":{\"modes\":\"警戒モード\",\"sensors\":\"センサー\",\"broadcasters\":\"配信・通知\",\"users\":\"ユーザー\",\"cameras\":\"カメラ・サイレン\",\"zonesPersons\":\"ゾーン・人物\",\"logics\":\"ロジック設定\",\"interface\":\"インターフェース\"},\"modesSection\":{\"title\":\"警戒モード設定\",\"subtitle\":\"在宅・外出・夜間モードの遅延時間、サイレン方針、センサー別ルールを設定します\",\"modeTitle\":\"{label}モード\",\"activeIntrusion\":\"{active}/{total} 防犯センサー有効\",\"enabled\":\"有効\",\"hidden\":\"非表示\",\"exitDelaySec\":\"退出ディレイ (秒)\",\"entryDelaySec\":\"進入ディレイ (秒)\",\"sirenPolicy\":\"サイレン動作方針\",\"sirenAll\":\"屋内 + 屋外サイレン\",\"sirenInterior\":\"屋内サイレンのみ\",\"sirenSilent\":\"サイレント（プッシュ & TTSのみ）\",\"autoBypassOpen\":\"窓開放時に自動バイパス\",\"rulesByType\":\"種別ごとの一括ルール\",\"openings\":\"開閉\",\"motions\":\"人感\",\"tamperTech\":\"タンパー & 防災\",\"instant24h\":\"24時間即時発報\",\"ruleAriaOpening\":\"{label}モードの開閉ルール\",\"ruleAriaMotion\":\"{label}モードの人感ルール\",\"bulkOff\":\"すべて無視\",\"bulkDelayed\":\"すべて遅延\",\"bulkInstant\":\"すべて即時\"},\"sensorsSection\":{\"title\":\"センサー個別設定 & 機器統計\",\"subtitle\":\"各センサーの在宅・外出・夜間モード時の挙動（無視・遅延・即時）を設定します\",\"polling\":\"確認中…\",\"pollNetwork\":\"ネットワーク確認\",\"addSensor\":\"センサー追加\",\"availableDetectors\":\"稼働中の検知器\",\"reachableCount\":\"{available}/{total} 台通信可能\",\"totalEquipments\":\"総機器数\",\"equipmentsBreakdown\":\"{sensors} センサー · {cameras} カメラ · {sirens} サイレン · {speakers} TTS\",\"lowBattery\":\"電池残量低下 (< 10%)\",\"noLowBattery\":\"10%未満のセンサーなし\",\"namePlaceholder\":\"名前 (例: 書斎の窓)\",\"entityPlaceholder\":\"HAエンティティ (例: binary_sensor...)\",\"roomPlaceholder\":\"部屋 (例: 書斎)\",\"defaultRoom\":\"自宅\",\"catOpeningOption\":\"開閉センサー\",\"catMotionOption\":\"人感センサー\",\"catTamperOption\":\"タンパーセンサー\",\"catTechnicalOption\":\"24時間防災センサー\",\"techSmoke\":\"煙検知器\",\"techNoCo\":\"一酸化窒素/一酸化炭素 (NO/CO)\",\"techGas\":\"ガス漏れ検知器\",\"techFlood\":\"漏水検知器\",\"configure3ModesHint\":\"下の3モードを設定してください\",\"selectTypeLabel\":\"センサー種別\",\"selectHaSensorLabel\":\"Home Assistant で利用可能なセンサー\",\"loadingHaSensors\":\"Home Assistant のセンサーを読み込み中…\",\"noHaSensorsForType\":\"この種別の利用可能なセンサーはありません\",\"techSubtypeLabel\":\"防災サブタイプ\",\"cancelAddSensor\":\"キャンセル\",\"saveSensor\":\"センサーを保存\",\"categories\":{\"opening\":\"開閉\",\"motion\":\"人感\",\"tamper\":\"タンパー\",\"technical\":\"24時間防災\"},\"searchPlaceholder\":\"センサー、部屋、エンティティを検索…\",\"empty\":\"該当するセンサーが見つかりません。\",\"triggered\":\"検知中\",\"bypassed\":\"バイパス中\",\"normal\":\"正常\",\"toggleOnlineTitle\":\"クリックして通信可否をテスト切替\",\"networkReachable\":\"通信可能\",\"networkUnreachable\":\"通信不可\",\"batteryPct\":\"電池 {pct}%\",\"lastPolled\":\"最終確認:\",\"unknown\":\"不明\",\"active24hInstant\":\"24時間稼働 · 即時発報\",\"sensorModeAria\":\"{label}モードの {name}\",\"behaviors\":{\"off\":\"無視\",\"delayed\":\"遅延\",\"instant\":\"即時\"},\"closeNormal\":\"閉じる / 正常\",\"simulate\":\"テスト発報\",\"reintegrate\":\"復帰\",\"bypass\":\"バイパス\",\"deleteAria\":\"{name} を削除\",\"physicalKeypadsTitle\":\"物理キーパッド\",\"physicalKeypadsSubtitle\":\"Home Assistantに登録されたリモートの物理キーパッドを有効化して選択します\",\"noKeypadsAvailable\":\"Home Assistantに物理キーパッドが見つかりません\",\"addKeypadOption\":\"物理キーパッドを追加…\",\"keypadCustomPlaceholder\":\"手動エンティティ（例: alarm_control_panel.entry_keypad）\",\"noKeypadsSelected\":\"物理キーパッドが選択されていません\"},\"broadcastersSection\":{\"title\":\"遅延設定と Mobile App 通知\",\"subtitle\":\"入退室遅延と、notify.mobile_app または Home Assistant スクリプトによるリアルタイム通知\",\"pushAllowed\":\"プッシュ許可済み\",\"pushBlocked\":\"プッシュ拒否\",\"pushInactive\":\"プッシュ未設定\",\"globalExitDelay\":\"退出ディレイ（警戒セット）\",\"globalEntryDelay\":\"進入ディレイ（玄関）\",\"browserStatusLabel\":\"ブラウザ / PWA 通知ステータス\",\"statusGranted\":\"許可\",\"statusDenied\":\"ブロック中\",\"statusDefault\":\"未要求\",\"pushActiveBtn\":\"プッシュ通知有効\",\"allowPushBtn\":\"モバイルプッシュを許可\",\"pushMobileOn\":\"notify.mobile_app：有効\",\"pushMobileOff\":\"notify.mobile_app：無効\",\"permissionDeniedNote\":\"ブラウザ通知が拒否されています — ブラウザ設定で許可してください。\",\"permissionGrantedNote\":\"ブラウザ通知が許可され有効です。\",\"pushChannelActivatedNote\":\"脅迫時アラート用のプッシュチャネルが有効です。\",\"duressAlertHint\":\"脅迫時（デュレス）解除時のアラート通知設定\",\"testPushBtn\":\"テスト通知を送信\",\"voiceOnBtn\":\"ブラウザ音声合成 ON\",\"voiceOffBtn\":\"ブラウザ音声合成 OFF\",\"mobileAppLabel\":\"Mobile App デバイス (notify.mobile_app)\",\"mobileAppHint\":\"通知を受け取る Home Assistant モバイルアプリ統合デバイスを選択してください\",\"addMobileAppOption\":\"モバイルデバイスを追加…\",\"noMobileAppSelected\":\"デバイスが選択されていません\",\"noMobileAppAvailable\":\"Mobile App デバイス (notify.mobile_app) が見つかりません\",\"mobileAppCustomPlaceholder\":\"手動サービス (例: notify.mobile_app_iphone)\",\"addCustomBtn\":\"追加\",\"mobileAppInvalidService\":\"形式: notify.mobile_app_デバイス名\",\"mobileAppTestSent\":\"notify.mobile_app 経由でテスト通知を送信しました。\",\"mobileAppTestError\":\"テスト通知を送信できませんでした。\",\"refreshDevices\":\"更新\",\"pushModeLabel\":\"モバイルプッシュ通知モード\",\"pushModeDefault\":\"デフォルト通知\",\"pushModeDefaultHint\":\"カスタムパラメータなしで notify.mobile_app の標準通知を送信します。\",\"pushModeCustomScript\":\"カスタム通知スクリプト\",\"pushModeCustomScriptHint\":\"選択した Home Assistant スクリプトを実行して通知を送信します。\",\"customScriptSelectLabel\":\"Home Assistant スクリプト\",\"customScriptPlaceholder\":\"スクリプトを選択…\",\"noScriptsAvailable\":\"Home Assistant スクリプトが見つかりません\",\"customScriptNoParams\":\"このスクリプトはパラメータを必要としません。\",\"customScriptConfigureBtn\":\"パラメータを設定\",\"customScriptParamsTitle\":\"スクリプトのパラメータ\",\"customScriptParamsSubtitle\":\"必要なパラメータを入力してください。メッセージに $TEXTE$、タイトルに {title} が使えます。\",\"customScriptSaveBtn\":\"保存\",\"customScriptCancelBtn\":\"キャンセル\",\"customScriptTestSent\":\"カスタムスクリプトでテストを送信しました。\"},\"usersSection\":{\"pinTitle\":\"ユーザー PIN コード\",\"pinSubtitle\":\"キーパッドやモバイルから操作するための個人コード\",\"namePlaceholder\":\"名前\",\"pinPlaceholder\":\"PIN (4〜8桁)\",\"roles\":{\"admin\":\"管理者\",\"resident\":\"家族\",\"invite\":\"ゲスト\"},\"addPin\":\"PIN追加\",\"codePrefix\":\"コード {code}\",\"active\":\"有効\",\"disabled\":\"無効\",\"suspend\":\"停止\",\"activate\":\"有効化\",\"deleteAria\":\"{name} を削除\",\"rfidTitle\":\"RFID / NFC バッジ & タグ\",\"rfidSubtitle\":\"ESPHome PN532、Zigbee、モバイルNFC対応のUID識別子\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"バッジ名\",\"holderPlaceholder\":\"所有者\",\"enrollBadge\":\"バッジ登録\",\"scansCount\":\"{count} 回読取\",\"authorized\":\"許可済み\",\"revoked\":\"失効\",\"revoke\":\"無効化\",\"authorize\":\"許可\",\"duressTitle\":\"脅迫時（デュレス）解除コード\",\"duressSubtitle\":\"画面上は通常通り解除しつつ、密かに緊急アラートを送信します\",\"duressEnabled\":\"有効\",\"duressDisabled\":\"無効\",\"duressCodeLabel\":\"脅迫時PINコード（4〜8桁、通常コードとは別）\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"コードを保存\",\"duressAlertMovedHint\":\"通知チャネル（プッシュ通知、その他）の設定は「配信・通知」タブに移動しました。\",\"duressActionsTitle\":\"このコード入力時に実行される処理：\",\"duressActionDisarm\":\"警報を即座にサイレント解除（TTS音声アナウンスなし）\",\"duressActionAlert\":\"配信・通知タブで設定されたチャネルへ緊急アラート送信\",\"alertConfigTitle\":\"アラート通知設定\",\"alertPushTitle\":\"プッシュ通知\",\"alertPushDesc\":\"選択されたデバイスに notify.mobile_app で緊急通知を即座に送信します\",\"alertOtherTitle\":\"その他（未定義）\",\"alertOtherDesc\":\"予備の通知チャネル（警備会社通報、SMS、外部Webhookなど）\",\"alertOtherPlaceholder\":\"任意メモ（例：後日設定予定）\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Home Assistant ゾーン\",\"zonesSubtitle\":\"位置情報連動に使用する自宅ゾーンと監視ゾーンを選択してください\",\"homeZoneLabel\":\"基準の自宅ゾーン\",\"monitoredZonesLabel\":\"追跡対象ゾーン\",\"addZoneOption\":\"ゾーンを追加...\",\"noZonesSelected\":\"ゾーンが選択されていません\",\"personsTitle\":\"Home Assistant 人物\",\"personsSubtitle\":\"ジオロケーション自動警戒・解除の対象となる人物を選択してください\",\"personHome\":\"在宅\",\"personAway\":\"外出中\",\"simHome\":\"在宅シミュレート\",\"simAway\":\"外出シミュレート\"},\"logicsSection\":{\"behaviorsTitle\":\"動作 & 検知ロジック\",\"behaviorsSubtitle\":\"複数センサーによる侵入確認および開放センサー存在時のバイパス設定\",\"intrusionConfirmTitle\":\"侵入確認モード\",\"intrusionConfirmDesc\":\"設定時間内に少なくとも2つの異なるセンサーが反応した場合のみ警報を発報します\",\"intrusionDelayLabel\":\"侵入確認タイムウィンドウ\",\"secondsUnit\":\"秒\",\"applyBtn\":\"適用\",\"bypassTitle\":\"開放バイパス（コンターヌマン）\",\"bypassDesc\":\"開閉または人感センサーが反応中でも強制的に警戒セットを許可します\",\"geoTitle\":\"ジオロケーション自動化\",\"geoSubtitle\":\"選択した人物の位置情報に応じた自動警戒セットと解除\",\"geoAutoArmTitle\":\"位置情報による自動警戒\",\"geoAutoArmDesc\":\"選択した全員が自宅ゾーンから離れた際に自動で警戒をセットします\",\"geoDistanceLabel\":\"リマインダー / 判定距離\",\"metersUnit\":\"メートル\",\"geoAutoDisarmTitle\":\"位置情報による自動解除\",\"geoAutoDisarmDesc\":\"選択した人物のいずれかが設定ゾーンに近づくと自動で解除します。ゾーン内に5分間滞在すると、自動でホーム（在宅）モードに警戒します。\",\"scheduleTitle\":\"スケジュール\",\"scheduleSubtitle\":\"各モードの自動警備セット・解除をスケジュールします\",\"scheduleArmTime\":\"警備開始時刻\",\"scheduleDisarmTime\":\"警備解除時刻\",\"scheduleDaysLabel\":\"有効な曜日\",\"days\":{\"mon\":\"月\",\"tue\":\"火\",\"wed\":\"水\",\"thu\":\"木\",\"fri\":\"金\",\"sat\":\"土\",\"sun\":\"日\"},\"geoLeaveNotifyTitle\":\"ゾーン退出通知（警備解除中）\",\"geoLeaveNotifyDesc\":\"警備が解除された状態で対象者がゾーンを離れた場合にモバイル通知を送信します。\"},\"interfaceSection\":{\"title\":\"インターフェース & 言語設定\",\"subtitle\":\"アプリの表示言語、システムラベル、ブラウザ音声読み上げの言語を選択します\",\"activeLanguageLabel\":\"現在の言語\",\"languagesHeading\":\"利用可能な言語\",\"currentBadge\":\"選択中\",\"selectButton\":\"選択\",\"ttsHint\":\"ブラウザの音声合成は選択された言語に自動的に切り替わります。\",\"haHint\":\"多言語翻訳ファイルはコンポーネントの translations フォルダに格納されています。\"},\"guestsSection\":{\"title\":\"ゲスト\",\"subtitle\":\"日付・時間・曜日を制限した一時的なPINコードを作成します。期限切れコードは自動削除されます。\",\"addGuest\":\"ゲストを追加\",\"editGuest\":\"ゲストを編集\",\"alertRecipientsLabel\":\"期間外使用時の通知先\",\"alertRecipientsHint\":\"許可された期間外にゲストコードが使用された際に通知するモバイル端末 (notify.mobile_app) を選択してください。\",\"addRecipientOption\":\"通知先を追加…\",\"noRecipientsAvailable\":\"利用可能なモバイル端末がありません\",\"noRecipientsSelected\":\"特定の通知先は未選択です（配信設定の端末に送信されます）。\",\"emptyList\":\"ゲストコードはまだ登録されていません。\",\"oneTimeBadge\":\"1回限り\",\"allDay\":\"24時間\",\"validRangeDisplay\":\"有効期間: {from} 〜 {to}\",\"nameLabel\":\"名前\",\"namePlaceholder\":\"例：ベビーシッター\",\"pinLabel\":\"PINコード\",\"pinKeepPlaceholder\":\"変更しない場合は空欄\",\"categoryLabel\":\"カテゴリ\",\"categories\":{\"friend\":\"友人\",\"cleaner\":\"家事代行\",\"babysitter\":\"ベビーシッター\",\"works\":\"工事・作業\",\"family\":\"家族\"},\"deleteAfterFirstDisarm\":\"最初の警備解除後にコードを削除する\",\"dateRangeLabel\":\"有効日付範囲\",\"validFromLabel\":\"開始日\",\"validToLabel\":\"終了日\",\"timeRangeLabel\":\"許可時間帯\",\"timeFromLabel\":\"開始\",\"timeToLabel\":\"終了\",\"timeRangeHint\":\"空欄の場合は24時間許可されます。\",\"daysLabel\":\"曜日\",\"errNameRequired\":\"ゲスト名を入力してください。\",\"errPinInvalid\":\"PINコードは4〜8桁の数字で入力してください。\",\"errDateRange\":\"終了日は開始日以降に設定してください。\",\"errDaysRequired\":\"少なくとも1つの曜日を選択してください。\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"システム設定\",\"subtitle\":\"一括設定：警戒モード、センサー、TTS/プッシュ配信、ユーザー/RFID、カメラ、サイレン、インターフェース\",\"navAria\":\"設定セクション\",\"tabs\":{\"modes\":\"警戒モード\",\"sensors\":\"センサー\",\"broadcasters\":\"配信・通知\",\"users\":\"ユーザー\",\"cameras\":\"カメラ・サイレン\",\"zonesPersons\":\"ゾーン・人物\",\"logics\":\"ロジック設定\",\"interface\":\"インターフェース\"},\"modesSection\":{\"title\":\"警戒モード設定\",\"subtitle\":\"在宅・外出・夜間モードの遅延時間、サイレン方針、センサー別ルールを設定します\",\"modeTitle\":\"{label}モード\",\"activeIntrusion\":\"{active}/{total} 防犯センサー有効\",\"enabled\":\"有効\",\"hidden\":\"非表示\",\"exitDelaySec\":\"退出ディレイ (秒)\",\"entryDelaySec\":\"進入ディレイ (秒)\",\"sirenPolicy\":\"サイレン動作方針\",\"sirenAll\":\"屋内 + 屋外サイレン\",\"sirenInterior\":\"屋内サイレンのみ\",\"sirenSilent\":\"サイレント（プッシュ & TTSのみ）\",\"autoBypassOpen\":\"窓開放時に自動バイパス\",\"rulesByType\":\"種別ごとの一括ルール\",\"openings\":\"開閉\",\"motions\":\"人感\",\"tamperTech\":\"タンパー & 防災\",\"instant24h\":\"24時間即時発報\",\"ruleAriaOpening\":\"{label}モードの開閉ルール\",\"ruleAriaMotion\":\"{label}モードの人感ルール\",\"bulkOff\":\"すべて無視\",\"bulkDelayed\":\"すべて遅延\",\"bulkInstant\":\"すべて即時\"},\"sensorsSection\":{\"title\":\"センサー個別設定 & 機器統計\",\"subtitle\":\"各センサーの在宅・外出・夜間モード時の挙動（無視・遅延・即時）を設定します\",\"polling\":\"確認中…\",\"pollNetwork\":\"ネットワーク確認\",\"addSensor\":\"センサー追加\",\"availableDetectors\":\"稼働中の検知器\",\"reachableCount\":\"{available}/{total} 台通信可能\",\"totalEquipments\":\"総機器数\",\"equipmentsBreakdown\":\"{sensors} センサー · {cameras} カメラ · {sirens} サイレン · {speakers} TTS\",\"lowBattery\":\"電池残量低下 (< 10%)\",\"noLowBattery\":\"10%未満のセンサーなし\",\"namePlaceholder\":\"名前 (例: 書斎の窓)\",\"entityPlaceholder\":\"HAエンティティ (例: binary_sensor...)\",\"roomPlaceholder\":\"部屋 (例: 書斎)\",\"defaultRoom\":\"自宅\",\"catOpeningOption\":\"開閉センサー\",\"catMotionOption\":\"人感センサー\",\"catTamperOption\":\"タンパーセンサー\",\"catTechnicalOption\":\"24時間防災センサー\",\"techSmoke\":\"煙検知器\",\"techNoCo\":\"一酸化窒素/一酸化炭素 (NO/CO)\",\"techGas\":\"ガス漏れ検知器\",\"techFlood\":\"漏水検知器\",\"configure3ModesHint\":\"下の3モードを設定してください\",\"selectTypeLabel\":\"センサー種別\",\"selectHaSensorLabel\":\"Home Assistant で利用可能なセンサー\",\"loadingHaSensors\":\"Home Assistant のセンサーを読み込み中…\",\"noHaSensorsForType\":\"この種別の利用可能なセンサーはありません\",\"techSubtypeLabel\":\"防災サブタイプ\",\"cancelAddSensor\":\"キャンセル\",\"saveSensor\":\"センサーを保存\",\"categories\":{\"opening\":\"開閉\",\"motion\":\"人感\",\"tamper\":\"タンパー\",\"technical\":\"24時間防災\"},\"searchPlaceholder\":\"センサー、部屋、エンティティを検索…\",\"empty\":\"該当するセンサーが見つかりません。\",\"triggered\":\"検知中\",\"bypassed\":\"バイパス中\",\"normal\":\"正常\",\"toggleOnlineTitle\":\"クリックして通信可否をテスト切替\",\"networkReachable\":\"通信可能\",\"networkUnreachable\":\"通信不可\",\"batteryPct\":\"電池 {pct}%\",\"lastPolled\":\"最終確認:\",\"unknown\":\"不明\",\"active24hInstant\":\"24時間稼働 · 即時発報\",\"sensorModeAria\":\"{label}モードの {name}\",\"behaviors\":{\"off\":\"無視\",\"delayed\":\"遅延\",\"instant\":\"即時\"},\"closeNormal\":\"閉じる / 正常\",\"simulate\":\"テスト発報\",\"reintegrate\":\"復帰\",\"bypass\":\"バイパス\",\"deleteAria\":\"{name} を削除\",\"physicalKeypadsTitle\":\"物理キーパッド\",\"physicalKeypadsSubtitle\":\"Home Assistantに登録されたリモートの物理キーパッドを有効化して選択します\",\"noKeypadsAvailable\":\"Home Assistantに物理キーパッドが見つかりません\",\"addKeypadOption\":\"物理キーパッドを追加…\",\"keypadCustomPlaceholder\":\"手動エンティティ（例: alarm_control_panel.entry_keypad）\",\"noKeypadsSelected\":\"物理キーパッドが選択されていません\"},\"broadcastersSection\":{\"title\":\"遅延設定と Mobile App 通知\",\"subtitle\":\"入退室遅延と、notify.mobile_app または Home Assistant スクリプトによるリアルタイム通知\",\"pushAllowed\":\"プッシュ許可済み\",\"pushBlocked\":\"プッシュ拒否\",\"pushInactive\":\"プッシュ未設定\",\"globalExitDelay\":\"退出ディレイ（警戒セット）\",\"globalEntryDelay\":\"進入ディレイ（玄関）\",\"browserStatusLabel\":\"ブラウザ / PWA 通知ステータス\",\"statusGranted\":\"許可\",\"statusDenied\":\"ブロック中\",\"statusDefault\":\"未要求\",\"pushActiveBtn\":\"プッシュ通知有効\",\"allowPushBtn\":\"モバイルプッシュを許可\",\"pushMobileOn\":\"notify.mobile_app：有効\",\"pushMobileOff\":\"notify.mobile_app：無効\",\"permissionDeniedNote\":\"ブラウザ通知が拒否されています — ブラウザ設定で許可してください。\",\"permissionGrantedNote\":\"ブラウザ通知が許可され有効です。\",\"pushChannelActivatedNote\":\"脅迫時アラート用のプッシュチャネルが有効です。\",\"duressAlertHint\":\"脅迫時（デュレス）解除時のアラート通知設定\",\"testPushBtn\":\"テスト通知を送信\",\"voiceOnBtn\":\"ブラウザ音声合成 ON\",\"voiceOffBtn\":\"ブラウザ音声合成 OFF\",\"mobileAppLabel\":\"Mobile App デバイス (notify.mobile_app)\",\"mobileAppHint\":\"通知を受け取る Home Assistant モバイルアプリ統合デバイスを選択してください\",\"addMobileAppOption\":\"モバイルデバイスを追加…\",\"noMobileAppSelected\":\"デバイスが選択されていません\",\"noMobileAppAvailable\":\"Mobile App デバイス (notify.mobile_app) が見つかりません\",\"mobileAppCustomPlaceholder\":\"手動サービス (例: notify.mobile_app_iphone)\",\"addCustomBtn\":\"追加\",\"mobileAppInvalidService\":\"形式: notify.mobile_app_デバイス名\",\"mobileAppTestSent\":\"notify.mobile_app 経由でテスト通知を送信しました。\",\"mobileAppTestError\":\"テスト通知を送信できませんでした。\",\"refreshDevices\":\"更新\",\"pushModeLabel\":\"モバイルプッシュ通知モード\",\"pushModeDefault\":\"デフォルト通知\",\"pushModeDefaultHint\":\"カスタムパラメータなしで notify.mobile_app の標準通知を送信します。\",\"pushModeCustomScript\":\"カスタム通知スクリプト\",\"pushModeCustomScriptHint\":\"選択した Home Assistant スクリプトを実行して通知を送信します。\",\"customScriptSelectLabel\":\"Home Assistant スクリプト\",\"customScriptPlaceholder\":\"スクリプトを選択…\",\"noScriptsAvailable\":\"Home Assistant スクリプトが見つかりません\",\"customScriptNoParams\":\"このスクリプトはパラメータを必要としません。\",\"customScriptConfigureBtn\":\"パラメータを設定\",\"customScriptParamsTitle\":\"スクリプトのパラメータ\",\"customScriptParamsSubtitle\":\"このスクリプトに必要なパラメータを入力してください。\",\"customScriptAutoMessageNote\":\"警告メッセージは、このタブで設定された自動アナウンスルールから自動的に設定されます。\",\"customScriptNoSpeakers\":\"「接続スピーカー」にスピーカーが設定されていません\",\"customScriptSaveBtn\":\"保存\",\"customScriptCancelBtn\":\"キャンセル\",\"customScriptTestSent\":\"カスタムスクリプトでテストを送信しました。\"},\"usersSection\":{\"pinTitle\":\"ユーザー PIN コード\",\"pinSubtitle\":\"キーパッドやモバイルから操作するための個人コード\",\"namePlaceholder\":\"名前\",\"pinPlaceholder\":\"PIN (4〜8桁)\",\"roles\":{\"admin\":\"管理者\",\"resident\":\"家族\",\"invite\":\"ゲスト\"},\"addPin\":\"PIN追加\",\"codePrefix\":\"コード {code}\",\"active\":\"有効\",\"disabled\":\"無効\",\"suspend\":\"停止\",\"activate\":\"有効化\",\"deleteAria\":\"{name} を削除\",\"rfidTitle\":\"RFID / NFC バッジ & タグ\",\"rfidSubtitle\":\"ESPHome PN532、Zigbee、モバイルNFC対応のUID識別子\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"バッジ名\",\"holderPlaceholder\":\"所有者\",\"enrollBadge\":\"バッジ登録\",\"scansCount\":\"{count} 回読取\",\"authorized\":\"許可済み\",\"revoked\":\"失効\",\"revoke\":\"無効化\",\"authorize\":\"許可\",\"duressTitle\":\"脅迫時（デュレス）解除コード\",\"duressSubtitle\":\"画面上は通常通り解除しつつ、密かに緊急アラートを送信します\",\"duressEnabled\":\"有効\",\"duressDisabled\":\"無効\",\"duressCodeLabel\":\"脅迫時PINコード（4〜8桁、通常コードとは別）\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"コードを保存\",\"duressAlertMovedHint\":\"通知チャネル（プッシュ通知、その他）の設定は「配信・通知」タブに移動しました。\",\"duressActionsTitle\":\"このコード入力時に実行される処理：\",\"duressActionDisarm\":\"警報を即座にサイレント解除（TTS音声アナウンスなし）\",\"duressActionAlert\":\"配信・通知タブで設定されたチャネルへ緊急アラート送信\",\"alertConfigTitle\":\"アラート通知設定\",\"alertPushTitle\":\"プッシュ通知\",\"alertPushDesc\":\"選択されたデバイスに notify.mobile_app で緊急通知を即座に送信します\",\"alertOtherTitle\":\"その他（未定義）\",\"alertOtherDesc\":\"予備の通知チャネル（警備会社通報、SMS、外部Webhookなど）\",\"alertOtherPlaceholder\":\"任意メモ（例：後日設定予定）\",\"ok\":\"OK\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Home Assistant ゾーン\",\"zonesSubtitle\":\"位置情報連動に使用する自宅ゾーンと監視ゾーンを選択してください\",\"homeZoneLabel\":\"基準の自宅ゾーン\",\"monitoredZonesLabel\":\"追跡対象ゾーン\",\"addZoneOption\":\"ゾーンを追加...\",\"noZonesSelected\":\"ゾーンが選択されていません\",\"personsTitle\":\"Home Assistant 人物\",\"personsSubtitle\":\"ジオロケーション自動警戒・解除の対象となる人物を選択してください\",\"personHome\":\"在宅\",\"personAway\":\"外出中\",\"simHome\":\"在宅シミュレート\",\"simAway\":\"外出シミュレート\"},\"logicsSection\":{\"behaviorsTitle\":\"動作 & 検知ロジック\",\"behaviorsSubtitle\":\"複数センサーによる侵入確認および開放センサー存在時のバイパス設定\",\"intrusionConfirmTitle\":\"侵入確認モード\",\"intrusionConfirmDesc\":\"設定時間内に少なくとも2つの異なるセンサーが反応した場合のみ警報を発報します\",\"intrusionDelayLabel\":\"侵入確認タイムウィンドウ\",\"secondsUnit\":\"秒\",\"applyBtn\":\"適用\",\"bypassTitle\":\"開放バイパス（コンターヌマン）\",\"bypassDesc\":\"開閉または人感センサーが反応中でも強制的に警戒セットを許可します\",\"geoTitle\":\"ジオロケーション自動化\",\"geoSubtitle\":\"選択した人物の位置情報に応じた自動警戒セットと解除\",\"geoAutoArmTitle\":\"位置情報による自動警戒\",\"geoAutoArmDesc\":\"選択した全員が自宅ゾーンから離れた際に自動で警戒をセットします\",\"geoDistanceLabel\":\"リマインダー / 判定距離\",\"metersUnit\":\"メートル\",\"geoAutoDisarmTitle\":\"位置情報による自動解除\",\"geoAutoDisarmDesc\":\"選択した人物のいずれかが設定ゾーンに近づくと自動で解除します。ゾーン内に5分間滞在すると、自動でホーム（在宅）モードに警戒します。\",\"scheduleTitle\":\"スケジュール\",\"scheduleSubtitle\":\"各モードの自動警備セット・解除をスケジュールします\",\"scheduleArmTime\":\"警備開始時刻\",\"scheduleDisarmTime\":\"警備解除時刻\",\"scheduleDaysLabel\":\"有効な曜日\",\"days\":{\"mon\":\"月\",\"tue\":\"火\",\"wed\":\"水\",\"thu\":\"木\",\"fri\":\"金\",\"sat\":\"土\",\"sun\":\"日\"},\"geoLeaveNotifyTitle\":\"ゾーン退出通知（警備解除中）\",\"geoLeaveNotifyDesc\":\"警備が解除された状態で対象者がゾーンを離れた場合にモバイル通知を送信します。\"},\"interfaceSection\":{\"title\":\"インターフェース & 言語設定\",\"subtitle\":\"アプリの表示言語、システムラベル、ブラウザ音声読み上げの言語を選択します\",\"activeLanguageLabel\":\"現在の言語\",\"languagesHeading\":\"利用可能な言語\",\"currentBadge\":\"選択中\",\"selectButton\":\"選択\",\"ttsHint\":\"ブラウザの音声合成は選択された言語に自動的に切り替わります。\",\"haHint\":\"多言語翻訳ファイルはコンポーネントの translations フォルダに格納されています。\"},\"guestsSection\":{\"title\":\"ゲスト\",\"subtitle\":\"日付・時間・曜日を制限した一時的なPINコードを作成します。期限切れコードは自動削除されます。\",\"addGuest\":\"ゲストを追加\",\"editGuest\":\"ゲストを編集\",\"alertRecipientsLabel\":\"期間外使用時の通知先\",\"alertRecipientsHint\":\"許可された期間外にゲストコードが使用された際に通知するモバイル端末 (notify.mobile_app) を選択してください。\",\"addRecipientOption\":\"通知先を追加…\",\"noRecipientsAvailable\":\"利用可能なモバイル端末がありません\",\"noRecipientsSelected\":\"特定の通知先は未選択です（配信設定の端末に送信されます）。\",\"emptyList\":\"ゲストコードはまだ登録されていません。\",\"oneTimeBadge\":\"1回限り\",\"allDay\":\"24時間\",\"validRangeDisplay\":\"有効期間: {from} 〜 {to}\",\"nameLabel\":\"名前\",\"namePlaceholder\":\"例：ベビーシッター\",\"pinLabel\":\"PINコード\",\"pinKeepPlaceholder\":\"変更しない場合は空欄\",\"categoryLabel\":\"カテゴリ\",\"categories\":{\"friend\":\"友人\",\"cleaner\":\"家事代行\",\"babysitter\":\"ベビーシッター\",\"works\":\"工事・作業\",\"family\":\"家族\"},\"deleteAfterFirstDisarm\":\"最初の警備解除後にコードを削除する\",\"dateRangeLabel\":\"有効日付範囲\",\"validFromLabel\":\"開始日\",\"validToLabel\":\"終了日\",\"timeRangeLabel\":\"許可時間帯\",\"timeFromLabel\":\"開始\",\"timeToLabel\":\"終了\",\"timeRangeHint\":\"空欄の場合は24時間許可されます。\",\"daysLabel\":\"曜日\",\"errNameRequired\":\"ゲスト名を入力してください。\",\"errPinInvalid\":\"PINコードは4〜8桁の数字で入力してください。\",\"errDateRange\":\"終了日は開始日以降に設定してください。\",\"errDaysRequired\":\"少なくとも1つの曜日を選択してください。\"}}"),
 	tts: {
 		title: "TTS 音声アナウンス — Google Home & Alexa",
 		subtitle: "スマートスピーカーから警報状態、ドア開閉、緊急警告を音声で通知します",
@@ -45484,42 +45484,48 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 			(!n || n.fields.length === 0 && e.fields.length > 0) && t.set(e.entityId, e);
 		}
 		return Array.from(t.values()).sort((e, t) => e.name.localeCompare(t.name));
-	}, [e.availableScripts, nn]), hn = e.pushNotificationMode === "custom_script" ? "custom_script" : "default", gn = E.useMemo(() => mn.find((t) => t.entityId === e.pushCustomScriptEntityId) || null, [mn, e.pushCustomScriptEntityId]), [_n, vn] = E.useState(!1), [yn, bn] = E.useState(null), [xn, Sn] = E.useState({}), Cn = E.useCallback((e, t) => {
-		let n = {};
-		for (let r of e.fields) t && Object.prototype.hasOwnProperty.call(t, r.name) ? n[r.name] = t[r.name] : r.type === "boolean" ? n[r.name] = r.defaultValue === "true" : n[r.name] = r.defaultValue ?? "";
-		bn(e), Sn(n), vn(!0);
-	}, []), [wn, X] = E.useState("opening"), [Tn, En] = E.useState(""), [er, tr] = E.useState(!1), [nr, rr] = E.useState(!1), [ir, ar] = E.useState("opening"), [or, sr] = E.useState(""), [cr, lr] = E.useState("smoke"), [ur, dr] = E.useState({
+	}, [e.availableScripts, nn]), hn = (e) => e.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), gn = (e) => {
+		let t = hn(e.name || ""), n = hn(e.label || "");
+		return t.includes("message") || t.includes("texte_alerte") || t === "msg" || n.includes("message");
+	}, _n = (e) => {
+		let t = hn(e.name || ""), n = hn(e.label || "");
+		return t.includes("enceinte") || t.includes("speaker") || t.includes("haut_parleur") || t.includes("hautparleur") || n.includes("enceinte") || n.includes("speaker") || n.includes("haut-parleur") || n.includes("haut parleur");
+	}, vn = e.pushNotificationMode === "custom_script" ? "custom_script" : "default", yn = E.useMemo(() => mn.find((t) => t.entityId === e.pushCustomScriptEntityId) || null, [mn, e.pushCustomScriptEntityId]), bn = E.useMemo(() => yn ? yn.fields.filter((e) => !gn(e)) : [], [yn]), xn = E.useMemo(() => yn ? yn.fields.some((e) => gn(e)) : !1, [yn]), [Sn, Cn] = E.useState(!1), [wn, X] = E.useState(null), [Tn, En] = E.useState({}), er = E.useCallback((e, t) => {
+		let n = {}, r = e.fields.filter((e) => !gn(e));
+		for (let e of r) t && Object.prototype.hasOwnProperty.call(t, e.name) ? n[e.name] = t[e.name] : e.type === "boolean" ? n[e.name] = e.defaultValue === "true" : n[e.name] = e.defaultValue ?? "";
+		X(e), En(n), Cn(!0);
+	}, []), [tr, nr] = E.useState("opening"), [rr, ir] = E.useState(""), [ar, or] = E.useState(!1), [sr, cr] = E.useState(!1), [lr, ur] = E.useState("opening"), [dr, fr] = E.useState(""), [pr, mr] = E.useState("smoke"), [hr, gr] = E.useState({
 		armed_home: "delayed",
 		armed_away: "instant",
 		armed_night: "instant",
 		disarmed: "off"
-	}), [fr, pr] = E.useState(null), [mr, hr] = E.useState(""), [gr, _r] = E.useState(e.duressConfig?.otherNote || ""), [vr, yr] = E.useState(""), [br, xr] = E.useState(""), [Sr, Cr] = E.useState("resident"), [wr, Tr] = E.useState(""), [Er, ei] = E.useState(""), [ti, ni] = E.useState(""), [ri, ii] = E.useState(""), [ai, oi] = E.useState(String(e.logics?.intrusionConfirmationDelaySec ?? 30)), [si, ci] = E.useState(String(e.logics?.geoReminderDistanceMeters ?? 250));
+	}), [_r, vr] = E.useState(null), [yr, br] = E.useState(""), [xr, Sr] = E.useState(e.duressConfig?.otherNote || ""), [Cr, wr] = E.useState(""), [Tr, Er] = E.useState(""), [ei, ti] = E.useState("resident"), [ni, ri] = E.useState(""), [ii, ai] = E.useState(""), [oi, si] = E.useState(""), [ci, li] = E.useState(""), [ui, di] = E.useState(String(e.logics?.intrusionConfirmationDelaySec ?? 30)), [fi, pi] = E.useState(String(e.logics?.geoReminderDistanceMeters ?? 250));
 	E.useEffect(() => {
-		e.duressConfig && _r(e.duressConfig.otherNote || "");
+		e.duressConfig && Sr(e.duressConfig.otherNote || "");
 	}, [e.duressConfig]), E.useEffect(() => {
-		e.logics && (oi(String(e.logics.intrusionConfirmationDelaySec ?? 30)), ci(String(e.logics.geoReminderDistanceMeters ?? 250)));
+		e.logics && (di(String(e.logics.intrusionConfirmationDelaySec ?? 30)), pi(String(e.logics.geoReminderDistanceMeters ?? 250)));
 	}, [e.logics]);
-	let li = E.useMemo(() => new Set(e.sensors.map((e) => e.entityId)), [e.sensors]), ui = (e, t) => {
+	let mi = E.useMemo(() => new Set(e.sensors.map((e) => e.entityId)), [e.sensors]), hi = (e, t) => {
 		let n = (e || "").toLowerCase(), r = (t || "").toLowerCase();
 		if (n === "smoke" || r.includes("smoke") || r.includes("fumee")) return "smoke";
 		if (n === "carbon_monoxide" || r.includes("_co") || r.includes("monoxyde")) return "no_co";
 		if (n === "gas" || r.includes("gas") || r.includes("gaz")) return "gas";
 		if (n === "moisture" || r.includes("flood") || r.includes("water") || r.includes("fuite")) return "flood";
-	}, di = E.useMemo(() => ht.filter((e) => li.has(e.entityId) || e.category !== ir ? !1 : ir !== "technical" || (e.technicalSubtype || ui(e.deviceClass, e.entityId)) === cr), [
+	}, gi = E.useMemo(() => ht.filter((e) => mi.has(e.entityId) || e.category !== lr ? !1 : lr !== "technical" || (e.technicalSubtype || hi(e.deviceClass, e.entityId)) === pr), [
 		ht,
-		ir,
-		cr,
-		li
+		lr,
+		pr,
+		mi
 	]);
 	E.useEffect(() => {
-		if (di.length > 0) {
-			if (!di.some((e) => e.entityId === or)) {
-				let e = di[0];
-				sr(e.entityId);
+		if (gi.length > 0) {
+			if (!gi.some((e) => e.entityId === dr)) {
+				let e = gi[0];
+				fr(e.entityId);
 			}
-		} else sr("");
-	}, [di, or]);
-	let fi = E.useMemo(() => {
+		} else fr("");
+	}, [gi, dr]);
+	let _i = E.useMemo(() => {
 		let t = e.sensors.length, n = e.sensors.filter((e) => e.online !== !1).length;
 		return {
 			totalSensors: t,
@@ -45533,19 +45539,19 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 		e.cameras.length,
 		e.sirens.length,
 		e.speakers.length
-	]), pi = E.useMemo(() => e.sensors.filter((e) => {
-		if (e.category !== wn) return !1;
-		if (Tn.trim()) {
-			let t = Tn.toLowerCase();
+	]), vi = E.useMemo(() => e.sensors.filter((e) => {
+		if (e.category !== tr) return !1;
+		if (rr.trim()) {
+			let t = rr.toLowerCase();
 			return e.name.toLowerCase().includes(t) || e.room.toLowerCase().includes(t) || e.entityId.toLowerCase().includes(t);
 		}
 		return !0;
 	}), [
 		e.sensors,
-		wn,
-		Tn
-	]), mi = (t) => {
-		ar(t), sr(""), dr(t === "technical" ? {
+		tr,
+		rr
+	]), yi = (t) => {
+		ur(t), fr(""), gr(t === "technical" ? {
 			armed_home: "instant",
 			armed_away: "instant",
 			armed_night: "instant"
@@ -45559,30 +45565,30 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 			armed_away: e.armModeConfigs.armed_away.categoryDefaults[t],
 			armed_night: e.armModeConfigs.armed_night.categoryDefaults[t]
 		});
-	}, hi = (e) => {
-		sr(e);
-		let t = di.find((t) => t.entityId === e);
-		t?.technicalSubtype && lr(t.technicalSubtype);
-	}, gi = () => {
-		tr(!1), sr("");
-	}, _i = async (e) => {
+	}, bi = (e) => {
+		fr(e);
+		let t = gi.find((t) => t.entityId === e);
+		t?.technicalSubtype && mr(t.technicalSubtype);
+	}, xi = () => {
+		or(!1), fr("");
+	}, Si = async (e) => {
 		e.preventDefault();
-		let t = di.find((e) => e.entityId === or);
+		let t = gi.find((e) => e.entityId === dr);
 		t && (await p({
 			name: t.name,
 			entityId: t.entityId,
 			room: t.room && t.room.toLowerCase() !== "home assistant" ? t.room : "",
-			category: ir,
-			technicalSubtype: ir === "technical" ? cr : void 0,
-			modeRules: ur
-		}), sr(""), tr(!1));
-	}, vi = (t) => {
+			category: lr,
+			technicalSubtype: lr === "technical" ? pr : void 0,
+			modeRules: hr
+		}), fr(""), or(!1));
+	}, Ci = (t) => {
 		let n = e.zonesAndPersons?.selectedZones || [];
 		me({ selectedZones: n.includes(t) ? n.filter((e) => e !== t) : [...n, t] });
-	}, yi = (t) => {
+	}, wi = (t) => {
 		let n = e.zonesAndPersons?.selectedPersons || [];
 		me({ selectedPersons: n.includes(t) ? n.filter((e) => e !== t) : [...n, t] });
-	}, bi = e.pushMobileEnabled !== !1, xi = rt === "modes", Si = rt === "sensors", Ci = rt === "broadcasters", wi = rt === "users", Ti = rt === "cameras", Ei = rt === "zones_persons", ea = rt === "logics", ta = rt === "interface";
+	}, Ti = e.pushMobileEnabled !== !1, Ei = rt === "modes", ea = rt === "sensors", ta = rt === "broadcasters", na = rt === "users", ra = rt === "cameras", ia = rt === "zones_persons", aa = rt === "logics", oa = rt === "interface";
 	return /* @__PURE__ */ Y.jsxs("div", {
 		className: "space-y-6",
 		children: [
@@ -45650,7 +45656,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})]
 				}, e))
 			}),
-			xi && /* @__PURE__ */ Y.jsxs("section", {
+			Ei && /* @__PURE__ */ Y.jsxs("section", {
 				className: "space-y-4",
 				children: [/* @__PURE__ */ Y.jsxs("div", { children: [/* @__PURE__ */ Y.jsx("h2", {
 					className: "text-xl font-semibold text-slate-900",
@@ -45840,7 +45846,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})
 				})]
 			}),
-			Si && /* @__PURE__ */ Y.jsxs("section", {
+			ea && /* @__PURE__ */ Y.jsxs("section", {
 				className: "rounded-2xl bg-white border border-slate-200 p-5 md:p-6",
 				children: [
 					/* @__PURE__ */ Y.jsxs("div", {
@@ -45855,21 +45861,21 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 							className: "flex flex-wrap items-center gap-2",
 							children: [/* @__PURE__ */ Y.jsxs("button", {
 								type: "button",
-								disabled: nr,
+								disabled: sr,
 								onClick: async () => {
-									rr(!0);
+									cr(!0);
 									try {
 										await h();
 									} finally {
-										rr(!1);
+										cr(!1);
 									}
 								},
 								className: "min-h-[42px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap",
-								children: [/* @__PURE__ */ Y.jsx(xe, { className: `w-4 h-4 ${nr ? "animate-spin" : ""}` }), /* @__PURE__ */ Y.jsx("span", { children: K(nr ? "settings.sensorsSection.polling" : "settings.sensorsSection.pollNetwork") })]
+								children: [/* @__PURE__ */ Y.jsx(xe, { className: `w-4 h-4 ${sr ? "animate-spin" : ""}` }), /* @__PURE__ */ Y.jsx("span", { children: K(sr ? "settings.sensorsSection.polling" : "settings.sensorsSection.pollNetwork") })]
 							}), /* @__PURE__ */ Y.jsxs("button", {
 								type: "button",
 								onClick: () => {
-									er || un(), tr((e) => !e);
+									ar || un(), or((e) => !e);
 								},
 								className: "min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap",
 								children: [/* @__PURE__ */ Y.jsx(be, { className: "w-4 h-4" }), /* @__PURE__ */ Y.jsx("span", { children: K("settings.sensorsSection.addSensor") })]
@@ -45888,18 +45894,18 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									}),
 									/* @__PURE__ */ Y.jsxs("div", {
 										className: "mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums",
-										children: [fi.availabilityPct, "%"]
+										children: [_i.availabilityPct, "%"]
 									}),
 									/* @__PURE__ */ Y.jsx("div", {
 										className: "mt-1 text-[11px] text-slate-500 tabular-nums",
 										children: K("settings.sensorsSection.reachableCount", {
-											available: fi.availableSensors,
-											total: fi.totalSensors
+											available: _i.availableSensors,
+											total: _i.totalSensors
 										})
 									})
 								] }), /* @__PURE__ */ Y.jsx("div", {
 									className: "w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0",
-									children: /* @__PURE__ */ Y.jsx(pt, { className: `w-4 h-4 ${fi.availabilityPct === 100 ? "text-emerald-600" : "text-amber-600"}` })
+									children: /* @__PURE__ */ Y.jsx(pt, { className: `w-4 h-4 ${_i.availabilityPct === 100 ? "text-emerald-600" : "text-amber-600"}` })
 								})]
 							}),
 							/* @__PURE__ */ Y.jsxs("div", {
@@ -45911,12 +45917,12 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									}),
 									/* @__PURE__ */ Y.jsx("div", {
 										className: "mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums",
-										children: fi.totalEquipments
+										children: _i.totalEquipments
 									}),
 									/* @__PURE__ */ Y.jsx("div", {
 										className: "mt-1 text-[11px] text-slate-500 tabular-nums",
 										children: K("settings.sensorsSection.equipmentsBreakdown", {
-											sensors: fi.totalSensors,
+											sensors: _i.totalSensors,
 											cameras: e.cameras.length,
 											sirens: e.sirens.length,
 											speakers: e.speakers.length
@@ -45928,7 +45934,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								})]
 							}),
 							/* @__PURE__ */ Y.jsxs("div", {
-								className: `rounded-xl border p-4 flex items-start justify-between gap-3 ${fi.lowBatterySensors.length > 0 ? "border-red-300 bg-red-50/70" : "border-slate-200 bg-slate-50/70"}`,
+								className: `rounded-xl border p-4 flex items-start justify-between gap-3 ${_i.lowBatterySensors.length > 0 ? "border-red-300 bg-red-50/70" : "border-slate-200 bg-slate-50/70"}`,
 								children: [/* @__PURE__ */ Y.jsxs("div", {
 									className: "min-w-0",
 									children: [
@@ -45937,34 +45943,34 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											children: K("settings.sensorsSection.lowBattery")
 										}),
 										/* @__PURE__ */ Y.jsx("div", {
-											className: `mt-1.5 text-2xl font-semibold tabular-nums ${fi.lowBatterySensors.length > 0 ? "text-red-700" : "text-slate-900"}`,
-											children: fi.lowBatterySensors.length
+											className: `mt-1.5 text-2xl font-semibold tabular-nums ${_i.lowBatterySensors.length > 0 ? "text-red-700" : "text-slate-900"}`,
+											children: _i.lowBatterySensors.length
 										}),
 										/* @__PURE__ */ Y.jsx("div", {
 											className: "mt-1 text-[11px] text-slate-500 truncate",
-											children: fi.lowBatterySensors.length === 0 ? K("settings.sensorsSection.noLowBattery") : fi.lowBatterySensors.map((e) => e.name).join(", ")
+											children: _i.lowBatterySensors.length === 0 ? K("settings.sensorsSection.noLowBattery") : _i.lowBatterySensors.map((e) => e.name).join(", ")
 										})
 									]
 								}), /* @__PURE__ */ Y.jsx("div", {
 									className: "w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0",
-									children: /* @__PURE__ */ Y.jsx(A, { className: `w-4 h-4 ${fi.lowBatterySensors.length > 0 ? "text-red-600" : "text-emerald-600"}` })
+									children: /* @__PURE__ */ Y.jsx(A, { className: `w-4 h-4 ${_i.lowBatterySensors.length > 0 ? "text-red-600" : "text-emerald-600"}` })
 								})]
 							})
 						]
 					}),
-					er && /* @__PURE__ */ Y.jsxs("form", {
-						onSubmit: (e) => void _i(e),
+					ar && /* @__PURE__ */ Y.jsxs("form", {
+						onSubmit: (e) => void Si(e),
 						className: "my-5 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3",
 						children: [
 							/* @__PURE__ */ Y.jsxs("div", {
-								className: `grid grid-cols-1 gap-3 ${ir === "technical" ? "md:grid-cols-3" : "md:grid-cols-2"}`,
+								className: `grid grid-cols-1 gap-3 ${lr === "technical" ? "md:grid-cols-3" : "md:grid-cols-2"}`,
 								children: [
 									/* @__PURE__ */ Y.jsxs("div", { children: [/* @__PURE__ */ Y.jsx("label", {
 										className: "block text-[11px] font-medium text-slate-700 mb-1",
 										children: K("settings.sensorsSection.selectTypeLabel")
 									}), /* @__PURE__ */ Y.jsx(CE, {
-										value: ir,
-										onChange: (e) => mi(e),
+										value: lr,
+										onChange: (e) => yi(e),
 										searchPlaceholder: K("common.searchPlaceholder"),
 										emptyText: K("common.noResults"),
 										options: [
@@ -45987,13 +45993,13 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										],
 										className: "w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
 									})] }),
-									ir === "technical" && /* @__PURE__ */ Y.jsxs("div", { children: [/* @__PURE__ */ Y.jsx("label", {
+									lr === "technical" && /* @__PURE__ */ Y.jsxs("div", { children: [/* @__PURE__ */ Y.jsx("label", {
 										className: "block text-[11px] font-medium text-slate-700 mb-1",
 										children: K("settings.sensorsSection.techSubtypeLabel")
 									}), /* @__PURE__ */ Y.jsx(CE, {
-										value: cr,
+										value: pr,
 										onChange: (e) => {
-											lr(e), sr("");
+											mr(e), fr("");
 										},
 										searchPlaceholder: K("common.searchPlaceholder"),
 										emptyText: K("common.noResults"),
@@ -46022,13 +46028,13 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										children: K("settings.sensorsSection.selectHaSensorLabel")
 									}), /* @__PURE__ */ Y.jsx(CE, {
 										required: !0,
-										disabled: an || di.length === 0,
-										value: or,
-										onChange: (e) => hi(e),
-										placeholder: di.length === 0 ? K(an ? "settings.sensorsSection.loadingHaSensors" : "settings.sensorsSection.noHaSensorsForType") : void 0,
+										disabled: an || gi.length === 0,
+										value: dr,
+										onChange: (e) => bi(e),
+										placeholder: gi.length === 0 ? K(an ? "settings.sensorsSection.loadingHaSensors" : "settings.sensorsSection.noHaSensorsForType") : void 0,
 										searchPlaceholder: K("common.searchPlaceholder"),
 										emptyText: K("common.noResults"),
-										options: di.map((e) => ({
+										options: gi.map((e) => ({
 											value: e.entityId,
 											label: `${e.name} (${e.entityId}${e.room && e.room.toLowerCase() !== "home assistant" ? ` · ${e.room}` : ""})`
 										})),
@@ -46036,9 +46042,9 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									})] })
 								]
 							}),
-							ir !== "technical" && /* @__PURE__ */ Y.jsxs("div", {
-								className: `grid grid-cols-1 gap-3 pt-1 ${ir === "tamper" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`,
-								children: [ir === "tamper" && /* @__PURE__ */ Y.jsxs("div", {
+							lr !== "technical" && /* @__PURE__ */ Y.jsxs("div", {
+								className: `grid grid-cols-1 gap-3 pt-1 ${lr === "tamper" ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`,
+								children: [lr === "tamper" && /* @__PURE__ */ Y.jsxs("div", {
 									className: "flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2",
 									children: [/* @__PURE__ */ Y.jsx("span", {
 										className: "text-xs font-medium text-slate-700",
@@ -46046,8 +46052,8 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									}), /* @__PURE__ */ Y.jsx("div", {
 										className: "min-w-[110px]",
 										children: /* @__PURE__ */ Y.jsx(CE, {
-											value: ur.disarmed || "off",
-											onChange: (e) => dr((t) => ({
+											value: hr.disarmed || "off",
+											onChange: (e) => gr((t) => ({
 												...t,
 												disarmed: e
 											})),
@@ -46071,8 +46077,8 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									}), /* @__PURE__ */ Y.jsx("div", {
 										className: "min-w-[115px]",
 										children: /* @__PURE__ */ Y.jsx(CE, {
-											value: ur[e],
-											onChange: (t) => dr((n) => ({
+											value: hr[e],
+											onChange: (t) => gr((n) => ({
 												...n,
 												[e]: t
 											})),
@@ -46101,12 +46107,12 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								className: "flex flex-wrap items-center gap-2 pt-1",
 								children: [/* @__PURE__ */ Y.jsx("button", {
 									type: "submit",
-									disabled: !or,
+									disabled: !dr,
 									className: "min-h-[40px] px-5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-40 cursor-pointer",
 									children: K("settings.sensorsSection.saveSensor")
 								}), /* @__PURE__ */ Y.jsx("button", {
 									type: "button",
-									onClick: gi,
+									onClick: xi,
 									className: "min-h-[40px] px-5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-100 cursor-pointer",
 									children: K("settings.sensorsSection.cancelAddSensor")
 								})]
@@ -46124,27 +46130,27 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								"technical"
 							].map((e) => /* @__PURE__ */ Y.jsx("button", {
 								type: "button",
-								onClick: () => X(e),
-								className: `min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${wn === e ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`,
+								onClick: () => nr(e),
+								className: `min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${tr === e ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`,
 								children: K(`settings.sensorsSection.categories.${e}`)
 							}, e))
 						}), /* @__PURE__ */ Y.jsxs("div", {
 							className: "relative w-full md:w-72",
 							children: [/* @__PURE__ */ Y.jsx(Ce, { className: "w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" }), /* @__PURE__ */ Y.jsx("input", {
 								type: "text",
-								value: Tn,
-								onChange: (e) => En(e.target.value),
+								value: rr,
+								onChange: (e) => ir(e.target.value),
 								placeholder: K("settings.sensorsSection.searchPlaceholder"),
 								className: "w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
 							})]
 						})]
 					}),
-					pi.length === 0 ? /* @__PURE__ */ Y.jsx("div", {
+					vi.length === 0 ? /* @__PURE__ */ Y.jsx("div", {
 						className: "py-10 text-center text-sm text-slate-500",
 						children: K("settings.sensorsSection.empty")
 					}) : /* @__PURE__ */ Y.jsx("div", {
 						className: "divide-y divide-slate-100",
-						children: pi.map((e) => {
+						children: vi.map((e) => {
 							let t = e.online !== !1;
 							return /* @__PURE__ */ Y.jsxs("div", {
 								className: `py-4 px-2 flex flex-col xl:flex-row xl:items-center justify-between gap-4 rounded-lg transition-colors ${e.triggered ? "bg-red-50/70" : t ? "hover:bg-slate-50" : "bg-amber-50/60"}`,
@@ -46438,7 +46444,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})
 				]
 			}),
-			Ci && /* @__PURE__ */ Y.jsxs("div", {
+			ta && /* @__PURE__ */ Y.jsxs("div", {
 				className: "space-y-6",
 				children: [/* @__PURE__ */ Y.jsx(wE, {
 					system: e,
@@ -46461,9 +46467,9 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								children: K("settings.broadcastersSection.subtitle")
 							})] }), /* @__PURE__ */ Y.jsx("button", {
 								type: "button",
-								onClick: () => void i(!bi),
-								className: `min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer shrink-0 transition-colors ${bi ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"}`,
-								children: K(bi ? "settings.broadcastersSection.pushMobileOn" : "settings.broadcastersSection.pushMobileOff")
+								onClick: () => void i(!Ti),
+								className: `min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer shrink-0 transition-colors ${Ti ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"}`,
+								children: K(Ti ? "settings.broadcastersSection.pushMobileOn" : "settings.broadcastersSection.pushMobileOff")
 							})]
 						}),
 						/* @__PURE__ */ Y.jsxs("div", {
@@ -46539,45 +46545,45 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									children: [/* @__PURE__ */ Y.jsxs("button", {
 										type: "button",
 										onClick: () => {
-											pr(null), o?.({ pushNotificationMode: "default" });
+											vr(null), o?.({ pushNotificationMode: "default" });
 										},
-										className: `text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${hn === "default" ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"}`,
+										className: `text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${vn === "default" ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"}`,
 										children: [/* @__PURE__ */ Y.jsxs("div", {
 											className: "flex items-center gap-2 text-xs font-semibold",
 											children: [/* @__PURE__ */ Y.jsx("span", {
-												className: `w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${hn === "default" ? "border-white" : "border-slate-400"}`,
-												children: hn === "default" && /* @__PURE__ */ Y.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-white" })
+												className: `w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${vn === "default" ? "border-white" : "border-slate-400"}`,
+												children: vn === "default" && /* @__PURE__ */ Y.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-white" })
 											}), /* @__PURE__ */ Y.jsx("span", { children: K("settings.broadcastersSection.pushModeDefault") })]
 										}), /* @__PURE__ */ Y.jsx("p", {
-											className: `text-[11px] mt-1 pl-5 ${hn === "default" ? "text-slate-300" : "text-slate-500"}`,
+											className: `text-[11px] mt-1 pl-5 ${vn === "default" ? "text-slate-300" : "text-slate-500"}`,
 											children: K("settings.broadcastersSection.pushModeDefaultHint")
 										})]
 									}), /* @__PURE__ */ Y.jsxs("button", {
 										type: "button",
 										onClick: () => {
-											pr(null), o?.({ pushNotificationMode: "custom_script" });
+											vr(null), o?.({ pushNotificationMode: "custom_script" });
 										},
-										className: `text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${hn === "custom_script" ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"}`,
+										className: `text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${vn === "custom_script" ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"}`,
 										children: [/* @__PURE__ */ Y.jsxs("div", {
 											className: "flex items-center gap-2 text-xs font-semibold",
 											children: [/* @__PURE__ */ Y.jsx("span", {
-												className: `w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${hn === "custom_script" ? "border-white" : "border-slate-400"}`,
-												children: hn === "custom_script" && /* @__PURE__ */ Y.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-white" })
+												className: `w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${vn === "custom_script" ? "border-white" : "border-slate-400"}`,
+												children: vn === "custom_script" && /* @__PURE__ */ Y.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-white" })
 											}), /* @__PURE__ */ Y.jsx("span", { children: K("settings.broadcastersSection.pushModeCustomScript") })]
 										}), /* @__PURE__ */ Y.jsx("p", {
-											className: `text-[11px] mt-1 pl-5 ${hn === "custom_script" ? "text-slate-300" : "text-slate-500"}`,
+											className: `text-[11px] mt-1 pl-5 ${vn === "custom_script" ? "text-slate-300" : "text-slate-500"}`,
 											children: K("settings.broadcastersSection.pushModeCustomScriptHint")
 										})]
 									})]
 								}),
-								hn === "default" ? /* @__PURE__ */ Y.jsxs(Y.Fragment, { children: [/* @__PURE__ */ Y.jsxs("div", {
+								vn === "default" ? /* @__PURE__ */ Y.jsxs(Y.Fragment, { children: [/* @__PURE__ */ Y.jsxs("div", {
 									className: "grid grid-cols-1 md:grid-cols-2 gap-3",
 									children: [/* @__PURE__ */ Y.jsx(CE, {
 										ariaLabel: K("settings.broadcastersSection.mobileAppLabel"),
 										value: "",
 										onChange: (t) => {
 											if (!t) return;
-											pr(null);
+											vr(null);
 											let n = e.notifyServices || [];
 											n.includes(t) || a([...n, t]);
 										},
@@ -46593,22 +46599,22 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									}), /* @__PURE__ */ Y.jsxs("form", {
 										onSubmit: (t) => {
 											t.preventDefault();
-											let n = mr.trim().toLowerCase();
+											let n = yr.trim().toLowerCase();
 											if (!n) return;
 											let r = n.startsWith("notify.") ? n : `notify.${n}`;
 											if (!r.startsWith("notify.mobile_app_")) {
-												pr(K("settings.broadcastersSection.mobileAppInvalidService"));
+												vr(K("settings.broadcastersSection.mobileAppInvalidService"));
 												return;
 											}
-											pr(null);
+											vr(null);
 											let i = e.notifyServices || [];
-											i.includes(r) || a([...i, r]), hr("");
+											i.includes(r) || a([...i, r]), br("");
 										},
 										className: "flex gap-2",
 										children: [/* @__PURE__ */ Y.jsx("input", {
 											type: "text",
-											value: mr,
-											onChange: (e) => hr(e.target.value),
+											value: yr,
+											onChange: (e) => br(e.target.value),
 											placeholder: K("settings.broadcastersSection.mobileAppCustomPlaceholder"),
 											className: "flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400"
 										}), /* @__PURE__ */ Y.jsx("button", {
@@ -46666,11 +46672,11 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 													value: e.pushCustomScriptEntityId || "",
 													onChange: (t) => {
 														if (!t) return;
-														pr(null);
-														let n = mn.find((e) => e.entityId === t);
-														if (n && n.fields.length > 0) {
+														vr(null);
+														let n = mn.find((e) => e.entityId === t), r = n ? n.fields.filter((e) => !gn(e)) : [];
+														if (n && r.length > 0) {
 															let r = e.pushCustomScriptEntityId === t ? e.pushCustomScriptParams : void 0;
-															Cn(n, r);
+															er(n, r);
 														} else o?.({
 															pushNotificationMode: "custom_script",
 															pushCustomScriptEntityId: t,
@@ -46687,20 +46693,30 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 													disabled: mn.length === 0,
 													className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
 												})
-											}), gn && gn.fields.length > 0 && /* @__PURE__ */ Y.jsxs("button", {
+											}), yn && bn.length > 0 && /* @__PURE__ */ Y.jsxs("button", {
 												type: "button",
-												onClick: () => Cn(gn, e.pushCustomScriptParams),
+												onClick: () => er(yn, e.pushCustomScriptParams),
 												className: "min-h-[38px] px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-800 inline-flex items-center gap-1.5 cursor-pointer shrink-0",
 												children: [/* @__PURE__ */ Y.jsx(nt, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ Y.jsx("span", { children: K("settings.broadcastersSection.customScriptConfigureBtn") })]
 											})]
 										}),
-										gn && gn.fields.length === 0 && /* @__PURE__ */ Y.jsx("p", {
+										yn && bn.length === 0 && /* @__PURE__ */ Y.jsx("p", {
 											className: "text-[11px] text-slate-500",
 											children: K("settings.broadcastersSection.customScriptNoParams")
 										}),
-										gn && gn.fields.length > 0 && e.pushCustomScriptParams && Object.keys(e.pushCustomScriptParams).length > 0 && /* @__PURE__ */ Y.jsx("div", {
+										xn && /* @__PURE__ */ Y.jsx("p", {
+											className: "text-[11px] text-slate-500",
+											children: K("settings.broadcastersSection.customScriptAutoMessageNote")
+										}),
+										yn && bn.length > 0 && e.pushCustomScriptParams && Object.keys(e.pushCustomScriptParams).length > 0 && /* @__PURE__ */ Y.jsx("div", {
 											className: "flex flex-wrap gap-1.5 pt-1",
-											children: Object.entries(e.pushCustomScriptParams).map(([e, t]) => /* @__PURE__ */ Y.jsxs("span", {
+											children: Object.entries(e.pushCustomScriptParams).filter(([e]) => {
+												let t = yn.fields.find((t) => t.name === e);
+												return !gn({
+													name: e,
+													label: t?.label
+												});
+											}).map(([e, t]) => /* @__PURE__ */ Y.jsxs("span", {
 												className: "inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] text-slate-700 font-mono",
 												children: [/* @__PURE__ */ Y.jsxs("span", {
 													className: "text-slate-500",
@@ -46714,13 +46730,13 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									className: "flex flex-wrap items-center gap-3 pt-1",
 									children: [/* @__PURE__ */ Y.jsxs("button", {
 										type: "button",
-										disabled: !bi,
+										disabled: !Ti,
 										onClick: async () => {
-											pr(null);
+											vr(null);
 											try {
-												await s(), pr(K(hn === "custom_script" ? "settings.broadcastersSection.customScriptTestSent" : "settings.broadcastersSection.mobileAppTestSent"));
+												await s(), vr(K(vn === "custom_script" ? "settings.broadcastersSection.customScriptTestSent" : "settings.broadcastersSection.mobileAppTestSent"));
 											} catch {
-												pr(K("settings.broadcastersSection.mobileAppTestError"));
+												vr(K("settings.broadcastersSection.mobileAppTestError"));
 											}
 										},
 										className: "min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer",
@@ -46732,9 +46748,9 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										children: [n ? /* @__PURE__ */ Y.jsx(ut, { className: "w-4 h-4" }) : /* @__PURE__ */ Y.jsx(dt, { className: "w-4 h-4" }), /* @__PURE__ */ Y.jsx("span", { children: K(n ? "settings.broadcastersSection.voiceOnBtn" : "settings.broadcastersSection.voiceOffBtn") })]
 									})]
 								}),
-								fr && /* @__PURE__ */ Y.jsx("div", {
+								_r && /* @__PURE__ */ Y.jsx("div", {
 									className: "rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700",
-									children: fr
+									children: _r
 								})
 							]
 						}),
@@ -46786,13 +46802,13 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										})]
 									}), e.duressConfig?.alertChannels?.other && /* @__PURE__ */ Y.jsxs("form", {
 										onSubmit: (e) => {
-											e.preventDefault(), D({ otherNote: gr });
+											e.preventDefault(), D({ otherNote: xr });
 										},
 										className: "flex gap-2 pt-1",
 										children: [/* @__PURE__ */ Y.jsx("input", {
 											type: "text",
-											value: gr,
-											onChange: (e) => _r(e.target.value),
+											value: xr,
+											onChange: (e) => Sr(e.target.value),
 											placeholder: K("settings.usersSection.alertOtherPlaceholder"),
 											className: "flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
 										}), /* @__PURE__ */ Y.jsx("button", {
@@ -46807,7 +46823,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					]
 				})]
 			}),
-			wi && /* @__PURE__ */ Y.jsxs("div", {
+			na && /* @__PURE__ */ Y.jsxs("div", {
 				className: "grid grid-cols-1 lg:grid-cols-2 gap-6",
 				children: [
 					/* @__PURE__ */ Y.jsxs("section", {
@@ -46825,15 +46841,15 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 							}),
 							/* @__PURE__ */ Y.jsxs("form", {
 								onSubmit: (e) => {
-									e.preventDefault(), vr.trim() && /^\d{4,8}$/.test(br.trim()) && (y(vr.trim(), br.trim(), Sr), yr(""), xr(""));
+									e.preventDefault(), Cr.trim() && /^\d{4,8}$/.test(Tr.trim()) && (y(Cr.trim(), Tr.trim(), ei), wr(""), Er(""));
 								},
 								className: "grid grid-cols-1 sm:grid-cols-4 gap-2",
 								children: [
 									/* @__PURE__ */ Y.jsx("input", {
 										type: "text",
 										required: !0,
-										value: vr,
-										onChange: (e) => yr(e.target.value),
+										value: Cr,
+										onChange: (e) => wr(e.target.value),
 										placeholder: K("settings.usersSection.namePlaceholder"),
 										className: "rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
 									}),
@@ -46842,14 +46858,14 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										inputMode: "numeric",
 										required: !0,
 										pattern: "\\d{4,8}",
-										value: br,
-										onChange: (e) => xr(e.target.value.replace(/\D/g, "").slice(0, 8)),
+										value: Tr,
+										onChange: (e) => Er(e.target.value.replace(/\D/g, "").slice(0, 8)),
 										placeholder: K("settings.usersSection.pinPlaceholder"),
 										className: "rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 									}),
 									/* @__PURE__ */ Y.jsx(CE, {
-										value: Sr,
-										onChange: (e) => Cr(e),
+										value: ei,
+										onChange: (e) => ti(e),
 										searchPlaceholder: K("common.searchPlaceholder"),
 										emptyText: K("common.noResults"),
 										options: [
@@ -46930,30 +46946,30 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 							}),
 							/* @__PURE__ */ Y.jsxs("form", {
 								onSubmit: (e) => {
-									e.preventDefault(), Er.trim() && ti.trim() && (O(Er.trim(), ti.trim(), ri.trim() || ti.trim()), ei(""), ni(""), ii(""));
+									e.preventDefault(), ii.trim() && oi.trim() && (O(ii.trim(), oi.trim(), ci.trim() || oi.trim()), ai(""), si(""), li(""));
 								},
 								className: "grid grid-cols-1 sm:grid-cols-4 gap-2",
 								children: [
 									/* @__PURE__ */ Y.jsx("input", {
 										type: "text",
 										required: !0,
-										value: Er,
-										onChange: (e) => ei(e.target.value),
+										value: ii,
+										onChange: (e) => ai(e.target.value),
 										placeholder: K("settings.usersSection.uidPlaceholder"),
 										className: "rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 									}),
 									/* @__PURE__ */ Y.jsx("input", {
 										type: "text",
 										required: !0,
-										value: ti,
-										onChange: (e) => ni(e.target.value),
+										value: oi,
+										onChange: (e) => si(e.target.value),
 										placeholder: K("settings.usersSection.badgeLabelPlaceholder"),
 										className: "rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
 									}),
 									/* @__PURE__ */ Y.jsx("input", {
 										type: "text",
-										value: ri,
-										onChange: (e) => ii(e.target.value),
+										value: ci,
+										onChange: (e) => li(e.target.value),
 										placeholder: K("settings.usersSection.holderPlaceholder"),
 										className: "rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
 									}),
@@ -47032,10 +47048,10 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 							className: "grid grid-cols-1 lg:grid-cols-2 gap-6",
 							children: [/* @__PURE__ */ Y.jsxs("form", {
 								onSubmit: (e) => {
-									e.preventDefault(), /^\d{4,8}$/.test(wr.trim()) && (D({
+									e.preventDefault(), /^\d{4,8}$/.test(ni.trim()) && (D({
 										enabled: !0,
-										code: wr.trim()
-									}), Tr(""));
+										code: ni.trim()
+									}), ri(""));
 								},
 								className: "space-y-2",
 								children: [
@@ -47050,8 +47066,8 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											inputMode: "numeric",
 											required: !0,
 											pattern: "\\d{4,8}",
-											value: wr,
-											onChange: (e) => Tr(e.target.value.replace(/\D/g, "").slice(0, 8)),
+											value: ni,
+											onChange: (e) => ri(e.target.value.replace(/\D/g, "").slice(0, 8)),
 											placeholder: "******",
 											className: "flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 										}), /* @__PURE__ */ Y.jsx("button", {
@@ -47094,7 +47110,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})
 				]
 			}),
-			Ti && /* @__PURE__ */ Y.jsx(EE, {
+			ra && /* @__PURE__ */ Y.jsx(EE, {
 				system: e,
 				onToggleCamera: z,
 				onAddCamera: re,
@@ -47110,7 +47126,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 				availableSirens: St,
 				availableMotionSensors: ht.filter((e) => e.category === "motion" || e.deviceClass === "motion" || e.deviceClass === "occupancy" || e.deviceClass === "presence" || e.entityId.toLowerCase().includes("motion") || e.entityId.toLowerCase().includes("mouvement"))
 			}),
-			Ei && /* @__PURE__ */ Y.jsxs("div", {
+			ia && /* @__PURE__ */ Y.jsxs("div", {
 				className: "grid grid-cols-1 lg:grid-cols-2 gap-6",
 				children: [/* @__PURE__ */ Y.jsxs("section", {
 					className: "rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4",
@@ -47177,7 +47193,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-medium",
 											children: [/* @__PURE__ */ Y.jsx("span", { children: n }), /* @__PURE__ */ Y.jsx("button", {
 												type: "button",
-												onClick: () => vi(t),
+												onClick: () => Ci(t),
 												className: "w-3.5 h-3.5 rounded-full hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer",
 												title: K("common.remove"),
 												children: "×"
@@ -47234,7 +47250,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									}), /* @__PURE__ */ Y.jsx("input", {
 										type: "checkbox",
 										checked: n,
-										onChange: () => yi(t.entityId),
+										onChange: () => wi(t.entityId),
 										className: "w-4 h-4 accent-slate-900 shrink-0"
 									})]
 								}), /* @__PURE__ */ Y.jsxs("div", {
@@ -47256,7 +47272,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})]
 				})]
 			}),
-			ea && /* @__PURE__ */ Y.jsxs("div", {
+			aa && /* @__PURE__ */ Y.jsxs("div", {
 				className: "grid grid-cols-1 lg:grid-cols-2 gap-6",
 				children: [
 					/* @__PURE__ */ Y.jsxs("section", {
@@ -47302,9 +47318,9 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										/* @__PURE__ */ Y.jsx("input", {
 											type: "text",
 											inputMode: "numeric",
-											value: ai,
-											onChange: (e) => oi(e.target.value.replace(/\D/g, "")),
-											onBlur: () => void ve({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(ai) || 30)) }),
+											value: ui,
+											onChange: (e) => di(e.target.value.replace(/\D/g, "")),
+											onBlur: () => void ve({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(ui) || 30)) }),
 											className: "w-28 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono tabular-nums text-slate-900"
 										}),
 										/* @__PURE__ */ Y.jsx("span", {
@@ -47313,7 +47329,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										}),
 										/* @__PURE__ */ Y.jsx("button", {
 											type: "button",
-											onClick: () => void ve({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(ai) || 30)) }),
+											onClick: () => void ve({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(ui) || 30)) }),
 											className: "px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer",
 											children: K("settings.logicsSection.applyBtn")
 										})
@@ -47382,9 +47398,9 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										/* @__PURE__ */ Y.jsx("input", {
 											type: "text",
 											inputMode: "numeric",
-											value: si,
-											onChange: (e) => ci(e.target.value.replace(/\D/g, "")),
-											onBlur: () => void ve({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(si) || 250)) }),
+											value: fi,
+											onChange: (e) => pi(e.target.value.replace(/\D/g, "")),
+											onBlur: () => void ve({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(fi) || 250)) }),
 											className: "w-28 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono tabular-nums text-slate-900"
 										}),
 										/* @__PURE__ */ Y.jsx("span", {
@@ -47393,7 +47409,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										}),
 										/* @__PURE__ */ Y.jsx("button", {
 											type: "button",
-											onClick: () => void ve({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(si) || 250)) }),
+											onClick: () => void ve({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(fi) || 250)) }),
 											className: "px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer",
 											children: K("settings.logicsSection.applyBtn")
 										})
@@ -47617,7 +47633,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})
 				]
 			}),
-			ta && /* @__PURE__ */ Y.jsxs("section", {
+			oa && /* @__PURE__ */ Y.jsxs("section", {
 				className: "rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-6",
 				children: [
 					/* @__PURE__ */ Y.jsxs("div", {
@@ -47702,9 +47718,9 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})
 				]
 			}),
-			_n && yn && /* @__PURE__ */ Y.jsx("div", {
+			Sn && wn && /* @__PURE__ */ Y.jsx("div", {
 				className: "fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4",
-				onClick: () => vn(!1),
+				onClick: () => Cn(!1),
 				children: /* @__PURE__ */ Y.jsxs("div", {
 					className: "bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 md:p-6 space-y-4",
 					onClick: (e) => e.stopPropagation(),
@@ -47716,7 +47732,7 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								children: [
 									K("settings.broadcastersSection.customScriptParamsTitle"),
 									" — ",
-									yn.name
+									wn.name
 								]
 							}),
 							/* @__PURE__ */ Y.jsx("p", {
@@ -47725,11 +47741,11 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 							}),
 							/* @__PURE__ */ Y.jsx("p", {
 								className: "text-[11px] font-mono text-slate-400 mt-0.5",
-								children: yn.entityId
+								children: wn.entityId
 							})
 						] }), /* @__PURE__ */ Y.jsx("button", {
 							type: "button",
-							onClick: () => vn(!1),
+							onClick: () => Cn(!1),
 							className: "p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer",
 							"aria-label": K("settings.broadcastersSection.customScriptCancelBtn"),
 							children: /* @__PURE__ */ Y.jsx(gt, { className: "w-4 h-4" })
@@ -47738,89 +47754,114 @@ var cD = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 						onSubmit: (e) => {
 							e.preventDefault(), o?.({
 								pushNotificationMode: "custom_script",
-								pushCustomScriptEntityId: yn.entityId,
-								pushCustomScriptParams: xn
-							}), vn(!1);
+								pushCustomScriptEntityId: wn.entityId,
+								pushCustomScriptParams: Tn
+							}), Cn(!1);
 						},
 						className: "space-y-3.5",
-						children: [yn.fields.map((e) => {
-							let t = xn[e.name];
-							return /* @__PURE__ */ Y.jsxs("div", {
-								className: "space-y-1",
-								children: [
-									/* @__PURE__ */ Y.jsxs("label", {
-										className: "flex items-center justify-between text-xs font-medium text-slate-700",
-										children: [/* @__PURE__ */ Y.jsxs("span", { children: [e.label, e.required && /* @__PURE__ */ Y.jsx("span", {
-											className: "text-red-600 ml-1",
-											children: "*"
-										})] }), /* @__PURE__ */ Y.jsx("span", {
-											className: "text-[10px] font-mono text-slate-400",
-											children: e.name
-										})]
-									}),
-									e.type === "boolean" ? /* @__PURE__ */ Y.jsx("button", {
-										type: "button",
-										onClick: () => Sn((t) => ({
-											...t,
-											[e.name]: !t[e.name]
-										})),
-										className: `inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${t ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"}`,
-										children: /* @__PURE__ */ Y.jsx("span", { children: t ? "ON" : "OFF" })
-									}) : e.type === "select" && e.options && e.options.length > 0 ? /* @__PURE__ */ Y.jsxs("select", {
-										value: String(t ?? ""),
-										onChange: (t) => Sn((n) => ({
-											...n,
-											[e.name]: t.target.value
-										})),
-										required: !!e.required,
-										className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900",
-										children: [/* @__PURE__ */ Y.jsx("option", {
-											value: "",
-											children: "--"
-										}), e.options.map((e) => /* @__PURE__ */ Y.jsx("option", {
-											value: e,
-											children: e
-										}, e))]
-									}) : e.type === "number" ? /* @__PURE__ */ Y.jsx("input", {
-										type: "number",
-										value: t == null ? "" : String(t),
-										onChange: (t) => Sn((n) => ({
-											...n,
-											[e.name]: t.target.value === "" ? "" : Number(t.target.value)
-										})),
-										required: !!e.required,
-										placeholder: e.defaultValue || "",
-										className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-									}) : /* @__PURE__ */ Y.jsx("input", {
-										type: "text",
-										value: String(t ?? ""),
-										onChange: (t) => Sn((n) => ({
-											...n,
-											[e.name]: t.target.value
-										})),
-										required: !!e.required,
-										placeholder: e.defaultValue || "",
-										className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-									}),
-									e.description && /* @__PURE__ */ Y.jsx("p", {
-										className: "text-[11px] text-slate-500",
-										children: e.description
-									})
-								]
-							}, e.name);
-						}), /* @__PURE__ */ Y.jsxs("div", {
-							className: "flex justify-end gap-2 pt-3 border-t border-slate-100",
-							children: [/* @__PURE__ */ Y.jsx("button", {
-								type: "button",
-								onClick: () => vn(!1),
-								className: "px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer",
-								children: K("settings.broadcastersSection.customScriptCancelBtn")
-							}), /* @__PURE__ */ Y.jsx("button", {
-								type: "submit",
-								className: "px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer",
-								children: K("settings.broadcastersSection.customScriptSaveBtn")
-							})]
-						})]
+						children: [
+							wn.fields.some((e) => gn(e)) && /* @__PURE__ */ Y.jsx("div", {
+								className: "rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-600",
+								children: K("settings.broadcastersSection.customScriptAutoMessageNote")
+							}),
+							wn.fields.filter((e) => !gn(e)).map((t) => {
+								let n = Tn[t.name], r = _n(t);
+								return /* @__PURE__ */ Y.jsxs("div", {
+									className: "space-y-1",
+									children: [
+										/* @__PURE__ */ Y.jsxs("label", {
+											className: "flex items-center justify-between text-xs font-medium text-slate-700",
+											children: [/* @__PURE__ */ Y.jsxs("span", { children: [t.label, t.required && /* @__PURE__ */ Y.jsx("span", {
+												className: "text-red-600 ml-1",
+												children: "*"
+											})] }), /* @__PURE__ */ Y.jsx("span", {
+												className: "text-[10px] font-mono text-slate-400",
+												children: t.name
+											})]
+										}),
+										r ? e.speakers.length > 0 ? /* @__PURE__ */ Y.jsx(CE, {
+											ariaLabel: t.label,
+											value: String(n ?? ""),
+											onChange: (e) => En((n) => ({
+												...n,
+												[t.name]: e
+											})),
+											placeholder: "--",
+											searchPlaceholder: K("common.searchPlaceholder"),
+											emptyText: K("common.noResults"),
+											options: e.speakers.map((e) => ({
+												value: e.name,
+												label: `${e.name} (${e.entityId})`
+											})),
+											className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+										}) : /* @__PURE__ */ Y.jsx("div", {
+											className: "rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500",
+											children: K("settings.broadcastersSection.customScriptNoSpeakers")
+										}) : t.type === "boolean" ? /* @__PURE__ */ Y.jsx("button", {
+											type: "button",
+											onClick: () => En((e) => ({
+												...e,
+												[t.name]: !e[t.name]
+											})),
+											className: `inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${n ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"}`,
+											children: /* @__PURE__ */ Y.jsx("span", { children: n ? "ON" : "OFF" })
+										}) : t.type === "select" && t.options && t.options.length > 0 ? /* @__PURE__ */ Y.jsx(CE, {
+											ariaLabel: t.label,
+											value: String(n ?? ""),
+											onChange: (e) => En((n) => ({
+												...n,
+												[t.name]: e
+											})),
+											placeholder: "--",
+											searchPlaceholder: K("common.searchPlaceholder"),
+											emptyText: K("common.noResults"),
+											options: t.options.map((e) => ({
+												value: e,
+												label: e
+											})),
+											className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+										}) : t.type === "number" ? /* @__PURE__ */ Y.jsx("input", {
+											type: "number",
+											value: n == null ? "" : String(n),
+											onChange: (e) => En((n) => ({
+												...n,
+												[t.name]: e.target.value === "" ? "" : Number(e.target.value)
+											})),
+											required: !!t.required,
+											placeholder: t.defaultValue || "",
+											className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+										}) : /* @__PURE__ */ Y.jsx("input", {
+											type: "text",
+											value: String(n ?? ""),
+											onChange: (e) => En((n) => ({
+												...n,
+												[t.name]: e.target.value
+											})),
+											required: !!t.required,
+											placeholder: t.defaultValue || "",
+											className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+										}),
+										t.description && /* @__PURE__ */ Y.jsx("p", {
+											className: "text-[11px] text-slate-500",
+											children: t.description
+										})
+									]
+								}, t.name);
+							}),
+							/* @__PURE__ */ Y.jsxs("div", {
+								className: "flex justify-end gap-2 pt-3 border-t border-slate-100",
+								children: [/* @__PURE__ */ Y.jsx("button", {
+									type: "button",
+									onClick: () => Cn(!1),
+									className: "px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer",
+									children: K("settings.broadcastersSection.customScriptCancelBtn")
+								}), /* @__PURE__ */ Y.jsx("button", {
+									type: "submit",
+									className: "px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer",
+									children: K("settings.broadcastersSection.customScriptSaveBtn")
+								})]
+							})
+						]
 					})]
 				})
 			})

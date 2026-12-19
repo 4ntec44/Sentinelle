@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import logging
 import math
 from typing import Any
+import unicodedata
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import __version__ as HA_VERSION
@@ -888,7 +889,8 @@ class SentinelleCoordinator:
             self._append_event("info", f"Alarme armée ({label})", f"{verb} {label} par {actor}.", actor)
             if not skip_tts:
                 await self.async_announce_rule("armed", mode=label, actor=actor)
-            await self.async_send_push(f"Alarme armée — {label}", f"{verb} {label} ({actor}).")
+            push_msg = self._render_announcement_rule("armed", mode=label, actor=actor) or f"{verb} {label} ({actor})."
+            await self.async_send_push(f"Alarme armée — {label}", push_msg)
         else:
             self.alarm_state = STATE_ARMING
             self.countdown_remaining = exit_delay
@@ -911,7 +913,8 @@ class SentinelleCoordinator:
         self._append_event("info", f"Système armé ({label})", f"Protection active en mode {label}.", "Centrale Sentinelle")
         if not skip_tts:
             await self.async_announce_rule("armed", mode=label)
-        await self.async_send_push(f"Alarme armée — {label}", f"La surveillance en mode {label} est désormais active.")
+        push_msg = self._render_announcement_rule("armed", mode=label) or f"La surveillance en mode {label} est désormais active."
+        await self.async_send_push(f"Alarme armée — {label}", push_msg)
         self._notify_entities()
         await self._async_save()
 
@@ -975,7 +978,8 @@ class SentinelleCoordinator:
         else:
             self._append_event("info", "Alarme désarmée", f"Centrale désarmée par {actor}.", actor)
             await self.async_announce_rule("disarmed", actor=actor)
-            await self.async_send_push("Alarme désarmée", f"Système désarmé par {actor}.")
+            push_msg = self._render_announcement_rule("disarmed", actor=actor) or f"Système désarmé par {actor}."
+            await self.async_send_push("Alarme désarmée", push_msg)
             if matched_guest and bool(matched_guest.get("delete_after_first_disarm") or matched_guest.get("deleteAfterFirstDisarm")):
                 gid = matched_guest.get("id")
                 gname = matched_guest.get("name", "Invité")
@@ -1012,7 +1016,8 @@ class SentinelleCoordinator:
             rule_key = "technical"
 
         await self.async_announce_rule(rule_key, sensor=sensor_name or reason)
-        await self.async_send_push("ALERTE CRITIQUE SENTINELLE", reason, critical=True)
+        push_msg = self._render_announcement_rule(rule_key, sensor=sensor_name or reason) or reason
+        await self.async_send_push("ALERTE CRITIQUE SENTINELLE", push_msg, critical=True)
         self._notify_entities()
         await self._async_save()
 
@@ -1181,7 +1186,8 @@ class SentinelleCoordinator:
             self.trigger_reason = f"Délai d'entrée : {sensor_name}"
             self._append_event("warning", "Temporisation d'entrée", f"Détection sur {sensor_name} ({entry_delay}s).", sensor_name)
             await self.async_announce_rule("entry_delay", sensor=sensor_name, delay=entry_delay)
-            await self.async_send_push("Temporisation d'entrée", f"{sensor_name} activé. Désarmez sous {entry_delay}s.")
+            push_msg = self._render_announcement_rule("entry_delay", sensor=sensor_name, delay=entry_delay) or f"{sensor_name} activé. Désarmez sous {entry_delay}s."
+            await self.async_send_push("Temporisation d'entrée", push_msg)
 
             async def _on_entry_expired() -> None:
                 await self.async_trigger(f"Délai d'entrée expiré ({sensor_name})", sensor_name=sensor_name, category=category)
@@ -1282,23 +1288,32 @@ class SentinelleCoordinator:
                     blocking=False,
                 )
 
-    async def async_announce_rule(self, rule_key: str, **kwargs: Any) -> None:
-        if not self.tts_enabled:
-            return
+    def _render_announcement_rule(self, rule_key: str, **kwargs: Any) -> str:
         rule = self.tts_rules.get(rule_key)
-        if not rule or not rule.get("enabled", True):
-            return
-        template = str(rule.get("template", ""))
+        if not rule:
+            return ""
+        template = str(rule.get("template", "")).strip()
+        if not template:
+            return ""
         try:
-            message = template.format(
+            return template.format(
                 mode=kwargs.get("mode", ""),
                 delay=kwargs.get("delay", 0),
                 actor=kwargs.get("actor", "utilisateur"),
                 sensor=kwargs.get("sensor", "capteur"),
             )
         except Exception:
-            message = template
-        await self.async_announce_tts(message)
+            return template
+
+    async def async_announce_rule(self, rule_key: str, **kwargs: Any) -> None:
+        if not self.tts_enabled:
+            return
+        rule = self.tts_rules.get(rule_key)
+        if not rule or not rule.get("enabled", True):
+            return
+        message = self._render_announcement_rule(rule_key, **kwargs)
+        if message:
+            await self.async_announce_tts(message)
 
     async def async_announce_tts(self, message: str) -> None:
         if not message.strip():
@@ -1406,18 +1421,26 @@ class SentinelleCoordinator:
         )
         return self._available_scripts
 
+    def _normalize_field_key(self, text: str) -> str:
+        return "".join(
+            ch for ch in unicodedata.normalize("NFD", text.lower()) if unicodedata.category(ch) != "Mn"
+        )
+
+    def _is_script_message_field(self, field_name: str, field_label: str = "") -> bool:
+        n = self._normalize_field_key(field_name)
+        l = self._normalize_field_key(field_label)
+        return "message" in n or "texte_alerte" in n or n == "msg" or "message" in l
+
     def _build_custom_script_payload(self, title: str, message: str) -> dict[str, Any]:
         payload: dict[str, Any] = {}
         for key, val in (self.push_custom_script_params or {}).items():
-            if val is None:
+            if val is None or self._is_script_message_field(str(key)):
                 continue
             if isinstance(val, str):
                 trimmed = val.strip()
                 if not trimmed:
-                    low = key.lower()
-                    if "message" in low or "texte" in low or "text" in low:
-                        payload[key] = message
-                    elif "titre" in low or "title" in low:
+                    low = self._normalize_field_key(str(key))
+                    if "titre" in low or "title" in low:
                         payload[key] = title
                     continue
                 payload[key] = (
@@ -1428,6 +1451,22 @@ class SentinelleCoordinator:
                 )
             else:
                 payload[key] = val
+
+        # Injecte automatiquement le message issu des règles d'annonces dans tout champ Message du script
+        script_meta = next(
+            (s for s in self._available_scripts if s.get("entity_id") == self.push_custom_script_entity_id),
+            None,
+        )
+        if script_meta:
+            for field in script_meta.get("fields") or []:
+                f_name = str(field.get("name") or "")
+                f_label = str(field.get("label") or "")
+                if f_name and self._is_script_message_field(f_name, f_label):
+                    payload[f_name] = message
+        else:
+            for key in (self.push_custom_script_params or {}).keys():
+                if self._is_script_message_field(str(key)):
+                    payload[str(key)] = message
         return payload
 
     async def async_send_push_to_targets(

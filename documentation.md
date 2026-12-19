@@ -1,0 +1,261 @@
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.1)
+
+Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
+
+---
+
+## Sommaire
+
+1. [Administration Home Assistant de l’intégration](#1-administration-home-assistant-de-lintégration)
+2. [Tableau de bord & Clavier PIN / RFID](#2-tableau-de-bord--clavier-pin--rfid)
+3. [Onglet Équipements](#3-onglet-équipements)
+4. [Onglet Journal](#4-onglet-journal)
+5. [Paramètres → Modes d’armement](#5-paramètres--modes-darmement)
+6. [Paramètres → Capteurs](#6-paramètres--capteurs)
+7. [Paramètres → Caméras & Sirènes](#7-paramètres--caméras--sirènes)
+8. [Paramètres → Diffuseurs](#8-paramètres--diffuseurs)
+9. [Paramètres → Utilisateurs](#9-paramètres--utilisateurs)
+10. [Paramètres → Zones & Personnes](#10-paramètres--zones--personnes)
+11. [Paramètres → Logiques](#11-paramètres--logiques)
+12. [Paramètres → Interface](#12-paramètres--interface)
+13. [Comportements de sécurité transversaux](#13-comportements-de-sécurité-transversaux)
+
+---
+
+## 1. Administration Home Assistant de l’intégration
+
+Dans *Paramètres → Appareils et services → Sentinelle*, la page de l’appareil est volontairement épurée afin d’éviter l’encombrement lié aux capteurs déjà gérés dans Home Assistant. Seules **4 entités** sont exposées :
+
+| Section HA | Entité | Type | Rôle et conséquence |
+| :--- | :--- | :--- | :--- |
+| **Contrôles** | **Sentinelle** | `alarm_control_panel` | Reflète l’état temps réel de la centrale (`disarmed`, `arming`, `armed_home`, `armed_away`, `armed_night`, `pending`, `triggered`) et permet le pilotage dans les automatisations ou tableaux de bord Home Assistant. |
+| **Contrôles** | **Panic** | `button` | Déclenche immédiatement l’alarme en mode test (`is_24h=True`) : active les sirènes selon la politique `all`, envoie les alertes push/TTS et journalise l’évènement. |
+| **Capteurs** | **Journal** | `sensor` | Affiche le titre du **dernier évènement** enregistré dans le journal (tronqué à 250 caractères pour respecter la limite Home Assistant). Ses attributs contiennent `title`, `detail`, `timestamp`, `severity`, `source`, `type` et `count`. |
+| **Configuration** | **Panneau Latéral** | `switch` | **ON** : enregistre et affiche l’entrée **Sentinelle** dans la barre latérale gauche de Home Assistant. **OFF** : retire immédiatement l’entrée de la barre latérale et mémorise ce choix aux redémarrages suivants. |
+
+### Conséquences lors d’une mise à jour
+Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registre d’entités Home Assistant toutes les anciennes entités obsolètes (capteurs individuels, capteurs de caméras, alertes binaires, sélecteurs de politique sirène et anciens switches TTS/Push/Logiques). Aucune manipulation manuelle n’est nécessaire.
+
+---
+
+## 2. Tableau de bord & Clavier PIN / RFID
+
+### Fonctionnement du clavier
+- **Saisie rapide en 2 étapes** :
+  1. Tapez votre code PIN numérique (4 à 8 chiffres).
+  2. Touchez directement l’icône du mode souhaité (**Présent**, **Absent**, **Nuit** ou **Désarmé**).
+- **Bouton `X`** : efface instantanément le code en cours de saisie (remplace l’ancien bouton « Armer »).
+- **Bascule directe entre modes** : si l’alarme est déjà armée (ex. **Présent**), taper le code puis cliquer sur **Nuit** ou **Absent** bascule immédiatement sans passer par un désarmement et sans délai de sortie.
+
+### Conséquences en cas d’erreur ou d’accès particulier
+- **Code invalide** : action refusée, ajout d’un évènement `warning` (*Code PIN refusé*) dans le journal.
+- **Code sous contrainte** : l’alarme se désarme normalement en apparence (sirènes coupées, aucune annonce vocale) mais déclenche silencieusement une **alerte critique** sur les canaux configurés.
+- **Code invité hors période** : action refusée, évènement journalisé et notification mobile envoyée aux destinataires d’alerte configurés.
+- **Scan badge RFID / NFC** : écoute l’évènement Home Assistant `tag_scanned`. Un badge actif désarme l’alarme si elle est armée/déclenchée, ou l’arme dans le mode cible si elle est désarmée.
+
+---
+
+## 3. Onglet Équipements
+
+- **Bouton global `Réduire / Développer`** : plie ou déplie d’un seul clic toutes les catégories de capteurs.
+- **Affichage de la pièce réelle** : pour chaque capteur, le nom de la pièce/zone est résolu depuis les registres Home Assistant (entité → appareil → zone). Les mentions génériques (ex. `Home Assistant`) ou clés techniques brutes sont masquées.
+- **Actions rapides** :
+  - **Contournement (Bypass)** : ignore temporairement un capteur lors du prochain armement (utile si une fenêtre doit rester ouverte).
+  - **Simulation / état en direct** : reflète immédiatement les changements d’état de Home Assistant.
+
+---
+
+## 4. Onglet Journal
+
+Historique chronologique des 60 derniers évènements (changements d’état, authentifications PIN/RFID, créations/destructions de codes invités, annonces TTS, notifications push, alertes techniques/sabotage et actions de géolocalisation).
+- **Sévérités** : `info`, `warning`, `critical`.
+- **Effacer le journal** : réinitialise l’historique et inscrit une trace *Journal effacé*.
+- Le tout dernier évènement est automatiquement répliqué sur l’entité capteur **Journal** dans Home Assistant.
+
+---
+
+## 5. Paramètres → Modes d’armement
+
+Sentinelle gère 3 modes d’armement distincts : **Présent** (`armed_home`), **Absent** (`armed_away`) et **Nuit** (`armed_night`).
+
+| Paramètre | Conséquence concrète |
+| :--- | :--- |
+| **Délai de sortie (s)** | Temps laissé avant activation complète après demande d’armement (0 à 120 s). Si `0`, l’armement est immédiat. Forcé à `0` en mode **Nuit** et lors d’une bascule directe entre deux modes armés. |
+| **Délai d’entrée (s)** | Temps laissé après ouverture d’un capteur en mode `delayed` avant déclenchement des sirènes (0 à 120 s). Si `0` ou capteur en mode `instant`, l’alarme se déclenche immédiatement. |
+| **Politique des sirènes** | Détermine quelles sirènes sonnent en cas d’intrusion dans ce mode : `all` (intérieures + extérieures), `interior_only` (intérieures seules) ou `silent` (aucune sirène — alertes push/TTS uniquement). Les alertes **24h** (technique/sabotage/Panic) forcent toujours `all`. |
+| **Auto-contournement des capteurs ouverts** | Si activé pour ce mode, les capteurs déjà ouverts au moment de l’armement sont automatiquement contournés au lieu de bloquer l’armement. |
+| **Règles par défaut par catégorie** | Permet d’appliquer en masse un comportement (`off`, `delayed`, `instant`) à toute une catégorie de capteurs pour un mode donné. |
+
+---
+
+## 6. Paramètres → Capteurs
+
+### Ajout et gestion des capteurs
+Les capteurs sont classés en 4 catégories :
+- **Ouverture (`opening`)** : portes, fenêtres, portails, volets.
+- **Mouvement (`motion`)** : détecteurs PIR, présence, occupation, vibration.
+- **Sabotage (`tamper`)** : autoprotection des boîtiers contre l’arrachement ou l’ouverture.
+- **Technique (`technical`)** : sécurité 24h/24 avec **sous-type strict** :
+  - **Détecteur de fumée (`smoke`)** : la liste déroulante filtre **uniquement** les capteurs de type fumée.
+  - **Monoxyde de carbone (`no_co`)** : filtre uniquement les capteurs CO.
+  - **Gaz (`gas`)** : filtre uniquement les capteurs gaz.
+  - **Inondation (`flood`)** : filtre uniquement les capteurs d’humidité/fuite d’eau.
+
+### Comportement par mode (`off` / `delayed` / `instant`)
+- **`off`** : le capteur est totalement ignoré dans ce mode.
+- **`delayed`** : lance la temporisation d’entrée du mode actif ; si l’alarme n’est pas désarmée avant expiration, elle se déclenche.
+- **`instant`** : déclenche immédiatement l’alarme sans temporisation d’entrée.
+- **Particularité des capteurs de Sabotage** : disposent d’un sélecteur de comportement pour les modes **Présent**, **Absent**, **Nuit** **et Désarmé**. Passer le mode **Désarmé** (ou **Présent**) sur `off` permet de remplacer les piles d’un détecteur sans déclencher la sirène.
+- **Particularité des capteurs Techniques** : actifs **24h/24** quel que soit l’état de l’alarme (même désarmée).
+
+### Claviers physiques déportés
+| Paramètre | Conséquence concrète |
+| :--- | :--- |
+| **Claviers Physiques (ON/OFF)** | Active ou désactive la synchronisation avec des claviers matériels ou panneaux d’alarme secondaires déclarés dans Home Assistant. |
+| **Sélection des claviers** | Permet d’associer un ou plusieurs équipements détectés dans Home Assistant (ex. claviers Zigbee/RFID ou `alarm_control_panel.*` hors Sentinelle). |
+
+### Recherche dans les menus déroulants
+Toutes les listes déroulantes comportant **plus de 10 options** intègrent automatiquement un champ de recherche instantanée insensible aux accents.
+
+---
+
+## 7. Paramètres → Caméras & Sirènes
+
+Cet onglet est placé immédiatement après **Capteurs**.  
+**Important :** aucune caméra n’est enregistrée par défaut lors de l’installation de Sentinelle.
+
+### Gestion des caméras
+- **Création / Modification** via modale :
+  - **Caméra Home Assistant** : présélectionne automatiquement les autres informations disponibles lors de la création.
+  - **Zone / Pièce** : menu déroulant alimenté par les zones et pièces enregistrées dans Home Assistant (plus de saisie texte libre).
+  - **Capteur de mouvement associé (optionnel)** : permet d’indiquer quel `binary_sensor` détermine l’état de mouvement affiché sur cette caméra. Lorsque ce capteur passe à actif, la caméra passe en détection de mouvement en temps réel.
+- **Suppression** : directe en un clic sur l’icône corbeille (sans boîte de dialogue de confirmation).
+- **Enregistrement par mode (switches On/Off)** :
+  - **Présent** : active ou désactive l’enregistrement de la caméra lorsque l’alarme est en mode **Présent**.
+  - **Absent** : active ou désactive l’enregistrement en mode **Absent**.
+  - **Nuit** : active ou désactive l’enregistrement en mode **Nuit**.
+  - *(Aucun enregistrement forcé en mode Désarmé.)*
+
+### Gestion des sirènes
+- **Création / Modification** via modale : nom, entité Home Assistant (`siren.*` ou `switch.*`), emplacement (**Intérieure** ou **Extérieure**) et **durée de sonnerie (en secondes)**.
+- **Conséquence de l’emplacement** : détermine si la sirène est déclenchée selon la politique sirène du mode (`all` vs `interior_only` vs `silent`).
+- **Suppression** : directe en un clic sur l’icône corbeille (sans confirmation).
+- **Bouton Couper toutes les sirènes** : arrête immédiatement toutes les sirènes actives.
+
+---
+
+## 8. Paramètres → Diffuseurs
+
+### Hauts-parleurs Connectés & Règles d’annonces automatiques (TTS)
+- Permet d’ajouter, modifier, activer/désactiver, régler le volume ou supprimer des enceintes **Google Home** (`tts.google_translate_say` / `tts.cloud_say`) et **Alexa** (`notify.alexa_media*`).
+- **Règles d’annonces automatiques** : pour chaque évènement (`arming`, `armed`, `disarmed`, `opening_disarmed`, `entry_delay`, `intrusion`, `tamper`, `technical`), vous pouvez activer/désactiver l’annonce et personnaliser le modèle de phrase avec les variables :
+  - `{mode}` : libellé du mode (Présent, Absent, Nuit).
+  - `{delay}` : durée de temporisation en secondes.
+  - `{actor}` : nom de la personne / méthode (PIN, badge RFID, géolocalisation…).
+  - `{sensor}` : nom du capteur déclencheur.
+- **Conséquence importante** : ces modèles de phrases servent à la fois aux **annonces vocales sur les enceintes** et au **texte envoyé automatiquement dans le champ « Message » des scripts de notification personnalisés**.
+
+### Temporisations & Notifications Mobile App
+- **Interrupteur général `notify.mobile_app`** : active ou coupe globalement les notifications push mobiles (hors alertes forcées critiques comme le code sous contrainte ou le test).
+- **Délais globaux d’entrée / sortie** : sliders rapides de réglage (0 à 60 s).
+- **Choix du mode de notification push mobile** :
+
+#### Option A — Notification par défaut
+- Sélectionnez un ou plusieurs périphériques Home Assistant de l’intégration **Application mobile** (`notify.mobile_app_*`) ou ajoutez un service manuellement.
+- **Conséquence** : envoie une notification push standard (`title` et `message`) vers chaque appareil sélectionné, **sans paramètres personnalisés supplémentaires**.
+
+#### Option B — Script personnalisé de notification
+- Sélectionnez n’importe quel script Home Assistant (`script.*`) dans la liste déroulante avec recherche.
+- **Si le script n’attend aucun paramètre visible** : la sélection est enregistrée directement, **aucune modale ne s’ouvre**.
+- **Si le script attend des paramètres d’entrée visibles** : une modale s’ouvre automatiquement pour les renseigner (vous pouvez la rouvrir ensuite via *Configurer les paramètres*).
+  - **Champs « Message » / « Message d’alerte »** : ils sont **volontairement masqués** dans la modale et **automatiquement remplis** à chaque évènement par le texte généré depuis les **règles d’annonces automatiques** du même onglet (ou la raison de l’alerte si aucune règle spécifique ne s’applique).
+  - **Champs « Enceinte »** : présentés automatiquement sous forme de **menu déroulant** proposant les enceintes configurées dans **Hauts-parleurs Connectés** (si aucune enceinte n’est encore ajoutée, un message vous invite à les configurer d’abord).
+  - **Autres champs** (`select`, `boolean`, `number`, `text`) : adaptés dynamiquement au sélecteur défini dans le script Home Assistant.
+- **Bouton « Envoyer notification test »** : exécute immédiatement la méthode active (notification par défaut ou script personnalisé) afin de valider la configuration.
+
+### Canal d’alerte sous contrainte
+- Permet de configurer si la désactivation silencieuse sous contrainte envoie une alerte Push critique et/ou une note/canal secondaire.
+
+---
+
+## 9. Paramètres → Utilisateurs
+
+### Codes PIN utilisateurs (résidents / administrateurs)
+- **Ajout** : nom, code PIN (4 à 8 chiffres), rôle (**Admin**, **Résident**, **Invité**).
+- **Sécurité** : les codes enregistrés sont toujours masqués (`******`) dans l’interface après création.
+- **Suspendre / Activer** : désactive temporairement un code sans le supprimer.
+- **Supprimer** : révoque définitivement l’accès.
+
+### Gestion des invités temporaires
+Accessible via le bouton d’ajout ouvrant une modale dédiée :
+
+| Champ | Rôle et conséquence |
+| :--- | :--- |
+| **Nom** | Identifie l’invité dans le journal (ex. *Invité Marie (Aide ménagère)*). |
+| **Code PIN** | Code d’armement/désarmement propre à cet invité (masqué après création). |
+| **Catégorie** | *Ami*, *Aide ménagère*, *Baby sitter*, *Travaux* ou *Famille* (affichée dans le journal et les alertes). |
+| **Détruire après le 1er désarmement** | Si coché, le code est **immédiatement supprimé** de la centrale juste après son premier désarmement valide. |
+| **Valide du / au** | Calendriers de début et de fin (`jj/mm/aaaa`). Dès que la date de fin est dépassée, le code est **supprimé automatiquement**. |
+| **Plage horaire autorisée** | Si les deux heures sont vides, le code est valide **24h/24**. Sinon, il n’est accepté que dans la tranche horaire (gère aussi les plages de nuit traversant minuit). |
+| **Jours de la semaine** | Jours autorisés (Lun → Dim). |
+
+- **Conséquence d’une tentative hors période** : l’action est **refusée**, un évènement `warning` est inscrit au journal et une **notification mobile** est immédiatement envoyée aux **destinataires d’alerte invités** configurés dans cet onglet.
+
+### Badges & Tags RFID / NFC
+- Enrôlement par identifiant **UID** (lecteur ESPHome PN532, Zigbee, NFC mobile), libellé et porteur.
+- Un badge suspendu est immédiatement refusé au scan.
+
+### Code de désactivation sous contrainte
+- Code distinct des codes utilisateurs (4 à 8 chiffres).
+- **Conséquence à la saisie** : la centrale affiche et adopte l’état **Désarmé**, coupe les sirènes et **n’émet aucune annonce vocale**, mais enregistre une alerte `critical` et envoie une **notification push critique forcée** (même si le interrupteur Push global est désactivé).
+
+---
+
+## 10. Paramètres → Zones & Personnes
+
+- **Zone domicile principale** : référence géographique utilisée pour calculer la distance des personnes.
+- **Zones surveillées** : zones Home Assistant sélectionnées pour l’automatisation et la présélection des pièces/zones de caméras.
+- **Personnes suivies** : entités `person.*` prises en compte par les logiques d’armement, de désarmement et d’alerte de sortie de zone.
+  - **Conséquence** : si aucune personne n’est sélectionnée, les automatisations géolocalisées ne se déclenchent pas.
+
+---
+
+## 11. Paramètres → Logiques
+
+### Comportements & détections
+| Option | Conséquence concrète |
+| :--- | :--- |
+| **Confirmation d’intrusion (ON/OFF)** | Évite les fausses alarmes : en mode armé, un premier capteur déclenché arme un compte à rebours sans faire sonner l’alarme. Celle-ci ne se déclenche que si **au moins 2 capteurs distincts** sont activés dans le délai configuré. *(Ne s’applique pas aux alertes 24h techniques/sabotage.)* |
+| **Délai de confirmation (s)** | Fenêtre de temps (en secondes) pendant laquelle le second capteur doit se déclencher pour confirmer l’intrusion. |
+| **Contournement des capteurs ouverts** | Autorise l’armement global même si un capteur d’ouverture ou de mouvement est actuellement ouvert (les capteurs ouverts sont alors contournés). |
+
+### Géolocalisation
+| Option | Conséquence concrète |
+| :--- | :--- |
+| **Armement Automatique Géolocalisé** | Arme automatiquement l’alarme lorsque **toutes** les personnes suivies ont quitté la zone domicile au-delà de la distance configurée. **Aucune annonce vocale n’est diffusée** lors de cet armement (inutile puisque le logement est vide). |
+| **Distance pour rappel (m)** | Seuil de distance autour du domicile (en mètres) utilisé pour considérer une personne comme éloignée. |
+| **Désarmement Automatique Géolocalisé** | Désarme automatiquement l’alarme lorsqu’une personne suivie revient dans la zone domicile. **Règle de sécurité de 5 minutes** : si l’alarme a été désarmée par géolocalisation et qu’aucune action manuelle n’est effectuée dans les **5 minutes** de présence dans la zone, elle se **réarme automatiquement en mode Présent**. |
+| **Notification de sortie (alarme désarmée)** | Si activé, envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme est encore **désarmée** (rappel d’oubli d’armement). |
+
+### Planification
+- Cadre permettant d’activer (**ON/OFF**) et programmer individuellement pour chaque mode (**Présent**, **Absent**, **Nuit**) :
+  - **Heure d’armement automatique**.
+  - **Heure de désarmement automatique**.
+  - **Jours actifs** (Lun → Dim).
+- **Conséquence** : dès que l’heure et le jour coïncident, la centrale exécute automatiquement l’armement dans le mode programmé ou le désarmement sans intervention manuelle (et journalise l’action sous l’acteur *Planification*).
+
+---
+
+## 12. Paramètres → Interface
+
+- Sélection de la langue d’affichage du tableau de bord et des menus parmi :
+  - Français (`fr`), English (`en`), Italiano (`it`), Español (`es`), 中文 (`zh-Hans`), 日本語 (`ja`).
+- Le changement s’applique immédiatement et est persisté dans la configuration de l’intégration.
+
+---
+
+## 13. Comportements de sécurité transversaux
+
+- **Persistance locale** : toute la configuration (capteurs, caméras, sirènes, enceintes, règles TTS, mode push/script personnalisé, utilisateurs, invités, zones, logiques, planifications, état du panneau latéral, langue) est enregistrée de façon persistante dans `.storage/sentinelle.state` sur Home Assistant.
+- **Écoute temps réel** : tous les capteurs surveillés et capteurs de mouvement liés aux caméras sont écoutés en direct via `async_track_state_change_event`.
+- **Sécurité des codes** : aucun code PIN (utilisateur, invité ou contrainte) n’est renvoyé en clair vers le navigateur après enregistrement.

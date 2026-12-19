@@ -418,7 +418,9 @@
       "customScriptNoParams": "此脚本无需任何参数。",
       "customScriptConfigureBtn": "配置参数",
       "customScriptParamsTitle": "脚本参数",
-      "customScriptParamsSubtitle": "填写该脚本所需的参数。可使用 $TEXTE$ 表示内容，{title} 表示标题。",
+      "customScriptParamsSubtitle": "请填写此脚本所需的参数。",
+      "customScriptAutoMessageNote": "告警消息将自动取自本选项卡中配置的自动播报规则。",
+      "customScriptNoSpeakers": "“已连接扬声器”中尚未配置任何扬声器",
       "customScriptSaveBtn": "保存",
       "customScriptCancelBtn": "取消",
       "customScriptTestSent": "已通过自定义脚本发送测试。"

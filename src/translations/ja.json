@@ -418,7 +418,9 @@
       "customScriptNoParams": "このスクリプトはパラメータを必要としません。",
       "customScriptConfigureBtn": "パラメータを設定",
       "customScriptParamsTitle": "スクリプトのパラメータ",
-      "customScriptParamsSubtitle": "必要なパラメータを入力してください。メッセージに $TEXTE$、タイトルに {title} が使えます。",
+      "customScriptParamsSubtitle": "このスクリプトに必要なパラメータを入力してください。",
+      "customScriptAutoMessageNote": "警告メッセージは、このタブで設定された自動アナウンスルールから自動的に設定されます。",
+      "customScriptNoSpeakers": "「接続スピーカー」にスピーカーが設定されていません",
       "customScriptSaveBtn": "保存",
       "customScriptCancelBtn": "キャンセル",
       "customScriptTestSent": "カスタムスクリプトでテストを送信しました。"
