@@ -1,12 +1,20 @@
 """Coordinateur central Python pour l'alarme domotique Sentinelle."""
 from __future__ import annotations
 
+import asyncio
+import base64
 from copy import deepcopy
 from datetime import datetime, timedelta
+import ftplib
 import logging
 import math
+import os
+import tempfile
 from typing import Any
 import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import __version__ as HA_VERSION
@@ -158,6 +166,12 @@ class SentinelleCoordinator:
         self.custom_notify_services: list[str] | None = None
         self.physical_keypads_enabled: bool = False
         self.selected_keypads: list[str] = []
+        self.storage_config: dict[str, dict[str, Any]] = {
+            "local": {"enabled": False, "folder": "/media/sentinelle"},
+            "webdav": {"enabled": False, "url": "", "username": "", "password": "", "remote_folder": "/sentinelle"},
+            "ftp": {"enabled": False, "host": "", "port": 21, "username": "", "password": "", "remote_folder": "/sentinelle"},
+        }
+        self._recording_task: asyncio.Task[None] | None = None
         self.mode_configs: dict[str, dict[str, Any]] = deepcopy(DEFAULT_MODE_CONFIGS)
         self.logics: dict[str, Any] = deepcopy(DEFAULT_LOGICS)
         self.sensor_rules: dict[str, dict[str, str]] = {}
@@ -389,6 +403,32 @@ class SentinelleCoordinator:
         self.custom_notify_services = list(saved["custom_notify_services"]) if "custom_notify_services" in saved else None
         self.physical_keypads_enabled = bool(saved.get("physical_keypads_enabled", False))
         self.selected_keypads = list(saved.get("selected_keypads", []))
+        saved_storage = saved.get("storage_config")
+        if isinstance(saved_storage, dict):
+            loc = saved_storage.get("local") if isinstance(saved_storage.get("local"), dict) else {}
+            wd = saved_storage.get("webdav") if isinstance(saved_storage.get("webdav"), dict) else {}
+            fp = saved_storage.get("ftp") if isinstance(saved_storage.get("ftp"), dict) else {}
+            self.storage_config = {
+                "local": {
+                    "enabled": bool(loc.get("enabled", False)),
+                    "folder": str(loc.get("folder") or "/media/sentinelle"),
+                },
+                "webdav": {
+                    "enabled": bool(wd.get("enabled", False)),
+                    "url": str(wd.get("url") or ""),
+                    "username": str(wd.get("username") or ""),
+                    "password": str(wd.get("password") or ""),
+                    "remote_folder": str(wd.get("remote_folder") or "/sentinelle"),
+                },
+                "ftp": {
+                    "enabled": bool(fp.get("enabled", False)),
+                    "host": str(fp.get("host") or ""),
+                    "port": max(1, min(65535, int(fp.get("port") or 21))),
+                    "username": str(fp.get("username") or ""),
+                    "password": str(fp.get("password") or ""),
+                    "remote_folder": str(fp.get("remote_folder") or "/sentinelle"),
+                },
+            }
         self.events = list(saved.get("events", []))[:60]
 
         preset_logics = PRESET_EXPORT_CONFIG.get("logics") or DEFAULT_LOGICS
@@ -603,6 +643,7 @@ class SentinelleCoordinator:
         if self.custom_notify_services is not None:
             payload["custom_notify_services"] = self.custom_notify_services
         payload["physical_keypads_enabled"] = self.physical_keypads_enabled
+        payload["storage_config"] = self.storage_config
         payload["selected_keypads"] = self.selected_keypads
         payload["guest_users"] = self.guest_users
         payload["guest_alert_recipients"] = self.guest_alert_recipients
@@ -1061,6 +1102,7 @@ class SentinelleCoordinator:
         self.last_auth_by = actor
 
         await self.async_silence_sirens()
+        self._stop_alarm_recording()
         if is_duress:
             self._append_event(
                 "critical",
@@ -1377,7 +1419,319 @@ class SentinelleCoordinator:
                     service_domain, "turn_off", {"entity_id": entity_id}, blocking=False
                 )
 
+    def _get_available_storage_folders(self) -> list[str]:
+        """Retourne les répertoires locaux Home Assistant disponibles pour stocker les vidéos."""
+        candidates = [
+            "/media/sentinelle",
+            "/media",
+            "/share/sentinelle",
+            "/share",
+            "/config/www/sentinelle",
+            "/config/www",
+            "/backup",
+        ]
+        found: list[str] = list(candidates)
+        for root in ("/media", "/share", "/config/www"):
+            if os.path.isdir(root):
+                try:
+                    for entry in sorted(os.listdir(root)):
+                        if entry.startswith("."):
+                            continue
+                        full = os.path.join(root, entry)
+                        if os.path.isdir(full) and full not in found:
+                            found.append(full)
+                        if len(found) >= 50:
+                            return found
+                except OSError:
+                    continue
+        return found
+
+    def _has_any_storage_enabled(self) -> bool:
+        return bool(
+            self.storage_config.get("local", {}).get("enabled")
+            or self.storage_config.get("webdav", {}).get("enabled")
+            or self.storage_config.get("ftp", {}).get("enabled")
+        )
+
+    @staticmethod
+    def _sanitize_local_folder(raw_folder: str) -> str:
+        folder = str(raw_folder or "/media/sentinelle").strip()
+        if not folder or ".." in folder.split("/"):
+            return "/media/sentinelle"
+        if not folder.startswith("/"):
+            folder = f"/media/{folder.lstrip('/')}"
+        return folder
+
+    @staticmethod
+    def _build_webdav_url(base_url: str, remote_folder: str, filename: str = "") -> str:
+        base = base_url.strip().rstrip("/")
+        folder = remote_folder.strip().strip("/")
+        parts = [base]
+        if folder:
+            parts.append(urllib.parse.quote(folder, safe="/"))
+        if filename:
+            parts.append(urllib.parse.quote(filename, safe=""))
+        return "/".join(parts) + ("" if filename else "/")
+
+    @staticmethod
+    def _webdav_auth_header(username: str, password: str) -> dict[str, str]:
+        if not username and not password:
+            return {}
+        token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
+        return {"Authorization": f"Basic {token}"}
+
+    def _test_webdav_sync(self, cfg: dict[str, Any]) -> tuple[bool, str]:
+        url = str(cfg.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            return False, "L’URL WebDAV doit commencer par http:// ou https://"
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        headers = {**self._webdav_auth_header(username, password), "Depth": "0"}
+        target_url = url.rstrip("/") + "/"
+        req = urllib.request.Request(target_url, headers=headers, method="PROPFIND")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                status = resp.getcode()
+                if 200 <= status < 300 or status == 207:
+                    return True, f"Connexion WebDAV réussie (HTTP {status})."
+                return False, f"Réponse WebDAV inattendue (HTTP {status})."
+        except urllib.error.HTTPError as err:
+            if err.code in (401, 403):
+                return False, f"Authentification WebDAV refusée (HTTP {err.code})."
+            if err.code == 405:
+                try:
+                    opt_req = urllib.request.Request(
+                        target_url,
+                        headers=self._webdav_auth_header(username, password),
+                        method="OPTIONS",
+                    )
+                    with urllib.request.urlopen(opt_req, timeout=10) as resp2:
+                        return True, f"Serveur WebDAV joignable (HTTP {resp2.getcode()})."
+                except Exception as err2:  # noqa: BLE001
+                    return False, f"Erreur WebDAV : {err2}"
+            return False, f"Erreur HTTP WebDAV ({err.code}) : {err.reason}"
+        except Exception as err:  # noqa: BLE001
+            return False, f"Impossible de joindre le serveur WebDAV : {err}"
+
+    def _ensure_webdav_folder_sync(self, cfg: dict[str, Any]) -> None:
+        base = str(cfg.get("url") or "").strip().rstrip("/")
+        folder = str(cfg.get("remote_folder") or "").strip().strip("/")
+        if not base or not folder:
+            return
+        headers = self._webdav_auth_header(str(cfg.get("username") or ""), str(cfg.get("password") or ""))
+        current = base
+        for segment in [s for s in folder.split("/") if s]:
+            current = f"{current}/{urllib.parse.quote(segment, safe='')}"
+            req = urllib.request.Request(current + "/", headers=headers, method="MKCOL")
+            try:
+                urllib.request.urlopen(req, timeout=10).close()
+            except urllib.error.HTTPError as err:
+                if err.code not in (200, 201, 204, 301, 405):
+                    continue
+            except Exception:  # noqa: BLE001
+                continue
+
+    def _upload_webdav_file_sync(self, cfg: dict[str, Any], local_path: str, filename: str) -> None:
+        url = str(cfg.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")) or not os.path.isfile(local_path):
+            return
+        self._ensure_webdav_folder_sync(cfg)
+        dest_url = self._build_webdav_url(url, str(cfg.get("remote_folder") or ""), filename)
+        with open(local_path, "rb") as fh:
+            data = fh.read()
+        content_type = "video/mp4" if filename.endswith(".mp4") else "image/jpeg"
+        headers = {
+            **self._webdav_auth_header(str(cfg.get("username") or ""), str(cfg.get("password") or "")),
+            "Content-Type": content_type,
+        }
+        req = urllib.request.Request(dest_url, data=data, headers=headers, method="PUT")
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            resp.read()
+
+    @staticmethod
+    def _clean_ftp_host(raw_host: str) -> str:
+        host = str(raw_host or "").strip()
+        if host.startswith(("ftp://", "ftps://")):
+            parsed = urllib.parse.urlparse(host)
+            return parsed.hostname or host
+        return host.split("/")[0]
+
+    def _test_ftp_sync(self, cfg: dict[str, Any]) -> tuple[bool, str]:
+        host = self._clean_ftp_host(str(cfg.get("host") or ""))
+        if not host:
+            return False, "Veuillez renseigner l’hôte ou l’URL du serveur FTP."
+        port = max(1, min(65535, int(cfg.get("port") or 21)))
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        remote_folder = str(cfg.get("remote_folder") or "").strip()
+        ftp = ftplib.FTP()
+        try:
+            ftp.connect(host, port, timeout=10)
+            ftp.login(username or "anonymous", password)
+            if remote_folder:
+                try:
+                    ftp.cwd(remote_folder)
+                except ftplib.error_perm:
+                    return True, f"Connexion FTP réussie ({host}:{port}), dossier distant à créer lors du 1er envoi."
+            ftp.quit()
+            return True, f"Connexion FTP réussie ({host}:{port})."
+        except ftplib.error_perm as err:
+            return False, f"Authentification ou droits FTP refusés : {err}"
+        except Exception as err:  # noqa: BLE001
+            return False, f"Impossible de joindre le serveur FTP ({host}:{port}) : {err}"
+        finally:
+            try:
+                ftp.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _upload_ftp_file_sync(self, cfg: dict[str, Any], local_path: str, filename: str) -> None:
+        host = self._clean_ftp_host(str(cfg.get("host") or ""))
+        if not host or not os.path.isfile(local_path):
+            return
+        port = max(1, min(65535, int(cfg.get("port") or 21)))
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        remote_folder = str(cfg.get("remote_folder") or "").strip()
+        ftp = ftplib.FTP()
+        try:
+            ftp.connect(host, port, timeout=15)
+            ftp.login(username or "anonymous", password)
+            if remote_folder:
+                for segment in [s for s in remote_folder.strip("/").split("/") if s]:
+                    try:
+                        ftp.cwd(segment)
+                    except ftplib.error_perm:
+                        ftp.mkd(segment)
+                        ftp.cwd(segment)
+            with open(local_path, "rb") as fh:
+                ftp.storbinary(f"STOR {filename}", fh)
+            ftp.quit()
+        finally:
+            try:
+                ftp.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _stop_alarm_recording(self) -> None:
+        if self._recording_task and not self._recording_task.done():
+            self._recording_task.cancel()
+        self._recording_task = None
+
+    async def _async_upload_file_to_remotes(self, local_path: str, filename: str) -> None:
+        wd_cfg = self.storage_config.get("webdav", {})
+        if wd_cfg.get("enabled") and wd_cfg.get("url"):
+            try:
+                await self.hass.async_add_executor_job(
+                    self._upload_webdav_file_sync, wd_cfg, local_path, filename
+                )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Échec upload WebDAV (%s) : %s", filename, err)
+                self._append_event(
+                    "warning",
+                    "Échec envoi WebDAV",
+                    f"{filename} : {err}",
+                    "Stockage WebDAV",
+                )
+        ftp_cfg = self.storage_config.get("ftp", {})
+        if ftp_cfg.get("enabled") and ftp_cfg.get("host"):
+            try:
+                await self.hass.async_add_executor_job(
+                    self._upload_ftp_file_sync, ftp_cfg, local_path, filename
+                )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Échec upload FTP (%s) : %s", filename, err)
+                self._append_event(
+                    "warning",
+                    "Échec envoi FTP",
+                    f"{filename} : {err}",
+                    "Stockage FTP",
+                )
+
+    async def _async_alarm_recording_loop(self) -> None:
+        """Enregistre les flux caméras et les envoie vers chaque stockage activé jusqu'au désarmement."""
+        loc_cfg = self.storage_config.get("local", {})
+        use_local = bool(loc_cfg.get("enabled"))
+        base_dir = (
+            self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
+            if use_local
+            else tempfile.gettempdir()
+        )
+        try:
+            await self.hass.async_add_executor_job(lambda: os.makedirs(base_dir, exist_ok=True))
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Impossible de créer le dossier d'enregistrement %s : %s", base_dir, err)
+
+        active_dests = []
+        if use_local:
+            active_dests.append(f"Local ({base_dir})")
+        if self.storage_config.get("webdav", {}).get("enabled"):
+            active_dests.append("WebDAV")
+        if self.storage_config.get("ftp", {}).get("enabled"):
+            active_dests.append("FTP")
+
+        self._append_event(
+            "info",
+            "Enregistrement vidéo d’alarme démarré",
+            f"Destinations : {', '.join(active_dests) or 'aucune'}.",
+            "Stockage",
+        )
+        self._notify_entities()
+
+        chunk_duration = 30
+        try:
+            while self.alarm_state == STATE_TRIGGERED:
+                cams = list(self.cameras)
+                if not cams:
+                    break
+                stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                pending_files: list[tuple[str, str]] = []
+                for cam in cams:
+                    safe_cam = cam.replace(".", "_")
+                    jpg_name = f"sentinelle_{stamp}_{safe_cam}.jpg"
+                    jpg_path = os.path.join(base_dir, jpg_name)
+                    if self.hass.services.has_service("camera", "snapshot"):
+                        await self.hass.services.async_call(
+                            "camera",
+                            "snapshot",
+                            {"entity_id": cam, "filename": jpg_path},
+                            blocking=False,
+                        )
+                        pending_files.append((jpg_path, jpg_name))
+                    if self.hass.services.has_service("camera", "record"):
+                        mp4_name = f"sentinelle_{stamp}_{safe_cam}.mp4"
+                        mp4_path = os.path.join(base_dir, mp4_name)
+                        await self.hass.services.async_call(
+                            "camera",
+                            "record",
+                            {
+                                "entity_id": cam,
+                                "filename": mp4_path,
+                                "duration": chunk_duration,
+                                "lookback": 0,
+                            },
+                            blocking=False,
+                        )
+                        pending_files.append((mp4_path, mp4_name))
+
+                # Attendre la capture snapshot puis le segment vidéo avant d'envoyer aux stockages distants
+                await asyncio.sleep(chunk_duration + 4)
+                for fpath, fname in pending_files:
+                    if os.path.isfile(fpath):
+                        await self._async_upload_file_to_remotes(fpath, fname)
+                        if not use_local:
+                            try:
+                                os.remove(fpath)
+                            except OSError:
+                                pass
+        except asyncio.CancelledError:
+            pass
+
     async def _async_trigger_cameras(self) -> None:
+        if self._has_any_storage_enabled() and self.cameras:
+            self._stop_alarm_recording()
+            self._recording_task = self.hass.async_create_task(self._async_alarm_recording_loop())
+            return
         for cam in self.cameras:
             if self.hass.services.has_service("camera", "snapshot"):
                 await self.hass.services.async_call(
@@ -2437,6 +2791,89 @@ class SentinelleCoordinator:
             await self._async_save()
             return True, "OK"
 
+        if action == "update_storage_config":
+            local_in = payload.get("local") if isinstance(payload.get("local"), dict) else {}
+            webdav_in = payload.get("webdav") if isinstance(payload.get("webdav"), dict) else {}
+            ftp_in = payload.get("ftp") if isinstance(payload.get("ftp"), dict) else {}
+
+            cur_loc = self.storage_config["local"]
+            cur_wd = self.storage_config["webdav"]
+            cur_ftp = self.storage_config["ftp"]
+
+            if local_in:
+                cur_loc["enabled"] = bool(local_in.get("enabled", cur_loc["enabled"]))
+                if "folder" in local_in:
+                    cur_loc["folder"] = self._sanitize_local_folder(str(local_in.get("folder") or ""))
+
+            if webdav_in:
+                cur_wd["enabled"] = bool(webdav_in.get("enabled", cur_wd["enabled"]))
+                if "url" in webdav_in:
+                    cur_wd["url"] = str(webdav_in.get("url") or "").strip()
+                if "username" in webdav_in:
+                    cur_wd["username"] = str(webdav_in.get("username") or "").strip()
+                raw_wd_pw = webdav_in.get("password")
+                if isinstance(raw_wd_pw, str) and raw_wd_pw and raw_wd_pw != "******":
+                    cur_wd["password"] = raw_wd_pw
+                if "remoteFolder" in webdav_in or "remote_folder" in webdav_in:
+                    cur_wd["remote_folder"] = str(
+                        webdav_in.get("remoteFolder") if "remoteFolder" in webdav_in else webdav_in.get("remote_folder") or "/sentinelle"
+                    ).strip() or "/sentinelle"
+
+            if ftp_in:
+                cur_ftp["enabled"] = bool(ftp_in.get("enabled", cur_ftp["enabled"]))
+                if "host" in ftp_in:
+                    cur_ftp["host"] = str(ftp_in.get("host") or "").strip()
+                if "port" in ftp_in:
+                    try:
+                        cur_ftp["port"] = max(1, min(65535, int(ftp_in.get("port") or 21)))
+                    except (TypeError, ValueError):
+                        cur_ftp["port"] = 21
+                if "username" in ftp_in:
+                    cur_ftp["username"] = str(ftp_in.get("username") or "").strip()
+                raw_ftp_pw = ftp_in.get("password")
+                if isinstance(raw_ftp_pw, str) and raw_ftp_pw and raw_ftp_pw != "******":
+                    cur_ftp["password"] = raw_ftp_pw
+                if "remoteFolder" in ftp_in or "remote_folder" in ftp_in:
+                    cur_ftp["remote_folder"] = str(
+                        ftp_in.get("remoteFolder") if "remoteFolder" in ftp_in else ftp_in.get("remote_folder") or "/sentinelle"
+                    ).strip() or "/sentinelle"
+
+            self._append_event(
+                "info",
+                "Paramètres de stockage mis à jour",
+                f"Local: {'ON' if cur_loc['enabled'] else 'OFF'} · WebDAV: {'ON' if cur_wd['enabled'] else 'OFF'} · FTP: {'ON' if cur_ftp['enabled'] else 'OFF'}.",
+                "Stockage",
+            )
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "test_storage":
+            target = str(payload.get("target") or "").lower()
+            cfg_in = payload.get("config") if isinstance(payload.get("config"), dict) else {}
+            if target == "webdav":
+                cur_wd = self.storage_config["webdav"]
+                pw_in = cfg_in.get("password")
+                eff_cfg = {
+                    "url": str(cfg_in.get("url") or cur_wd.get("url") or ""),
+                    "username": str(cfg_in.get("username") if "username" in cfg_in else cur_wd.get("username") or ""),
+                    "password": str(pw_in) if isinstance(pw_in, str) and pw_in and pw_in != "******" else str(cur_wd.get("password") or ""),
+                    "remote_folder": str(cfg_in.get("remoteFolder") or cfg_in.get("remote_folder") or cur_wd.get("remote_folder") or "/sentinelle"),
+                }
+                return await self.hass.async_add_executor_job(self._test_webdav_sync, eff_cfg)
+            if target == "ftp":
+                cur_ftp = self.storage_config["ftp"]
+                pw_in = cfg_in.get("password")
+                eff_cfg = {
+                    "host": str(cfg_in.get("host") or cur_ftp.get("host") or ""),
+                    "port": int(cfg_in.get("port") or cur_ftp.get("port") or 21),
+                    "username": str(cfg_in.get("username") if "username" in cfg_in else cur_ftp.get("username") or ""),
+                    "password": str(pw_in) if isinstance(pw_in, str) and pw_in and pw_in != "******" else str(cur_ftp.get("password") or ""),
+                    "remote_folder": str(cfg_in.get("remoteFolder") or cfg_in.get("remote_folder") or cur_ftp.get("remote_folder") or "/sentinelle"),
+                }
+                return await self.hass.async_add_executor_job(self._test_ftp_sync, eff_cfg)
+            return False, "Type de stockage inconnu."
+
         return False, f"Action inconnue : {action}"
 
     def serialize_for_frontend(self) -> dict[str, Any]:
@@ -2580,6 +3017,30 @@ class SentinelleCoordinator:
             "physical_keypads_enabled": self.physical_keypads_enabled,
             "selected_keypads": self.selected_keypads,
             "available_keypads": self._get_available_keypads(),
+            "storage_config": {
+                "local": {
+                    "enabled": bool(self.storage_config["local"].get("enabled", False)),
+                    "folder": str(self.storage_config["local"].get("folder") or "/media/sentinelle"),
+                },
+                "webdav": {
+                    "enabled": bool(self.storage_config["webdav"].get("enabled", False)),
+                    "url": str(self.storage_config["webdav"].get("url") or ""),
+                    "username": str(self.storage_config["webdav"].get("username") or ""),
+                    "password": "",
+                    "has_password": bool(self.storage_config["webdav"].get("password")),
+                    "remote_folder": str(self.storage_config["webdav"].get("remote_folder") or "/sentinelle"),
+                },
+                "ftp": {
+                    "enabled": bool(self.storage_config["ftp"].get("enabled", False)),
+                    "host": str(self.storage_config["ftp"].get("host") or ""),
+                    "port": int(self.storage_config["ftp"].get("port") or 21),
+                    "username": str(self.storage_config["ftp"].get("username") or ""),
+                    "password": "",
+                    "has_password": bool(self.storage_config["ftp"].get("password")),
+                    "remote_folder": str(self.storage_config["ftp"].get("remote_folder") or "/sentinelle"),
+                },
+            },
+            "available_storage_folders": self._get_available_storage_folders(),
             "has_sirens": self.has_sirens,
             "mode_configs": self.mode_configs,
             "logics": self.logics,

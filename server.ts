@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import http from 'http';
+import net from 'net';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import zlib from 'zlib';
@@ -33,6 +34,7 @@ import type {
   SensorModeBehavior,
   SirenDevice,
   SirenPolicy,
+  StorageConfig,
   TechnicalSubtype,
   TtsRule,
   TtsSpeaker,
@@ -389,6 +391,20 @@ function createInitialState(): AlarmSystemState {
     physicalKeypadsEnabled: false,
     selectedKeypads: [],
     availableKeypads: SIMULATED_HA_KEYPADS_CATALOG,
+    storageConfig: {
+      local: { enabled: false, folder: '/media/sentinelle' },
+      webdav: { enabled: false, url: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle' },
+      ftp: { enabled: false, host: '', port: 21, username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle' },
+    },
+    availableStorageFolders: [
+      '/media/sentinelle',
+      '/media',
+      '/share/sentinelle',
+      '/share',
+      '/config/www/sentinelle',
+      '/config/www',
+      '/backup',
+    ],
     zonesAndPersons: createDefaultZonesAndPersons(),
     logics: createDefaultLogics(),
     haZones: createDefaultHaZones(),
@@ -974,6 +990,29 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
     duressConfig: {
       ...src.duressConfig,
       code: src.duressConfig?.code ? '******' : '',
+    },
+    storageConfig: {
+      local: {
+        enabled: Boolean(src.storageConfig?.local?.enabled),
+        folder: src.storageConfig?.local?.folder || '/media/sentinelle',
+      },
+      webdav: {
+        enabled: Boolean(src.storageConfig?.webdav?.enabled),
+        url: src.storageConfig?.webdav?.url || '',
+        username: src.storageConfig?.webdav?.username || '',
+        password: '',
+        hasPassword: Boolean(src.storageConfig?.webdav?.password),
+        remoteFolder: src.storageConfig?.webdav?.remoteFolder || '/sentinelle',
+      },
+      ftp: {
+        enabled: Boolean(src.storageConfig?.ftp?.enabled),
+        host: src.storageConfig?.ftp?.host || '',
+        port: Number(src.storageConfig?.ftp?.port || 21),
+        username: src.storageConfig?.ftp?.username || '',
+        password: '',
+        hasPassword: Boolean(src.storageConfig?.ftp?.password),
+        remoteFolder: src.storageConfig?.ftp?.remoteFolder || '/sentinelle',
+      },
     },
   };
 }
@@ -1562,6 +1601,27 @@ function triggerAlarmNow(
   // Enable recording on all cameras automatically
   for (const cam of state.cameras) {
     cam.recording = true;
+  }
+
+  const activeStorageDests: string[] = [];
+  if (state.storageConfig?.local?.enabled) {
+    activeStorageDests.push(`Local (${state.storageConfig.local.folder || '/media/sentinelle'})`);
+  }
+  if (state.storageConfig?.webdav?.enabled) {
+    activeStorageDests.push('WebDAV');
+  }
+  if (state.storageConfig?.ftp?.enabled) {
+    activeStorageDests.push('FTP');
+  }
+  if (activeStorageDests.length > 0 && state.cameras.length > 0) {
+    appendEvent(
+      'info',
+      'state_change',
+      'Enregistrement vidéo d’alarme démarré',
+      `Destinations : ${activeStorageDests.join(', ')}.`,
+      'Stockage',
+      false
+    );
   }
 
   activateSirens(reason, sirenPolicy);
@@ -3706,6 +3766,222 @@ async function startServer() {
       'user'
     );
     res.json({ ok: true, event: evt, state: sanitizeStateForClient(state) });
+  });
+
+  // Storage configuration (Local, WebDAV, FTP)
+  app.post('/api/storage/config', (req: Request, res: Response) => {
+    const body = (req.body || {}) as Partial<StorageConfig>;
+    if (!state.storageConfig) {
+      state.storageConfig = {
+        local: { enabled: false, folder: '/media/sentinelle' },
+        webdav: { enabled: false, url: '', username: '', password: '', remoteFolder: '/sentinelle' },
+        ftp: { enabled: false, host: '', port: 21, username: '', password: '', remoteFolder: '/sentinelle' },
+      };
+    }
+
+    if (body.local) {
+      state.storageConfig.local.enabled = Boolean(body.local.enabled);
+      if (typeof body.local.folder === 'string' && body.local.folder.trim()) {
+        const cleaned = body.local.folder.trim();
+        if (!cleaned.split('/').includes('..')) {
+          state.storageConfig.local.folder = cleaned.startsWith('/') ? cleaned : `/media/${cleaned}`;
+        }
+      }
+    }
+
+    if (body.webdav) {
+      state.storageConfig.webdav.enabled = Boolean(body.webdav.enabled);
+      if (typeof body.webdav.url === 'string') state.storageConfig.webdav.url = body.webdav.url.trim();
+      if (typeof body.webdav.username === 'string') {
+        state.storageConfig.webdav.username = body.webdav.username.trim();
+      }
+      if (typeof body.webdav.password === 'string' && body.webdav.password && body.webdav.password !== '******') {
+        state.storageConfig.webdav.password = body.webdav.password;
+      }
+      if (typeof body.webdav.remoteFolder === 'string') {
+        state.storageConfig.webdav.remoteFolder = body.webdav.remoteFolder.trim() || '/sentinelle';
+      }
+    }
+
+    if (body.ftp) {
+      state.storageConfig.ftp.enabled = Boolean(body.ftp.enabled);
+      if (typeof body.ftp.host === 'string') state.storageConfig.ftp.host = body.ftp.host.trim();
+      if (body.ftp.port !== undefined) {
+        const p = Number(body.ftp.port);
+        state.storageConfig.ftp.port = Number.isFinite(p) ? Math.max(1, Math.min(65535, Math.round(p))) : 21;
+      }
+      if (typeof body.ftp.username === 'string') state.storageConfig.ftp.username = body.ftp.username.trim();
+      if (typeof body.ftp.password === 'string' && body.ftp.password && body.ftp.password !== '******') {
+        state.storageConfig.ftp.password = body.ftp.password;
+      }
+      if (typeof body.ftp.remoteFolder === 'string') {
+        state.storageConfig.ftp.remoteFolder = body.ftp.remoteFolder.trim() || '/sentinelle';
+      }
+    }
+
+    appendEvent(
+      'info',
+      'state_change',
+      'Paramètres de stockage mis à jour',
+      `Local : ${state.storageConfig.local.enabled ? 'ON' : 'OFF'} · WebDAV : ${state.storageConfig.webdav.enabled ? 'ON' : 'OFF'} · FTP : ${state.storageConfig.ftp.enabled ? 'ON' : 'OFF'}.`,
+      'Stockage',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', sanitizeStateForClient(state));
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/storage/test', async (req: Request, res: Response) => {
+    const { target, config } = (req.body || {}) as {
+      target?: 'webdav' | 'ftp';
+      config?: Record<string, unknown>;
+    };
+    const cfg = config || {};
+
+    if (target === 'webdav') {
+      const url = String(cfg.url || state.storageConfig?.webdav?.url || '').trim();
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        res.status(400).json({ ok: false, error: 'L’URL WebDAV doit commencer par http:// ou https://' });
+        return;
+      }
+      const username = String(cfg.username ?? state.storageConfig?.webdav?.username ?? '').trim();
+      const rawPw = typeof cfg.password === 'string' && cfg.password && cfg.password !== '******'
+        ? cfg.password
+        : state.storageConfig?.webdav?.password || '';
+      const headers: Record<string, string> = { Depth: '0' };
+      if (username || rawPw) {
+        headers.Authorization = `Basic ${Buffer.from(`${username}:${rawPw}`, 'utf-8').toString('base64')}`;
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9000);
+      try {
+        const resp = await fetch(`${url.replace(/\/+$/, '')}/`, {
+          method: 'PROPFIND',
+          headers,
+          signal: controller.signal,
+        });
+        if ((resp.status >= 200 && resp.status < 300) || resp.status === 207) {
+          res.json({ ok: true, message: `Connexion WebDAV réussie (HTTP ${resp.status}).` });
+          return;
+        }
+        if (resp.status === 401 || resp.status === 403) {
+          res.status(400).json({ ok: false, error: `Authentification WebDAV refusée (HTTP ${resp.status}).` });
+          return;
+        }
+        if (resp.status === 405) {
+          const optResp = await fetch(`${url.replace(/\/+$/, '')}/`, {
+            method: 'OPTIONS',
+            headers: username || rawPw ? { Authorization: headers.Authorization } : undefined,
+            signal: controller.signal,
+          });
+          res.json({ ok: true, message: `Serveur WebDAV joignable (HTTP ${optResp.status}).` });
+          return;
+        }
+        res.status(400).json({ ok: false, error: `Réponse WebDAV inattendue (HTTP ${resp.status}).` });
+      } catch (err) {
+        res.status(400).json({
+          ok: false,
+          error: `Impossible de joindre le serveur WebDAV : ${err instanceof Error ? err.message : String(err)}`,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+      return;
+    }
+
+    if (target === 'ftp') {
+      const rawHost = String(cfg.host || state.storageConfig?.ftp?.host || '').trim();
+      const host = rawHost.replace(/^ftps?:\/\//i, '').split('/')[0];
+      if (!host) {
+        res.status(400).json({ ok: false, error: 'Veuillez renseigner l’hôte ou l’URL du serveur FTP.' });
+        return;
+      }
+      const portNum = Number(cfg.port || state.storageConfig?.ftp?.port || 21);
+      const port = Number.isFinite(portNum) ? Math.max(1, Math.min(65535, Math.round(portNum))) : 21;
+      const username = String(cfg.username ?? state.storageConfig?.ftp?.username ?? '').trim() || 'anonymous';
+      const password = typeof cfg.password === 'string' && cfg.password && cfg.password !== '******'
+        ? cfg.password
+        : state.storageConfig?.ftp?.password || '';
+      const remoteFolder = String(cfg.remoteFolder || state.storageConfig?.ftp?.remoteFolder || '').trim();
+
+      const ftpResult = await new Promise<{ ok: boolean; message?: string; error?: string }>((resolve) => {
+        const socket = new net.Socket();
+        let buffer = '';
+        let step: 'banner' | 'user' | 'pass' | 'cwd' | 'done' = 'banner';
+        let finished = false;
+
+        const finish = (out: { ok: boolean; message?: string; error?: string }) => {
+          if (finished) return;
+          finished = true;
+          socket.destroy();
+          resolve(out);
+        };
+
+        socket.setTimeout(9000);
+        socket.on('timeout', () => finish({ ok: false, error: `Délai dépassé vers ${host}:${port}.` }));
+        socket.on('error', (err) => finish({ ok: false, error: `Connexion FTP impossible : ${err.message}` }));
+        socket.on('data', (chunk) => {
+          buffer += chunk.toString('utf-8');
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            if (!/^\d{3} /.test(line)) continue;
+            const code = Number(line.slice(0, 3));
+            if (step === 'banner') {
+              if (code >= 400) return finish({ ok: false, error: `Refus serveur FTP : ${line}` });
+              step = 'user';
+              socket.write(`USER ${username}\r\n`);
+            } else if (step === 'user') {
+              if (code === 230) {
+                step = remoteFolder ? 'cwd' : 'done';
+                socket.write(remoteFolder ? `CWD ${remoteFolder}\r\n` : `QUIT\r\n`);
+                if (!remoteFolder) return finish({ ok: true, message: `Connexion FTP réussie (${host}:${port}).` });
+              } else if (code === 331) {
+                step = 'pass';
+                socket.write(`PASS ${password}\r\n`);
+              } else {
+                return finish({ ok: false, error: `Utilisateur FTP refusé : ${line}` });
+              }
+            } else if (step === 'pass') {
+              if (code === 230) {
+                if (remoteFolder) {
+                  step = 'cwd';
+                  socket.write(`CWD ${remoteFolder}\r\n`);
+                } else {
+                  step = 'done';
+                  socket.write('QUIT\r\n');
+                  return finish({ ok: true, message: `Connexion FTP réussie (${host}:${port}).` });
+                }
+              } else {
+                return finish({ ok: false, error: `Authentification FTP refusée : ${line}` });
+              }
+            } else if (step === 'cwd') {
+              step = 'done';
+              socket.write('QUIT\r\n');
+              if (code >= 200 && code < 300) {
+                return finish({ ok: true, message: `Connexion FTP réussie (${host}:${port}).` });
+              }
+              return finish({
+                ok: true,
+                message: `Connexion FTP réussie (${host}:${port}), dossier distant à créer au 1er envoi.`,
+              });
+            }
+          }
+        });
+        socket.connect(port, host);
+      });
+
+      if (ftpResult.ok) {
+        res.json(ftpResult);
+      } else {
+        res.status(400).json(ftpResult);
+      }
+      return;
+    }
+
+    res.status(400).json({ ok: false, error: 'Type de stockage inconnu.' });
   });
 
   // Zones & Persons Configuration

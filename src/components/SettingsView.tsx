@@ -15,6 +15,7 @@ import {
   Flame,
   Footprints,
   Globe,
+  HardDrive,
   KeyRound,
   Keyboard,
   Layers,
@@ -58,6 +59,7 @@ import type {
   SensorCategory,
   SensorModeBehavior,
   SirenPolicy,
+  StorageConfig,
   TechnicalSubtype,
   TtsRule,
   TtsSpeaker,
@@ -69,6 +71,7 @@ import { TtsView } from './TtsView';
 import { CamerasSirensView } from './CamerasSirensView';
 import { SearchableSelect } from './SearchableSelect';
 import { GuestUsersSection } from './GuestUsersSection';
+import { StorageSettingsView } from './StorageSettingsView';
 
 export type SettingsSection =
   | 'modes'
@@ -76,6 +79,7 @@ export type SettingsSection =
   | 'broadcasters'
   | 'users'
   | 'cameras'
+  | 'storage'
   | 'zones_persons'
   | 'logics'
   | 'interface';
@@ -174,6 +178,11 @@ interface SettingsViewProps {
   onUpdateZonesPersons: (patch: Partial<ZonesAndPersonsConfig>) => Promise<void>;
   onSimulatePerson: (entityId: string, away: boolean) => Promise<void>;
   onUpdateLogics: (patch: Partial<LogicsConfig>) => Promise<void>;
+  onUpdateStorage?: (patch: Partial<StorageConfig>) => Promise<void>;
+  onTestStorage?: (
+    target: 'webdav' | 'ftp',
+    config: Record<string, unknown>
+  ) => Promise<{ ok: boolean; message?: string; error?: string }>;
   onSelectLanguage: (lang: LanguageCode) => Promise<void>;
 }
 
@@ -251,6 +260,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateZonesPersons,
   onSimulatePerson,
   onUpdateLogics,
+  onUpdateStorage,
+  onTestStorage,
   onSelectLanguage,
 }) => {
   const { language, languageMeta, t, formatDateTime } = useI18n();
@@ -653,6 +664,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const showBroadcasters = section === 'broadcasters';
   const showUsers = section === 'users';
   const showCameras = section === 'cameras';
+  const showStorage = section === 'storage';
   const showZonesPersons = section === 'zones_persons';
   const showLogics = section === 'logics';
   const showInterface = section === 'interface';
@@ -668,10 +680,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </section>
 
-      {/* Full-Width Section Navigation Bar (8 tabs) */}
+      {/* Full-Width Section Navigation Bar (9 tabs) */}
       <nav
         aria-label={t('settings.navAria')}
-        className="w-full grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200"
+        className="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200"
       >
         {(
           [
@@ -679,6 +691,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             ['sensors', t('settings.tabs.sensors'), <DoorOpen key="s" className="w-3.5 h-3.5 shrink-0" />],
             ['cameras', t('settings.tabs.cameras'), <Camera key="c" className="w-3.5 h-3.5 shrink-0" />],
             ['broadcasters', t('settings.tabs.broadcasters'), <Megaphone key="b" className="w-3.5 h-3.5 shrink-0" />],
+            ['storage', t('settings.tabs.storage'), <HardDrive key="st" className="w-3.5 h-3.5 shrink-0" />],
             ['users', t('settings.tabs.users'), <Users key="u" className="w-3.5 h-3.5 shrink-0" />],
             ['zones_persons', t('settings.tabs.zonesPersons'), <MapPin key="z" className="w-3.5 h-3.5 shrink-0" />],
             ['logics', t('settings.tabs.logics'), <Cpu key="l" className="w-3.5 h-3.5 shrink-0" />],
@@ -1685,53 +1698,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </button>
             </div>
 
-            {/* Global Delays */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-medium text-slate-700">
-                    {t('settings.broadcastersSection.globalExitDelay')}
-                  </span>
-                  <span className="font-mono text-slate-900 tabular-nums">{exitDelay}s</span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={60}
-                  step={5}
-                  value={exitDelay}
-                  onChange={(e) => setExitDelay(Number(e.target.value))}
-                  onMouseUp={() => void onUpdateDelays(exitDelay, entryDelay)}
-                  onTouchEnd={() => void onUpdateDelays(exitDelay, entryDelay)}
-                  onKeyUp={() => void onUpdateDelays(exitDelay, entryDelay)}
-                  className="w-full accent-slate-900"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="font-medium text-slate-700">
-                    {t('settings.broadcastersSection.globalEntryDelay')}
-                  </span>
-                  <span className="font-mono text-slate-900 tabular-nums">{entryDelay}s</span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={60}
-                  step={5}
-                  value={entryDelay}
-                  onChange={(e) => setEntryDelay(Number(e.target.value))}
-                  onMouseUp={() => void onUpdateDelays(exitDelay, entryDelay)}
-                  onTouchEnd={() => void onUpdateDelays(exitDelay, entryDelay)}
-                  onKeyUp={() => void onUpdateDelays(exitDelay, entryDelay)}
-                  className="w-full accent-slate-900"
-                />
-              </div>
-            </div>
-
-            {/* Home Assistant notify.mobile_app Controls & Browser Audio */}
-            <div className="pt-4 border-t border-slate-100 space-y-4">
+            {/* Home Assistant notify.mobile_app Controls */}
+            <div className="space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
@@ -3368,6 +3336,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </form>
           </div>
         </div>
+      )}
+      {/* SECTION STOCKAGE : Local, WebDAV & FTP */}
+      {showStorage && (
+        <StorageSettingsView
+          system={system}
+          onSaveStorage={async (patch) => {
+            if (onUpdateStorage) {
+              await onUpdateStorage(patch);
+            }
+          }}
+          onTestStorage={async (target, config) => {
+            if (onTestStorage) {
+              return onTestStorage(target, config);
+            }
+            return { ok: false, error: t('settings.storageSection.testError') };
+          }}
+        />
       )}
     </div>
   );

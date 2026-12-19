@@ -20,6 +20,7 @@ import type {
   PinUser,
   SensorCategory,
   SensorModeBehavior,
+  StorageConfig,
   TtsRule,
   ZonesAndPersonsConfig,
 } from './types/alarm';
@@ -563,6 +564,45 @@ export default function App() {
                 onUpdateLogics={(patch: Partial<LogicsConfig>) =>
                   wrapAction(() => apiCall('/api/logics', patch))
                 }
+                onUpdateStorage={(patch: Partial<StorageConfig>) =>
+                  wrapAction(() => apiCall('/api/storage/config', patch))
+                }
+                onTestStorage={async (target, config) => {
+                  if (haBridge?.isHaEmbedded) {
+                    const res = (await haBridge.callApi('/api/storage/test', {
+                      target,
+                      config,
+                    })) as {
+                      ok?: boolean;
+                      message?: string;
+                      error?: string;
+                      testResult?: { ok?: boolean; message?: string; error?: string };
+                    };
+                    if (res.testResult) {
+                      return {
+                        ok: Boolean(res.testResult.ok),
+                        message: res.testResult.message,
+                        error: res.testResult.error,
+                      };
+                    }
+                    return { ok: Boolean(res.ok), message: res.message, error: res.error };
+                  }
+                  const resp = await fetch('/api/storage/test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target, config }),
+                  });
+                  const data = (await resp.json()) as {
+                    ok?: boolean;
+                    message?: string;
+                    error?: string;
+                  };
+                  return {
+                    ok: Boolean(data.ok && resp.ok),
+                    message: data.message,
+                    error: data.error,
+                  };
+                }}
                 onSelectLanguage={handleSelectLanguage}
               />
             )}

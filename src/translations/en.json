@@ -277,6 +277,7 @@
       "broadcasters": "Broadcasters",
       "users": "Users",
       "cameras": "Cameras & Sirens",
+      "storage": "Storage",
       "zonesPersons": "Zones & Persons",
       "logics": "Logics",
       "interface": "Interface"
@@ -375,8 +376,8 @@
       "noKeypadsSelected": "No physical keypad selected"
     },
     "broadcastersSection": {
-      "title": "Delays & Mobile App Notifications",
-      "subtitle": "Global entry/exit delays and real-time alerts via notify.mobile_app or a Home Assistant script",
+      "title": "Mobile App Notifications",
+      "subtitle": "Real-time alerts via notify.mobile_app or a custom Home Assistant script",
       "pushAllowed": "Push allowed",
       "pushBlocked": "Push blocked",
       "pushInactive": "Push not enabled",
@@ -472,6 +473,33 @@
       "alertOtherDesc": "Reserved secondary channel (e.g. monitoring center, SMS or external webhook)",
       "alertOtherPlaceholder": "Optional note (e.g. to be defined later)",
       "ok": "OK"
+    },
+    "storageSection": {
+      "title": "Recording Storage",
+      "subtitle": "Configure where camera videos are recorded and uploaded when the alarm is triggered (until disarmed).",
+      "saveBtn": "Save",
+      "saved": "Saved",
+      "localTitle": "Local",
+      "localDesc": "Save recordings in a local Home Assistant folder",
+      "localFolderLabel": "Local Home Assistant folder",
+      "localFolderHint": "Videos (.mp4) and snapshots (.jpg) are written into this folder for the duration of the alarm.",
+      "webdavTitle": "WebDAV",
+      "webdavDesc": "Remote network storage via WebDAV protocol",
+      "webdavUrlLabel": "WebDAV server URL",
+      "remoteFolderLabel": "Remote backup folder",
+      "ftpTitle": "FTP",
+      "ftpDesc": "Remote network storage via FTP protocol",
+      "ftpHostLabel": "FTP server URL / host",
+      "ftpPortLabel": "Port",
+      "ftpFolderLabel": "Remote directory",
+      "usernameLabel": "Username",
+      "passwordLabel": "Password",
+      "passwordSavedPlaceholder": "•••••• (saved — leave blank to keep)",
+      "testWebdavBtn": "Test WebDAV connection",
+      "testFtpBtn": "Test FTP connection",
+      "testSuccess": "Connection successful!",
+      "testError": "Connection failed.",
+      "multiDestNote": "If multiple storage destinations are enabled, camera recordings and snapshots captured during an alarm are automatically sent to every enabled location until disarmed."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zones",

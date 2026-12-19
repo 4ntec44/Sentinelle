@@ -674,27 +674,31 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                       </>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void onToggleSiren(siren.id)}
-                    className={`min-h-[42px] px-4 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                      siren.active
-                        ? 'bg-red-600 text-white hover:bg-red-700'
-                        : 'bg-slate-900 text-white hover:bg-slate-800'
-                    }`}
-                  >
-                    {siren.active ? (
-                      <>
-                        <VolumeX className="w-4 h-4" />
-                        <span>{t('camerasSirens.stopSiren')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="w-4 h-4" />
-                        <span>{t('camerasSirens.testSiren')}</span>
-                      </>
-                    )}
-                  </button>
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`text-xs font-medium ${
+                        siren.active ? 'text-red-700' : 'text-slate-600'
+                      }`}
+                    >
+                      {siren.active ? t('camerasSirens.active') : t('camerasSirens.inactive')}
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={siren.active}
+                      aria-label={siren.name}
+                      onClick={() => void onToggleSiren(siren.id)}
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                        siren.active ? 'bg-red-600' : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                          siren.active ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -705,8 +709,8 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
       {/* Modal: Camera Add / Edit */}
       {showCameraModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-visible animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
                   <Camera className="w-4 h-4" />
@@ -837,8 +841,8 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
       {/* Modal: Siren Add / Edit */}
       {showSirenModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-visible animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center">
                   <Siren className="w-4 h-4" />

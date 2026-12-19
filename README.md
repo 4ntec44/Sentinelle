@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.3.2`  
+**Version :** `1.3.3`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** HACS & installation manuelle (`local_push`)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
 
@@ -41,7 +41,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
 - **Modes d’armement, capteurs & claviers physiques** :
   - Modes **Présent**, **Absent** et **Nuit** avec temporisations de sortie/entrée, politique de sirènes conditionnelle et auto-contournement par mode.
   - **Batterie et signal réels** : lecture directe des attributs du capteur et des entités sœurs du même appareil Home Assistant (aucune valeur fictive à `100%` lorsqu’un capteur ne remonte pas de batterie ou de signal).
-  - Onglet **Équipements** : bouton **Réduire/Développer** global et affichage du nom réel de la pièce/zone Home Assistant (résolu via les registres entité/appareil/zone).
+  - Onglet **Équipements** : bouton **Réduire/Développer** global, affichage du nom réel de la pièce/zone Home Assistant (résolu via les registres entité/appareil/zone) et **dernière interrogation** fiable (horodatage de scrutation ou dernier changement d’état).
   - **Capteurs de sabotage** : sélection du comportement par mode incluant le mode **Désarmé** (pratique pour le changement de piles sans déclenchement intempestif).
   - **Capteurs techniques** : filtrage strict selon le sous-type sélectionné (ex. détecteur de fumée = capteurs `smoke` uniquement).
   - **Claviers physiques déportés** : activation On/Off et sélection multi-périphériques parmi les claviers/panneaux déclarés dans Home Assistant.
@@ -51,16 +51,23 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Onglet **Caméras & Sirènes** placé juste après **Capteurs**.
   - Création, modification et suppression directe (sans fenêtre de confirmation superflue) des caméras et des sirènes.
   - Sélection de la **Zone / Pièce** depuis un menu déroulant synchronisé avec les zones/pièces Home Assistant.
-  - Association d’un **capteur de mouvement dédié** à chaque caméra pour suivre la détection de mouvement en temps réel.
+  - Association d’un **capteur de mouvement dédié** à chaque caméra pour suivre la détection de mouvement en temps réel, avec liste déroulante affichée **au-dessus de la modale** (non tronquée).
   - Interrupteurs **Rec On/Off** indépendants par mode d’alarme (**Présent**, **Absent**, **Nuit**).
+  - **Interrupteur On/Off individuel sur chaque sirène** (intérieure et extérieure) permettant de lancer et d’arrêter manuellement la sirène.
 - **Diffuseurs TTS & Notifications push mobiles flexibles** :
   - Gestion des enceintes **Google Home / Alexa** (*Hauts-parleurs Connectés*) et règles d’annonces vocales automatiques par évènement.
-  - Choix du mode de notification push mobile dans *Paramètres → Diffuseurs → Temporisations & Notifications Mobile App* :
+  - Section dédiée **Notifications Mobile App** dans *Paramètres → Diffuseurs* (sans le doublon *Temporisations*, désormais exclusivement dans *Paramètres → Modes d’armement*) :
     - **Notification par défaut** : envoi standard via les périphériques `notify.mobile_app_*` sélectionnés (sans paramètres additionnels).
     - **Script personnalisé de notification** : sélection de n’importe quel script Home Assistant dans une liste déroulante avec recherche.
       - Ouverture automatique d’une modale de configuration **uniquement si le script attend des paramètres d’entrée visibles**.
       - Les champs **Message** / **Message d’alerte** sont automatiquement masqués et alimentés dynamiquement par le texte issu des **règles d’annonces automatiques** du même onglet.
       - Tout champ **Enceinte** propose automatiquement un menu déroulant des enceintes enregistrées dans **Hauts-parleurs Connectés**.
+- **Stockage des enregistrements (Local, WebDAV, FTP)** :
+  - Nouvel onglet **Paramètres → Stockage** permettant d’activer indépendamment une ou plusieurs destinations :
+    - **Local** : enregistrement dans un dossier Home Assistant sélectionnable (`/media/sentinelle`, `/share/sentinelle`, `/config/www/sentinelle`, sous-dossiers détectés).
+    - **WebDAV** : URL du serveur, identifiant, mot de passe (masqué), dossier distant et bouton **Tester la connexion**.
+    - **FTP** : hôte, port, identifiant, mot de passe (masqué), répertoire distant et bouton **Tester la connexion**.
+  - Lors d’un déclenchement d’alarme, les caméras enregistrent **en continu jusqu’au désarmement** et répliquent les vidéos et captures vers **toutes les destinations activées**.
 - **Utilisateurs, Invités temporaires & Code sous contrainte** :
   - Codes PIN résidents/administrateurs masqués (`******`) et badges **RFID / NFC** (`tag_scanned`).
   - **Gestion des invités** via modale complète : nom, code PIN, catégorie (*Ami*, *Aide ménagère*, *Baby sitter*, *Travaux*, *Famille*), option de **destruction après le 1er désarmement**, plage de dates via calendrier (`jj/mm/aaaa`), plage horaire optionnelle (24h/24 si vide) et jours de la semaine autorisés.

@@ -307,7 +307,9 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                         <span>
                           {t('equipments.lastPolled')}{' '}
                           <span className="font-mono text-slate-700 tabular-nums">
-                            {sensor.lastPolledAt ? formatDateTime(sensor.lastPolledAt) : t('equipments.unknown')}
+                            {sensor.lastPolledAt || sensor.lastChanged
+                              ? formatDateTime(sensor.lastPolledAt || sensor.lastChanged)
+                              : t('equipments.unknown')}
                           </span>
                         </span>
                       </div>

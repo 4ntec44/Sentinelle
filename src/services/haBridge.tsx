@@ -698,6 +698,38 @@ export function mapHaPayloadToAlarmState(
           room: String(k.room || 'Maison'),
         }))
       : [],
+    storageConfig: (() => {
+      const sc = (raw.storage_config as Record<string, Record<string, unknown>>) || {};
+      const local = sc.local || {};
+      const webdav = sc.webdav || {};
+      const ftp = sc.ftp || {};
+      return {
+        local: {
+          enabled: Boolean(local.enabled),
+          folder: String(local.folder || '/media/sentinelle'),
+        },
+        webdav: {
+          enabled: Boolean(webdav.enabled),
+          url: String(webdav.url || ''),
+          username: String(webdav.username || ''),
+          password: '',
+          hasPassword: Boolean(webdav.has_password ?? webdav.hasPassword),
+          remoteFolder: String(webdav.remote_folder || webdav.remoteFolder || '/sentinelle'),
+        },
+        ftp: {
+          enabled: Boolean(ftp.enabled),
+          host: String(ftp.host || ''),
+          port: Number(ftp.port || 21),
+          username: String(ftp.username || ''),
+          password: '',
+          hasPassword: Boolean(ftp.has_password ?? ftp.hasPassword),
+          remoteFolder: String(ftp.remote_folder || ftp.remoteFolder || '/sentinelle'),
+        },
+      };
+    })(),
+    availableStorageFolders: Array.isArray(raw.available_storage_folders)
+      ? raw.available_storage_folders.map(String)
+      : ['/media/sentinelle', '/media', '/share/sentinelle', '/share', '/config/www/sentinelle', '/config/www', '/backup'],
     zonesAndPersons: {
       homeZoneId,
       selectedZones: Array.isArray(raw.zones) ? raw.zones.map(String) : [homeZoneId],
@@ -900,6 +932,10 @@ export async function dispatchHaApiCall(
     action = 'update_logics';
   } else if (url === '/api/keypads/config') {
     action = 'update_keypads_config';
+  } else if (url === '/api/storage/config') {
+    action = 'update_storage_config';
+  } else if (url === '/api/storage/test') {
+    action = 'test_storage';
   } else if (url === '/api/push/config') {
     action = 'update_push_config';
   } else if (url === '/api/push/test') {
@@ -924,7 +960,13 @@ export async function dispatchHaApiCall(
       action,
       payload,
     });
-    return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };
+    const message =
+      typeof raw._action_message === 'string' ? raw._action_message : undefined;
+    return { ok: true, message, state: mapHaPayloadToAlarmState(raw, hass) } as {
+      ok: boolean;
+      message?: string;
+      state: AlarmSystemState;
+    };
   } catch (err: unknown) {
     if (err instanceof Error) throw err;
     const msg =

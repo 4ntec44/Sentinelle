@@ -277,6 +277,7 @@
       "broadcasters": "Diffuseurs",
       "users": "Utilisateurs",
       "cameras": "Caméras & Sirènes",
+      "storage": "Stockage",
       "zonesPersons": "Zones & Personnes",
       "logics": "Logiques",
       "interface": "Interface"
@@ -375,8 +376,8 @@
       "noKeypadsSelected": "Aucun clavier physique sélectionné"
     },
     "broadcastersSection": {
-      "title": "Temporisations & Notifications Mobile App",
-      "subtitle": "Délais globaux d’entrée/sortie et alertes temps réel via notify.mobile_app ou script Home Assistant",
+      "title": "Notifications Mobile App",
+      "subtitle": "Alertes temps réel via notify.mobile_app ou script personnalisé Home Assistant",
       "pushAllowed": "Push autorisé",
       "pushBlocked": "Push bloqué",
       "pushInactive": "Push non activé",
@@ -472,6 +473,33 @@
       "alertOtherDesc": "Canal complémentaire réservé (ex : télésurveillance, SMS ou webhook externe)",
       "alertOtherPlaceholder": "Précision optionnelle (ex : à définir ultérieurement)",
       "ok": "OK"
+    },
+    "storageSection": {
+      "title": "Stockage des enregistrements",
+      "subtitle": "Configurez les emplacements où les vidéos des caméras seront enregistrées et transférées en cas de déclenchement de l’alarme (jusqu’au désarmement).",
+      "saveBtn": "Enregistrer",
+      "saved": "Enregistré",
+      "localTitle": "Local",
+      "localDesc": "Enregistrement dans un dossier local de Home Assistant",
+      "localFolderLabel": "Dossier local Home Assistant",
+      "localFolderHint": "Les vidéos (.mp4) et captures (.jpg) sont écrites dans ce répertoire pendant toute la durée de l’alerte.",
+      "webdavTitle": "WebDAV",
+      "webdavDesc": "Stockage réseau distant via le protocole WebDAV",
+      "webdavUrlLabel": "URL du serveur WebDAV",
+      "remoteFolderLabel": "Dossier distant de sauvegarde",
+      "ftpTitle": "FTP",
+      "ftpDesc": "Stockage réseau distant via le protocole FTP",
+      "ftpHostLabel": "URL / Serveur FTP",
+      "ftpPortLabel": "Port",
+      "ftpFolderLabel": "Répertoire distant",
+      "usernameLabel": "Identifiant",
+      "passwordLabel": "Mot de passe",
+      "passwordSavedPlaceholder": "•••••• (enregistré — laisser vide pour conserver)",
+      "testWebdavBtn": "Tester la connexion WebDAV",
+      "testFtpBtn": "Tester la connexion FTP",
+      "testSuccess": "Connexion réussie !",
+      "testError": "Échec de la connexion.",
+      "multiDestNote": "Si plusieurs emplacements de stockage sont activés, les enregistrements vidéo et captures effectués lors d’un déclenchement d’alarme sont envoyés automatiquement sur chacun d’eux jusqu’au désarmement."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zones",

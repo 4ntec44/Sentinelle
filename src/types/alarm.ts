@@ -258,6 +258,36 @@ export interface HaScriptOption {
   fields: HaScriptField[];
 }
 
+export interface StorageLocalConfig {
+  enabled: boolean;
+  folder: string;
+}
+
+export interface StorageWebDavConfig {
+  enabled: boolean;
+  url: string;
+  username: string;
+  password?: string;
+  hasPassword?: boolean;
+  remoteFolder: string;
+}
+
+export interface StorageFtpConfig {
+  enabled: boolean;
+  host: string;
+  port: number;
+  username: string;
+  password?: string;
+  hasPassword?: boolean;
+  remoteFolder: string;
+}
+
+export interface StorageConfig {
+  local: StorageLocalConfig;
+  webdav: StorageWebDavConfig;
+  ftp: StorageFtpConfig;
+}
+
 export interface AlarmSystemState {
   alarmState: AlarmState;
   targetMode: ArmMode | null;
@@ -279,6 +309,8 @@ export interface AlarmSystemState {
   physicalKeypadsEnabled?: boolean;
   selectedKeypads?: string[];
   availableKeypads?: HaAvailableEntity[];
+  storageConfig?: StorageConfig;
+  availableStorageFolders?: string[];
   zonesAndPersons: ZonesAndPersonsConfig;
   logics: LogicsConfig;
   haZones: HaAvailableEntity[];

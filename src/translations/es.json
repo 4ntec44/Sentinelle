@@ -277,6 +277,7 @@
       "broadcasters": "Difusores",
       "users": "Usuarios",
       "cameras": "Cámaras y Sirenas",
+      "storage": "Almacenamiento",
       "zonesPersons": "Zonas y Personas",
       "logics": "Lógicas",
       "interface": "Interfaz"
@@ -375,8 +376,8 @@
       "noKeypadsSelected": "Ningún teclado físico seleccionado"
     },
     "broadcastersSection": {
-      "title": "Temporizaciones y Notificaciones Mobile App",
-      "subtitle": "Retardos globales y alertas en tiempo real mediante notify.mobile_app o un script de Home Assistant",
+      "title": "Notificaciones Mobile App",
+      "subtitle": "Alertas en tiempo real mediante notify.mobile_app o un script personalizado de Home Assistant",
       "pushAllowed": "Push permitido",
       "pushBlocked": "Push bloqueado",
       "pushInactive": "Push inactivo",
@@ -472,6 +473,33 @@
       "alertOtherDesc": "Canal adicional reservado (ej: central receptora, SMS o webhook externo)",
       "alertOtherPlaceholder": "Nota opcional (ej: por definir más adelante)",
       "ok": "OK"
+    },
+    "storageSection": {
+      "title": "Almacenamiento de grabaciones",
+      "subtitle": "Configura dónde se grabarán y enviarán los vídeos de las cámaras cuando salte la alarma (hasta desarmar).",
+      "saveBtn": "Guardar",
+      "saved": "Guardado",
+      "localTitle": "Local",
+      "localDesc": "Guardado en una carpeta local de Home Assistant",
+      "localFolderLabel": "Carpeta local de Home Assistant",
+      "localFolderHint": "Los vídeos (.mp4) y capturas (.jpg) se guardan en esta carpeta durante la alarma.",
+      "webdavTitle": "WebDAV",
+      "webdavDesc": "Almacenamiento remoto mediante el protocolo WebDAV",
+      "webdavUrlLabel": "URL del servidor WebDAV",
+      "remoteFolderLabel": "Carpeta remota de copia",
+      "ftpTitle": "FTP",
+      "ftpDesc": "Almacenamiento remoto mediante el protocolo FTP",
+      "ftpHostLabel": "URL / Servidor FTP",
+      "ftpPortLabel": "Puerto",
+      "ftpFolderLabel": "Directorio remoto",
+      "usernameLabel": "Usuario",
+      "passwordLabel": "Contraseña",
+      "passwordSavedPlaceholder": "•••••• (guardada — dejar vacío para conservar)",
+      "testWebdavBtn": "Probar conexión WebDAV",
+      "testFtpBtn": "Probar conexión FTP",
+      "testSuccess": "¡Conexión correcta!",
+      "testError": "Error de conexión.",
+      "multiDestNote": "Si varios destinos están activados, las grabaciones y capturas realizadas durante una alarma se enviarán automáticamente a cada uno hasta desarmar."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zonas",

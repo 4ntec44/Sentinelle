@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.2)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.3)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -14,11 +14,12 @@ Ce document décrit de façon exhaustive l’ensemble des paramètres disponible
 6. [Paramètres → Capteurs](#6-paramètres--capteurs)
 7. [Paramètres → Caméras & Sirènes](#7-paramètres--caméras--sirènes)
 8. [Paramètres → Diffuseurs](#8-paramètres--diffuseurs)
-9. [Paramètres → Utilisateurs](#9-paramètres--utilisateurs)
-10. [Paramètres → Zones & Personnes](#10-paramètres--zones--personnes)
-11. [Paramètres → Logiques](#11-paramètres--logiques)
-12. [Paramètres → Interface](#12-paramètres--interface)
-13. [Comportements de sécurité transversaux](#13-comportements-de-sécurité-transversaux)
+9. [Paramètres → Stockage](#9-paramètres--stockage)
+10. [Paramètres → Utilisateurs](#10-paramètres--utilisateurs)
+11. [Paramètres → Zones & Personnes](#11-paramètres--zones--personnes)
+12. [Paramètres → Logiques](#12-paramètres--logiques)
+13. [Paramètres → Interface](#13-paramètres--interface)
+14. [Comportements de sécurité transversaux](#14-comportements-de-sécurité-transversaux)
 
 ---
 
@@ -61,6 +62,7 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
 
 - **Bouton global `Réduire / Développer`** : plie ou déplie d’un seul clic toutes les catégories de capteurs.
 - **Affichage de la pièce réelle** : pour chaque capteur, le nom de la pièce/zone est résolu depuis les registres Home Assistant (entité → appareil → zone). Les mentions génériques (ex. `Home Assistant`) ou clés techniques brutes sont masquées.
+- **Dernière interrogation** : affiche l’horodatage réel de la dernière scrutation du capteur (`lastPolledAt`), avec repli automatique sur la date de dernier changement d’état (`lastChanged`) si nécessaire.
 - **Actions rapides** :
   - **Contournement (Bypass)** : ignore temporairement un capteur lors du prochain armement (utile si une fenêtre doit rester ouverte).
   - **Simulation / état en direct** : reflète immédiatement les changements d’état de Home Assistant.
@@ -135,7 +137,7 @@ Cet onglet est placé immédiatement après **Capteurs**.
 - **Création / Modification** via modale :
   - **Caméra Home Assistant** : présélectionne automatiquement les autres informations disponibles lors de la création.
   - **Zone / Pièce** : menu déroulant alimenté par les zones et pièces enregistrées dans Home Assistant (plus de saisie texte libre).
-  - **Capteur de mouvement associé (optionnel)** : permet d’indiquer quel `binary_sensor` détermine l’état de mouvement affiché sur cette caméra. Lorsque ce capteur passe à actif, la caméra passe en détection de mouvement en temps réel.
+  - **Capteur de mouvement associé (optionnel)** : permet d’indiquer quel `binary_sensor` détermine l’état de mouvement affiché sur cette caméra. Lorsque ce capteur passe à actif, la caméra passe en détection de mouvement en temps réel. La liste déroulante est affichée au-dessus de la modale (`portal`) pour rester entièrement lisible et recherchable.
 - **Suppression** : directe en un clic sur l’icône corbeille (sans boîte de dialogue de confirmation).
 - **Enregistrement par mode (switches On/Off)** :
   - **Présent** : active ou désactive l’enregistrement de la caméra lorsque l’alarme est en mode **Présent**.
@@ -146,6 +148,7 @@ Cet onglet est placé immédiatement après **Capteurs**.
 ### Gestion des sirènes
 - **Création / Modification** via modale : nom, entité Home Assistant (`siren.*` ou `switch.*`), emplacement (**Intérieure** ou **Extérieure**) et **durée de sonnerie (en secondes)**.
 - **Conséquence de l’emplacement** : détermine si la sirène est déclenchée selon la politique sirène du mode (`all` vs `interior_only` vs `silent`).
+- **Interrupteur On/Off individuel** : chaque sirène dispose d’un switch permettant de la **lancer manuellement** (`ON`) puis de l’**arrêter manuellement** (`OFF`) à tout moment.
 - **Suppression** : directe en un clic sur l’icône corbeille (sans confirmation).
 - **Bouton Couper toutes les sirènes** : arrête immédiatement toutes les sirènes actives.
 
@@ -162,9 +165,9 @@ Cet onglet est placé immédiatement après **Capteurs**.
   - `{sensor}` : nom du capteur déclencheur.
 - **Conséquence importante** : ces modèles de phrases servent à la fois aux **annonces vocales sur les enceintes** et au **texte envoyé automatiquement dans le champ « Message » des scripts de notification personnalisés**.
 
-### Temporisations & Notifications Mobile App
+### Notifications Mobile App
+*(Les temporisations d’entrée et de sortie ne sont plus dupliquées dans cet onglet : elles se règlent directement par mode dans **Paramètres → Modes d’armement**.)*
 - **Interrupteur général `notify.mobile_app`** : active ou coupe globalement les notifications push mobiles (hors alertes forcées critiques comme le code sous contrainte ou le test).
-- **Délais globaux d’entrée / sortie** : sliders rapides de réglage (0 à 60 s).
 - **Choix du mode de notification push mobile** :
 
 #### Option A — Notification par défaut
@@ -185,7 +188,27 @@ Cet onglet est placé immédiatement après **Capteurs**.
 
 ---
 
-## 9. Paramètres → Utilisateurs
+## 9. Paramètres → Stockage
+
+Cet onglet permet de définir où sont enregistrés les flux vidéo et captures d’écran des caméras lors d’un déclenchement de l’alarme. **Plusieurs destinations peuvent être activées simultanément** : chaque fichier généré est alors enregistré/transféré vers l’ensemble des emplacements actifs.
+
+### Options disponibles
+
+| Destination | Paramètres | Conséquence concrète |
+| :--- | :--- | :--- |
+| **Local** | Switch **ON/OFF** + **Sélection de dossier Home Assistant** (`/media/sentinelle`, `/media`, `/share/sentinelle`, `/share`, `/config/www/sentinelle`, `/config/www`, `/backup` et sous-dossiers détectés). | Enregistre directement les vidéos et captures dans le dossier choisi sur la machine Home Assistant. |
+| **WebDAV** | Switch **ON/OFF**, **URL du serveur**, **Identifiant**, **Mot de passe** (masqué), **Dossier distant**, bouton **Tester la connexion**. | Vérifie l’accès via une requête `PROPFIND`/`OPTIONS` réelle lors du test, crée le dossier distant si nécessaire et transfère chaque enregistrement par `PUT`. |
+| **FTP** | Switch **ON/OFF**, **Hôte / URL**, **Port** (par défaut `21`), **Identifiant**, **Mot de passe** (masqué), **Répertoire distant**, bouton **Tester la connexion**. | Ouvre une session FTP réelle pour valider la connexion/authentification/accès au répertoire, puis transfère chaque enregistrement dès sa création. |
+
+### Comportement en cas de déclenchement de l’alarme
+- Dès que l’alarme passe à l’état **`triggered`**, Sentinelle démarre une boucle d’enregistrement continu pour toutes les caméras actives selon le mode armé (segments vidéo de 30 s + captures horodatées).
+- L’enregistrement se poursuit automatiquement **jusqu’au désarmement complet** de l’alarme.
+- Les fichiers générés sont **copiés vers toutes les destinations activées** (Local, WebDAV et/ou FTP). Si un envoi distant échoue, l’erreur est journalisée sans interrompre l’enregistrement ni les autres destinations.
+- **Sécurité des identifiants** : les mots de passe WebDAV et FTP ne sont jamais renvoyés en clair vers le navigateur ; laisser le champ vide ou inchangé conserve le mot de passe déjà enregistré.
+
+---
+
+## 10. Paramètres → Utilisateurs
 
 ### Codes PIN utilisateurs (résidents / administrateurs)
 - **Ajout** : nom, code PIN (4 à 8 chiffres), rôle (**Admin**, **Résident**, **Invité**).
@@ -218,7 +241,7 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 ---
 
-## 10. Paramètres → Zones & Personnes
+## 11. Paramètres → Zones & Personnes
 
 - **Zones** : sélection de la zone domicile de référence (utilisée pour calculer la distance des personnes) et des zones surveillées (utilisées pour l’automatisation et la présélection des pièces/zones de caméras).
 - **Personnes** : sélection des entités `person.*` prises en compte par les logiques d’armement, de désarmement et d’alerte de sortie de zone.
@@ -227,7 +250,7 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 ---
 
-## 11. Paramètres → Logiques
+## 12. Paramètres → Logiques
 
 ### Comportements & détections
 | Option | Conséquence concrète |
@@ -253,7 +276,7 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 ---
 
-## 12. Paramètres → Interface
+## 13. Paramètres → Interface
 
 - Sélection de la langue d’affichage du tableau de bord et des menus parmi :
   - Français (`fr`), English (`en`), Italiano (`it`), Español (`es`), 中文 (`zh-Hans`), 日本語 (`ja`).
@@ -261,8 +284,8 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 ---
 
-## 13. Comportements de sécurité transversaux
+## 14. Comportements de sécurité transversaux
 
-- **Persistance locale** : toute la configuration (capteurs, caméras, sirènes, enceintes, règles TTS, mode push/script personnalisé, utilisateurs, invités, zones, logiques, planifications, état du panneau latéral, langue) est enregistrée de façon persistante dans `.storage/sentinelle.state` sur Home Assistant.
+- **Persistance locale** : toute la configuration (capteurs, caméras, sirènes, enceintes, règles TTS, mode push/script personnalisé, stockage Local/WebDAV/FTP, utilisateurs, invités, zones, logiques, planifications, état du panneau latéral, langue) est enregistrée de façon persistante dans `.storage/sentinelle.state` sur Home Assistant.
 - **Écoute temps réel** : tous les capteurs surveillés et capteurs de mouvement liés aux caméras sont écoutés en direct via `async_track_state_change_event`.
-- **Sécurité des codes** : aucun code PIN (utilisateur, invité ou contrainte) n’est renvoyé en clair vers le navigateur après enregistrement.
+- **Sécurité des secrets** : aucun code PIN (utilisateur, invité ou contrainte) ni mot de passe (WebDAV, FTP) n’est renvoyé en clair vers le navigateur après enregistrement.

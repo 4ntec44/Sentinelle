@@ -379,7 +379,10 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             if not ok:
                 connection.send_error(msg["id"], "action_failed", err)
                 return
-            connection.send_result(msg["id"], coord.serialize_for_frontend())
+            result = coord.serialize_for_frontend()
+            if msg["action"] == "test_storage":
+                result["_action_message"] = err
+            connection.send_result(msg["id"], result)
         except Exception as err:
             _LOGGER.exception("Erreur lors de l'action UI Sentinelle (%s)", msg.get("action"))
             connection.send_error(msg["id"], "action_exception", str(err))
