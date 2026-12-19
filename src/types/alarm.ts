@@ -205,6 +205,7 @@ export interface ZonesAndPersonsConfig {
 }
 
 export interface ModeSchedule {
+  id?: string;
   enabled: boolean;
   armTime: string;
   disarmTime: string;
@@ -237,7 +238,7 @@ export interface LogicsConfig {
   geoReminderDistanceMeters: number;
   geoAutoDisarmEnabled: boolean;
   geoLeaveNotifyEnabled?: boolean;
-  schedules?: Record<ArmMode, ModeSchedule>;
+  schedules?: Record<ArmMode, ModeSchedule[]>;
 }
 
 export type PushNotificationMode = 'default' | 'custom_script';

@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.6)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.7)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -148,9 +148,10 @@ Cet onglet est placé immédiatement après **Capteurs**.
 ### Gestion des sirènes
 - **Création / Modification** via modale : nom, entité Home Assistant (`siren.*` ou `switch.*`), emplacement (**Intérieure** ou **Extérieure**) et **durée de sonnerie (en secondes)**.
 - **Conséquence de l’emplacement** : détermine si la sirène est déclenchée selon la politique sirène du mode (`all` vs `interior_only` vs `silent`).
-- **Interrupteur On/Off individuel** : chaque sirène dispose d’un switch permettant de la **lancer manuellement** (`ON`) puis de l’**arrêter manuellement** (`OFF`) à tout moment.
+- **Interrupteur On/Off individuel** : chaque sirène dispose d’un switch (libellé d’accessibilité *Activé / Désactivé*) permettant de la **lancer manuellement** (`ON`) puis de l’**arrêter manuellement** (`OFF`) à tout moment. Un repli automatique vers `homeassistant.turn_on` / `homeassistant.turn_off` est appliqué si le domaine dédié n’expose pas le service.
+- **Arrêt automatique temporisé** : à chaque déclenchement (alarme ou test manuel), une minuterie individuelle coupe automatiquement la sirène à l’issue de la durée configurée (10 à 1800 s).
 - **Suppression** : directe en un clic sur l’icône corbeille (sans confirmation).
-- **Bouton Couper toutes les sirènes** : arrête immédiatement toutes les sirènes actives.
+- **Bouton Couper toutes les sirènes** : visible dès qu’une sirène est active ou que l’alarme est déclenchée, annule immédiatement toutes les minuteries et stoppe l’ensemble des sirènes.
 
 ---
 
@@ -196,7 +197,7 @@ Cet onglet permet de définir où sont enregistrés les flux vidéo et captures 
 
 | Destination | Paramètres | Conséquence concrète |
 | :--- | :--- | :--- |
-| **Local** | Switch **ON/OFF** + **Sélection de dossier Home Assistant** (`/media/sentinelle`, `/media`, `/share/sentinelle`, `/share`, `/config/www/sentinelle`, `/config/www`, `/backup` et sous-dossiers détectés). | Enregistre directement les vidéos et captures dans le dossier choisi sur la machine Home Assistant. |
+| **Local** | Switch **ON/OFF** + **Sélection de dossier Home Assistant** (`/media/sentinelle`, `/media`, `/share/sentinelle`, `/share`, `/config/www/sentinelle`, `/config/www`, `/backup` et sous-dossiers détectés). | Enregistre directement les vidéos et captures dans le dossier choisi sur la machine Home Assistant. Toute modification du dossier local est immédiatement sauvegardée sans être écrasée par la synchronisation périodique. |
 | **WebDAV** | Switch **ON/OFF**, **URL du serveur**, **Identifiant**, **Mot de passe** (masqué), **Dossier distant**, bouton **Tester la connexion**. | Vérifie l’accès via une requête `PROPFIND`/`OPTIONS` réelle lors du test, crée le dossier distant si nécessaire et transfère chaque enregistrement par `PUT`. |
 | **FTP** | Switch **ON/OFF**, **Hôte / URL**, **Port** (par défaut `21`), **Identifiant**, **Mot de passe** (masqué), **Répertoire distant**, bouton **Tester la connexion**. | Ouvre une session FTP réelle pour valider la connexion/authentification/accès au répertoire, puis transfère chaque enregistrement dès sa création. |
 
@@ -268,11 +269,12 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 | **Notification de sortie (alarme désarmée)** | Si activé, envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme est encore **désarmée** (rappel d’oubli d’armement). |
 
 ### Planification
-- Cadre permettant d’activer (**ON/OFF**) et programmer individuellement pour chaque mode (**Présent**, **Absent**, **Nuit**) :
+- Cadre permettant d’ajouter, supprimer et activer (**ON/OFF**) **une ou plusieurs plages horaires pour chaque mode** (**Présent**, **Absent**, **Nuit**) :
+  - Exemple typique : une première planification **Nuit** du lundi au vendredi (`23:00` → `06:00`) et une seconde le samedi et dimanche (`00:00` → `08:00`).
   - **Heure d’armement automatique**.
   - **Heure de désarmement automatique**.
   - **Jours actifs** (Lun → Dim).
-- **Conséquence** : dès que l’heure et le jour coïncident, la centrale exécute automatiquement l’armement dans le mode programmé ou le désarmement sans intervention manuelle (et journalise l’action sous l’acteur *Planification*).
+- **Conséquence** : le moteur d’exécution vérifie les règles actives chaque minute (avec déduplication quotidienne). Dès que l’heure et le jour coïncident, la centrale exécute automatiquement l’armement dans le mode programmé ou le désarmement (uniquement si elle est actuellement armée dans ce mode) et journalise l’action sous l’acteur *Planification*.
 
 ---
 

@@ -83,26 +83,80 @@ function createDefaultZonesAndPersons(): ZonesAndPersonsConfig {
   };
 }
 
-function createDefaultSchedules(): Record<ArmMode, ModeSchedule> {
+function normalizeSchedules(raw: unknown): Record<ArmMode, ModeSchedule[]> {
+  const defaults = createDefaultSchedules();
+  if (!raw || typeof raw !== 'object') return defaults;
+  const src = raw as Record<string, unknown>;
+  const result = {} as Record<ArmMode, ModeSchedule[]>;
+  for (const modeKey of ['armed_home', 'armed_away', 'armed_night'] as ArmMode[]) {
+    const incoming = src[modeKey];
+    const list = Array.isArray(incoming)
+      ? incoming
+      : incoming && typeof incoming === 'object'
+        ? [incoming]
+        : null;
+    if (!list) {
+      result[modeKey] = defaults[modeKey];
+      continue;
+    }
+    result[modeKey] = list
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((item, idx) => ({
+        id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `sched_${modeKey}_${idx + 1}`,
+        enabled: Boolean(item.enabled),
+        armTime:
+          typeof item.armTime === 'string' && /^\d{2}:\d{2}$/.test(item.armTime)
+            ? item.armTime
+            : modeKey === 'armed_away'
+              ? '08:30'
+              : modeKey === 'armed_night'
+                ? '23:00'
+                : '22:00',
+        disarmTime:
+          typeof item.disarmTime === 'string' && /^\d{2}:\d{2}$/.test(item.disarmTime)
+            ? item.disarmTime
+            : modeKey === 'armed_away'
+              ? '18:00'
+              : modeKey === 'armed_night'
+                ? '06:30'
+                : '07:00',
+        days: Array.isArray(item.days)
+          ? item.days.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6)
+          : [1, 2, 3, 4, 5, 6, 0],
+      }));
+  }
+  return result;
+}
+
+function createDefaultSchedules(): Record<ArmMode, ModeSchedule[]> {
   return {
-    armed_home: {
-      enabled: false,
-      armTime: '22:00',
-      disarmTime: '07:00',
-      days: [1, 2, 3, 4, 5, 6, 0],
-    },
-    armed_away: {
-      enabled: false,
-      armTime: '08:30',
-      disarmTime: '18:00',
-      days: [1, 2, 3, 4, 5],
-    },
-    armed_night: {
-      enabled: false,
-      armTime: '23:00',
-      disarmTime: '06:30',
-      days: [1, 2, 3, 4, 5, 6, 0],
-    },
+    armed_home: [
+      {
+        id: 'sched_home_1',
+        enabled: false,
+        armTime: '22:00',
+        disarmTime: '07:00',
+        days: [1, 2, 3, 4, 5, 6, 0],
+      },
+    ],
+    armed_away: [
+      {
+        id: 'sched_away_1',
+        enabled: false,
+        armTime: '08:30',
+        disarmTime: '18:00',
+        days: [1, 2, 3, 4, 5],
+      },
+    ],
+    armed_night: [
+      {
+        id: 'sched_night_1',
+        enabled: false,
+        armTime: '23:00',
+        disarmTime: '06:30',
+        days: [1, 2, 3, 4, 5, 6, 0],
+      },
+    ],
   };
 }
 
@@ -928,9 +982,7 @@ function loadState(): AlarmSystemState {
       if (!parsed.logics) {
         parsed.logics = createDefaultLogics();
       }
-      if (!parsed.logics.schedules) {
-        parsed.logics.schedules = createDefaultSchedules();
-      }
+      parsed.logics.schedules = normalizeSchedules(parsed.logics.schedules);
       if (typeof parsed.logics.geoLeaveNotifyEnabled !== 'boolean') {
         parsed.logics.geoLeaveNotifyEnabled = false;
       }
@@ -4114,22 +4166,7 @@ async function startServer() {
       state.logics.geoLeaveNotifyEnabled = body.geoLeaveNotifyEnabled;
     }
     if (body.schedules && typeof body.schedules === 'object') {
-      const currentSchedules = state.logics.schedules || createDefaultSchedules();
-      const nextSchedules: Record<ArmMode, ModeSchedule> = { ...currentSchedules };
-      for (const modeKey of ['armed_home', 'armed_away', 'armed_night'] as ArmMode[]) {
-        const incoming = body.schedules[modeKey];
-        if (incoming && typeof incoming === 'object') {
-          nextSchedules[modeKey] = {
-            enabled: typeof incoming.enabled === 'boolean' ? incoming.enabled : currentSchedules[modeKey].enabled,
-            armTime: typeof incoming.armTime === 'string' && /^\d{2}:\d{2}$/.test(incoming.armTime) ? incoming.armTime : currentSchedules[modeKey].armTime,
-            disarmTime: typeof incoming.disarmTime === 'string' && /^\d{2}:\d{2}$/.test(incoming.disarmTime) ? incoming.disarmTime : currentSchedules[modeKey].disarmTime,
-            days: Array.isArray(incoming.days)
-              ? incoming.days.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6)
-              : currentSchedules[modeKey].days,
-          };
-        }
-      }
-      state.logics.schedules = nextSchedules;
+      state.logics.schedules = normalizeSchedules(body.schedules);
     }
 
     appendEvent(
@@ -4970,6 +5007,56 @@ async function startServer() {
   setInterval(() => {
     void pollAllSensors('system');
   }, 30_000);
+
+  // Periodic schedule evaluation every 30s (supports multiple rules per mode)
+  const lastScheduleFired = new Set<string>();
+  const evaluateSchedules = () => {
+    const now = new Date();
+    const jsDay = now.getDay(); // 0=Sun..6=Sat
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const schedules = normalizeSchedules(state.logics?.schedules);
+    let changed = false;
+
+    for (const modeKey of ['armed_home', 'armed_away', 'armed_night'] as ArmMode[]) {
+      const rules = schedules[modeKey] || [];
+      rules.forEach((rule, idx) => {
+        if (!rule.enabled || !rule.days.includes(jsDay)) return;
+        const ruleId = rule.id || `${modeKey}_${idx}`;
+        if (rule.armTime === hhmm) {
+          const dedupKey = `${dayKey}:${modeKey}:${ruleId}:arm:${hhmm}`;
+          if (!lastScheduleFired.has(dedupKey)) {
+            lastScheduleFired.add(dedupKey);
+            if (state.alarmState !== modeKey && state.alarmState !== 'triggered') {
+              beginArming(modeKey, `Planification (${modeLabel(modeKey)})`);
+              changed = true;
+            }
+          }
+        }
+        if (rule.disarmTime === hhmm) {
+          const dedupKey = `${dayKey}:${modeKey}:${ruleId}:disarm:${hhmm}`;
+          if (!lastScheduleFired.has(dedupKey)) {
+            lastScheduleFired.add(dedupKey);
+            if (state.alarmState === modeKey) {
+              disarmSystem(`Planification (${modeLabel(modeKey)})`);
+              changed = true;
+            }
+          }
+        }
+      });
+    }
+
+    if (lastScheduleFired.size > 200) {
+      for (const key of Array.from(lastScheduleFired)) {
+        if (!key.startsWith(dayKey)) lastScheduleFired.delete(key);
+      }
+    }
+    if (changed) {
+      saveState(state);
+      broadcastSse('state_update', state);
+    }
+  };
+  setInterval(evaluateSchedules, 30_000);
 }
 
 startServer().catch((err) => {

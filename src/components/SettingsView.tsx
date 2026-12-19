@@ -2941,30 +2941,91 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
               {MODE_ORDER.map((modeKey) => {
                 const defaultTimes: Record<ArmMode, { armTime: string; disarmTime: string; days: number[] }> = {
                   armed_home: { armTime: '22:00', disarmTime: '07:00', days: [1, 2, 3, 4, 5, 6, 0] },
                   armed_away: { armTime: '08:30', disarmTime: '18:00', days: [1, 2, 3, 4, 5] },
-                  armed_night: { armTime: '23:00', disarmTime: '06:30', days: [1, 2, 3, 4, 5, 6, 0] },
+                  armed_night: { armTime: '23:00', disarmTime: '06:30', days: [1, 2, 3, 4, 5] },
                 };
-                const sched: ModeSchedule = system.logics?.schedules?.[modeKey] || {
-                  enabled: false,
-                  ...defaultTimes[modeKey],
+                const normalizeModeList = (raw: unknown, m: ArmMode): ModeSchedule[] => {
+                  if (Array.isArray(raw)) {
+                    return raw.map((item, idx) => {
+                      const obj = (item && typeof item === 'object' ? item : {}) as Partial<ModeSchedule>;
+                      return {
+                        id: typeof obj.id === 'string' && obj.id ? obj.id : `${m}_${idx + 1}`,
+                        enabled: Boolean(obj.enabled),
+                        armTime: typeof obj.armTime === 'string' && /^\d{2}:\d{2}$/.test(obj.armTime) ? obj.armTime : defaultTimes[m].armTime,
+                        disarmTime: typeof obj.disarmTime === 'string' && /^\d{2}:\d{2}$/.test(obj.disarmTime) ? obj.disarmTime : defaultTimes[m].disarmTime,
+                        days: Array.isArray(obj.days)
+                          ? obj.days.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6)
+                          : [...defaultTimes[m].days],
+                      };
+                    });
+                  }
+                  if (raw && typeof raw === 'object') {
+                    const obj = raw as Partial<ModeSchedule>;
+                    return [
+                      {
+                        id: typeof obj.id === 'string' && obj.id ? obj.id : `${m}_1`,
+                        enabled: Boolean(obj.enabled),
+                        armTime: typeof obj.armTime === 'string' && /^\d{2}:\d{2}$/.test(obj.armTime) ? obj.armTime : defaultTimes[m].armTime,
+                        disarmTime: typeof obj.disarmTime === 'string' && /^\d{2}:\d{2}$/.test(obj.disarmTime) ? obj.disarmTime : defaultTimes[m].disarmTime,
+                        days: Array.isArray(obj.days)
+                          ? obj.days.filter((d): d is number => typeof d === 'number' && d >= 0 && d <= 6)
+                          : [...defaultTimes[m].days],
+                      },
+                    ];
+                  }
+                  return [
+                    {
+                      id: `${m}_1`,
+                      enabled: false,
+                      ...defaultTimes[m],
+                    },
+                  ];
                 };
-                const patchSchedule = (patch: Partial<ModeSchedule>) => {
-                  const baseAll: Record<ArmMode, ModeSchedule> = {
-                    armed_home: system.logics?.schedules?.armed_home || { enabled: false, ...defaultTimes.armed_home },
-                    armed_away: system.logics?.schedules?.armed_away || { enabled: false, ...defaultTimes.armed_away },
-                    armed_night: system.logics?.schedules?.armed_night || { enabled: false, ...defaultTimes.armed_night },
+
+                const schedList = normalizeModeList(system.logics?.schedules?.[modeKey], modeKey);
+                const saveListForMode = (nextList: ModeSchedule[]) => {
+                  const baseAll: Record<ArmMode, ModeSchedule[]> = {
+                    armed_home: normalizeModeList(system.logics?.schedules?.armed_home, 'armed_home'),
+                    armed_away: normalizeModeList(system.logics?.schedules?.armed_away, 'armed_away'),
+                    armed_night: normalizeModeList(system.logics?.schedules?.armed_night, 'armed_night'),
                   };
                   void onUpdateLogics({
                     schedules: {
                       ...baseAll,
-                      [modeKey]: { ...sched, ...patch },
+                      [modeKey]: nextList,
                     },
                   });
                 };
+
+                const patchScheduleAt = (index: number, patch: Partial<ModeSchedule>) => {
+                  const nextList = schedList.map((entry, i) =>
+                    i === index ? { ...entry, ...patch } : entry
+                  );
+                  saveListForMode(nextList);
+                };
+
+                const handleAddSchedule = () => {
+                  const isSecondNight = modeKey === 'armed_night' && schedList.length === 1;
+                  const newRule: ModeSchedule = {
+                    id: `${modeKey}_${Date.now()}`,
+                    enabled: true,
+                    armTime: isSecondNight ? '00:00' : defaultTimes[modeKey].armTime,
+                    disarmTime: isSecondNight ? '08:00' : defaultTimes[modeKey].disarmTime,
+                    days: schedList.some((s) => s.days.includes(1) && !s.days.includes(6))
+                      ? [6, 0]
+                      : [1, 2, 3, 4, 5, 6, 0],
+                  };
+                  saveListForMode([...schedList, newRule]);
+                };
+
+                const handleDeleteSchedule = (index: number) => {
+                  saveListForMode(schedList.filter((_, i) => i !== index));
+                };
+
                 const dayButtons: Array<{ day: number; label: string }> = [
                   { day: 1, label: t('settings.logicsSection.days.mon') },
                   { day: 2, label: t('settings.logicsSection.days.tue') },
@@ -2975,16 +3036,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   { day: 0, label: t('settings.logicsSection.days.sun') },
                 ];
 
+                const anyEnabled = schedList.some((s) => s.enabled);
+
                 return (
                   <div
                     key={modeKey}
-                    className={`rounded-xl border p-4 space-y-4 transition-colors ${
-                      sched.enabled
+                    className={`rounded-xl border p-4 space-y-3 transition-colors ${
+                      anyEnabled
                         ? 'bg-white border-slate-900/20 shadow-xs'
                         : 'bg-slate-50/80 border-slate-200'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
                           {modeIcon(modeKey)}
@@ -2997,76 +3060,120 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </div>
                       <button
                         type="button"
-                        role="switch"
-                        aria-checked={sched.enabled}
-                        onClick={() => patchSchedule({ enabled: !sched.enabled })}
-                        className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer shrink-0 transition-colors ${
-                          sched.enabled
-                            ? 'bg-emerald-600 border-emerald-700 text-white'
-                            : 'bg-white border-slate-300 text-slate-600'
-                        }`}
+                        onClick={handleAddSchedule}
+                        className="min-h-[30px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-800 inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
                       >
-                        {sched.enabled ? 'ON' : 'OFF'}
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{t('settings.logicsSection.scheduleAddBtn')}</span>
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                          {t('settings.logicsSection.scheduleArmTime')}
-                        </label>
-                        <input
-                          type="time"
-                          value={sched.armTime}
-                          disabled={!sched.enabled}
-                          onChange={(e) => patchSchedule({ armTime: e.target.value })}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
-                        />
+                    {schedList.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-[11px] text-slate-500">
+                        {t('settings.logicsSection.scheduleEmpty')}
                       </div>
-                      <div>
-                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                          {t('settings.logicsSection.scheduleDisarmTime')}
-                        </label>
-                        <input
-                          type="time"
-                          value={sched.disarmTime}
-                          disabled={!sched.enabled}
-                          onChange={(e) => patchSchedule({ disarmTime: e.target.value })}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
-                        />
-                      </div>
-                    </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {schedList.map((sched, index) => (
+                          <div
+                            key={sched.id || `${modeKey}_${index}`}
+                            className={`rounded-lg border p-3 space-y-3 transition-colors ${
+                              sched.enabled
+                                ? 'bg-slate-50/60 border-slate-300'
+                                : 'bg-white border-slate-200 opacity-80'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold text-slate-700">
+                                {t('settings.logicsSection.scheduleItemTitle', { index: index + 1 })}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={sched.enabled}
+                                  onClick={() => patchScheduleAt(index, { enabled: !sched.enabled })}
+                                  className={`min-h-[26px] px-2 py-0.5 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
+                                    sched.enabled
+                                      ? 'bg-emerald-600 border-emerald-700 text-white'
+                                      : 'bg-white border-slate-300 text-slate-600'
+                                  }`}
+                                >
+                                  {sched.enabled ? 'ON' : 'OFF'}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={t('settings.logicsSection.scheduleDeleteAria', { index: index + 1 })}
+                                  title={t('settings.logicsSection.scheduleDeleteAria', { index: index + 1 })}
+                                  onClick={() => handleDeleteSchedule(index)}
+                                  className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
 
-                    <div>
-                      <div className="text-[11px] font-medium text-slate-600 mb-1.5">
-                        {t('settings.logicsSection.scheduleDaysLabel')}
+                            <div className="grid grid-cols-2 gap-2.5">
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                  {t('settings.logicsSection.scheduleArmTime')}
+                                </label>
+                                <input
+                                  type="time"
+                                  value={sched.armTime}
+                                  disabled={!sched.enabled}
+                                  onChange={(e) => patchScheduleAt(index, { armTime: e.target.value })}
+                                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                  {t('settings.logicsSection.scheduleDisarmTime')}
+                                </label>
+                                <input
+                                  type="time"
+                                  value={sched.disarmTime}
+                                  disabled={!sched.enabled}
+                                  onChange={(e) => patchScheduleAt(index, { disarmTime: e.target.value })}
+                                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <div className="text-[11px] font-medium text-slate-600 mb-1.5">
+                                {t('settings.logicsSection.scheduleDaysLabel')}
+                              </div>
+                              <div className="grid grid-cols-7 gap-1">
+                                {dayButtons.map(({ day, label }) => {
+                                  const active = sched.days.includes(day);
+                                  return (
+                                    <button
+                                      key={day}
+                                      type="button"
+                                      disabled={!sched.enabled}
+                                      onClick={() => {
+                                        const nextDays = active
+                                          ? sched.days.filter((d) => d !== day)
+                                          : [...sched.days, day];
+                                        patchScheduleAt(index, { days: nextDays });
+                                      }}
+                                      className={`min-h-[28px] rounded-md text-[10px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                                        active
+                                          ? 'bg-slate-900 border-slate-900 text-white'
+                                          : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-100'
+                                      }`}
+                                    >
+                                      {label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <div className="grid grid-cols-7 gap-1">
-                        {dayButtons.map(({ day, label }) => {
-                          const active = sched.days.includes(day);
-                          return (
-                            <button
-                              key={day}
-                              type="button"
-                              disabled={!sched.enabled}
-                              onClick={() => {
-                                const nextDays = active
-                                  ? sched.days.filter((d) => d !== day)
-                                  : [...sched.days, day];
-                                patchSchedule({ days: nextDays });
-                              }}
-                              className={`min-h-[30px] rounded-md text-[10px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                                active
-                                  ? 'bg-slate-900 border-slate-900 text-white'
-                                  : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-100'
-                              }`}
-                            >
-                              {label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    )}
                   </div>
                 );
               })}

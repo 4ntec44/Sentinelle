@@ -782,20 +782,43 @@ export function mapHaPayloadToAlarmState(
       geoAutoDisarmEnabled: Boolean(logicsRaw.geo_auto_disarm_enabled),
       geoLeaveNotifyEnabled: Boolean(logicsRaw.geo_leave_notify_enabled),
       schedules: (() => {
-        const sRaw = (logicsRaw.schedules as Record<string, Record<string, unknown>>) || {};
-        const parseSched = (m: ArmMode, defArm: string, defDisarm: string) => {
-          const item = sRaw[m] || {};
-          return {
-            enabled: Boolean(item.enabled),
-            armTime: typeof item.armTime === 'string' ? item.armTime : typeof item.arm_time === 'string' ? item.arm_time : defArm,
-            disarmTime: typeof item.disarmTime === 'string' ? item.disarmTime : typeof item.disarm_time === 'string' ? item.disarm_time : defDisarm,
-            days: Array.isArray(item.days) ? item.days.map((d) => Number(d)).filter((d) => d >= 0 && d <= 6) : [1, 2, 3, 4, 5, 6, 0],
+        const sRaw = (logicsRaw.schedules as Record<string, unknown>) || {};
+        const parseSchedList = (m: ArmMode, defArm: string, defDisarm: string, defDays: number[]) => {
+          const entry = sRaw[m];
+          const toObj = (rawItem: unknown, idx: number) => {
+            const item = (rawItem && typeof rawItem === 'object' ? rawItem : {}) as Record<string, unknown>;
+            return {
+              id: typeof item.id === 'string' && item.id ? item.id : `${m}_${idx + 1}`,
+              enabled: Boolean(item.enabled),
+              armTime:
+                typeof item.armTime === 'string'
+                  ? item.armTime
+                  : typeof item.arm_time === 'string'
+                  ? item.arm_time
+                  : defArm,
+              disarmTime:
+                typeof item.disarmTime === 'string'
+                  ? item.disarmTime
+                  : typeof item.disarm_time === 'string'
+                  ? item.disarm_time
+                  : defDisarm,
+              days: Array.isArray(item.days)
+                ? item.days.map((d) => Number(d)).filter((d) => d >= 0 && d <= 6)
+                : [...defDays],
+            };
           };
+          if (Array.isArray(entry)) {
+            return entry.map((it, idx) => toObj(it, idx));
+          }
+          if (entry && typeof entry === 'object') {
+            return [toObj(entry, 0)];
+          }
+          return [{ id: `${m}_1`, enabled: false, armTime: defArm, disarmTime: defDisarm, days: [...defDays] }];
         };
         return {
-          armed_home: parseSched('armed_home', '22:00', '07:00'),
-          armed_away: parseSched('armed_away', '08:30', '18:00'),
-          armed_night: parseSched('armed_night', '23:00', '06:30'),
+          armed_home: parseSchedList('armed_home', '22:00', '07:00', [1, 2, 3, 4, 5, 6, 0]),
+          armed_away: parseSchedList('armed_away', '08:30', '18:00', [1, 2, 3, 4, 5]),
+          armed_night: parseSchedList('armed_night', '23:00', '06:30', [1, 2, 3, 4, 5]),
         };
       })(),
     },

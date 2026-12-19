@@ -503,7 +503,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
             <p className="text-xs text-slate-500 mt-0.5">{t('camerasSirens.sirensSubtitle')}</p>
           </div>
           <div className="flex items-center gap-2">
-            {anySirenActive && (
+            {(anySirenActive || system.alarmState === 'triggered') && (
               <button
                 type="button"
                 onClick={() => void onSilenceAllSirens()}
@@ -686,7 +686,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                       type="button"
                       role="switch"
                       aria-checked={siren.active}
-                      aria-label={siren.name}
+                      aria-label={siren.active ? t('camerasSirens.active') : t('camerasSirens.inactive')}
                       onClick={() => void onToggleSiren(siren.id)}
                       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                         siren.active ? 'bg-red-600' : 'bg-slate-300'

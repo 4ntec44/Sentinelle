@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.3.6`  
+**Version :** `1.3.7`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** HACS & installation manuelle (`local_push`)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
 
@@ -53,7 +53,8 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Sélection de la **Zone / Pièce** depuis un menu déroulant synchronisé avec les zones/pièces Home Assistant.
   - Association d’un **capteur de mouvement dédié** à chaque caméra pour suivre la détection de mouvement en temps réel, avec liste déroulante affichée **au-dessus de la modale** (non tronquée).
   - Interrupteurs **Rec On/Off** indépendants par mode d’alarme (**Présent**, **Absent**, **Nuit**).
-  - **Interrupteur On/Off individuel sur chaque sirène** (intérieure et extérieure) permettant de lancer et d’arrêter manuellement la sirène.
+  - **Interrupteur On/Off individuel sur chaque sirène** (intérieure et extérieure) libellé *Activé / Désactivé* permettant de lancer et d’arrêter manuellement la sirène, avec **arrêt automatique** à l’expiration de la durée configurée et repli sécurisé `homeassistant.turn_off`.
+  - Bouton **Couper toutes les sirènes** affiché dès qu’une sirène est active ou que l’alarme est déclenchée.
 - **Diffuseurs TTS & Notifications push mobiles flexibles** :
   - Gestion des enceintes **Google Home / Alexa** (*Hauts-parleurs Connectés*) et règles d’annonces vocales automatiques par évènement.
   - Section dédiée **Notifications Mobile App** dans *Paramètres → Diffuseurs* (sans le doublon *Temporisations*, désormais exclusivement dans *Paramètres → Modes d’armement*) :
@@ -79,7 +80,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - **Désarmement automatique géolocalisé** : s’exécute **uniquement lorsque l’alarme est armée en mode Absent** (aucun désarmement si armée en mode **Présent** ou **Nuit**). Si l’alarme a été désarmée par géolocalisation, elle se **réactive automatiquement en mode Présent après 5 minutes de présence** dans la zone définie.
   - **Notification de sortie de zone** : option On/Off alertant par notification mobile lorsqu’une personne quitte la zone alors que l’alarme n’est pas armée.
   - **Zones & Personnes** : cadres **Zones** et **Personnes** avec boutons de simulation intelligents (*Simuler Présent* désactivé si déjà présent, *Simuler Absent* désactivé si déjà absent).
-  - **Planification horaire** : cadre dédié permettant d’activer/désactiver et programmer les heures d’armement et désarmement automatique par mode et par jour de la semaine.
+  - **Planification horaire multiple** : cadre dédié permettant d’ajouter, activer/désactiver et supprimer **plusieurs plages horaires par mode** (ex. mode Nuit en semaine 23h00–06h00 et le week-end 00h00–08h00) exécutées automatiquement chaque minute.
 - **Interface multilingue** :
   - Prise en charge complète de 6 langues : Français (`fr`), Anglais (`en`), Espagnol (`es`), Italien (`it`), Japonais (`ja`) et Chinois simplifié (`zh-Hans`).
 

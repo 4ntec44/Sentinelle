@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -71,10 +71,11 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
 
   const [ftpTesting, setFtpTesting] = useState(false);
   const [ftpTestResult, setFtpTestResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
     const sc = system.storageConfig;
-    if (!sc) return;
+    if (!sc || dirtyRef.current) return;
     setLocalEnabled(Boolean(sc.local?.enabled));
     if (sc.local?.folder) setLocalFolder(sc.local.folder);
     setWebdavEnabled(Boolean(sc.webdav?.enabled));
@@ -131,6 +132,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
     setSaveSuccess(false);
     try {
       await onSaveStorage(buildPayload());
+      dirtyRef.current = false;
       setWebdavPassword('');
       setFtpPassword('');
       setSaveSuccess(true);
@@ -167,6 +169,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
           : undefined,
     });
     await onSaveStorage(payload);
+    dirtyRef.current = false;
   };
 
   const handleTestWebDav = async () => {
@@ -305,7 +308,14 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               <SearchableSelect
                 ariaLabel={t('settings.storageSection.localFolderLabel')}
                 value={localFolder}
-                onChange={(val) => setLocalFolder(val)}
+                onChange={(val) => {
+                  const next = val.trim() || '/media/sentinelle';
+                  dirtyRef.current = true;
+                  setLocalFolder(next);
+                  void onSaveStorage(buildPayload({ local: { enabled: localEnabled, folder: next } })).then(() => {
+                    dirtyRef.current = false;
+                  });
+                }}
                 options={folderOptions}
                 searchPlaceholder={t('common.searchPlaceholder')}
                 emptyText={t('common.noResults')}
@@ -347,7 +357,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               <input
                 type="text"
                 value={webdavUrl}
-                onChange={(e) => setWebdavUrl(e.target.value)}
+                onChange={(e) => {
+                  dirtyRef.current = true;
+                  setWebdavUrl(e.target.value);
+                }}
                 placeholder="https://nas.local/remote.php/dav/files/user/"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
               />
@@ -361,7 +374,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
                 type="text"
                 autoComplete="off"
                 value={webdavUsername}
-                onChange={(e) => setWebdavUsername(e.target.value)}
+                onChange={(e) => {
+                  dirtyRef.current = true;
+                  setWebdavUsername(e.target.value);
+                }}
                 placeholder="utilisateur"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
               />
@@ -375,7 +391,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
                 type="password"
                 autoComplete="new-password"
                 value={webdavPassword}
-                onChange={(e) => setWebdavPassword(e.target.value)}
+                onChange={(e) => {
+                  dirtyRef.current = true;
+                  setWebdavPassword(e.target.value);
+                }}
                 placeholder={
                   system.storageConfig?.webdav?.hasPassword
                     ? t('settings.storageSection.passwordSavedPlaceholder')
@@ -392,7 +411,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               <input
                 type="text"
                 value={webdavRemoteFolder}
-                onChange={(e) => setWebdavRemoteFolder(e.target.value)}
+                onChange={(e) => {
+                  dirtyRef.current = true;
+                  setWebdavRemoteFolder(e.target.value);
+                }}
                 placeholder="/sentinelle"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
               />
@@ -457,7 +479,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
                 <input
                   type="text"
                   value={ftpHost}
-                  onChange={(e) => setFtpHost(e.target.value)}
+                  onChange={(e) => {
+                    dirtyRef.current = true;
+                    setFtpHost(e.target.value);
+                  }}
                   placeholder="ftp.exemple.fr"
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
                 />
@@ -470,7 +495,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
                   type="text"
                   inputMode="numeric"
                   value={ftpPort}
-                  onChange={(e) => setFtpPort(e.target.value.replace(/[^0-9]/g, ''))}
+                  onChange={(e) => {
+                    dirtyRef.current = true;
+                    setFtpPort(e.target.value.replace(/[^0-9]/g, ''));
+                  }}
                   placeholder="21"
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
                 />
@@ -485,7 +513,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
                 type="text"
                 autoComplete="off"
                 value={ftpUsername}
-                onChange={(e) => setFtpUsername(e.target.value)}
+                onChange={(e) => {
+                  dirtyRef.current = true;
+                  setFtpUsername(e.target.value);
+                }}
                 placeholder="utilisateur"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
               />
@@ -499,7 +530,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
                 type="password"
                 autoComplete="new-password"
                 value={ftpPassword}
-                onChange={(e) => setFtpPassword(e.target.value)}
+                onChange={(e) => {
+                  dirtyRef.current = true;
+                  setFtpPassword(e.target.value);
+                }}
                 placeholder={
                   system.storageConfig?.ftp?.hasPassword
                     ? t('settings.storageSection.passwordSavedPlaceholder')
@@ -516,7 +550,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               <input
                 type="text"
                 value={ftpRemoteFolder}
-                onChange={(e) => setFtpRemoteFolder(e.target.value)}
+                onChange={(e) => {
+                  dirtyRef.current = true;
+                  setFtpRemoteFolder(e.target.value);
+                }}
                 placeholder="/sentinelle"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
               />

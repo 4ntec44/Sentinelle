@@ -159,6 +159,8 @@ class SentinelleCoordinator:
         self.custom_sensors: dict[str, dict[str, Any]] = {}
         self.deleted_sensors: set[str] = set()
         self.siren_durations: dict[str, int] = {}
+        self._siren_stop_unsubs: dict[str, CALLBACK_TYPE] = {}
+        self._last_schedule_fired: set[str] = set()
         self.camera_overrides: dict[str, dict[str, Any]] = {}
         self.custom_speakers: list[dict[str, Any]] | None = None
         self.custom_cameras: list[dict[str, Any]] | None = None
@@ -472,9 +474,9 @@ class SentinelleCoordinator:
                 if "logics" in saved and "geo_leave_notify_enabled" in saved["logics"]
                 else base_logics.get("geo_leave_notify_enabled", False)
             ),
-            "schedules": deepcopy(
+            "schedules": self._normalize_schedules(
                 saved["logics"]["schedules"]
-                if "logics" in saved and isinstance(saved["logics"].get("schedules"), dict)
+                if "logics" in saved and "schedules" in saved["logics"]
                 else base_logics.get("schedules", DEFAULT_LOGICS["schedules"])
             ),
         }
@@ -562,10 +564,11 @@ class SentinelleCoordinator:
             self._unsub_guest_purge()
             self._unsub_guest_purge = None
 
-        async def _purge_tick(_now: datetime) -> None:
+        async def _purge_tick(now: datetime) -> None:
             if self._purge_expired_guests():
                 self._notify_entities()
                 await self._async_save()
+            await self._async_evaluate_schedules(now)
 
         self._purge_expired_guests()
         self._unsub_guest_purge = async_track_time_interval(
@@ -576,6 +579,7 @@ class SentinelleCoordinator:
         """Nettoie les écouteurs et temporisations."""
         self._cancel_timer()
         self._cancel_geo_rearm_timer()
+        self._cancel_all_siren_timers()
         for unsub_attr in (
             "_unsub_state_track",
             "_unsub_person_track",
@@ -1402,11 +1406,90 @@ class SentinelleCoordinator:
         self._notify_entities()
         await self._async_save()
 
+    def _normalize_schedules(self, raw_schedules: Any) -> dict[str, list[dict[str, Any]]]:
+        """Normalise les planifications en listes par mode (compatible avec l'ancien format objet unique)."""
+        defaults = deepcopy(DEFAULT_LOGICS["schedules"])
+        if not isinstance(raw_schedules, dict):
+            return defaults
+        normalized: dict[str, list[dict[str, Any]]] = {}
+        for mode_key in ARM_MODES:
+            incoming = raw_schedules.get(mode_key)
+            if isinstance(incoming, list):
+                items = incoming
+            elif isinstance(incoming, dict):
+                items = [incoming]
+            else:
+                normalized[mode_key] = defaults.get(mode_key, [])
+                continue
+            cleaned: list[dict[str, Any]] = []
+            for idx, entry in enumerate(items):
+                if not isinstance(entry, dict):
+                    continue
+                arm_time = str(entry.get("armTime") or "22:00")
+                disarm_time = str(entry.get("disarmTime") or "07:00")
+                if len(arm_time) != 5 or arm_time[2] != ":":
+                    arm_time = "22:00"
+                if len(disarm_time) != 5 or disarm_time[2] != ":":
+                    disarm_time = "07:00"
+                raw_days = entry.get("days")
+                if isinstance(raw_days, list):
+                    days = [int(d) for d in raw_days if isinstance(d, (int, float)) and 0 <= int(d) <= 6]
+                else:
+                    days = [1, 2, 3, 4, 5, 6, 0]
+                rule_id = str(entry.get("id") or f"sched_{mode_key}_{idx + 1}")
+                cleaned.append(
+                    {
+                        "id": rule_id,
+                        "enabled": bool(entry.get("enabled", False)),
+                        "armTime": arm_time,
+                        "disarmTime": disarm_time,
+                        "days": days,
+                    }
+                )
+            normalized[mode_key] = cleaned
+        return normalized
+
+    async def _async_evaluate_schedules(self, now: datetime | None = None) -> None:
+        """Évalue et exécute les plages de planification actives pour chaque mode."""
+        current = now or datetime.now()
+        # Conversion Python weekday (0=Lun..6=Dim) vers JS getDay (0=Dim, 1=Lun..6=Sam)
+        js_day = (current.weekday() + 1) % 7
+        hhmm = current.strftime("%H:%M")
+        day_key = current.strftime("%Y-%m-%d")
+        schedules = self._normalize_schedules(self.logics.get("schedules"))
+
+        for mode_key in ARM_MODES:
+            label = self.mode_configs.get(mode_key, {}).get("label", mode_key)
+            for idx, rule in enumerate(schedules.get(mode_key, [])):
+                if not rule.get("enabled"):
+                    continue
+                if js_day not in rule.get("days", []):
+                    continue
+                rule_id = str(rule.get("id") or f"{mode_key}_{idx}")
+                if rule.get("armTime") == hhmm:
+                    dedup_key = f"{day_key}:{mode_key}:{rule_id}:arm:{hhmm}"
+                    if dedup_key not in self._last_schedule_fired:
+                        self._last_schedule_fired.add(dedup_key)
+                        if self.alarm_state != mode_key and self.alarm_state != STATE_TRIGGERED:
+                            await self.async_arm(mode_key, actor=f"Planification ({label})")
+                if rule.get("disarmTime") == hhmm:
+                    dedup_key = f"{day_key}:{mode_key}:{rule_id}:disarm:{hhmm}"
+                    if dedup_key not in self._last_schedule_fired:
+                        self._last_schedule_fired.add(dedup_key)
+                        if self.alarm_state == mode_key:
+                            await self.async_disarm(actor=f"Planification ({label})")
+
+        if len(self._last_schedule_fired) > 200:
+            self._last_schedule_fired = {k for k in self._last_schedule_fired if k.startswith(day_key)}
+
     async def async_set_logics(self, patch: dict[str, Any]) -> None:
         for key in DEFAULT_LOGICS:
             if key in patch and patch[key] is not None:
-                self.logics[key] = patch[key]
-        self._append_event("info", "Logiques mises à jour", "Paramètres comportement/géolocalisation enregistrés.", "Configuration")
+                if key == "schedules":
+                    self.logics[key] = self._normalize_schedules(patch[key])
+                else:
+                    self.logics[key] = patch[key]
+        self._append_event("info", "Logiques mises à jour", "Paramètres comportement/géolocalisation/planification enregistrés.", "Configuration")
         self._notify_entities()
         await self._async_save()
 
@@ -1414,6 +1497,81 @@ class SentinelleCoordinator:
         self.push_enabled = bool(enabled)
         self._notify_entities()
         await self._async_save()
+
+    def _is_siren_state_active(self, st: Any) -> bool:
+        return bool(st and str(st.state).lower() in ("on", "active", "playing", "triggered"))
+
+    def _cancel_siren_timer(self, entity_id: str) -> None:
+        unsub = self._siren_stop_unsubs.pop(entity_id, None)
+        if unsub:
+            unsub()
+
+    def _cancel_all_siren_timers(self) -> None:
+        for unsub in list(self._siren_stop_unsubs.values()):
+            unsub()
+        self._siren_stop_unsubs.clear()
+
+    def _get_all_siren_entities(self) -> list[str]:
+        entities: list[str] = []
+        seen: set[str] = set()
+        for eid in self.interior_sirens + self.exterior_sirens:
+            if eid and eid not in seen:
+                entities.append(eid)
+                seen.add(eid)
+        if self.custom_sirens:
+            for item in self.custom_sirens:
+                eid = str(item.get("entity_id") or "").strip()
+                if eid and eid not in seen:
+                    entities.append(eid)
+                    seen.add(eid)
+        for eid in list(self._siren_stop_unsubs.keys()):
+            if eid and eid not in seen:
+                entities.append(eid)
+                seen.add(eid)
+        return entities
+
+    async def _async_call_siren_service(self, entity_id: str, turn_on: bool) -> bool:
+        if not entity_id:
+            return False
+        service = "turn_on" if turn_on else "turn_off"
+        domain = entity_id.split(".")[0] if "." in entity_id else "homeassistant"
+        candidates: list[str] = []
+        if domain in ("siren", "switch", "light", "media_player"):
+            candidates.append(domain)
+        if "homeassistant" not in candidates:
+            candidates.append("homeassistant")
+        for srv_domain in candidates:
+            if self.hass.services.has_service(srv_domain, service):
+                try:
+                    await self.hass.services.async_call(
+                        srv_domain, service, {"entity_id": entity_id}, blocking=False
+                    )
+                    return True
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.warning("Échec %s.%s pour %s : %s", srv_domain, service, entity_id, err)
+        return False
+
+    def _schedule_siren_auto_stop(self, entity_id: str) -> None:
+        self._cancel_siren_timer(entity_id)
+        duration = max(10, min(1800, int(self.siren_durations.get(entity_id, 180) or 180)))
+
+        async def _auto_stop(_now: Any) -> None:
+            self._siren_stop_unsubs.pop(entity_id, None)
+            await self._async_call_siren_service(entity_id, False)
+            name = self._friendly_name(entity_id)
+            self._append_event(
+                "info",
+                f"{name} arrêtée automatiquement",
+                f"Temps de fonctionnement écoulé ({duration}s).",
+                entity_id,
+                "siren",
+            )
+            self._notify_entities()
+            await self._async_save()
+
+        self._siren_stop_unsubs[entity_id] = async_call_later(
+            self.hass, timedelta(seconds=duration), _auto_stop
+        )
 
     async def _async_activate_sirens(self, policy: str) -> None:
         if policy == SIREN_SILENT:
@@ -1423,21 +1581,23 @@ class SentinelleCoordinator:
             targets.extend(self.exterior_sirens)
 
         for entity_id in targets:
-            domain = entity_id.split(".")[0]
-            service_domain = domain if domain in ("siren", "switch", "light") else "homeassistant"
-            if self.hass.services.has_service(service_domain, "turn_on"):
-                await self.hass.services.async_call(
-                    service_domain, "turn_on", {"entity_id": entity_id}, blocking=False
-                )
+            await self._async_call_siren_service(entity_id, True)
+            self._schedule_siren_auto_stop(entity_id)
 
     async def async_silence_sirens(self) -> None:
-        for entity_id in self.interior_sirens + self.exterior_sirens:
-            domain = entity_id.split(".")[0]
-            service_domain = domain if domain in ("siren", "switch", "light") else "homeassistant"
-            if self.hass.services.has_service(service_domain, "turn_off"):
-                await self.hass.services.async_call(
-                    service_domain, "turn_off", {"entity_id": entity_id}, blocking=False
-                )
+        self._cancel_all_siren_timers()
+        all_sirens = self._get_all_siren_entities()
+        for entity_id in all_sirens:
+            await self._async_call_siren_service(entity_id, False)
+        if all_sirens:
+            self._append_event(
+                "info",
+                "Sirènes arrêtées",
+                "Extinction des sirènes intérieures et extérieures.",
+                "Centrale HA",
+                "siren",
+            )
+        self._notify_entities()
 
     def _get_available_storage_folders(self) -> list[str]:
         """Retourne les répertoires locaux Home Assistant disponibles pour stocker les vidéos."""
@@ -2053,7 +2213,7 @@ class SentinelleCoordinator:
             for s in deepcopy(self.custom_sirens):
                 eid = s.get("entity_id", "")
                 st = self.hass.states.get(eid)
-                s["active"] = bool(st and st.state == "on")
+                s["active"] = self._is_siren_state_active(st)
                 s["strobeActive"] = s["active"]
                 s["duration_sec"] = int(self.siren_durations.get(eid, s.get("duration_sec", 180)))
                 s["durationSec"] = s["duration_sec"]
@@ -2068,14 +2228,15 @@ class SentinelleCoordinator:
         for eid in self.interior_sirens:
             st = self.hass.states.get(eid)
             batt, _sig, _sig_unit = self._read_entity_battery_and_signal(eid)
+            active = self._is_siren_state_active(st)
             items.append(
                 {
                     "id": eid,
                     "name": self._friendly_name(eid),
                     "entity_id": eid,
                     "location": "interior",
-                    "active": bool(st and st.state == "on"),
-                    "strobeActive": bool(st and st.state == "on"),
+                    "active": active,
+                    "strobeActive": active,
                     "duration_sec": int(self.siren_durations.get(eid, 180)),
                     "durationSec": int(self.siren_durations.get(eid, 180)),
                     "volume_db": 95,
@@ -2087,14 +2248,15 @@ class SentinelleCoordinator:
         for eid in self.exterior_sirens:
             st = self.hass.states.get(eid)
             batt, _sig, _sig_unit = self._read_entity_battery_and_signal(eid)
+            active = self._is_siren_state_active(st)
             items.append(
                 {
                     "id": eid,
                     "name": self._friendly_name(eid),
                     "entity_id": eid,
                     "location": "exterior",
-                    "active": bool(st and st.state == "on"),
-                    "strobeActive": bool(st and st.state == "on"),
+                    "active": active,
+                    "strobeActive": active,
                     "duration_sec": int(self.siren_durations.get(eid, 180)),
                     "durationSec": int(self.siren_durations.get(eid, 180)),
                     "volume_db": 110,
@@ -2548,12 +2710,27 @@ class SentinelleCoordinator:
         if action == "toggle_siren":
             eid = str(payload.get("id") or "")
             st = self.hass.states.get(eid)
-            is_on = bool(st and st.state == "on")
-            domain = eid.split(".")[0] if "." in eid else "homeassistant"
-            srv_domain = domain if domain in ("siren", "switch", "light") else "homeassistant"
-            srv = "turn_off" if is_on else "turn_on"
-            if self.hass.services.has_service(srv_domain, srv):
-                await self.hass.services.async_call(srv_domain, srv, {"entity_id": eid}, blocking=False)
+            is_on = self._is_siren_state_active(st)
+            if is_on:
+                self._cancel_siren_timer(eid)
+                await self._async_call_siren_service(eid, False)
+                self._append_event(
+                    "info",
+                    f"{self._friendly_name(eid)} arrêtée manuellement",
+                    "Sirène désactivée depuis l'interface.",
+                    eid,
+                    "siren",
+                )
+            else:
+                await self._async_call_siren_service(eid, True)
+                self._schedule_siren_auto_stop(eid)
+                self._append_event(
+                    "info",
+                    f"{self._friendly_name(eid)} activée manuellement",
+                    f"Sirène activée (arrêt auto dans {int(self.siren_durations.get(eid, 180))}s).",
+                    eid,
+                    "siren",
+                )
             self._notify_entities()
             return True, "OK"
 
