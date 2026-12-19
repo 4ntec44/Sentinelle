@@ -163,7 +163,8 @@
     "scanArm": "Pasar tarjeta (Armar)",
     "scanDisarm": "Pasar tarjeta (Desarmar)",
     "manualUidPlaceholder": "UID RFID manual (ej: 04:A3:...)",
-    "readUid": "Leer UID"
+    "readUid": "Leer UID",
+    "panicBtn": "Pánico"
   },
   "equipments": {
     "title": "Lista de equipos de la alarma",
@@ -473,13 +474,13 @@
       "ok": "OK"
     },
     "zonesPersonsSection": {
-      "zonesTitle": "Zonas de Home Assistant",
+      "zonesTitle": "Zonas",
       "zonesSubtitle": "Selecciona la zona del hogar y las zonas supervisadas por geolocalización",
       "homeZoneLabel": "Zona de referencia del hogar",
       "monitoredZonesLabel": "Zonas seleccionadas para seguimiento",
       "addZoneOption": "Añadir zona...",
       "noZonesSelected": "Ninguna zona seleccionada",
-      "personsTitle": "Personas de Home Assistant",
+      "personsTitle": "Personas",
       "personsSubtitle": "Selecciona las personas consideradas para el armado y desarmado geolocalizados",
       "personHome": "En casa",
       "personAway": "Ausente",
@@ -503,7 +504,7 @@
       "geoDistanceLabel": "Distancia para aviso",
       "metersUnit": "metros",
       "geoAutoDisarmTitle": "Desarmado Automático Geolocalizado",
-      "geoAutoDisarmDesc": "Desarma automáticamente la alarma cuando una de las personas seleccionadas se acerca a la zona definida. Tras 5 min de presencia en la zona, la alarma se activa automáticamente en modo Presente.",
+      "geoAutoDisarmDesc": "Desarma automáticamente la alarma cuando una de las personas seleccionadas se acerca a la zona definida, solo si está armada en modo Ausente (no desarma en modo Presente o Noche). Tras 5 min de presencia en la zona, la alarma se activa automáticamente en modo Presente.",
       "scheduleTitle": "Planificación",
       "scheduleSubtitle": "Programe el armado y desarmado automático de la alarma para cada modo",
       "scheduleArmTime": "Hora de armado",

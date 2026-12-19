@@ -6,6 +6,7 @@ import {
   Moon,
   Shield,
   ShieldOff,
+  Siren,
   Wifi,
   X,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ interface KeypadPanelProps {
   rfidBadges: RfidBadge[];
   onPinAction: (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => Promise<void>;
   onRfidScan: (uid: string, targetMode?: ArmMode, action?: 'arm' | 'disarm') => Promise<void>;
+  onPanic?: () => Promise<void>;
   busy?: boolean;
   errorMessage?: string | null;
 }
@@ -30,6 +32,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
   rfidBadges,
   onPinAction,
   onRfidScan,
+  onPanic,
   busy = false,
   errorMessage,
 }) => {
@@ -359,6 +362,19 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
           <X className="w-5 h-5" />
         </button>
       </div>
+
+      {/* Panic Button */}
+      {onPanic && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void onPanic()}
+          className="w-full min-h-[48px] rounded-xl bg-red-600 hover:bg-red-500 active:scale-[0.98] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+        >
+          <Siren className="w-4 h-4 shrink-0" />
+          <span>{t('keypad.panicBtn')}</span>
+        </button>
+      )}
 
       <p className="text-[11px] text-slate-400 font-mono">{t('keypad.demoCodes')}</p>
 

@@ -295,10 +295,14 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                       </div>
                       <div className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="font-mono">{sensor.entityId}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">
-                          {t('equipments.battery', { pct: sensor.battery })}
-                        </span>
+                        {sensor.battery !== null && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">
+                              {t('equipments.battery', { pct: sensor.battery })}
+                            </span>
+                          </>
+                        )}
                         <span aria-hidden="true">·</span>
                         <span>
                           {t('equipments.lastPolled')}{' '}
@@ -624,10 +628,14 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                             <span className="font-mono">{siren.entityId}</span>
                             <span aria-hidden="true">·</span>
                             <span className="tabular-nums">{siren.volumeDb} dB</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="tabular-nums">
-                              {t('equipments.battery', { pct: siren.battery })}
-                            </span>
+                            {siren.battery !== null && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums">
+                                  {t('equipments.battery', { pct: siren.battery })}
+                                </span>
+                              </>
+                            )}
                             <span aria-hidden="true">·</span>
                             <span>
                               {siren.tamperOk ? t('equipments.tamperOk') : t('equipments.tamperAlert')}

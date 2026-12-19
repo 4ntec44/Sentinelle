@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.1)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.2)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -46,6 +46,8 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
   2. Touchez directement l’icône du mode souhaité (**Présent**, **Absent**, **Nuit** ou **Désarmé**).
 - **Bouton `X`** : efface instantanément le code en cours de saisie (remplace l’ancien bouton « Armer »).
 - **Bascule directe entre modes** : si l’alarme est déjà armée (ex. **Présent**), taper le code puis cliquer sur **Nuit** ou **Absent** bascule immédiatement sans passer par un désarmement et sans délai de sortie.
+- **Bouton `Panic`** : affiché pleine largeur juste après les touches `Efface`, `0` et `X` (avant le lecteur Badge RFID / NFC), déclenche immédiatement l’alarme (`is_24h=True`, sirènes selon politique `all`, alertes push/TTS et journalisation).
+- **Affichage pleine largeur** : l’interface s’étend sur toute la largeur disponible de la fenêtre sur tous les onglets.
 
 ### Conséquences en cas d’erreur ou d’accès particulier
 - **Code invalide** : action refusée, ajout d’un évènement `warning` (*Code PIN refusé*) dans le journal.
@@ -113,6 +115,11 @@ Les capteurs sont classés en 4 catégories :
 | :--- | :--- |
 | **Claviers Physiques (ON/OFF)** | Active ou désactive la synchronisation avec des claviers matériels ou panneaux d’alarme secondaires déclarés dans Home Assistant. |
 | **Sélection des claviers** | Permet d’associer un ou plusieurs équipements détectés dans Home Assistant (ex. claviers Zigbee/RFID ou `alarm_control_panel.*` hors Sentinelle). |
+
+### Batterie et force du signal des capteurs
+- Sentinelle lit la valeur **réelle** directement depuis les attributs de l’entité (`battery_level`, `battery`, `signal_strength`, `rssi`, `linkquality`, `lqi`), puis depuis les capteurs frères rattachés au même appareil Home Assistant dans le registre d’entités (`sensor.*` de classe `battery` ou `signal_strength`).
+- **Conséquence** : aucune valeur fictive à `100%` n’est inventée. Si un équipement (ex. capteur filaire) ne remonte pas de batterie ni de signal, ces indicateurs sont simplement masqués.
+- **Détection de signal faible** : seuil automatique à `<= -85 dBm` pour les mesures négatives en dBm, ou `<= 20` pour une échelle positive (`lqi` / `%`).
 
 ### Recherche dans les menus déroulants
 Toutes les listes déroulantes comportant **plus de 10 options** intègrent automatiquement un champ de recherche instantanée insensible aux accents.
@@ -213,9 +220,9 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 ## 10. Paramètres → Zones & Personnes
 
-- **Zone domicile principale** : référence géographique utilisée pour calculer la distance des personnes.
-- **Zones surveillées** : zones Home Assistant sélectionnées pour l’automatisation et la présélection des pièces/zones de caméras.
-- **Personnes suivies** : entités `person.*` prises en compte par les logiques d’armement, de désarmement et d’alerte de sortie de zone.
+- **Zones** : sélection de la zone domicile de référence (utilisée pour calculer la distance des personnes) et des zones surveillées (utilisées pour l’automatisation et la présélection des pièces/zones de caméras).
+- **Personnes** : sélection des entités `person.*` prises en compte par les logiques d’armement, de désarmement et d’alerte de sortie de zone.
+  - **Boutons de simulation intelligents** : si une personne est déjà présente dans la zone, **Simuler Présent** est désactivé et **Simuler Absent** reste cliquable ; inversement, si elle est absente, **Simuler Absent** est désactivé et **Simuler Présent** reste cliquable.
   - **Conséquence** : si aucune personne n’est sélectionnée, les automatisations géolocalisées ne se déclenchent pas.
 
 ---
@@ -234,7 +241,7 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 | :--- | :--- |
 | **Armement Automatique Géolocalisé** | Arme automatiquement l’alarme lorsque **toutes** les personnes suivies ont quitté la zone domicile au-delà de la distance configurée. **Aucune annonce vocale n’est diffusée** lors de cet armement (inutile puisque le logement est vide). |
 | **Distance pour rappel (m)** | Seuil de distance autour du domicile (en mètres) utilisé pour considérer une personne comme éloignée. |
-| **Désarmement Automatique Géolocalisé** | Désarme automatiquement l’alarme lorsqu’une personne suivie revient dans la zone domicile. **Règle de sécurité de 5 minutes** : si l’alarme a été désarmée par géolocalisation et qu’aucune action manuelle n’est effectuée dans les **5 minutes** de présence dans la zone, elle se **réarme automatiquement en mode Présent**. |
+| **Désarmement Automatique Géolocalisé** | Désarme automatiquement l’alarme lorsqu’une personne suivie revient dans la zone domicile, **uniquement si l’alarme est armée en mode Absent (`armed_away`)**. Si l’alarme a été armée en mode **Présent** ou **Nuit** par un utilisateur, elle **ne sera pas désarmée** automatiquement. **Règle de sécurité de 5 minutes** : si l’alarme a été désarmée par géolocalisation et qu’aucune action manuelle n’est effectuée dans les **5 minutes** de présence dans la zone, elle se **réarme automatiquement en mode Présent**. |
 | **Notification de sortie (alarme désarmée)** | Si activé, envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme est encore **désarmée** (rappel d’oubli d’armement). |
 
 ### Planification

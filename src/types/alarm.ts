@@ -44,8 +44,9 @@ export interface AlarmSensor {
   armedInAway: boolean;
   modeRules: Record<ArmMode, SensorModeBehavior> & { disarmed?: SensorModeBehavior };
   always24h: boolean;
-  battery: number;
-  signalStrength: number;
+  battery: number | null;
+  signalStrength: number | null;
+  signalUnit?: string;
   lastChanged: string;
   lastPolledAt?: string;
   online?: boolean;
@@ -83,7 +84,7 @@ export interface SirenDevice {
   volumeDb: number;
   durationSec: number;
   tamperOk: boolean;
-  battery: number;
+  battery: number | null;
 }
 
 export type SpeakerPlatform = 'google_home' | 'alexa';

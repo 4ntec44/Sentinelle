@@ -163,7 +163,8 @@
     "scanArm": "Tap (Arm)",
     "scanDisarm": "Tap (Disarm)",
     "manualUidPlaceholder": "Manual RFID UID (e.g. 04:A3:...)",
-    "readUid": "Read UID"
+    "readUid": "Read UID",
+    "panicBtn": "Panic"
   },
   "equipments": {
     "title": "Alarm equipment inventory",
@@ -473,13 +474,13 @@
       "ok": "OK"
     },
     "zonesPersonsSection": {
-      "zonesTitle": "Home Assistant Zones",
+      "zonesTitle": "Zones",
       "zonesSubtitle": "Select your home zone and monitored zones for geolocation rules",
       "homeZoneLabel": "Reference home zone",
       "monitoredZonesLabel": "Selected zones for tracking",
       "addZoneOption": "Add zone...",
       "noZonesSelected": "No zones selected",
-      "personsTitle": "Home Assistant Persons",
+      "personsTitle": "Persons",
       "personsSubtitle": "Select persons tracked for geolocation auto-arm and auto-disarm",
       "personHome": "Home",
       "personAway": "Away",
@@ -503,7 +504,7 @@
       "geoDistanceLabel": "Distance for reminder / trigger",
       "metersUnit": "meters",
       "geoAutoDisarmTitle": "Geolocation Auto-Disarm",
-      "geoAutoDisarmDesc": "Automatically disarms the alarm as soon as one of the selected persons approaches the defined zone. After 5 minutes of presence in the zone, the alarm automatically arms in Home mode.",
+      "geoAutoDisarmDesc": "Automatically disarms the alarm as soon as one of the selected persons approaches the defined zone, only when armed in Away mode (never disarms Home or Night mode). After 5 minutes of presence in the zone, the alarm automatically arms in Home mode.",
       "scheduleTitle": "Scheduling",
       "scheduleSubtitle": "Schedule automatic arming and disarming of the alarm for each mode",
       "scheduleArmTime": "Arm time",

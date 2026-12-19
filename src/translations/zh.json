@@ -163,7 +163,8 @@
     "scanArm": "刷卡（布防）",
     "scanDisarm": "刷卡（撤防）",
     "manualUidPlaceholder": "手动输入 RFID UID（如 04:A3:...）",
-    "readUid": "读取 UID"
+    "readUid": "读取 UID",
+    "panicBtn": "紧急报警"
   },
   "equipments": {
     "title": "报警系统设备清单",
@@ -473,13 +474,13 @@
       "ok": "确定"
     },
     "zonesPersonsSection": {
-      "zonesTitle": "Home Assistant 区域",
+      "zonesTitle": "区域",
       "zonesSubtitle": "选择家庭区域及用于地理围栏监控的区域",
       "homeZoneLabel": "默认家庭参考区域",
       "monitoredZonesLabel": "已选追踪区域",
       "addZoneOption": "添加区域...",
       "noZonesSelected": "未选择区域",
-      "personsTitle": "Home Assistant 人员",
+      "personsTitle": "人员",
       "personsSubtitle": "选择用于地理位置自动布防与撤防的人员",
       "personHome": "在家",
       "personAway": "离家",
@@ -503,7 +504,7 @@
       "geoDistanceLabel": "触发/提醒距离",
       "metersUnit": "米",
       "geoAutoDisarmTitle": "地理围栏自动撤防",
-      "geoAutoDisarmDesc": "当任一所选人员接近指定区域时自动解除警报。在区域内停留满 5 分钟后，系统将自动启用在家模式。",
+      "geoAutoDisarmDesc": "当任一所选人员接近指定区域时自动解除警报，仅在离家模式（armed_away）下生效（在家或夜间模式不会自动撤防）。在区域内停留满 5 分钟后，系统将自动启用在家模式。",
       "scheduleTitle": "定时计划",
       "scheduleSubtitle": "为每种模式设置自动布防和撤防时间",
       "scheduleArmTime": "布防时间",

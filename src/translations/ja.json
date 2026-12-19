@@ -163,7 +163,8 @@
     "scanArm": "タッチ (警戒)",
     "scanDisarm": "タッチ (解除)",
     "manualUidPlaceholder": "手動RFID UID (例: 04:A3:...)",
-    "readUid": "UID読取"
+    "readUid": "UID読取",
+    "panicBtn": "パニック"
   },
   "equipments": {
     "title": "アラーム機器一覧",
@@ -473,13 +474,13 @@
       "ok": "OK"
     },
     "zonesPersonsSection": {
-      "zonesTitle": "Home Assistant ゾーン",
+      "zonesTitle": "ゾーン",
       "zonesSubtitle": "位置情報連動に使用する自宅ゾーンと監視ゾーンを選択してください",
       "homeZoneLabel": "基準の自宅ゾーン",
       "monitoredZonesLabel": "追跡対象ゾーン",
       "addZoneOption": "ゾーンを追加...",
       "noZonesSelected": "ゾーンが選択されていません",
-      "personsTitle": "Home Assistant 人物",
+      "personsTitle": "人物",
       "personsSubtitle": "ジオロケーション自動警戒・解除の対象となる人物を選択してください",
       "personHome": "在宅",
       "personAway": "外出中",
@@ -503,7 +504,7 @@
       "geoDistanceLabel": "リマインダー / 判定距離",
       "metersUnit": "メートル",
       "geoAutoDisarmTitle": "位置情報による自動解除",
-      "geoAutoDisarmDesc": "選択した人物のいずれかが設定ゾーンに近づくと自動で解除します。ゾーン内に5分間滞在すると、自動でホーム（在宅）モードに警戒します。",
+      "geoAutoDisarmDesc": "選択した人物のいずれかが設定ゾーンに近づいた際、外出モード（armed_away）で警戒中の場合のみ自動で解除します（在宅・夜間モードでは解除しません）。ゾーン内に5分間滞在すると、自動でホーム（在宅）モードに警戒します。",
       "scheduleTitle": "スケジュール",
       "scheduleSubtitle": "各モードの自動警備セット・解除をスケジュールします",
       "scheduleArmTime": "警備開始時刻",

@@ -667,8 +667,12 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                     <span>{t('camerasSirens.powerLabel', { db: siren.volumeDb })}</span>
                     <span aria-hidden="true">·</span>
                     <span>{t('camerasSirens.durationSummary', { sec: siren.durationSec })}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{t('camerasSirens.batteryLabel', { pct: siren.battery })}</span>
+                    {siren.battery !== null && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{t('camerasSirens.batteryLabel', { pct: siren.battery })}</span>
+                      </>
+                    )}
                   </div>
                   <button
                     type="button"

@@ -302,7 +302,7 @@ export default function App() {
           className="sticky top-13 md:top-16 z-20 px-4 md:px-8 pt-3"
         >
           <div
-            className={`max-w-[1440px] mx-auto rounded-xl border px-4 py-3 flex items-start justify-between gap-4 shadow-sm ${
+            className={`w-full rounded-xl border px-4 py-3 flex items-start justify-between gap-4 shadow-sm ${
               pushBanner.severity === 'critical'
                 ? 'bg-red-600 border-red-700 text-white'
                 : pushBanner.severity === 'warning'
@@ -331,7 +331,7 @@ export default function App() {
 
       {/* Action Error Toast */}
       {toastError && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 md:px-8 pt-3">
+        <div className="w-full px-4 md:px-8 pt-3">
           <div
             role="alert"
             className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-red-900 flex items-center justify-between gap-3"
@@ -349,7 +349,7 @@ export default function App() {
       )}
 
       {/* Main Viewport */}
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-8 py-6 pb-24 md:pb-10">
+      <main className="flex-1 w-full px-4 md:px-8 py-6 pb-24 md:pb-10">
         {!system ? (
           haBridge?.isHaEmbedded && haBridge.haError ? (
             <div className="max-w-xl mx-auto mt-8 rounded-2xl border border-amber-200 bg-white p-6 shadow-sm space-y-3">
@@ -395,6 +395,7 @@ export default function App() {
                 onPinAction={handlePinAction}
                 onRfidScan={handleRfidScan}
                 onSilenceSirens={() => wrapAction(() => apiCall('/api/sirens/silence-all', {}))}
+                onPanic={() => wrapAction(() => apiCall('/api/alarm/panic', {}))}
                 onTriggerSensor={(id, active) =>
                   wrapAction(() => apiCall(`/api/sensors/${id}/trigger`, { active }))
                 }

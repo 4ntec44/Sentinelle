@@ -163,7 +163,8 @@
     "scanArm": "Passa badge (Attiva)",
     "scanDisarm": "Passa badge (Disattiva)",
     "manualUidPlaceholder": "UID RFID manuale (es: 04:A3:...)",
-    "readUid": "Leggi UID"
+    "readUid": "Leggi UID",
+    "panicBtn": "Panico"
   },
   "equipments": {
     "title": "Elenco dei dispositivi d’allarme",
@@ -473,13 +474,13 @@
       "ok": "OK"
     },
     "zonesPersonsSection": {
-      "zonesTitle": "Zone Home Assistant",
+      "zonesTitle": "Zone",
       "zonesSubtitle": "Seleziona la zona casa e le zone monitorate dalla geolocalizzazione",
       "homeZoneLabel": "Zona casa di riferimento",
       "monitoredZonesLabel": "Zone selezionate per il tracciamento",
       "addZoneOption": "Aggiungi zona...",
       "noZonesSelected": "Nessuna zona selezionata",
-      "personsTitle": "Persone Home Assistant",
+      "personsTitle": "Persone",
       "personsSubtitle": "Seleziona le persone incluse nell’inserimento e disinserimento geolocalizzati",
       "personHome": "In casa",
       "personAway": "Assente",
@@ -503,7 +504,7 @@
       "geoDistanceLabel": "Distanza per promemoria",
       "metersUnit": "metri",
       "geoAutoDisarmTitle": "Disinserimento Automatico Geolocalizzato",
-      "geoAutoDisarmDesc": "Disinserisce automaticamente l’allarme appena una delle persone selezionate si avvicina alla zona definita. Dopo 5 min di presenza nella zona, l’allarme si attiva automaticamente in modalità Presente.",
+      "geoAutoDisarmDesc": "Disinserisce automaticamente l’allarme appena una delle persone selezionate si avvicina alla zona definita, solo se inserito in modalità Assente (non disinserisce in modalità Presente o Notte). Dopo 5 min di presenza nella zona, l’allarme si attiva automaticamente in modalità Presente.",
       "scheduleTitle": "Pianificazione",
       "scheduleSubtitle": "Pianifica l’inserimento e il disinserimento automatico dell’allarme per ogni modalità",
       "scheduleArmTime": "Ora di inserimento",

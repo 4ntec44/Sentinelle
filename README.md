@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.3.1`  
+**Version :** `1.3.2`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** HACS & installation manuelle (`local_push`)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
 
@@ -37,12 +37,15 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Bouton **X** pour effacer rapidement une saisie erronée (remplace l’ancien bouton « Armer »).
   - Affichage minimaliste avec icônes agrandies (+56 % cumulé) sans libellés superflus.
   - Bascule directe d’un mode armé à un autre sans désarmement préalable.
+  - **Bouton Panic** pleine largeur placé juste après les touches `Efface`, `0` et `X` (avant le lecteur RFID) permettant de déclencher immédiatement l’alarme.
 - **Modes d’armement, capteurs & claviers physiques** :
   - Modes **Présent**, **Absent** et **Nuit** avec temporisations de sortie/entrée, politique de sirènes conditionnelle et auto-contournement par mode.
+  - **Batterie et signal réels** : lecture directe des attributs du capteur et des entités sœurs du même appareil Home Assistant (aucune valeur fictive à `100%` lorsqu’un capteur ne remonte pas de batterie ou de signal).
   - Onglet **Équipements** : bouton **Réduire/Développer** global et affichage du nom réel de la pièce/zone Home Assistant (résolu via les registres entité/appareil/zone).
   - **Capteurs de sabotage** : sélection du comportement par mode incluant le mode **Désarmé** (pratique pour le changement de piles sans déclenchement intempestif).
   - **Capteurs techniques** : filtrage strict selon le sous-type sélectionné (ex. détecteur de fumée = capteurs `smoke` uniquement).
   - **Claviers physiques déportés** : activation On/Off et sélection multi-périphériques parmi les claviers/panneaux déclarés dans Home Assistant.
+  - Affichage en **pleine largeur** de la page sur l’ensemble des onglets.
   - Listes déroulantes avec **champ de recherche intégré** insensible aux accents dès qu’une liste dépasse 10 éléments.
 - **Caméras & Sirènes (gestion complète CRUD)** :
   - Onglet **Caméras & Sirènes** placé juste après **Capteurs**.
@@ -66,8 +69,9 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
 - **Logiques avancées, Géolocalisation & Planification** :
   - **Confirmation d’intrusion** multi-capteurs avec délai configurable et **contournement** des capteurs ouverts.
   - **Armement automatique géolocalisé** (sans annonce vocale inutile lorsque le logement est vide).
-  - **Désarmement automatique géolocalisé** : si l’alarme a été désarmée par géolocalisation, elle se **réactive automatiquement en mode Présent après 5 minutes de présence** dans la zone définie.
+  - **Désarmement automatique géolocalisé** : s’exécute **uniquement lorsque l’alarme est armée en mode Absent** (aucun désarmement si armée en mode **Présent** ou **Nuit**). Si l’alarme a été désarmée par géolocalisation, elle se **réactive automatiquement en mode Présent après 5 minutes de présence** dans la zone définie.
   - **Notification de sortie de zone** : option On/Off alertant par notification mobile lorsqu’une personne quitte la zone alors que l’alarme n’est pas armée.
+  - **Zones & Personnes** : cadres **Zones** et **Personnes** avec boutons de simulation intelligents (*Simuler Présent* désactivé si déjà présent, *Simuler Absent* désactivé si déjà absent).
   - **Planification horaire** : cadre dédié permettant d’activer/désactiver et programmer les heures d’armement et désarmement automatique par mode et par jour de la semaine.
 - **Interface multilingue** :
   - Prise en charge complète de 6 langues : Français (`fr`), Anglais (`en`), Espagnol (`es`), Italien (`it`), Japonais (`ja`) et Chinois simplifié (`zh-Hans`).

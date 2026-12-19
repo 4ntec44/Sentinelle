@@ -684,6 +684,105 @@ class SentinelleCoordinator:
                 return raw
         return ""
 
+    @staticmethod
+    def _parse_numeric_value(raw: Any) -> float | None:
+        """Convertit une valeur brute (int, float, str numérique) en float, ou None."""
+        if raw is None or isinstance(raw, bool):
+            return None
+        if isinstance(raw, (int, float)):
+            return float(raw)
+        if isinstance(raw, str):
+            cleaned = raw.strip().replace("%", "").strip()
+            if not cleaned or cleaned.lower() in ("unknown", "unavailable", "none", "nan"):
+                return None
+            try:
+                return float(cleaned)
+            except ValueError:
+                return None
+        return None
+
+    def _read_entity_battery_and_signal(
+        self, entity_id: str
+    ) -> tuple[int | None, int | float | None, str | None]:
+        """Lit le vrai niveau de batterie et la force du signal depuis l'entité ou les capteurs frères du même appareil HA."""
+        batt: int | None = None
+        signal: int | float | None = None
+        signal_unit: str | None = None
+
+        st = self.hass.states.get(entity_id)
+        if st and st.attributes:
+            attrs = st.attributes
+            for key in ("battery_level", "battery"):
+                val = self._parse_numeric_value(attrs.get(key))
+                if val is not None and 0 <= val <= 100:
+                    batt = int(round(val))
+                    break
+            for key, unit in (
+                ("signal_strength", "dBm"),
+                ("rssi", "dBm"),
+                ("linkquality", "lqi"),
+                ("lqi", "lqi"),
+            ):
+                val = self._parse_numeric_value(attrs.get(key))
+                if val is not None:
+                    signal = int(round(val)) if float(val).is_integer() else round(val, 1)
+                    signal_unit = unit
+                    break
+
+        if batt is None or signal is None:
+            try:
+                ent_reg = er.async_get(self.hass)
+                ent = ent_reg.async_get(entity_id)
+                if ent and ent.device_id:
+                    siblings = er.async_entries_for_device(
+                        ent_reg, ent.device_id, include_disabled_entities=False
+                    )
+                    for sib in siblings:
+                        if sib.entity_id == entity_id or not sib.entity_id.startswith("sensor."):
+                            continue
+                        sib_st = self.hass.states.get(sib.entity_id)
+                        if not sib_st or sib_st.state in ("unknown", "unavailable", "none"):
+                            continue
+                        sib_attrs = sib_st.attributes or {}
+                        dc = str(sib_attrs.get("device_class") or sib.original_device_class or "").lower()
+                        sib_id_low = sib.entity_id.lower()
+                        sib_unit = str(sib_attrs.get("unit_of_measurement") or "").strip()
+
+                        if batt is None:
+                            is_batt_sensor = dc == "battery" or (
+                                "battery" in sib_id_low
+                                and not any(
+                                    excl in sib_id_low
+                                    for excl in ("battery_low", "battery_state", "battery_type", "voltage")
+                                )
+                            )
+                            if is_batt_sensor:
+                                val = self._parse_numeric_value(sib_st.state)
+                                if val is not None and 0 <= val <= 100:
+                                    batt = int(round(val))
+
+                        if signal is None:
+                            is_signal_sensor = dc == "signal_strength" or any(
+                                tok in sib_id_low for tok in ("signal_strength", "rssi", "linkquality", "lqi")
+                            )
+                            if is_signal_sensor:
+                                val = self._parse_numeric_value(sib_st.state)
+                                if val is not None:
+                                    signal = int(round(val)) if float(val).is_integer() else round(val, 1)
+                                    if sib_unit:
+                                        signal_unit = sib_unit
+                                    elif "linkquality" in sib_id_low or "lqi" in sib_id_low:
+                                        signal_unit = "lqi"
+                                    else:
+                                        signal_unit = "dBm"
+
+                        if batt is not None and signal is not None:
+                            break
+            except Exception:  # noqa: BLE001
+                pass
+
+        return batt, signal, signal_unit
+
     def _guest_category_label(self, category: str) -> str:
         return {
             "friend": "Ami",
@@ -1107,7 +1206,7 @@ class SentinelleCoordinator:
             await self.async_arm(MODE_AWAY, actor="Géolocalisation auto", skip_tts=True)
         elif (
             self.logics.get("geo_auto_disarm_enabled")
-            and self.alarm_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT, STATE_ARMING, STATE_PENDING)
+            and self.alarm_state == STATE_ARMED_AWAY
             and any_home
         ):
             await self.async_disarm(actor="Géolocalisation auto")
@@ -1584,13 +1683,15 @@ class SentinelleCoordinator:
                 s["durationSec"] = s["duration_sec"]
                 s["volume_db"] = int(s.get("volume_db", 95 if s.get("location") == "interior" else 110))
                 s["volumeDb"] = s["volume_db"]
-                s["battery"] = int(s.get("battery", 100))
+                batt, _sig, _sig_unit = self._read_entity_battery_and_signal(eid)
+                s["battery"] = batt
                 s["tamperOk"] = True
                 items.append(s)
             return items
         items: list[dict[str, Any]] = []
         for eid in self.interior_sirens:
             st = self.hass.states.get(eid)
+            batt, _sig, _sig_unit = self._read_entity_battery_and_signal(eid)
             items.append(
                 {
                     "id": eid,
@@ -1603,12 +1704,13 @@ class SentinelleCoordinator:
                     "durationSec": int(self.siren_durations.get(eid, 180)),
                     "volume_db": 95,
                     "volumeDb": 95,
-                    "battery": 100,
+                    "battery": batt,
                     "tamperOk": True,
                 }
             )
         for eid in self.exterior_sirens:
             st = self.hass.states.get(eid)
+            batt, _sig, _sig_unit = self._read_entity_battery_and_signal(eid)
             items.append(
                 {
                     "id": eid,
@@ -1621,7 +1723,7 @@ class SentinelleCoordinator:
                     "durationSec": int(self.siren_durations.get(eid, 180)),
                     "volume_db": 110,
                     "volumeDb": 110,
-                    "battery": 100,
+                    "battery": batt,
                     "tamperOk": True,
                 }
             )
@@ -2184,7 +2286,7 @@ class SentinelleCoordinator:
                     "durationSec": dur,
                     "volume_db": vol,
                     "volumeDb": vol,
-                    "battery": 100,
+                    "battery": None,
                     "active": False,
                 }
             )
@@ -2342,9 +2444,7 @@ class SentinelleCoordinator:
         for eid, cat in self.sensor_categories.items():
             st = self.hass.states.get(eid)
             meta = self.custom_sensors.get(eid, {})
-            attrs = st.attributes if (st and st.attributes) else {}
-            raw_batt = attrs.get("battery_level", attrs.get("battery", 100))
-            batt = int(raw_batt) if isinstance(raw_batt, (int, float)) and not isinstance(raw_batt, bool) else 100
+            batt, sig, sig_unit = self._read_entity_battery_and_signal(eid)
             valid_tech_subtypes = {"smoke", "no_co", "gas", "flood"}
             raw_tech = str(meta.get("technical_subtype") or "").strip()
             tech_sub = raw_tech if (cat == CATEGORY_TECHNICAL and raw_tech in valid_tech_subtypes) else None
@@ -2373,7 +2473,8 @@ class SentinelleCoordinator:
                     "bypassed": eid in self.bypassed_sensors,
                     "always_24h": cat == CATEGORY_TECHNICAL,
                     "battery": batt,
-                    "signal_strength": 100,
+                    "signal_strength": sig,
+                    "signal_unit": sig_unit,
                     "last_changed": last_changed,
                     "online": (st.state not in ("unavailable", "unknown")) if st else True,
                     "mode_rules": mode_rules_payload,

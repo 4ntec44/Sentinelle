@@ -426,8 +426,17 @@ export function mapHaPayloadToAlarmState(
         ...(cat === 'tamper' ? { disarmed: rules.disarmed || 'instant' } : {}),
       },
       always24h,
-      battery: Number(s.battery ?? 100),
-      signalStrength: Number(s.signal_strength ?? 100),
+      battery:
+        s.battery === null || s.battery === undefined || Number.isNaN(Number(s.battery))
+          ? null
+          : Number(s.battery),
+      signalStrength:
+        s.signal_strength === null ||
+        s.signal_strength === undefined ||
+        Number.isNaN(Number(s.signal_strength))
+          ? null
+          : Number(s.signal_strength),
+      signalUnit: s.signal_unit ? String(s.signal_unit) : undefined,
       lastChanged: String(s.last_changed || raw.last_updated_at || new Date().toISOString()),
       online: s.online !== false,
     };
@@ -476,7 +485,10 @@ export function mapHaPayloadToAlarmState(
     volumeDb: Number(sr.volume_db ?? 95),
     durationSec: Number(sr.duration_sec ?? 180),
     tamperOk: true,
-    battery: Number(sr.battery ?? 100),
+    battery:
+      sr.battery === null || sr.battery === undefined || Number.isNaN(Number(sr.battery))
+        ? null
+        : Number(sr.battery),
   }));
 
   const speakersRaw = Array.isArray(raw.speakers_detail)
@@ -761,6 +773,8 @@ export async function dispatchHaApiCall(
 
   if (url === '/api/alarm/pin-action') {
     action = 'pin_action';
+  } else if (url === '/api/alarm/panic') {
+    action = 'trigger_panic';
   } else if (url === '/api/alarm/rfid-scan') {
     action = 'rfid_scan';
   } else if (url === '/api/alarm/delays') {

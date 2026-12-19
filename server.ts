@@ -1795,7 +1795,7 @@ function evaluateGeolocationLogic(): void {
 
   if (
     state.logics?.geoAutoDisarmEnabled &&
-    state.alarmState !== 'disarmed' &&
+    state.alarmState === 'armed_away' &&
     anyHome
   ) {
     const nearest = withDistances.find((item) => item.isNearOrHome)!;

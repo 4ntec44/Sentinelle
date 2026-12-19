@@ -32,6 +32,7 @@ interface DashboardViewProps {
   onPinAction: (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => Promise<void>;
   onRfidScan: (uid: string, targetMode?: ArmMode, action?: 'arm' | 'disarm') => Promise<void>;
   onSilenceSirens: () => Promise<void>;
+  onPanic: () => Promise<void>;
   onTriggerSensor: (id: string, active: boolean) => Promise<void>;
   onNavigateTab: (
     tab: 'dashboard' | 'equipments' | 'journal' | 'settings' | 'ha',
@@ -50,6 +51,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onPinAction,
   onRfidScan,
   onSilenceSirens,
+  onPanic,
   onTriggerSensor,
   onNavigateTab,
   busy,
@@ -127,8 +129,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       if (sensor.category === 'technical') return t('dashboard.reasons.alert24h');
       return t('dashboard.reasons.triggered');
     }
-    if (sensor.battery <= 15) return t('dashboard.reasons.battery', { pct: sensor.battery });
-    if (sensor.signalStrength <= 20) return t('dashboard.reasons.weakSignal');
+    if (sensor.battery !== null && sensor.battery <= 15) {
+      return t('dashboard.reasons.battery', { pct: sensor.battery });
+    }
+    if (sensor.signalStrength !== null) {
+      const isWeak =
+        sensor.signalStrength < 0 ? sensor.signalStrength <= -85 : sensor.signalStrength <= 20;
+      if (isWeak) return t('dashboard.reasons.weakSignal');
+    }
     return null;
   };
 
@@ -772,6 +780,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           rfidBadges={system.rfidBadges}
           onPinAction={onPinAction}
           onRfidScan={onRfidScan}
+          onPanic={onPanic}
           busy={busy}
           errorMessage={keypadError}
         />

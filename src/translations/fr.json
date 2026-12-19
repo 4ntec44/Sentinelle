@@ -163,7 +163,8 @@
     "scanArm": "Badger (Armer)",
     "scanDisarm": "Badger (Désarmer)",
     "manualUidPlaceholder": "UID RFID manuel (ex: 04:A3:...)",
-    "readUid": "Lire UID"
+    "readUid": "Lire UID",
+    "panicBtn": "Panic"
   },
   "equipments": {
     "title": "Liste des équipements de l’alarme",
@@ -473,13 +474,13 @@
       "ok": "OK"
     },
     "zonesPersonsSection": {
-      "zonesTitle": "Zones Home Assistant",
+      "zonesTitle": "Zones",
       "zonesSubtitle": "Sélectionnez la zone domicile et les zones surveillées par la géolocalisation",
       "homeZoneLabel": "Zone domicile de référence",
       "monitoredZonesLabel": "Zones sélectionnées pour le suivi",
       "addZoneOption": "Ajouter une zone…",
       "noZonesSelected": "Aucune zone sélectionnée",
-      "personsTitle": "Personnes Home Assistant",
+      "personsTitle": "Personnes",
       "personsSubtitle": "Sélectionnez les personnes prises en compte pour l’armement et le désarmement géolocalisés",
       "personHome": "À la maison",
       "personAway": "Absent",
@@ -503,7 +504,7 @@
       "geoDistanceLabel": "Distance pour rappel",
       "metersUnit": "mètres",
       "geoAutoDisarmTitle": "Désarmement Automatique Géolocalisé",
-      "geoAutoDisarmDesc": "Désarme automatiquement l’alarme dès qu’une des personnes sélectionnées s’approche de la zone définie. Après 5 min de présence dans la zone, l’alarme s’active automatiquement en mode Présent.",
+      "geoAutoDisarmDesc": "Désarme automatiquement l’alarme dès qu’une des personnes sélectionnées s’approche de la zone définie, uniquement lorsque l’alarme est armée en mode Absent (aucun désarmement si armée en mode Présent ou Nuit). Après 5 min de présence dans la zone, l’alarme s’active automatiquement en mode Présent.",
       "scheduleTitle": "Planification",
       "scheduleSubtitle": "Planifiez l’armement et le désarmement automatique de l’alarme pour chaque mode",
       "scheduleArmTime": "Heure d’armement",
