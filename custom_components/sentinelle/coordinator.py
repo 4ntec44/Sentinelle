@@ -3187,7 +3187,6 @@ class SentinelleCoordinator:
                 if (ms_state and getattr(ms_state, "last_changed", None))
                 else (st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at)
             )
-            is_ha_recording = bool(st and st.state.lower() == "recording")
             is_sentinelle_recording = bool(
                 self._recording_task
                 and not self._recording_task.done()
@@ -3208,7 +3207,7 @@ class SentinelleCoordinator:
                         if motion_from_sensor is not None
                         else bool(ov.get("motionDetected", False))
                     ),
-                    "recording": is_ha_recording or is_sentinelle_recording,
+                    "recording": is_sentinelle_recording,
                     "night_vision": bool(ov.get("nightVision", True)),
                     "last_motion_at": last_motion,
                     "recording_modes": rec_modes,

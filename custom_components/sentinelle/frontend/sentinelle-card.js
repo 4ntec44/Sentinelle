@@ -12988,7 +12988,7 @@ function Cn(e, t) {
 			snapshotUrl: i,
 			online: e.online !== !1,
 			motionDetected: !!e.motion_detected,
-			recording: !!e.recording || String(r?.state || "").toLowerCase() === "recording",
+			recording: !!e.recording,
 			nightVision: e.night_vision !== !1,
 			lastMotionAt: String(e.last_motion_at || (/* @__PURE__ */ new Date()).toISOString()),
 			recordingModes: {

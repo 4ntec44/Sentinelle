@@ -170,16 +170,9 @@ function createDefaultCameraRecordingModes(defaultDisarmed = false): CameraRecor
 }
 
 function syncCameraRecordingForState(): void {
-  const s = state.alarmState;
-  const key: keyof CameraRecordingModes | null =
-    s === 'armed_home' || s === 'armed_away' || s === 'armed_night' || s === 'disarmed'
-      ? s
-      : null;
-  if (!key) return;
+  const isTriggered = state.alarmState === 'triggered';
   for (const cam of state.cameras) {
-    if (cam.recordingModes) {
-      cam.recording = Boolean(cam.recordingModes[key]);
-    }
+    cam.recording = isTriggered;
   }
 }
 

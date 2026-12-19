@@ -459,7 +459,7 @@ export function mapHaPayloadToAlarmState(
       snapshotUrl: entityPicture,
       online: c.online !== false,
       motionDetected: Boolean(c.motion_detected),
-      recording: Boolean(c.recording) || String(liveState?.state || '').toLowerCase() === 'recording',
+      recording: Boolean(c.recording),
       nightVision: c.night_vision !== false,
       lastMotionAt: String(c.last_motion_at || new Date().toISOString()),
       recordingModes: {
