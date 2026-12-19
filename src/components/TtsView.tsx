@@ -3,6 +3,7 @@ import { Megaphone, Pencil, Plus, Speaker, Trash2, Volume2, X } from 'lucide-rea
 import type { AlarmSystemState, HaAvailableEntity, TtsRule, TtsSpeaker } from '../types/alarm';
 import { useI18n } from '../translations';
 import { SearchableSelect } from './SearchableSelect';
+import { SettingsCardHeader } from './SettingsSectionHeader';
 
 interface TtsViewProps {
   system: AlarmSystemState;
@@ -139,10 +140,11 @@ export const TtsView: React.FC<TtsViewProps> = ({
     <div className="space-y-8">
       {/* Live Announcement Composer */}
       <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900">{t('tts.title')}</h1>
-          <p className="text-xs text-slate-500 mt-1">{t('tts.subtitle')}</p>
-        </div>
+        <SettingsCardHeader
+          title={t('tts.title')}
+          subtitle={t('tts.subtitle')}
+          icon={<Megaphone className="w-4 h-4" />}
+        />
 
         <form onSubmit={(e) => void handleBroadcast(e)} className="space-y-4">
           <div className="space-y-2">
@@ -212,20 +214,21 @@ export const TtsView: React.FC<TtsViewProps> = ({
 
       {/* Speakers List & CRUD */}
       <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">{t('tts.speakersTitle')}</h2>
-            <p className="text-xs text-slate-500 mt-0.5">{t('tts.speakersManageHint')}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => (showAddSpeaker ? resetAddSpeaker() : setShowAddSpeaker(true))}
-            className="min-h-[40px] px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('tts.addSpeakerBtn')}</span>
-          </button>
-        </div>
+        <SettingsCardHeader
+          title={t('tts.speakersTitle')}
+          subtitle={t('tts.speakersManageHint')}
+          icon={<Speaker className="w-4 h-4" />}
+          actions={
+            <button
+              type="button"
+              onClick={() => (showAddSpeaker ? resetAddSpeaker() : setShowAddSpeaker(true))}
+              className="min-h-[40px] px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t('tts.addSpeakerBtn')}</span>
+            </button>
+          }
+        />
 
         {showAddSpeaker && (
           <form
@@ -446,10 +449,11 @@ export const TtsView: React.FC<TtsViewProps> = ({
 
       {/* Automated TTS Rules */}
       <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">{t('tts.rulesTitle')}</h2>
-          <p className="text-xs text-slate-500 mt-0.5">{t('tts.availableVars')}</p>
-        </div>
+        <SettingsCardHeader
+          title={t('tts.rulesTitle')}
+          subtitle={t('tts.availableVars')}
+          icon={<Volume2 className="w-4 h-4" />}
+        />
 
         <div className="divide-y divide-slate-100">
           {system.ttsRules.map((rule) => (

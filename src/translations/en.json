@@ -16,7 +16,9 @@
     "serverError": "Server error",
     "invalidPin": "Invalid PIN code",
     "rfidDenied": "RFID badge denied",
-    "actionImpossible": "Action failed"
+    "actionImpossible": "Action failed",
+    "medias": "Media",
+    "mediasShort": "Media"
   },
   "pwa": {
     "installApp": "Install app",
@@ -603,6 +605,22 @@
       "errPinInvalid": "PIN code must be 4 to 8 digits.",
       "errDateRange": "End date must be on or after the start date.",
       "errDaysRequired": "Please select at least one day of the week."
+    },
+    "broadcastersTab": {
+      "title": "Broadcasters & notifications",
+      "subtitle": "Configure your smart speakers for TTS voice announcements and your mobile push notification channels."
+    },
+    "usersTab": {
+      "title": "Users & access",
+      "subtitle": "Manage resident and guest PIN codes, RFID/NFC badges, and the duress disarm code."
+    },
+    "zonesTab": {
+      "title": "Zones & persons",
+      "subtitle": "Select the home zone and the Home Assistant persons tracked for presence detection."
+    },
+    "logicsTab": {
+      "title": "Logics & scheduling",
+      "subtitle": "Tune detection behaviors, geolocation automations, and per-mode arming/disarming schedules."
     }
   },
   "tts": {
@@ -747,5 +765,26 @@
     "remove": "Remove",
     "searchPlaceholder": "Search…",
     "noResults": "No results"
+  },
+  "medias": {
+    "title": "Media & recordings",
+    "subtitle": "Browse, filter, play and delete videos and snapshots saved by Sentinelle in local storage.",
+    "filterAll": "All",
+    "filterVideos": "Videos",
+    "filterSnapshots": "Snapshots",
+    "refresh": "Refresh",
+    "empty": "No recordings found in the local folder.",
+    "localDisabledHint": "Enable local storage in Settings → Storage to save videos and snapshots.",
+    "folderLabel": "Folder: {folder}",
+    "colName": "Recording name",
+    "colDate": "Recording date",
+    "colSize": "Size",
+    "colActions": "Actions",
+    "typeVideo": "Video",
+    "typeSnapshot": "Snapshot",
+    "deleteAria": "Delete {name}",
+    "closePlayer": "Close player",
+    "playerError": "Unable to load this media file.",
+    "loading": "Loading media…"
   }
 }

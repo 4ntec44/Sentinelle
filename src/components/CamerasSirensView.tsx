@@ -24,6 +24,7 @@ import type {
 } from '../types/alarm';
 import { useI18n } from '../translations';
 import { SearchableSelect } from './SearchableSelect';
+import { SettingsCardHeader, SettingsTabHeader } from './SettingsSectionHeader';
 
 interface CamerasSirensViewProps {
   system: AlarmSystemState;
@@ -361,24 +362,23 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
     <div className="space-y-8">
       {/* Cameras Section */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold text-slate-900">
-              {t('camerasSirens.camerasTitle')}
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">{t('camerasSirens.camerasSubtitle')}</p>
-          </div>
-          {onAddCamera && (
-            <button
-              type="button"
-              onClick={handleOpenAddCamera}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{t('camerasSirens.addCamera')}</span>
-            </button>
-          )}
-        </div>
+        <SettingsTabHeader
+          title={t('camerasSirens.camerasTitle')}
+          subtitle={t('camerasSirens.camerasSubtitle')}
+          icon={<Camera className="w-5 h-5" />}
+          actions={
+            onAddCamera ? (
+              <button
+                type="button"
+                onClick={handleOpenAddCamera}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t('camerasSirens.addCamera')}</span>
+              </button>
+            ) : undefined
+          }
+        />
 
         {system.cameras.length === 0 ? (
           <div className="rounded-2xl bg-white border border-dashed border-slate-300 p-8 text-center space-y-3">
@@ -576,36 +576,35 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
 
       {/* Sirens Section */}
       <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              {t('camerasSirens.sirensTitle')}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">{t('camerasSirens.sirensSubtitle')}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {(anySirenActive || system.alarmState === 'triggered') && (
-              <button
-                type="button"
-                onClick={() => void onSilenceAllSirens()}
-                className="min-h-[38px] px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-xs"
-              >
-                <VolumeX className="w-4 h-4" />
-                <span>{t('camerasSirens.silenceAll')}</span>
-              </button>
-            )}
-            {onAddSiren && (
-              <button
-                type="button"
-                onClick={handleOpenAddSiren}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{t('camerasSirens.addSiren')}</span>
-              </button>
-            )}
-          </div>
-        </div>
+        <SettingsCardHeader
+          title={t('camerasSirens.sirensTitle')}
+          subtitle={t('camerasSirens.sirensSubtitle')}
+          icon={<Siren className="w-4 h-4" />}
+          actions={
+            <div className="flex items-center gap-2">
+              {(anySirenActive || system.alarmState === 'triggered') && (
+                <button
+                  type="button"
+                  onClick={() => void onSilenceAllSirens()}
+                  className="min-h-[38px] px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-xs"
+                >
+                  <VolumeX className="w-4 h-4" />
+                  <span>{t('camerasSirens.silenceAll')}</span>
+                </button>
+              )}
+              {onAddSiren && (
+                <button
+                  type="button"
+                  onClick={handleOpenAddSiren}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t('camerasSirens.addSiren')}</span>
+                </button>
+              )}
+            </div>
+          }
+        />
 
         {system.sirens.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center space-y-3">

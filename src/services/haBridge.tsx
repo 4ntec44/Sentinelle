@@ -44,6 +44,8 @@ export interface HassLike {
   services?: Record<string, Record<string, unknown>>;
   config?: { version?: string; location_name?: string };
   callWS: <T = unknown>(msg: Record<string, unknown>) => Promise<T>;
+  fetchWithAuth?: (path: string, init?: RequestInit) => Promise<Response>;
+  auth?: { data?: { access_token?: string } };
   callService: (
     domain: string,
     service: string,

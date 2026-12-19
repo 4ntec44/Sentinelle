@@ -3,6 +3,7 @@ import { Check, Copy, Download, FileCode2, FolderArchive, Link2, RefreshCw, Serv
 import type { AlarmSystemState } from '../types/alarm';
 import { useI18n } from '../translations';
 import { useHaBridge } from '../services/haBridge';
+import { PasswordInput } from './PasswordInput';
 
 interface HomeAssistantViewProps {
   system: AlarmSystemState;
@@ -338,8 +339,7 @@ binary_sensor:
             <label className="block text-xs font-medium text-slate-700 mb-1">
               {t('ha.tokenLabel')} {system.haConfig.hasToken ? t('ha.tokenSaved') : ''}
             </label>
-            <input
-              type="password"
+            <PasswordInput
               value={token}
               onChange={(e) => setToken(e.target.value)}
               placeholder={

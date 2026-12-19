@@ -5,10 +5,11 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from aiohttp import web
 import voluptuous as vol
 
 from homeassistant.components import frontend, panel_custom, websocket_api
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import config_validation as cv, entity_registry as er
@@ -65,8 +66,32 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         except ValueError:
             pass  # Panneau déjà enregistré
 
+    hass.http.register_view(SentinelleMediaView(hass))
     _register_websocket_commands(hass)
     return True
+
+
+class SentinelleMediaView(HomeAssistantView):
+    """Sert les vidéos et instantanés stockés localement de manière authentifiée."""
+
+    url = "/api/sentinelle/media/{filename}"
+    name = "api:sentinelle:media"
+    requires_auth = True
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    async def get(self, request: web.Request, filename: str) -> web.StreamResponse:
+        coord = _get_first_coordinator(self.hass)
+        if not coord:
+            return web.Response(status=404, text="Sentinelle non configuré")
+        path, mime_type = coord.resolve_media_path(filename)
+        if not path:
+            return web.Response(status=404, text="Média introuvable")
+        return web.FileResponse(
+            path=path,
+            headers={"Content-Type": mime_type, "Cache-Control": "private, max-age=60"},
+        )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -387,6 +412,39 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             _LOGGER.exception("Erreur lors de l'action UI Sentinelle (%s)", msg.get("action"))
             connection.send_error(msg["id"], "action_exception", str(err))
 
+    @websocket_api.websocket_command({vol.Required("type"): "sentinelle/list_media"})
+    @websocket_api.async_response
+    async def ws_list_media(
+        hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+    ) -> None:
+        coord = _get_first_coordinator(hass)
+        if not coord:
+            connection.send_result(msg["id"], {"items": [], "folder": "/media/sentinelle", "localEnabled": False})
+            return
+        data = await coord.async_list_media_files()
+        connection.send_result(msg["id"], data)
+
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): "sentinelle/delete_media",
+            vol.Required("id"): str,
+        }
+    )
+    @websocket_api.async_response
+    async def ws_delete_media(
+        hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+    ) -> None:
+        coord = _get_first_coordinator(hass)
+        if not coord:
+            connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
+            return
+        ok, err = await coord.async_delete_media_file(msg["id"])
+        if not ok:
+            connection.send_error(msg["id"], "delete_failed", err)
+            return
+        data = await coord.async_list_media_files()
+        connection.send_result(msg["id"], {"ok": True, **data})
+
     websocket_api.async_register_command(hass, ws_get_state)
     websocket_api.async_register_command(hass, ws_update_sensor_rule)
     websocket_api.async_register_command(hass, ws_update_mode_config)
@@ -395,3 +453,5 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_trigger_panic)
     websocket_api.async_register_command(hass, ws_scan_rfid)
     websocket_api.async_register_command(hass, ws_ui_action)
+    websocket_api.async_register_command(hass, ws_list_media)
+    websocket_api.async_register_command(hass, ws_delete_media)

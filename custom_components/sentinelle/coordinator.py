@@ -2077,6 +2077,99 @@ class SentinelleCoordinator:
         await self._async_save()
         return False, msg
 
+    _MEDIA_VIDEO_EXTS = (".mp4", ".mkv", ".mov", ".webm")
+    _MEDIA_IMAGE_EXTS = (".jpg", ".jpeg", ".png")
+    _MEDIA_MIME_MAP = {
+        ".mp4": "video/mp4",
+        ".mkv": "video/x-matroska",
+        ".mov": "video/quicktime",
+        ".webm": "video/webm",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+    }
+
+    def _get_media_folder(self) -> tuple[str, bool]:
+        loc_cfg = self.storage_config.get("local", {})
+        enabled = bool(loc_cfg.get("enabled"))
+        folder = self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
+        return folder, enabled
+
+    def resolve_media_path(self, filename: str) -> tuple[str | None, str]:
+        """Résout un nom de fichier média de manière strictement sécurisée."""
+        raw = str(filename or "").strip()
+        if not raw or raw != os.path.basename(raw) or "/" in raw or "\\" in raw or raw.startswith("."):
+            return None, ""
+        ext = os.path.splitext(raw)[1].lower()
+        if ext not in self._MEDIA_MIME_MAP:
+            return None, ""
+        folder, _enabled = self._get_media_folder()
+        if not os.path.isdir(folder):
+            return None, ""
+        real_base = os.path.realpath(folder)
+        candidate = os.path.realpath(os.path.join(real_base, raw))
+        if not candidate.startswith(real_base + os.sep) or not os.path.isfile(candidate):
+            return None, ""
+        return candidate, self._MEDIA_MIME_MAP[ext]
+
+    def list_media_files_sync(self) -> dict[str, Any]:
+        """Liste les vidéos et instantanés stockés dans le dossier local, triés par date décroissante."""
+        folder, enabled = self._get_media_folder()
+        items: list[dict[str, Any]] = []
+        if os.path.isdir(folder):
+            try:
+                for entry in os.scandir(folder):
+                    if not entry.is_file():
+                        continue
+                    name = entry.name
+                    if name.startswith("."):
+                        continue
+                    ext = os.path.splitext(name)[1].lower()
+                    if ext in self._MEDIA_VIDEO_EXTS:
+                        media_type = "video"
+                    elif ext in self._MEDIA_IMAGE_EXTS:
+                        media_type = "snapshot"
+                    else:
+                        continue
+                    try:
+                        stat = entry.stat()
+                    except OSError:
+                        continue
+                    items.append(
+                        {
+                            "id": name,
+                            "name": name,
+                            "type": media_type,
+                            "size": int(stat.st_size),
+                            "createdAt": datetime.fromtimestamp(stat.st_mtime).isoformat(),
+                            "url": f"/api/sentinelle/media/{urllib.parse.quote(name)}",
+                            "mimeType": self._MEDIA_MIME_MAP.get(ext, "application/octet-stream"),
+                            "_mtime": float(stat.st_mtime),
+                        }
+                    )
+            except OSError as err:
+                _LOGGER.warning("Impossible de lister le dossier médias %s : %s", folder, err)
+        items.sort(key=lambda x: x["_mtime"], reverse=True)
+        for item in items:
+            item.pop("_mtime", None)
+        return {"items": items, "folder": folder, "localEnabled": enabled}
+
+    async def async_list_media_files(self) -> dict[str, Any]:
+        return await self.hass.async_add_executor_job(self.list_media_files_sync)
+
+    async def async_delete_media_file(self, filename: str) -> tuple[bool, str]:
+        path, _mime = self.resolve_media_path(filename)
+        if not path:
+            return False, "Média introuvable."
+        try:
+            await self.hass.async_add_executor_job(os.remove, path)
+            self._append_event("info", "Média supprimé", os.path.basename(path), "Médias")
+            self._notify_entities()
+            await self._async_save()
+            return True, "Média supprimé."
+        except OSError as err:
+            return False, f"Impossible de supprimer le média : {err}"
+
     def _render_announcement_rule(self, rule_key: str, **kwargs: Any) -> str:
         rule = self.tts_rules.get(rule_key)
         if not rule:

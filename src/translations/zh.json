@@ -16,7 +16,9 @@
     "serverError": "服务器错误",
     "invalidPin": "PIN 码无效",
     "rfidDenied": "RFID 卡被拒绝",
-    "actionImpossible": "无法执行操作"
+    "actionImpossible": "无法执行操作",
+    "medias": "媒体",
+    "mediasShort": "媒体"
   },
   "pwa": {
     "installApp": "安装应用",
@@ -603,6 +605,22 @@
       "errPinInvalid": "PIN 码必须为 4 到 8 位数字。",
       "errDateRange": "结束日期必须晚于或等于开始日期。",
       "errDaysRequired": "请至少选择一天。"
+    },
+    "broadcastersTab": {
+      "title": "播报设备与通知",
+      "subtitle": "配置用于 TTS 语音播报的智能音箱以及手机推送通知渠道。"
+    },
+    "usersTab": {
+      "title": "用户与权限",
+      "subtitle": "管理住户和访客 PIN 码、RFID/NFC 门禁卡以及胁迫撤防密码。"
+    },
+    "zonesTab": {
+      "title": "区域与人员",
+      "subtitle": "设置家庭区域及 Home Assistant 用于在场检测的追踪人员。"
+    },
+    "logicsTab": {
+      "title": "逻辑与定时",
+      "subtitle": "调整检测逻辑、地理围栏自动化以及各模式的自动布防/撤防计划。"
     }
   },
   "tts": {
@@ -747,5 +765,26 @@
     "remove": "移除",
     "searchPlaceholder": "搜索…",
     "noResults": "无匹配结果"
+  },
+  "medias": {
+    "title": "媒体与录像",
+    "subtitle": "浏览、筛选、播放和删除 Sentinelle 保存在本地存储中的视频与抓拍快照。",
+    "filterAll": "全部",
+    "filterVideos": "视频",
+    "filterSnapshots": "快照",
+    "refresh": "刷新",
+    "empty": "本地文件夹中未找到录像。",
+    "localDisabledHint": "请在 设置 → 存储 中启用本地存储以保存视频和快照。",
+    "folderLabel": "文件夹：{folder}",
+    "colName": "录像名称",
+    "colDate": "录制日期",
+    "colSize": "大小",
+    "colActions": "操作",
+    "typeVideo": "视频",
+    "typeSnapshot": "快照",
+    "deleteAria": "删除 {name}",
+    "closePlayer": "关闭播放器",
+    "playerError": "无法加载此媒体文件。",
+    "loading": "正在加载媒体…"
   }
 }

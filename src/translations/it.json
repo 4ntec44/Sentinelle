@@ -16,7 +16,9 @@
     "serverError": "Errore del server",
     "invalidPin": "Codice PIN non valido",
     "rfidDenied": "Badge RFID rifiutato",
-    "actionImpossible": "Azione impossibile"
+    "actionImpossible": "Azione impossibile",
+    "medias": "Media",
+    "mediasShort": "Media"
   },
   "pwa": {
     "installApp": "Installa l’app",
@@ -603,6 +605,22 @@
       "errPinInvalid": "Il PIN deve contenere da 4 a 8 cifre.",
       "errDateRange": "La data finale deve essere successiva o uguale a quella iniziale.",
       "errDaysRequired": "Seleziona almeno un giorno della settimana."
+    },
+    "broadcastersTab": {
+      "title": "Diffusori e notifiche",
+      "subtitle": "Configura gli altoparlanti smart per gli annunci vocali TTS e i canali di notifica mobile."
+    },
+    "usersTab": {
+      "title": "Utenti e accessi",
+      "subtitle": "Gestisci i codici PIN di residenti e ospiti, i badge RFID/NFC e il codice sotto coercizione."
+    },
+    "zonesTab": {
+      "title": "Zone e persone",
+      "subtitle": "Seleziona la zona casa e le persone monitorate da Home Assistant per la presenza."
+    },
+    "logicsTab": {
+      "title": "Logiche e pianificazione",
+      "subtitle": "Regola i comportamenti di rilevamento, le automazioni di geolocalizzazione e gli orari per modalità."
     }
   },
   "tts": {
@@ -747,5 +765,26 @@
     "remove": "Rimuovi",
     "searchPlaceholder": "Cerca…",
     "noResults": "Nessun risultato"
+  },
+  "medias": {
+    "title": "Media e registrazioni",
+    "subtitle": "Consulta, filtra, riproduci ed elimina i video e gli snapshot salvati da Sentinelle nell’archiviazione locale.",
+    "filterAll": "Tutti",
+    "filterVideos": "Video",
+    "filterSnapshots": "Istantanee",
+    "refresh": "Aggiorna",
+    "empty": "Nessuna registrazione trovata nella cartella locale.",
+    "localDisabledHint": "Attiva l’archiviazione locale in Impostazioni → Archiviazione per salvare video e istantanee.",
+    "folderLabel": "Cartella: {folder}",
+    "colName": "Nome registrazione",
+    "colDate": "Data registrazione",
+    "colSize": "Dimensione",
+    "colActions": "Azioni",
+    "typeVideo": "Video",
+    "typeSnapshot": "Istantanea",
+    "deleteAria": "Elimina {name}",
+    "closePlayer": "Chiudi lettore",
+    "playerError": "Impossibile caricare questo file multimediale.",
+    "loading": "Caricamento media…"
   }
 }

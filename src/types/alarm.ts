@@ -289,6 +289,18 @@ export interface StorageConfig {
   ftp: StorageFtpConfig;
 }
 
+export type MediaType = 'video' | 'snapshot';
+
+export interface MediaItem {
+  id: string;
+  name: string;
+  type: MediaType;
+  size: number;
+  createdAt: string;
+  url: string;
+  mimeType: string;
+}
+
 export interface AlarmSystemState {
   alarmState: AlarmState;
   targetMode: ArmMode | null;

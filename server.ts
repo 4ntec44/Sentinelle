@@ -2948,6 +2948,117 @@ async function startServer() {
     res.json({ ok: true, message: msg, state: sanitizeStateForClient(state) });
   });
 
+  // Media listing, playback, and deletion endpoints
+  const MEDIA_VIDEO_EXTS = new Set(['.mp4', '.mkv', '.mov', '.webm']);
+  const MEDIA_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png']);
+  const MEDIA_MIME_MAP: Record<string, string> = {
+    '.mp4': 'video/mp4',
+    '.mkv': 'video/x-matroska',
+    '.mov': 'video/quicktime',
+    '.webm': 'video/webm',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+  };
+
+  function resolveSafeMediaPath(filename: string): { path: string; mime: string } | null {
+    const raw = String(filename || '').trim();
+    if (!raw || raw !== path.basename(raw) || raw.includes('/') || raw.includes('\\') || raw.startsWith('.')) {
+      return null;
+    }
+    const ext = path.extname(raw).toLowerCase();
+    const mime = MEDIA_MIME_MAP[ext];
+    if (!mime) return null;
+    const folder = state.storageConfig?.local?.folder || '/media/sentinelle';
+    if (!fs.existsSync(folder)) return null;
+    const realBase = fs.realpathSync(folder);
+    const candidate = path.join(realBase, raw);
+    if (!fs.existsSync(candidate)) return null;
+    const realCandidate = fs.realpathSync(candidate);
+    if (!realCandidate.startsWith(realBase + path.sep)) return null;
+    return { path: realCandidate, mime };
+  }
+
+  app.get('/api/media', (_req: Request, res: Response) => {
+    const folder = state.storageConfig?.local?.folder || '/media/sentinelle';
+    const localEnabled = Boolean(state.storageConfig?.local?.enabled);
+    const items: Array<{
+      id: string;
+      name: string;
+      type: 'video' | 'snapshot';
+      size: number;
+      createdAt: string;
+      url: string;
+      mimeType: string;
+      _mtime: number;
+    }> = [];
+
+    if (fs.existsSync(folder)) {
+      try {
+        for (const name of fs.readdirSync(folder)) {
+          if (name.startsWith('.')) continue;
+          const ext = path.extname(name).toLowerCase();
+          const type = MEDIA_VIDEO_EXTS.has(ext)
+            ? 'video'
+            : MEDIA_IMAGE_EXTS.has(ext)
+              ? 'snapshot'
+              : null;
+          if (!type) continue;
+          const full = path.join(folder, name);
+          const stat = fs.statSync(full);
+          if (!stat.isFile()) continue;
+          items.push({
+            id: name,
+            name,
+            type,
+            size: stat.size,
+            createdAt: stat.mtime.toISOString(),
+            url: `/api/media/${encodeURIComponent(name)}/content`,
+            mimeType: MEDIA_MIME_MAP[ext] || 'application/octet-stream',
+            _mtime: stat.mtimeMs,
+          });
+        }
+      } catch {
+        // Folder unreadable; return empty list cleanly
+      }
+    }
+
+    items.sort((a, b) => b._mtime - a._mtime);
+    res.json({
+      ok: true,
+      folder,
+      localEnabled,
+      items: items.map(({ _mtime, ...rest }) => rest),
+    });
+  });
+
+  app.get('/api/media/:name/content', (req: Request, res: Response) => {
+    const resolved = resolveSafeMediaPath(String(req.params.name || ''));
+    if (!resolved) {
+      res.status(404).json({ ok: false, error: 'Média introuvable.' });
+      return;
+    }
+    res.setHeader('Content-Type', resolved.mime);
+    res.sendFile(resolved.path);
+  });
+
+  app.delete('/api/media/:name', (req: Request, res: Response) => {
+    const resolved = resolveSafeMediaPath(String(req.params.name || ''));
+    if (!resolved) {
+      res.status(404).json({ ok: false, error: 'Média introuvable.' });
+      return;
+    }
+    try {
+      fs.unlinkSync(resolved.path);
+      appendEvent('info', 'ha_sync', 'Média supprimé', path.basename(resolved.path), 'Médias', false, 'user');
+      saveState(state);
+      broadcastSse('state_update', state);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Erreur de suppression.' });
+    }
+  });
+
   app.post('/api/cameras', (req: Request, res: Response) => {
     const { name, entityId, zone, motionSensorEntityId, recordingModes } = req.body as {
       name?: string;

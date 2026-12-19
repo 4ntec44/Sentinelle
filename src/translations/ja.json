@@ -16,7 +16,9 @@
     "serverError": "サーバーエラー",
     "invalidPin": "PINコードが無効です",
     "rfidDenied": "RFIDバッジが拒否されました",
-    "actionImpossible": "操作を実行できません"
+    "actionImpossible": "操作を実行できません",
+    "medias": "メディア",
+    "mediasShort": "メディア"
   },
   "pwa": {
     "installApp": "アプリをインストール",
@@ -603,6 +605,22 @@
       "errPinInvalid": "PINコードは4〜8桁の数字で入力してください。",
       "errDateRange": "終了日は開始日以降に設定してください。",
       "errDaysRequired": "少なくとも1つの曜日を選択してください。"
+    },
+    "broadcastersTab": {
+      "title": "スピーカー・通知",
+      "subtitle": "TTS音声アナウンス用のスマートスピーカーとモバイル通知チャンネルを設定します。"
+    },
+    "usersTab": {
+      "title": "ユーザー・アクセス",
+      "subtitle": "住人・ゲストのPINコード、RFID/NFCバッジ、脅迫時解除コードを管理します。"
+    },
+    "zonesTab": {
+      "title": "ゾーン・人物",
+      "subtitle": "在宅検知のためにHome Assistantの自宅ゾーンと追跡する人物を設定します。"
+    },
+    "logicsTab": {
+      "title": "ロジック・スケジュール",
+      "subtitle": "検知ルール、位置情報オートメーション、モード別の自動警戒・解除スケジュールを調整します。"
     }
   },
   "tts": {
@@ -747,5 +765,26 @@
     "remove": "削除",
     "searchPlaceholder": "検索…",
     "noResults": "結果がありません"
+  },
+  "medias": {
+    "title": "メディア・録画",
+    "subtitle": "Sentinelleがローカルストレージに保存した動画とスナップショットを閲覧・絞り込み・再生・削除できます。",
+    "filterAll": "すべて",
+    "filterVideos": "動画",
+    "filterSnapshots": "スナップショット",
+    "refresh": "更新",
+    "empty": "ローカルフォルダに録画が見つかりません。",
+    "localDisabledHint": "動画やスナップショットを保存するには「設定 → ストレージ」でローカル保存を有効にしてください。",
+    "folderLabel": "フォルダ: {folder}",
+    "colName": "録画名",
+    "colDate": "録画日時",
+    "colSize": "サイズ",
+    "colActions": "操作",
+    "typeVideo": "動画",
+    "typeSnapshot": "スナップショット",
+    "deleteAria": "{name} を削除",
+    "closePlayer": "プレーヤーを閉じる",
+    "playerError": "このメディアファイルを読み込めませんでした。",
+    "loading": "メディアを読み込み中…"
   }
 }

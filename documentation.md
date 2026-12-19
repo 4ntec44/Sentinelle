@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.3.9)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.0)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -10,16 +10,17 @@ Ce document décrit de façon exhaustive l’ensemble des paramètres disponible
 2. [Tableau de bord & Clavier PIN / RFID](#2-tableau-de-bord--clavier-pin--rfid)
 3. [Onglet Équipements](#3-onglet-équipements)
 4. [Onglet Journal](#4-onglet-journal)
-5. [Paramètres → Modes d’armement](#5-paramètres--modes-darmement)
-6. [Paramètres → Capteurs](#6-paramètres--capteurs)
-7. [Paramètres → Caméras & Sirènes](#7-paramètres--caméras--sirènes)
-8. [Paramètres → Diffuseurs](#8-paramètres--diffuseurs)
-9. [Paramètres → Stockage](#9-paramètres--stockage)
-10. [Paramètres → Utilisateurs](#10-paramètres--utilisateurs)
-11. [Paramètres → Zones & Personnes](#11-paramètres--zones--personnes)
-12. [Paramètres → Logiques](#12-paramètres--logiques)
-13. [Paramètres → Interface](#13-paramètres--interface)
-14. [Comportements de sécurité transversaux](#14-comportements-de-sécurité-transversaux)
+5. [Onglet Médias](#5-onglet-médias)
+6. [Paramètres → Modes d’armement](#6-paramètres--modes-darmement)
+7. [Paramètres → Capteurs](#7-paramètres--capteurs)
+8. [Paramètres → Caméras & Sirènes](#8-paramètres--caméras--sirènes)
+9. [Paramètres → Diffuseurs](#9-paramètres--diffuseurs)
+10. [Paramètres → Stockage](#10-paramètres--stockage)
+11. [Paramètres → Utilisateurs](#11-paramètres--utilisateurs)
+12. [Paramètres → Zones & Personnes](#12-paramètres--zones--personnes)
+13. [Paramètres → Logiques](#13-paramètres--logiques)
+14. [Paramètres → Interface](#14-paramètres--interface)
+15. [Comportements de sécurité transversaux](#15-comportements-de-sécurité-transversaux)
 
 ---
 
@@ -78,7 +79,17 @@ Historique chronologique des 60 derniers évènements (changements d’état, au
 
 ---
 
-## 5. Paramètres → Modes d’armement
+## 5. Onglet Médias
+
+Placé juste après l’onglet **Journal**, l’onglet **Médias** recense l’ensemble des captures vidéo et instantanés stockés dans le dossier local configuré (*Paramètres → Stockage*).
+- **Classement & filtres** : tri automatique par **date décroissante** avec filtres **Tous**, **Vidéos** et **Instantanés** (et compteurs associés).
+- **Métadonnées affichées** : **Nom d’enregistrement**, **Date d’enregistrement** et **Taille** du fichier.
+- **Lecteur intégré** : cliquer sur le nom d’un enregistrement ouvre directement le lecteur vidéo ou la visionneuse d’image dans la page (chargement sécurisé authentifié sous Home Assistant via `/api/sentinelle/media/<fichier>`).
+- **Suppression** : chaque ligne dispose d’un bouton de suppression effaçant définitivement le fichier local et journalisant l’opération.
+
+---
+
+## 6. Paramètres → Modes d’armement
 
 Sentinelle gère 3 modes d’armement distincts : **Présent** (`armed_home`), **Absent** (`armed_away`) et **Nuit** (`armed_night`).
 
@@ -292,4 +303,5 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 - **Persistance locale** : toute la configuration (capteurs, caméras, sirènes, enceintes, règles TTS, mode push/script personnalisé, stockage Local/WebDAV/FTP, utilisateurs, invités, zones, logiques, planifications, état du panneau latéral, langue) est enregistrée de façon persistante dans `.storage/sentinelle.state` sur Home Assistant.
 - **Écoute temps réel** : tous les capteurs surveillés et capteurs de mouvement liés aux caméras sont écoutés en direct via `async_track_state_change_event`.
-- **Sécurité des secrets** : aucun code PIN (utilisateur, invité ou contrainte) ni mot de passe (WebDAV, FTP) n’est renvoyé en clair vers le navigateur après enregistrement.
+- **Sécurité des secrets & saisie** : aucun code PIN (utilisateur, invité ou contrainte) ni mot de passe (WebDAV, FTP) n’est renvoyé en clair vers le navigateur après enregistrement. Tous les champs de type mot de passe/code disposent d’un bouton œil **afficher / masquer** pendant la saisie.
+- **Ergonomie des paramètres** : tous les onglets de **Paramètres** partagent un en-tête global unifié présentant le titre et le rôle de l’onglet, ainsi que des bandeaux de section distincts pour faciliter la lecture.

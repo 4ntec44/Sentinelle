@@ -16,7 +16,9 @@
     "serverError": "Erreur serveur",
     "invalidPin": "Code invalide",
     "rfidDenied": "Badge RFID refusé",
-    "actionImpossible": "Action impossible"
+    "actionImpossible": "Action impossible",
+    "medias": "Médias",
+    "mediasShort": "Médias"
   },
   "pwa": {
     "installApp": "Installer l’app",
@@ -603,6 +605,22 @@
       "errPinInvalid": "Le code PIN doit contenir entre 4 et 8 chiffres.",
       "errDateRange": "La date de fin doit être postérieure ou égale à la date de début.",
       "errDaysRequired": "Veuillez sélectionner au moins un jour de la semaine."
+    },
+    "broadcastersTab": {
+      "title": "Diffuseurs & notifications",
+      "subtitle": "Configurez vos enceintes connectées pour les annonces vocales TTS ainsi que vos canaux de notifications mobiles."
+    },
+    "usersTab": {
+      "title": "Utilisateurs & accès",
+      "subtitle": "Gérez les codes PIN des résidents et invités, les badges RFID/NFC et le code de désarmement sous contrainte."
+    },
+    "zonesTab": {
+      "title": "Zones & personnes",
+      "subtitle": "Définissez la zone du domicile et les personnes suivies par Home Assistant pour la détection de présence."
+    },
+    "logicsTab": {
+      "title": "Logiques & planification",
+      "subtitle": "Ajustez les règles de détection, les automatismes de géolocalisation et les horaires d’armement/désarmement par mode."
     }
   },
   "tts": {
@@ -747,5 +765,26 @@
     "remove": "Retirer",
     "searchPlaceholder": "Rechercher…",
     "noResults": "Aucun résultat"
+  },
+  "medias": {
+    "title": "Médias & enregistrements",
+    "subtitle": "Consultez, filtrez, lisez et supprimez les vidéos et instantanés enregistrés par Sentinelle dans le stockage local.",
+    "filterAll": "Tous",
+    "filterVideos": "Vidéos",
+    "filterSnapshots": "Instantanés",
+    "refresh": "Actualiser",
+    "empty": "Aucun enregistrement trouvé dans le dossier local.",
+    "localDisabledHint": "Activez le stockage local dans Paramètres → Stockage pour enregistrer les vidéos et instantanés.",
+    "folderLabel": "Dossier : {folder}",
+    "colName": "Nom d’enregistrement",
+    "colDate": "Date d’enregistrement",
+    "colSize": "Taille",
+    "colActions": "Actions",
+    "typeVideo": "Vidéo",
+    "typeSnapshot": "Instantané",
+    "deleteAria": "Supprimer {name}",
+    "closePlayer": "Fermer le lecteur",
+    "playerError": "Impossible de charger ce média.",
+    "loading": "Chargement des médias…"
   }
 }

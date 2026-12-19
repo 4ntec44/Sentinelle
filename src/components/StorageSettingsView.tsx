@@ -13,6 +13,8 @@ import {
 import type { AlarmSystemState, StorageConfig } from '../types/alarm';
 import { useI18n } from '../translations';
 import { SearchableSelect } from './SearchableSelect';
+import { PasswordInput } from './PasswordInput';
+import { SettingsCardHeader, SettingsTabHeader } from './SettingsSectionHeader';
 
 interface StorageSettingsViewProps {
   system: AlarmSystemState;
@@ -246,58 +248,44 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-900">
-            {t('settings.storageSection.title')}
-          </h2>
-          <p className="text-xs text-slate-500 mt-1 max-w-3xl">
-            {t('settings.storageSection.subtitle')}
-          </p>
-        </div>
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer shrink-0"
-        >
-          {saving ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : saveSuccess ? (
-            <Check className="w-4 h-4 text-emerald-400" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
-          <span>
-            {saveSuccess
-              ? t('settings.storageSection.saved')
-              : t('settings.storageSection.saveBtn')}
-          </span>
-        </button>
-      </div>
+      {/* Uniform Tab Header */}
+      <SettingsTabHeader
+        title={t('settings.storageSection.title')}
+        subtitle={t('settings.storageSection.subtitle')}
+        icon={<HardDrive className="w-5 h-5" />}
+        actions={
+          <button
+            type="submit"
+            disabled={saving}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer shrink-0"
+          >
+            {saving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : saveSuccess ? (
+              <Check className="w-4 h-4 text-emerald-400" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            <span>
+              {saveSuccess
+                ? t('settings.storageSection.saved')
+                : t('settings.storageSection.saveBtn')}
+            </span>
+          </button>
+        }
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         {/* 1. Local Storage */}
-        <section className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-          <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                <HardDrive className="w-4 h-4 text-slate-700" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-slate-900">
-                  {t('settings.storageSection.localTitle')}
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  {t('settings.storageSection.localDesc')}
-                </p>
-              </div>
-            </div>
-            {renderSwitch(localEnabled, t('settings.storageSection.localTitle'), () =>
+        <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
+          <SettingsCardHeader
+            title={t('settings.storageSection.localTitle')}
+            subtitle={t('settings.storageSection.localDesc')}
+            icon={<HardDrive className="w-4 h-4" />}
+            actions={renderSwitch(localEnabled, t('settings.storageSection.localTitle'), () =>
               void handleToggle('local', !localEnabled)
             )}
-          </div>
+          />
 
           <div className={localEnabled ? 'space-y-3' : 'space-y-3 opacity-60'}>
             <div>
@@ -329,25 +317,15 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
         </section>
 
         {/* 2. WebDAV Storage */}
-        <section className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-          <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                <Cloud className="w-4 h-4 text-slate-700" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-slate-900">
-                  {t('settings.storageSection.webdavTitle')}
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  {t('settings.storageSection.webdavDesc')}
-                </p>
-              </div>
-            </div>
-            {renderSwitch(webdavEnabled, t('settings.storageSection.webdavTitle'), () =>
+        <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
+          <SettingsCardHeader
+            title={t('settings.storageSection.webdavTitle')}
+            subtitle={t('settings.storageSection.webdavDesc')}
+            icon={<Cloud className="w-4 h-4" />}
+            actions={renderSwitch(webdavEnabled, t('settings.storageSection.webdavTitle'), () =>
               void handleToggle('webdav', !webdavEnabled)
             )}
-          </div>
+          />
 
           <div className={webdavEnabled ? 'space-y-3' : 'space-y-3 opacity-60'}>
             <div>
@@ -387,8 +365,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 {t('settings.storageSection.passwordLabel')}
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 value={webdavPassword}
                 onChange={(e) => {
@@ -450,25 +427,15 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
         </section>
 
         {/* 3. FTP Storage */}
-        <section className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-          <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                <Server className="w-4 h-4 text-slate-700" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-slate-900">
-                  {t('settings.storageSection.ftpTitle')}
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  {t('settings.storageSection.ftpDesc')}
-                </p>
-              </div>
-            </div>
-            {renderSwitch(ftpEnabled, t('settings.storageSection.ftpTitle'), () =>
+        <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
+          <SettingsCardHeader
+            title={t('settings.storageSection.ftpTitle')}
+            subtitle={t('settings.storageSection.ftpDesc')}
+            icon={<Server className="w-4 h-4" />}
+            actions={renderSwitch(ftpEnabled, t('settings.storageSection.ftpTitle'), () =>
               void handleToggle('ftp', !ftpEnabled)
             )}
-          </div>
+          />
 
           <div className={ftpEnabled ? 'space-y-3' : 'space-y-3 opacity-60'}>
             <div className="grid grid-cols-3 gap-2.5">
@@ -526,8 +493,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 {t('settings.storageSection.passwordLabel')}
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 value={ftpPassword}
                 onChange={(e) => {

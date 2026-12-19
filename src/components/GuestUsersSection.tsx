@@ -17,6 +17,8 @@ import type {
 } from '../types/alarm';
 import { useI18n } from '../translations';
 import { SearchableSelect } from './SearchableSelect';
+import { PasswordInput } from './PasswordInput';
+import { SettingsCardHeader } from './SettingsSectionHeader';
 
 interface GuestUsersSectionProps {
   guests: GuestPinUser[];
@@ -201,30 +203,21 @@ export const GuestUsersSection: React.FC<GuestUsersSectionProps> = ({
 
   return (
     <section className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-100">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
-            <UserPlus className="w-5 h-5 text-slate-700" />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              {t('settings.guestsSection.title')}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {t('settings.guestsSection.subtitle')}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t('settings.guestsSection.addGuest')}</span>
-        </button>
-      </div>
+      <SettingsCardHeader
+        title={t('settings.guestsSection.title')}
+        subtitle={t('settings.guestsSection.subtitle')}
+        icon={<UserPlus className="w-4 h-4" />}
+        actions={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('settings.guestsSection.addGuest')}</span>
+          </button>
+        }
+      />
 
       {/* Out-of-period alert recipients selector */}
       <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
@@ -415,8 +408,7 @@ export const GuestUsersSection: React.FC<GuestUsersSectionProps> = ({
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     {t('settings.guestsSection.pinLabel')} {!editingId ? '*' : ''}
                   </label>
-                  <input
-                    type="password"
+                  <PasswordInput
                     inputMode="numeric"
                     required={!editingId}
                     value={code}

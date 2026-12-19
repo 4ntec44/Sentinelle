@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Film,
   LayoutDashboard,
   ScrollText,
   Server,
@@ -31,10 +32,11 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButto
 import { DashboardView } from './components/DashboardView';
 import { EquipmentsView } from './components/EquipmentsView';
 import { JournalView } from './components/JournalView';
+import { MediasView } from './components/MediasView';
 import { SettingsView, type SettingsSection } from './components/SettingsView';
 import { HomeAssistantView } from './components/HomeAssistantView';
 
-type TabKey = 'dashboard' | 'equipments' | 'journal' | 'settings' | 'ha';
+type TabKey = 'dashboard' | 'equipments' | 'journal' | 'medias' | 'settings' | 'ha';
 
 export default function App() {
   const [system, setSystem] = useState<AlarmSystemState | null>(null);
@@ -57,6 +59,7 @@ export default function App() {
       { key: 'dashboard', label: t('nav.dashboard'), shortLabel: t('nav.dashboardShort') },
       { key: 'equipments', label: t('nav.equipments'), shortLabel: t('nav.equipmentsShort') },
       { key: 'journal', label: t('nav.journal'), shortLabel: t('nav.journalShort') },
+      { key: 'medias', label: t('nav.medias'), shortLabel: t('nav.mediasShort') },
       { key: 'settings', label: t('nav.settings'), shortLabel: t('nav.settingsShort') },
       { key: 'ha', label: t('nav.ha'), shortLabel: t('nav.haShort') },
     ],
@@ -238,6 +241,8 @@ export default function App() {
         return <SlidersHorizontal className="w-5 h-5" />;
       case 'journal':
         return <ScrollText className="w-5 h-5" />;
+      case 'medias':
+        return <Film className="w-5 h-5" />;
       case 'settings':
         return <Sliders className="w-5 h-5" />;
       case 'ha':
@@ -414,6 +419,8 @@ export default function App() {
                 onClearEvents={() => wrapAction(() => apiCall('/api/events/clear', {}))}
               />
             )}
+
+            {activeTab === 'medias' && <MediasView system={system} />}
 
             {activeTab === 'settings' && (
               <SettingsView
@@ -670,7 +677,7 @@ export default function App() {
       {!isHaCard && (
         <nav
           aria-label={t('nav.ariaMobile')}
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 h-14 pb-safe"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-6 h-14 pb-safe"
         >
           {navItems.map((item) => {
             const active = activeTab === item.key;

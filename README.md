@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.3.9`  
+**Version :** `1.4.0`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** HACS & installation manuelle (`local_push`)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
 
@@ -83,6 +83,13 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - **Notification de sortie de zone** : option On/Off alertant par notification mobile lorsqu’une personne quitte la zone alors que l’alarme n’est pas armée.
   - **Zones & Personnes** : cadres **Zones** et **Personnes** avec boutons de simulation intelligents (*Simuler Présent* désactivé si déjà présent, *Simuler Absent* désactivé si déjà absent).
   - **Planification horaire multiple** : cadre dédié permettant d’ajouter, activer/désactiver et supprimer **plusieurs plages horaires par mode** (ex. mode Nuit en semaine 23h00–06h00 et le week-end 00h00–08h00) exécutées automatiquement chaque minute.
+- **Onglet Médias** (placé après **Journal**) :
+  - Liste tous les enregistrements (vidéos et instantanés) stockés dans le dossier local configuré, classés par **date décroissante**.
+  - Filtres **Tous / Vidéos / Instantanés** avec compteurs, affichage du **nom**, de la **date d’enregistrement** et de la **taille**.
+  - **Lecteur intégré** directement dans la page (clic sur le nom du média, chargement authentifié dans Home Assistant) et bouton de **suppression** par média.
+- **Ergonomie des paramètres & mots de passe** :
+  - Bouton **afficher / masquer** sur tous les champs mot de passe et code PIN/contrainte.
+  - En-têtes d’onglets uniformisés et bandeaux de titre de section distincts sur l’ensemble des onglets de **Paramètres**.
 - **Interface multilingue** :
   - Prise en charge complète de 6 langues : Français (`fr`), Anglais (`en`), Espagnol (`es`), Italien (`it`), Japonais (`ja`) et Chinois simplifié (`zh-Hans`).
 

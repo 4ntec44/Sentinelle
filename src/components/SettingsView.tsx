@@ -72,6 +72,8 @@ import { CamerasSirensView } from './CamerasSirensView';
 import { SearchableSelect } from './SearchableSelect';
 import { GuestUsersSection } from './GuestUsersSection';
 import { StorageSettingsView } from './StorageSettingsView';
+import { PasswordInput } from './PasswordInput';
+import { SettingsCardHeader, SettingsTabHeader } from './SettingsSectionHeader';
 
 export type SettingsSection =
   | 'modes'
@@ -719,12 +721,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* SECTION 0 : MODES D'ARMEMENT */}
       {showModes && (
         <section className="space-y-4">
-          <div>
-            <h2 className="text-xl font-semibold text-slate-900">
-              {t('settings.modesSection.title')}
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">{t('settings.modesSection.subtitle')}</p>
-          </div>
+          <SettingsTabHeader
+            title={t('settings.modesSection.title')}
+            subtitle={t('settings.modesSection.subtitle')}
+            icon={<Shield className="w-5 h-5" />}
+          />
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {MODE_ORDER.map((modeKey) => {
@@ -746,16 +747,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }`}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                    <div className="-mx-5 -mt-5 px-5 py-3.5 mb-3 rounded-t-2xl border-b border-l-4 border-l-slate-900 bg-slate-100/80 border-slate-200 flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-center shrink-0">
                           {modeIcon(modeKey)}
                         </div>
-                        <div>
-                          <h3 className="text-base font-semibold text-slate-900">
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold uppercase tracking-wide text-slate-900 leading-snug truncate">
                             {t('settings.modesSection.modeTitle', { label: modeLabel })}
                           </h3>
-                          <div className="text-xs text-slate-500 tabular-nums">
+                          <div className="text-xs text-slate-600 tabular-nums">
                             {t('settings.modesSection.activeIntrusion', {
                               active: activeCount,
                               total: totalConfigurable,
@@ -768,7 +769,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         onClick={() =>
                           void onUpdateModeConfig(modeKey, { enabled: !cfg.enabled })
                         }
-                        className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${
+                        className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${
                           cfg.enabled
                             ? 'bg-emerald-600 border-emerald-700 text-white'
                             : 'bg-white border-slate-300 text-slate-600'
@@ -947,53 +948,52 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* SECTION 1 : CAPTEURS */}
       {showSensors && (
-        <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100">
-            <div>
-              <h2 className="text-xl font-semibold text-slate-900">
-                {t('settings.sensorsSection.title')}
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">{t('settings.sensorsSection.subtitle')}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={polling}
-                onClick={async () => {
-                  setPolling(true);
-                  try {
-                    await onPollSensors();
-                  } finally {
-                    setPolling(false);
-                  }
-                }}
-                className="min-h-[42px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <RefreshCw className={`w-4 h-4 ${polling ? 'animate-spin' : ''}`} />
-                <span>
-                  {polling
-                    ? t('settings.sensorsSection.polling')
-                    : t('settings.sensorsSection.pollNetwork')}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!showAddSensor) {
-                    void loadHaEntities();
-                  }
-                  setShowAddSensor((v) => !v);
-                }}
-                className="min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{t('settings.sensorsSection.addSensor')}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Global Equipment Summary Metrics */}
-          <div className="my-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="space-y-6">
+          <SettingsTabHeader
+            title={t('settings.sensorsSection.title')}
+            subtitle={t('settings.sensorsSection.subtitle')}
+            icon={<DoorOpen className="w-5 h-5" />}
+            actions={
+              <>
+                <button
+                  type="button"
+                  disabled={polling}
+                  onClick={async () => {
+                    setPolling(true);
+                    try {
+                      await onPollSensors();
+                    } finally {
+                      setPolling(false);
+                    }
+                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-800 text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <RefreshCw className={`w-4 h-4 ${polling ? 'animate-spin' : ''}`} />
+                  <span>
+                    {polling
+                      ? t('settings.sensorsSection.polling')
+                      : t('settings.sensorsSection.pollNetwork')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!showAddSensor) {
+                      void loadHaEntities();
+                    }
+                    setShowAddSensor((v) => !v);
+                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t('settings.sensorsSection.addSensor')}</span>
+                </button>
+              </>
+            }
+          />
+          <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6">
+            {/* Global Equipment Summary Metrics */}
+            <div className="mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex items-start justify-between gap-3">
               <div>
                 <div className="text-xs font-medium text-slate-500">
@@ -1521,16 +1521,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* Claviers Physiques déportés */}
           <div className="mt-6 pt-6 border-t border-slate-200 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                  <Keyboard className="w-4 h-4 text-slate-700" />
+            <div className="rounded-xl bg-slate-100/80 border border-slate-200 border-l-4 border-l-slate-900 px-4 py-3 flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-center shrink-0">
+                  <Keyboard className="w-4 h-4 text-slate-800" />
                 </div>
-                <div>
-                  <h3 className="text-base font-semibold text-slate-900">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold uppercase tracking-wide text-slate-900 leading-snug">
                     {t('settings.sensorsSection.physicalKeypadsTitle')}
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5 leading-snug">
                     {t('settings.sensorsSection.physicalKeypadsSubtitle')}
                   </p>
                 </div>
@@ -1660,11 +1660,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
         </section>
+        </div>
       )}
 
       {/* SECTION 2 : DIFFUSEURS (Enceintes CRUD + TTS + Push Mobile + Paramétrage Alerte Contrainte) */}
       {showBroadcasters && (
         <div className="space-y-6">
+          <SettingsTabHeader
+            title={t('settings.broadcastersTab.title')}
+            subtitle={t('settings.broadcastersTab.subtitle')}
+            icon={<Megaphone className="w-5 h-5" />}
+          />
+
           <TtsView
             system={system}
             availableSpeakers={haSpeakersCatalog}
@@ -1676,29 +1683,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           />
 
           <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  {t('settings.broadcastersSection.title')}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {t('settings.broadcastersSection.subtitle')}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void onTogglePushMobile(!pushMobileEnabled)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer shrink-0 transition-colors ${
-                  pushMobileEnabled
-                    ? 'bg-emerald-600 border-emerald-700 text-white'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {pushMobileEnabled
-                  ? t('settings.broadcastersSection.pushMobileOn')
-                  : t('settings.broadcastersSection.pushMobileOff')}
-              </button>
-            </div>
+            <SettingsCardHeader
+              title={t('settings.broadcastersSection.title')}
+              subtitle={t('settings.broadcastersSection.subtitle')}
+              icon={<Smartphone className="w-4 h-4" />}
+              actions={
+                <button
+                  type="button"
+                  onClick={() => void onTogglePushMobile(!pushMobileEnabled)}
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer shrink-0 transition-colors ${
+                    pushMobileEnabled
+                      ? 'bg-emerald-600 border-emerald-700 text-white'
+                      : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {pushMobileEnabled
+                    ? t('settings.broadcastersSection.pushMobileOn')
+                    : t('settings.broadcastersSection.pushMobileOff')}
+                </button>
+              }
+            />
 
             {/* Home Assistant notify.mobile_app Controls */}
             <div className="space-y-4">
@@ -2140,20 +2144,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* SECTION 3 : UTILISATEURS (Codes PIN masqués ****** + Badges RFID/NFC + Code sous contrainte) */}
       {showUsers && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          <SettingsTabHeader
+            title={t('settings.usersTab.title')}
+            subtitle={t('settings.usersTab.subtitle')}
+            icon={<Users className="w-5 h-5" />}
+          />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* PIN Users */}
-          <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 flex flex-col gap-4">
-            <div className="flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-slate-700" />
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  {t('settings.usersSection.pinTitle')}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {t('settings.usersSection.pinSubtitle')}
-                </p>
-              </div>
-            </div>
+          <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
+            <SettingsCardHeader
+              title={t('settings.usersSection.pinTitle')}
+              subtitle={t('settings.usersSection.pinSubtitle')}
+              icon={<KeyRound className="w-4 h-4" />}
+            />
 
             <form
               onSubmit={(e) => {
@@ -2173,15 +2177,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 placeholder={t('settings.usersSection.namePlaceholder')}
                 className="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
               />
-              <input
-                type="password"
+              <PasswordInput
                 inputMode="numeric"
                 required
                 pattern="\d{4,8}"
                 value={pinCode}
                 onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
                 placeholder={t('settings.usersSection.pinPlaceholder')}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
               />
               <SearchableSelect
                 value={pinRole}
@@ -2241,18 +2244,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </section>
 
           {/* RFID Badges */}
-          <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 flex flex-col gap-4">
-            <div className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-slate-700" />
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  {t('settings.usersSection.rfidTitle')}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {t('settings.usersSection.rfidSubtitle')}
-                </p>
-              </div>
-            </div>
+          <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
+            <SettingsCardHeader
+              title={t('settings.usersSection.rfidTitle')}
+              subtitle={t('settings.usersSection.rfidSubtitle')}
+              icon={<CreditCard className="w-4 h-4" />}
+            />
 
             <form
               onSubmit={(e) => {
@@ -2335,39 +2332,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* Duress Disarm Code Configuration */}
           <section className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-100">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center shrink-0">
-                  <ShieldAlert className="w-5 h-5 text-red-600" />
-                </div>
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900">
-                    {t('settings.usersSection.duressTitle')}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {t('settings.usersSection.duressSubtitle')}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  void onUpdateDuressConfig({
-                    enabled: !system.duressConfig?.enabled,
-                  })
-                }
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer shrink-0 transition-colors ${
-                  system.duressConfig?.enabled
-                    ? 'bg-emerald-600 border-emerald-700 text-white'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {system.duressConfig?.enabled
-                  ? t('settings.usersSection.duressEnabled')
-                  : t('settings.usersSection.duressDisabled')}
-              </button>
-            </div>
+            <SettingsCardHeader
+              title={t('settings.usersSection.duressTitle')}
+              subtitle={t('settings.usersSection.duressSubtitle')}
+              icon={<ShieldAlert className="w-4 h-4" />}
+              accent="red"
+              actions={
+                <button
+                  type="button"
+                  onClick={() =>
+                    void onUpdateDuressConfig({
+                      enabled: !system.duressConfig?.enabled,
+                    })
+                  }
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer shrink-0 transition-colors ${
+                    system.duressConfig?.enabled
+                      ? 'bg-emerald-600 border-emerald-700 text-white'
+                      : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {system.duressConfig?.enabled
+                    ? t('settings.usersSection.duressEnabled')
+                    : t('settings.usersSection.duressDisabled')}
+                </button>
+              }
+            />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <form
@@ -2386,15 +2375,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   {t('settings.usersSection.duressCodeLabel')}
                 </label>
                 <div className="flex gap-2">
-                  <input
-                    type="password"
+                  <PasswordInput
                     inputMode="numeric"
                     required
                     pattern="\d{4,8}"
                     value={duressCode}
                     onChange={(e) => setDuressCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
                     placeholder="******"
-                    className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
+                    wrapperClassName="flex-1"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
                   />
                   <button
                     type="submit"
@@ -2436,6 +2425,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onDeleteGuest={onDeleteGuest}
             onUpdateRecipients={onUpdateGuestRecipients}
           />
+          </div>
         </div>
       )}
 
@@ -2470,22 +2460,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* SECTION 5 : ZONES & PERSONNES */}
       {showZonesPersons && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          <SettingsTabHeader
+            title={t('settings.zonesTab.title')}
+            subtitle={t('settings.zonesTab.subtitle')}
+            icon={<MapPin className="w-5 h-5" />}
+          />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Zones HA */}
           <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
-            <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
-              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                <MapPin className="w-4 h-4 text-slate-700" />
-              </div>
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  {t('settings.zonesPersonsSection.zonesTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {t('settings.zonesPersonsSection.zonesSubtitle')}
-                </p>
-              </div>
-            </div>
+            <SettingsCardHeader
+              title={t('settings.zonesPersonsSection.zonesTitle')}
+              subtitle={t('settings.zonesPersonsSection.zonesSubtitle')}
+              icon={<MapPin className="w-4 h-4" />}
+            />
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -2568,19 +2556,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* Personnes HA */}
           <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
-            <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
-              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                <UserCheck className="w-4 h-4 text-slate-700" />
-              </div>
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  {t('settings.zonesPersonsSection.personsTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {t('settings.zonesPersonsSection.personsSubtitle')}
-                </p>
-              </div>
-            </div>
+            <SettingsCardHeader
+              title={t('settings.zonesPersonsSection.personsTitle')}
+              subtitle={t('settings.zonesPersonsSection.personsSubtitle')}
+              icon={<UserCheck className="w-4 h-4" />}
+            />
 
             <div className="space-y-2.5">
               {(system.haPersons || []).map((person) => {
@@ -2659,27 +2639,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               })}
             </div>
           </section>
+          </div>
         </div>
       )}
 
       {/* SECTION 6 : LOGIQUES (Comportements & détections + Géolocalisation) */}
       {showLogics && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          <SettingsTabHeader
+            title={t('settings.logicsTab.title')}
+            subtitle={t('settings.logicsTab.subtitle')}
+            icon={<Cpu className="w-5 h-5" />}
+          />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Comportements & détections */}
           <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
-            <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
-              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-4 h-4 text-slate-700" />
-              </div>
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  {t('settings.logicsSection.behaviorsTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {t('settings.logicsSection.behaviorsSubtitle')}
-                </p>
-              </div>
-            </div>
+            <SettingsCardHeader
+              title={t('settings.logicsSection.behaviorsTitle')}
+              subtitle={t('settings.logicsSection.behaviorsSubtitle')}
+              icon={<ShieldAlert className="w-4 h-4" />}
+            />
 
             {/* Confirmation d'intrusion switch */}
             <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
@@ -2784,19 +2763,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* Géolocalisation */}
           <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
-            <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
-              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                <MapPin className="w-4 h-4 text-slate-700" />
-              </div>
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  {t('settings.logicsSection.geoTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {t('settings.logicsSection.geoSubtitle')}
-                </p>
-              </div>
-            </div>
+            <SettingsCardHeader
+              title={t('settings.logicsSection.geoTitle')}
+              subtitle={t('settings.logicsSection.geoSubtitle')}
+              icon={<MapPin className="w-4 h-4" />}
+            />
 
             {/* Armement automatique géolocalisé */}
             <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
@@ -2930,19 +2901,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* Planification (Armement / Désarmement automatique par mode) */}
           <section className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
-            <div className="flex items-start gap-3 pb-3 border-b border-slate-100">
-              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                <CalendarClock className="w-4 h-4 text-slate-700" />
-              </div>
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  {t('settings.logicsSection.scheduleTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {t('settings.logicsSection.scheduleSubtitle')}
-                </p>
-              </div>
-            </div>
+            <SettingsCardHeader
+              title={t('settings.logicsSection.scheduleTitle')}
+              subtitle={t('settings.logicsSection.scheduleSubtitle')}
+              icon={<CalendarClock className="w-4 h-4" />}
+            />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
               {MODE_ORDER.map((modeKey) => {
@@ -3182,42 +3145,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               })}
             </div>
           </section>
+          </div>
         </div>
       )}
 
       {/* SECTION 7 : INTERFACE (Sélection de la langue) */}
       {showInterface && (
-        <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-100">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-                <Globe className="w-5 h-5" />
+        <div className="space-y-6">
+          <SettingsTabHeader
+            title={t('settings.interfaceSection.title')}
+            subtitle={t('settings.interfaceSection.subtitle')}
+            icon={<Globe className="w-5 h-5" />}
+            actions={
+              <div className="rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2 text-right">
+                <div className="text-[11px] text-slate-500">
+                  {t('settings.interfaceSection.activeLanguageLabel')}
+                </div>
+                <div className="text-sm font-semibold text-slate-900">
+                  {languageMeta.nativeName}{' '}
+                  <span className="font-mono text-xs text-slate-500">({languageMeta.locale})</span>
+                </div>
               </div>
-              <div>
-                <h2 className="text-xl font-semibold text-slate-900">
-                  {t('settings.interfaceSection.title')}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {t('settings.interfaceSection.subtitle')}
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2 text-right">
-              <div className="text-[11px] text-slate-500">
-                {t('settings.interfaceSection.activeLanguageLabel')}
-              </div>
-              <div className="text-sm font-semibold text-slate-900">
-                {languageMeta.nativeName}{' '}
-                <span className="font-mono text-xs text-slate-500">({languageMeta.locale})</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900">
-              {t('settings.interfaceSection.languagesHeading')}
-            </h3>
+            }
+          />
+          <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-6">
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-slate-900">
+                {t('settings.interfaceSection.languagesHeading')}
+              </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {LANGUAGES.map((lang) => {
@@ -3272,7 +3227,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <p>{t('settings.interfaceSection.ttsHint')}</p>
             <p>{t('settings.interfaceSection.haHint')}</p>
           </div>
-        </section>
+          </section>
+        </div>
       )}
 
       {scriptModalOpen && scriptDraft && (
