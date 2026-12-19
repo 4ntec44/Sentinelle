@@ -144,6 +144,7 @@ export interface RfidBadge {
   uid: string;
   label: string;
   userName: string;
+  targetMode?: ArmMode;
   active: boolean;
   scanCount: number;
   lastScannedAt?: string;
@@ -262,6 +263,9 @@ export interface HaScriptOption {
 export interface StorageLocalConfig {
   enabled: boolean;
   folder: string;
+  maxFiles?: number;
+  maxSizeMb?: number;
+  maxTriggerMinutes?: number;
 }
 
 export interface StorageWebDavConfig {
@@ -311,6 +315,7 @@ export interface AlarmSystemState {
   triggerReason: string | null;
   lastUpdatedAt: string;
   lastAuthBy: string | null;
+  isAdmin?: boolean;
   language?: LanguageCode;
   pushMobileEnabled: boolean;
   pushNotificationMode?: PushNotificationMode;

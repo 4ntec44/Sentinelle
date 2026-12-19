@@ -39,6 +39,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
   const { t } = useI18n();
   const isDisarmed = alarmState === 'disarmed';
   const [selectedMode, setSelectedMode] = useState<ArmMode>('armed_away');
+  const [modeManuallySelected, setModeManuallySelected] = useState(false);
   const [armedAction, setArmedAction] = useState<'disarm' | ArmMode>('disarm');
   const [pin, setPin] = useState('');
   const [customUid, setCustomUid] = useState('');
@@ -46,6 +47,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
   const [nfcReading, setNfcReading] = useState(false);
 
   useEffect(() => {
+    setModeManuallySelected(false);
     if (!isDisarmed) {
       setArmedAction('disarm');
     }
@@ -68,6 +70,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
   const handleModeIconClick = async (mode: ArmMode) => {
     if (isDisarmed) {
       setSelectedMode(mode);
+      setModeManuallySelected(true);
     } else {
       setArmedAction(mode);
     }
@@ -398,25 +401,32 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
         </div>
 
         <div className="grid grid-cols-1 gap-2">
-          {rfidBadges.map((badge) => (
-            <button
-              key={badge.id}
-              type="button"
-              disabled={busy}
-              onClick={() => void onRfidScan(badge.uid, effectiveMode, effectiveAction)}
-              className="min-h-[44px] w-full rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 px-3 py-2 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-            >
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-white truncate">{badge.label}</div>
-                <div className="text-[11px] font-mono text-slate-400 truncate">
-                  {badge.uid} · {badge.active ? t('keypad.active') : t('keypad.revoked')}
+          {rfidBadges.map((badge) => {
+            const badgeMode: ArmMode =
+              badge.targetMode && !modeManuallySelected ? badge.targetMode : effectiveMode;
+            return (
+              <button
+                key={badge.id}
+                type="button"
+                disabled={busy}
+                onClick={() => void onRfidScan(badge.uid, badgeMode, effectiveAction)}
+                className="min-h-[44px] w-full rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 px-3 py-2 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-white truncate">{badge.label}</div>
+                  <div className="text-[11px] font-mono text-slate-400 truncate">
+                    {badge.uid} · {t(`modes.${badge.targetMode || 'armed_away'}.label`)} ·{' '}
+                    {badge.active ? t('keypad.active') : t('keypad.revoked')}
+                  </div>
                 </div>
-              </div>
-              <span className="text-xs font-medium text-emerald-400 shrink-0 whitespace-nowrap">
-                {effectiveAction === 'arm' ? t('keypad.scanArm') : t('keypad.scanDisarm')}
-              </span>
-            </button>
-          ))}
+                <span className="text-xs font-medium text-emerald-400 shrink-0 whitespace-nowrap">
+                  {effectiveAction === 'arm'
+                    ? `${t('keypad.scanArm')} (${t(`modes.${badgeMode}.label`)})`
+                    : t('keypad.scanDisarm')}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <form

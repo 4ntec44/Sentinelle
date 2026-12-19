@@ -43,6 +43,7 @@ export interface HassLike {
   areas?: Record<string, { name?: string }>;
   services?: Record<string, Record<string, unknown>>;
   config?: { version?: string; location_name?: string };
+  user?: { is_admin?: boolean; is_owner?: boolean; name?: string };
   callWS: <T = unknown>(msg: Record<string, unknown>) => Promise<T>;
   fetchWithAuth?: (path: string, init?: RequestInit) => Promise<Response>;
   auth?: { data?: { access_token?: string } };
@@ -564,15 +565,23 @@ export function mapHaPayloadToAlarmState(
   const rfidRaw = Array.isArray(raw.rfid_badges)
     ? (raw.rfid_badges as Array<Record<string, unknown>>)
     : [];
-  const rfidBadges = rfidRaw.map((b, idx) => ({
-    id: String(b.id || `rfid_${idx}`),
-    uid: String(b.uid || ''),
-    label: String(b.label || `Badge ${idx + 1}`),
-    userName: String(b.user_name || 'Résident'),
-    active: b.active !== false,
-    scanCount: Number(b.scan_count ?? 0),
-    lastScannedAt: b.last_scanned_at ? String(b.last_scanned_at) : undefined,
-  }));
+  const rfidBadges = rfidRaw.map((b, idx) => {
+    const rawTarget = String(b.target_mode || b.targetMode || 'armed_away');
+    const targetMode: ArmMode =
+      rawTarget === 'armed_home' || rawTarget === 'armed_night' || rawTarget === 'armed_away'
+        ? rawTarget
+        : 'armed_away';
+    return {
+      id: String(b.id || `rfid_${idx}`),
+      uid: String(b.uid || ''),
+      label: String(b.label || `Badge ${idx + 1}`),
+      userName: String(b.user_name || 'Résident'),
+      targetMode,
+      active: b.active !== false,
+      scanCount: Number(b.scan_count ?? 0),
+      lastScannedAt: b.last_scanned_at ? String(b.last_scanned_at) : undefined,
+    };
+  });
 
   const eventsRaw = Array.isArray(raw.events) ? (raw.events as Array<Record<string, unknown>>) : [];
   const events: AlarmEvent[] = eventsRaw.map((e, idx) => ({
@@ -675,6 +684,10 @@ export function mapHaPayloadToAlarmState(
     triggerReason: raw.trigger_reason ? String(raw.trigger_reason) : null,
     lastUpdatedAt: String(raw.last_updated_at || new Date().toISOString()),
     lastAuthBy: raw.last_auth_by ? String(raw.last_auth_by) : null,
+    isAdmin:
+      raw.is_admin !== undefined
+        ? Boolean(raw.is_admin)
+        : Boolean(hass?.user?.is_admin ?? true),
     language: (raw.language as LanguageCode) || 'fr',
     pushMobileEnabled: raw.push_enabled !== false,
     pushNotificationMode:
@@ -747,6 +760,9 @@ export function mapHaPayloadToAlarmState(
         local: {
           enabled: Boolean(local.enabled),
           folder: String(local.folder || '/media/sentinelle'),
+          maxFiles: Number(local.max_files ?? local.maxFiles ?? 200),
+          maxSizeMb: Number(local.max_size_mb ?? local.maxSizeMb ?? 1024),
+          maxTriggerMinutes: Number(local.max_trigger_minutes ?? local.maxTriggerMinutes ?? 10),
         },
         webdav: {
           enabled: Boolean(webdav.enabled),
@@ -936,6 +952,10 @@ export async function dispatchHaApiCall(
     const m = url.match(/^\/api\/rfid\/(.+)\/toggle$/);
     action = 'toggle_rfid';
     payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.match(/^\/api\/rfid\/([^/]+)$/) && method === 'POST') {
+    const m = url.match(/^\/api\/rfid\/([^/]+)$/);
+    action = 'update_rfid';
+    payload = { id: decodeURIComponent(m![1]), ...obj };
   } else if (url.startsWith('/api/rfid/') && method === 'DELETE') {
     action = 'delete_rfid';
     payload = { id: decodeURIComponent(url.replace('/api/rfid/', '')) };

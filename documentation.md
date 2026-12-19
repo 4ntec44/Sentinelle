@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.0)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.1)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -33,7 +33,11 @@ Dans *Paramètres → Appareils et services → Sentinelle*, la page de l’appa
 | **Contrôles** | **Sentinelle** | `alarm_control_panel` | Reflète l’état temps réel de la centrale (`disarmed`, `arming`, `armed_home`, `armed_away`, `armed_night`, `pending`, `triggered`) et permet le pilotage dans les automatisations ou tableaux de bord Home Assistant. |
 | **Contrôles** | **Panic** | `button` | Déclenche immédiatement l’alarme en mode test (`is_24h=True`) : active les sirènes selon la politique `all`, envoie les alertes push/TTS et journalise l’évènement. |
 | **Capteurs** | **Journal** | `sensor` | Affiche le titre du **dernier évènement** enregistré dans le journal (tronqué à 250 caractères pour respecter la limite Home Assistant). Ses attributs contiennent `title`, `detail`, `timestamp`, `severity`, `source`, `type` et `count`. |
-| **Configuration** | **Panneau Latéral** | `switch` | **ON** : enregistre et affiche l’entrée **Sentinelle** dans la barre latérale gauche de Home Assistant. **OFF** : retire immédiatement l’entrée de la barre latérale et mémorise ce choix aux redémarrages suivants. |
+| **Configuration** | **Panneau Latéral** | `switch` | **ON** : enregistre et affiche l’entrée **Sentinelle** dans la barre latérale gauche de Home Assistant (réservée aux administrateurs `require_admin=True`). **OFF** : retire immédiatement l’entrée de la barre latérale et mémorise ce choix aux redémarrages suivants. |
+
+### Contrôle d’accès et permissions Home Assistant
+- Le panneau de configuration **Sentinelle** dans la barre latérale ainsi que toutes les commandes WebSocket de paramétrage, la gestion des utilisateurs/codes/badges, la lecture/suppression de médias (`/api/sentinelle/media/<fichier>`) et la liste complète des évènements sont **strictement réservés aux utilisateurs administrateurs Home Assistant** (`is_admin`).
+- Un utilisateur non administrateur accédant à une carte tableau de bord intégrée ne voit que l’état de l’alarme, le clavier PIN et le bouton Panic ; toute action administrative ou lecture de secrets/badges est refusée côté serveur.
 
 ### Conséquences lors d’une mise à jour
 Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registre d’entités Home Assistant toutes les anciennes entités obsolètes (capteurs individuels, capteurs de caméras, alertes binaires, sélecteurs de politique sirène et anciens switches TTS/Push/Logiques). Aucune manipulation manuelle n’est nécessaire.
@@ -55,7 +59,7 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
 - **Code invalide** : action refusée, ajout d’un évènement `warning` (*Code PIN refusé*) dans le journal.
 - **Code sous contrainte** : l’alarme se désarme normalement en apparence (sirènes coupées, aucune annonce vocale) mais déclenche silencieusement une **alerte critique** sur les canaux configurés.
 - **Code invité hors période** : action refusée, évènement journalisé et notification mobile envoyée aux destinataires d’alerte configurés.
-- **Scan badge RFID / NFC** : écoute l’évènement Home Assistant `tag_scanned`. Un badge actif désarme l’alarme si elle est armée/déclenchée, ou l’arme dans le mode cible si elle est désarmée.
+- **Scan badge RFID / NFC** : écoute l’évènement Home Assistant `tag_scanned`. Un badge actif désarme l’alarme si elle est armée/déclenchée, ou l’arme dans le **mode cible configuré sur ce badge** (ou le mode choisi explicitement) si elle est désarmée.
 
 ---
 
@@ -84,7 +88,7 @@ Historique chronologique des 60 derniers évènements (changements d’état, au
 Placé juste après l’onglet **Journal**, l’onglet **Médias** recense l’ensemble des captures vidéo et instantanés stockés dans le dossier local configuré (*Paramètres → Stockage*).
 - **Classement & filtres** : tri automatique par **date décroissante** avec filtres **Tous**, **Vidéos** et **Instantanés** (et compteurs associés).
 - **Métadonnées affichées** : **Nom d’enregistrement**, **Date d’enregistrement** et **Taille** du fichier.
-- **Lecteur intégré** : cliquer sur le nom d’un enregistrement ouvre directement le lecteur vidéo ou la visionneuse d’image dans la page (chargement sécurisé authentifié sous Home Assistant via `/api/sentinelle/media/<fichier>`).
+- **Lecteur intégré** : cliquer sur le nom d’un enregistrement ouvre directement le lecteur vidéo ou la visionneuse d’image dans la page (chargement sécurisé authentifié réservé aux administrateurs Home Assistant via `/api/sentinelle/media/<fichier>`).
 - **Suppression** : chaque ligne dispose d’un bouton de suppression effaçant définitivement le fichier local et journalisant l’opération.
 
 ---
@@ -103,7 +107,7 @@ Sentinelle gère 3 modes d’armement distincts : **Présent** (`armed_home`), *
 
 ---
 
-## 6. Paramètres → Capteurs
+## 7. Paramètres → Capteurs
 
 ### Ajout et gestion des capteurs
 Les capteurs sont classés en 4 catégories :
@@ -139,7 +143,7 @@ Toutes les listes déroulantes comportant **plus de 10 options** intègrent auto
 
 ---
 
-## 7. Paramètres → Caméras & Sirènes
+## 8. Paramètres → Caméras & Sirènes
 
 Cet onglet est placé immédiatement après **Capteurs**.  
 **Important :** aucune caméra n’est enregistrée par défaut lors de l’installation de Sentinelle.
@@ -154,9 +158,9 @@ Cet onglet est placé immédiatement après **Capteurs**.
   - **Présent** : active ou désactive l’enregistrement de la caméra lorsque l’alarme est en mode **Présent**.
   - **Absent** : active ou désactive l’enregistrement en mode **Absent**.
   - **Nuit** : active ou désactive l’enregistrement en mode **Nuit**.
-  - *(Aucun enregistrement forcé en mode Désarmé.)*
+  - Lors d’un déclenchement d’alarme, **seules les caméras activées pour le mode actif** enregistrent et affichent le badge `REC` (les alertes 24h techniques/sabotage sélectionnent les caméras ayant au moins un mode d’enregistrement actif).
 - **Bouton `Tester l’enregistrement`** : disponible sur chaque carte caméra ; déclenche une capture réelle (snapshot JPEG + court extrait MP4 de 5 s) et l’envoie vers **toutes les destinations activées** dans *Paramètres → Stockage* (**Local**, **WebDAV** et/ou **FTP**), avec affichage immédiat du résultat et inscription dans le journal. Si aucun stockage n’est activé, un message d’erreur clair est affiché.
-- **Badge `REC` / `VEILLE` (Tableau de bord)** : reflète exclusivement les enregistrements lancés par **Sentinelle** (alarme déclenchée), indépendamment de l’état natif d’enregistrement continu de la caméra dans Home Assistant.
+- **Badge `REC` / `VEILLE` (Tableau de bord)** : reflète exclusivement les enregistrements lancés par **Sentinelle** (alarme déclenchée et caméra autorisée pour le mode actif), indépendamment de l’état natif d’enregistrement continu de la caméra dans Home Assistant.
 
 ### Gestion des sirènes
 - **Création / Modification** via modale : nom, entité Home Assistant (`siren.*` ou `switch.*`), emplacement (**Intérieure** ou **Extérieure**) et **durée de sonnerie (en secondes)**.
@@ -165,10 +169,11 @@ Cet onglet est placé immédiatement après **Capteurs**.
 - **Arrêt automatique temporisé** : à chaque déclenchement (alarme ou test manuel), une minuterie individuelle coupe automatiquement la sirène à l’issue de la durée configurée (10 à 1800 s).
 - **Suppression** : directe en un clic sur l’icône corbeille (sans confirmation).
 - **Bouton Couper toutes les sirènes** : visible dès qu’une sirène est active ou que l’alarme est déclenchée, annule immédiatement toutes les minuteries et stoppe l’ensemble des sirènes.
+- **Arrêt sélectif lors du désarmement** : lors d’un désarmement normal, Sentinelle n’envoie `turn_off` (et ne journalise *Sirènes arrêtées*) que si une sirène était effectivement active ou déclenchée par l’alarme, afin de ne pas saturer le journal de 60 entrées et de ne jamais couper une prise partagée restée au repos.
 
 ---
 
-## 8. Paramètres → Diffuseurs
+## 9. Paramètres → Diffuseurs
 
 ### Hauts-parleurs Connectés & Règles d’annonces automatiques (TTS)
 - Permet d’ajouter, modifier, activer/désactiver, régler le volume ou supprimer des enceintes **Google Home** (`tts.google_translate_say` / `tts.cloud_say`) et **Alexa** (`notify.alexa_media*`).
@@ -202,7 +207,7 @@ Cet onglet est placé immédiatement après **Capteurs**.
 
 ---
 
-## 9. Paramètres → Stockage
+## 10. Paramètres → Stockage
 
 Cet onglet permet de définir où sont enregistrés les flux vidéo et captures d’écran des caméras lors d’un déclenchement de l’alarme. **Plusieurs destinations peuvent être activées simultanément** : chaque fichier généré est alors enregistré/transféré vers l’ensemble des emplacements actifs.
 
@@ -210,19 +215,19 @@ Cet onglet permet de définir où sont enregistrés les flux vidéo et captures 
 
 | Destination | Paramètres | Conséquence concrète |
 | :--- | :--- | :--- |
-| **Local** | Switch **ON/OFF** + **Sélection de dossier Home Assistant** (`/media/sentinelle`, `/media`, `/share/sentinelle`, `/share`, `/config/www/sentinelle`, `/config/www`, `/backup` et sous-dossiers détectés). | Enregistre directement les vidéos et captures dans le dossier choisi sur la machine Home Assistant. Toute modification du dossier local est immédiatement sauvegardée sans être écrasée par la synchronisation périodique. |
+| **Local** | Switch **ON/OFF**, **Dossier local Home Assistant** et **quotas de protection** (`Max fichiers` : 20–5000, défaut 200 ; `Max stockage` : 50–51200 Mo, défaut 1024 Mo ; `Durée max` : 1–120 min, défaut 10 min). | Enregistre directement les vidéos et captures dans le dossier choisi sur la machine Home Assistant via des tâches d’arrière-plan non bloquantes (`async_add_executor_job`). Applique automatiquement une purge FIFO des fichiers les plus anciens dès que le quota est dépassé. |
 | **WebDAV** | Switch **ON/OFF**, **URL du serveur**, **Identifiant**, **Mot de passe** (masqué), **Dossier distant**, bouton **Tester la connexion**. | Vérifie l’accès via une requête `PROPFIND`/`OPTIONS` réelle lors du test, crée le dossier distant si nécessaire et transfère chaque enregistrement par `PUT`. |
 | **FTP** | Switch **ON/OFF**, **Hôte / URL**, **Port** (par défaut `21`), **Identifiant**, **Mot de passe** (masqué), **Répertoire distant**, bouton **Tester la connexion**. | Ouvre une session FTP réelle pour valider la connexion/authentification/accès au répertoire, puis transfère chaque enregistrement dès sa création. |
 
 ### Comportement en cas de déclenchement de l’alarme
-- Dès que l’alarme passe à l’état **`triggered`**, Sentinelle démarre une boucle d’enregistrement continu pour toutes les caméras actives selon le mode armé (segments vidéo de 30 s + captures horodatées).
-- L’enregistrement se poursuit automatiquement **jusqu’au désarmement complet** de l’alarme.
+- Dès que l’alarme passe à l’état **`triggered`**, Sentinelle démarre une boucle d’enregistrement pour les **caméras autorisées dans le mode actif** (segments vidéo de 30 s + captures horodatées), dans la limite de la **durée maximale configurée** (`Durée max`).
+- L’enregistrement s’arrête automatiquement au **désarmement complet** de l’alarme ou à l’expiration de la durée maximale par déclenchement, et purge automatiquement les plus anciens enregistrements locaux (FIFO) si les quotas de nombre ou d’espace sont atteints.
 - Les fichiers générés sont **copiés vers toutes les destinations activées** (Local, WebDAV et/ou FTP). Si un envoi distant échoue, l’erreur est journalisée sans interrompre l’enregistrement ni les autres destinations.
 - **Sécurité des identifiants** : les mots de passe WebDAV et FTP ne sont jamais renvoyés en clair vers le navigateur ; laisser le champ vide ou inchangé conserve le mot de passe déjà enregistré.
 
 ---
 
-## 10. Paramètres → Utilisateurs
+## 11. Paramètres → Utilisateurs
 
 ### Codes PIN utilisateurs (résidents / administrateurs)
 - **Ajout** : nom, code PIN (4 à 8 chiffres), rôle (**Admin**, **Résident**, **Invité**).
@@ -246,16 +251,16 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 - **Conséquence d’une tentative hors période** : l’action est **refusée**, un évènement `warning` est inscrit au journal et une **notification mobile** est immédiatement envoyée aux **destinataires d’alerte invités** configurés dans cet onglet.
 
 ### Badges & Tags RFID / NFC
-- Enrôlement par identifiant **UID** (lecteur ESPHome PN532, Zigbee, NFC mobile), libellé et porteur.
-- Un badge suspendu est immédiatement refusé au scan.
+- Enrôlement par identifiant **UID** (lecteur ESPHome PN532, Zigbee, NFC mobile), libellé, porteur et **mode cible par défaut** (**Présent**, **Absent** ou **Nuit**, modifiable à tout moment).
+- Un badge suspendu est immédiatement refusé au scan ; un badge actif arme le mode cible configuré si la centrale est désarmée, ou désarme si elle est armée.
 
 ### Code de désactivation sous contrainte
 - Code distinct des codes utilisateurs (4 à 8 chiffres).
-- **Conséquence à la saisie** : la centrale affiche et adopte l’état **Désarmé**, coupe les sirènes et **n’émet aucune annonce vocale**, mais enregistre une alerte `critical` et envoie une **notification push critique forcée** (même si le interrupteur Push global est désactivé).
+- **Conséquence à la saisie** : la centrale affiche et adopte l’état **Désarmé**, coupe les sirènes et **n’émet aucune annonce vocale**, mais enregistre une alerte `critical` et envoie une **notification push critique forcée** (priorité Android `high`/`alarm_stream` et `interruption-level: critical` sur iOS, même si le interrupteur Push global est désactivé).
 
 ---
 
-## 11. Paramètres → Zones & Personnes
+## 12. Paramètres → Zones & Personnes
 
 - **Zones** : sélection de la zone domicile de référence (utilisée pour calculer la distance des personnes) et des zones surveillées (utilisées pour l’automatisation et la présélection des pièces/zones de caméras).
 - **Personnes** : sélection des entités `person.*` prises en compte par les logiques d’armement, de désarmement et d’alerte de sortie de zone.
@@ -264,7 +269,7 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 ---
 
-## 12. Paramètres → Logiques
+## 13. Paramètres → Logiques
 
 ### Comportements & détections
 | Option | Conséquence concrète |
@@ -287,11 +292,15 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
   - **Heure d’armement automatique**.
   - **Heure de désarmement automatique**.
   - **Jours actifs** (Lun → Dim).
-- **Conséquence** : le moteur d’exécution vérifie les règles actives chaque minute (avec déduplication quotidienne). Dès que l’heure et le jour coïncident, la centrale exécute automatiquement l’armement dans le mode programmé ou le désarmement (uniquement si elle est actuellement armée dans ce mode) et journalise l’action sous l’acteur *Planification*.
+- **Conséquence** : le moteur d’exécution vérifie les règles actives chaque minute (avec déduplication quotidienne) selon trois garde-fous :
+  - **Plages de nuit traversant minuit** (`heure de désarmement < heure d’armement`) : les jours sélectionnés s’appliquent au **jour d’armement** ; ainsi une plage Lun–Ven `23:00 → 06:30` armée vendredi soir se désarme automatiquement samedi matin à `06:30`.
+  - **Priorité des modes (`Désarmé < Présent < Nuit < Absent`)** : une planification n’arme jamais un mode moins protecteur que l’état actif (ex. une plage **Présent** à `22:00` ne rétrograde pas une maison armée en **Absent**) et n’interrompt pas un délai en cours (`arming` / `pending`) ni une alarme déclenchée.
+  - **Échec sur capteur ouvert** : si l’armement planifié est bloqué par un détecteur ouvert (sans auto-contournement), l’incident est immédiatement journalisé (*Échec armement planifié*) et envoyé en notification push mobile.
+  - Le désarmement planifié n’agit que lorsque l’alarme est effectivement armée dans le mode de la règle, sous l’acteur *Planification*.
 
 ---
 
-## 13. Paramètres → Interface
+## 14. Paramètres → Interface
 
 - Sélection de la langue d’affichage du tableau de bord et des menus parmi :
   - Français (`fr`), English (`en`), Italiano (`it`), Español (`es`), 中文 (`zh-Hans`), 日本語 (`ja`).
@@ -299,9 +308,12 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 ---
 
-## 14. Comportements de sécurité transversaux
+## 15. Comportements de sécurité transversaux
 
 - **Persistance locale** : toute la configuration (capteurs, caméras, sirènes, enceintes, règles TTS, mode push/script personnalisé, stockage Local/WebDAV/FTP, utilisateurs, invités, zones, logiques, planifications, état du panneau latéral, langue) est enregistrée de façon persistante dans `.storage/sentinelle.state` sur Home Assistant.
-- **Écoute temps réel** : tous les capteurs surveillés et capteurs de mouvement liés aux caméras sont écoutés en direct via `async_track_state_change_event`.
+- **Écoute temps réel & revérification post-temporisation** : tous les capteurs surveillés et capteurs de mouvement liés aux caméras sont écoutés en direct via `async_track_state_change_event`. À la fin de la temporisation de sortie, Sentinelle revérifie tous les capteurs actifs non contournés : une porte restée ouverte déclenche l’entrée ou l’intrusion, et tout capteur devenu indisponible (`unavailable`/`unknown`) génère une alerte journalisée et une notification push critique.
+- **Réinitialisation automatique des contournements** : la liste des capteurs contournés (`bypassed_sensors`) est systématiquement vidée à chaque désarmement afin qu’un contournement manuel ou automatique ne reste jamais ignoré sur le cycle suivant.
+- **Notifications push critiques réelles** : les alertes marquées critiques (intrusion, sabotage, technique, contrainte, capteur indisponible en mode armé) embarquent les attributs haute priorité Android (`ttl: 0`, `priority: high`, `importance: high`, `channel: alarm_stream`) et iOS (`interruption-level: critical`, volume `1.0`), ainsi que `critical: true` pour les scripts personnalisés.
+- **Opérations disque non bloquantes** : l’exploration des dossiers locaux (`/media`, `/share`, etc.) et la gestion des fichiers média sont déportées dans l’exécuteur asynchrone de Home Assistant (`async_add_executor_job`) pour éviter tout blocage de la boucle d’évènements.
 - **Sécurité des secrets & saisie** : aucun code PIN (utilisateur, invité ou contrainte) ni mot de passe (WebDAV, FTP) n’est renvoyé en clair vers le navigateur après enregistrement. Tous les champs de type mot de passe/code disposent d’un bouton œil **afficher / masquer** pendant la saisie.
 - **Ergonomie des paramètres** : tous les onglets de **Paramètres** partagent un en-tête global unifié présentant le titre et le rôle de l’onglet, ainsi que des bandeaux de section distincts pour faciliter la lecture.

@@ -54,17 +54,25 @@ export default function App() {
     pushEnabledRef.current = system?.pushMobileEnabled !== false;
   }, [system?.pushMobileEnabled]);
 
-  const navItems = useMemo<Array<{ key: TabKey; label: string; shortLabel: string }>>(
-    () => [
+  const isNonAdminUser = Boolean(haBridge?.isHaEmbedded && system?.isAdmin === false);
+
+  const navItems = useMemo<Array<{ key: TabKey; label: string; shortLabel: string }>>(() => {
+    const all: Array<{ key: TabKey; label: string; shortLabel: string }> = [
       { key: 'dashboard', label: t('nav.dashboard'), shortLabel: t('nav.dashboardShort') },
       { key: 'equipments', label: t('nav.equipments'), shortLabel: t('nav.equipmentsShort') },
       { key: 'journal', label: t('nav.journal'), shortLabel: t('nav.journalShort') },
       { key: 'medias', label: t('nav.medias'), shortLabel: t('nav.mediasShort') },
       { key: 'settings', label: t('nav.settings'), shortLabel: t('nav.settingsShort') },
       { key: 'ha', label: t('nav.ha'), shortLabel: t('nav.haShort') },
-    ],
-    [t]
-  );
+    ];
+    return isNonAdminUser ? all.filter((item) => item.key === 'dashboard') : all;
+  }, [isNonAdminUser, t]);
+
+  useEffect(() => {
+    if (isNonAdminUser && activeTab !== 'dashboard') {
+      setActiveTab('dashboard');
+    }
+  }, [isNonAdminUser, activeTab]);
 
   const {
     permission,
@@ -226,12 +234,19 @@ export default function App() {
     [apiCall, setLanguage]
   );
 
-  const handleNavigateTab = useCallback((tab: TabKey, section?: SettingsSection) => {
-    if (tab === 'settings') {
-      setSettingsSection(section ?? 'modes');
-    }
-    setActiveTab(tab);
-  }, []);
+  const handleNavigateTab = useCallback(
+    (tab: TabKey, section?: SettingsSection) => {
+      if (isNonAdminUser && tab !== 'dashboard') {
+        setActiveTab('dashboard');
+        return;
+      }
+      if (tab === 'settings') {
+        setSettingsSection(section ?? 'modes');
+      }
+      setActiveTab(tab);
+    },
+    [isNonAdminUser]
+  );
 
   const renderMobileIcon = (key: TabKey) => {
     switch (key) {
@@ -504,8 +519,11 @@ export default function App() {
                 onUpdateDuressConfig={(patch: Partial<DuressConfig>) =>
                   wrapAction(() => apiCall('/api/duress', patch))
                 }
-                onAddRfid={(uid, label, userName) =>
-                  wrapAction(() => apiCall('/api/rfid', { uid, label, userName }))
+                onAddRfid={(uid, label, userName, targetMode) =>
+                  wrapAction(() => apiCall('/api/rfid', { uid, label, userName, targetMode }))
+                }
+                onUpdateRfid={(id, targetMode) =>
+                  wrapAction(() => apiCall(`/api/rfid/${encodeURIComponent(id)}`, { targetMode }))
                 }
                 onToggleRfid={(id) =>
                   wrapAction(() => apiCall(`/api/rfid/${id}/toggle`, {}))

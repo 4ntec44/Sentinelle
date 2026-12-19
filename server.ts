@@ -171,8 +171,20 @@ function createDefaultCameraRecordingModes(defaultDisarmed = false): CameraRecor
 
 function syncCameraRecordingForState(): void {
   const isTriggered = state.alarmState === 'triggered';
+  const activeMode: ArmMode =
+    state.targetMode ||
+    (state.alarmState === 'armed_home' ||
+    state.alarmState === 'armed_away' ||
+    state.alarmState === 'armed_night'
+      ? state.alarmState
+      : 'armed_away');
   for (const cam of state.cameras) {
-    cam.recording = isTriggered;
+    if (!isTriggered) {
+      cam.recording = false;
+    } else {
+      const modeAllowed = cam.recordingModes?.[activeMode] ?? (activeMode !== 'armed_home');
+      cam.recording = Boolean(modeAllowed);
+    }
   }
 }
 
@@ -439,7 +451,7 @@ function createInitialState(): AlarmSystemState {
     selectedKeypads: [],
     availableKeypads: SIMULATED_HA_KEYPADS_CATALOG,
     storageConfig: {
-      local: { enabled: false, folder: '/media/sentinelle' },
+      local: { enabled: false, folder: '/media/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10 },
       webdav: { enabled: false, url: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle' },
       ftp: { enabled: false, host: '', port: 21, username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle' },
     },
@@ -1040,6 +1052,9 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
       local: {
         enabled: Boolean(src.storageConfig?.local?.enabled),
         folder: src.storageConfig?.local?.folder || '/media/sentinelle',
+        maxFiles: Math.max(20, Math.min(5000, Number(src.storageConfig?.local?.maxFiles ?? 200))),
+        maxSizeMb: Math.max(50, Math.min(51200, Number(src.storageConfig?.local?.maxSizeMb ?? 1024))),
+        maxTriggerMinutes: Math.max(1, Math.min(120, Number(src.storageConfig?.local?.maxTriggerMinutes ?? 10))),
       },
       webdav: {
         enabled: Boolean(src.storageConfig?.webdav?.enabled),
@@ -1287,6 +1302,9 @@ function dispatchMobilePushToTargets(
       detail,
       scriptId
     );
+    if (severity === 'critical') {
+      scriptData.critical = true;
+    }
     if (state.haConfig.connected && state.haConfig.hasToken && serviceName) {
       void callHomeAssistantService('script', serviceName, scriptData);
     }
@@ -1307,7 +1325,20 @@ function dispatchMobilePushToTargets(
     for (const srvFull of effectiveTargets) {
       if (srvFull.startsWith('notify.')) {
         const srv = srvFull.slice('notify.'.length);
-        void callHomeAssistantService('notify', srv, { title, message: detail });
+        const payload: Record<string, unknown> = { title, message: detail };
+        if (severity === 'critical') {
+          payload.data = {
+            ttl: 0,
+            priority: 'high',
+            importance: 'high',
+            channel: 'alarm_stream',
+            push: {
+              'interruption-level': 'critical',
+              sound: { name: 'default', critical: 1, volume: 1.0 },
+            },
+          };
+        }
+        void callHomeAssistantService('notify', srv, payload);
       }
     }
   }
@@ -1608,25 +1639,33 @@ function activateSirens(reason: string, policy: SirenPolicy = 'all'): void {
   );
 }
 
-function silenceSirens(): void {
-  let anyWasActive = false;
+function silenceSirens(explicit = false): void {
+  let anySilenced = false;
   for (const siren of state.sirens) {
     clearSirenTimer(siren.id);
-    if (siren.active || siren.strobeActive) anyWasActive = true;
+    const wasActive = Boolean(siren.active || siren.strobeActive);
     siren.active = false;
     siren.strobeActive = false;
-    if (state.haConfig.connected && state.haConfig.hasToken) {
-      void callHomeAssistantService('siren', 'turn_off', { entity_id: siren.entityId });
+    if (wasActive || explicit) {
+      anySilenced = true;
+      if (state.haConfig.connected && state.haConfig.hasToken) {
+        const domain = siren.entityId.includes('.') ? siren.entityId.split('.')[0] : 'homeassistant';
+        const serviceDomain = ['siren', 'switch', 'light', 'media_player'].includes(domain)
+          ? domain
+          : 'homeassistant';
+        void callHomeAssistantService(serviceDomain, 'turn_off', { entity_id: siren.entityId });
+      }
     }
   }
-  if (anyWasActive) {
+  if (anySilenced) {
     appendEvent(
       'info',
       'siren',
-      'Sirènes coupées',
-      'Extinction des sirènes intérieure et extérieure.',
-      'Centrale HA',
-      false
+      'Sirènes arrêtées',
+      explicit ? 'Coupure manuelle des sirènes.' : 'Extinction des sirènes actives.',
+      explicit ? 'Action Utilisateur' : 'Centrale HA',
+      false,
+      explicit ? 'user' : 'system'
     );
   }
 }
@@ -1639,13 +1678,32 @@ function triggerAlarmNow(
   sirenPolicy: SirenPolicy = 'all'
 ): void {
   clearCountdown();
+  const prevState = state.alarmState;
   state.alarmState = 'triggered';
   state.countdownRemaining = 0;
   state.triggerReason = reason;
 
-  // Enable recording on all cameras automatically
+  // Enable recording strictly on cameras configured for the active mode (or 24h alerts)
+  const activeMode: ArmMode =
+    state.targetMode ||
+    (prevState === 'armed_home' || prevState === 'armed_away' || prevState === 'armed_night'
+      ? prevState
+      : 'armed_away');
+  const is24hAlert = ttsType === 'technical' || ttsType === 'tamper';
+  let recordingCount = 0;
   for (const cam of state.cameras) {
-    cam.recording = true;
+    const allowed = is24hAlert
+      ? cam.recordingModes
+        ? Boolean(
+            cam.recordingModes.armed_home ||
+              cam.recordingModes.armed_away ||
+              cam.recordingModes.armed_night ||
+              cam.recordingModes.disarmed
+          )
+        : true
+      : Boolean(cam.recordingModes?.[activeMode] ?? (activeMode !== 'armed_home'));
+    cam.recording = allowed;
+    if (allowed) recordingCount += 1;
   }
 
   const activeStorageDests: string[] = [];
@@ -1658,12 +1716,12 @@ function triggerAlarmNow(
   if (state.storageConfig?.ftp?.enabled) {
     activeStorageDests.push('FTP');
   }
-  if (activeStorageDests.length > 0 && state.cameras.length > 0) {
+  if (activeStorageDests.length > 0 && recordingCount > 0) {
     appendEvent(
       'info',
       'state_change',
       'Enregistrement vidéo d’alarme démarré',
-      `Destinations : ${activeStorageDests.join(', ')}.`,
+      `${recordingCount} caméra(s) · Destinations : ${activeStorageDests.join(', ')}.`,
       'Stockage',
       false
     );
@@ -1711,6 +1769,28 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
   state.lastAuthBy = actor;
   state.triggerReason = null;
 
+  const offlineSensors = state.sensors.filter(
+    (s) => s.online === false && !s.bypassed && (s.always24h || s.modeRules[mode] !== 'off')
+  );
+  if (offlineSensors.length > 0) {
+    appendEvent(
+      'warning',
+      'ha_sync',
+      `Capteur(s) indisponible(s) à l’armement (${offlineSensors.length})`,
+      offlineSensors.map((s) => s.name).join(', '),
+      'Diagnostic Réseau',
+      true,
+      'system'
+    );
+    dispatchMobilePushToTargets(
+      'Sentinelle — Capteur(s) indisponible(s)',
+      `Armement ${modeLabel(mode)} avec capteur(s) hors ligne : ${offlineSensors.map((s) => s.name).join(', ')}`,
+      state.notifyServices || [],
+      'Diagnostic Réseau',
+      'warning'
+    );
+  }
+
   if (modeCfg?.autoBypassOpen || state.logics?.bypassOpenSensors) {
     for (const s of state.sensors) {
       if (s.triggered && !s.always24h && !s.bypassed && s.modeRules[mode] !== 'off') {
@@ -1726,6 +1806,36 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
       }
     }
   }
+
+  const recheckSensorsAfterExit = (finalMode: ArmMode): void => {
+    const stillOffline = state.sensors.filter(
+      (s) => s.online === false && !s.bypassed && (s.always24h || s.modeRules[finalMode] !== 'off')
+    );
+    if (stillOffline.length > 0) {
+      appendEvent(
+        'warning',
+        'ha_sync',
+        `Capteur(s) indisponible(s) après temporisation (${stillOffline.length})`,
+        stillOffline.map((s) => s.name).join(', '),
+        'Diagnostic Réseau',
+        true,
+        'system'
+      );
+      dispatchMobilePushToTargets(
+        'Sentinelle — Capteur indisponible en mode armé',
+        `Capteur(s) hors ligne (${modeLabel(finalMode)}) : ${stillOffline.map((s) => s.name).join(', ')}`,
+        state.notifyServices || [],
+        'Diagnostic Réseau',
+        'critical'
+      );
+    }
+    const stillOpen = state.sensors.find(
+      (s) => s.triggered && !s.bypassed && !s.always24h && sensorAppliesToState(s, finalMode)
+    );
+    if (stillOpen) {
+      handleSensorActivation(stillOpen.id, true);
+    }
+  };
 
   if (exitDelay <= 0) {
     state.alarmState = mode;
@@ -1743,6 +1853,7 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
     if (!skipTts) {
       void dispatchTts('armed', { mode: modeLabel(mode), actor });
     }
+    recheckSensorsAfterExit(mode);
     return;
   }
 
@@ -1783,6 +1894,7 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
       if (!skipTts) {
         void dispatchTts('armed', { mode: modeLabel(finalMode), actor });
       }
+      recheckSensorsAfterExit(finalMode);
 
       if (state.haConfig.connected && state.haConfig.hasToken) {
         const serviceMap: Record<ArmMode, string> = {
@@ -1815,9 +1927,10 @@ function disarmSystem(actor: string, options?: { byGeo?: boolean }): void {
   state.triggerReason = null;
   state.lastAuthBy = actor;
 
-  // Reset triggered sensors & camera motion flags cleanly
+  // Reset triggered sensors, temporary bypasses & camera motion flags cleanly
   for (const s of state.sensors) {
     if (!s.always24h) s.triggered = false;
+    s.bypassed = false;
   }
   for (const c of state.cameras) {
     c.motionDetected = false;
@@ -2387,7 +2500,7 @@ async function startServer() {
 
     const shouldArm = action === 'arm' || (action !== 'disarm' && state.alarmState === 'disarmed');
     if (shouldArm) {
-      const mode: ArmMode = targetMode || 'armed_away';
+      const mode: ArmMode = targetMode || badge.targetMode || 'armed_away';
       const modeCfg = state.armModeConfigs[mode];
       const allowBypass = Boolean(state.logics?.bypassOpenSensors || modeCfg?.autoBypassOpen);
       const openBlocking = state.sensors.filter(
@@ -2589,6 +2702,7 @@ async function startServer() {
               const nextOnline =
                 matched.state !== 'unavailable' && matched.state !== 'unknown';
               if (origin === 'system' && sensor.online !== nextOnline) {
+                const isArmed = state.alarmState !== 'disarmed';
                 appendEvent(
                   nextOnline ? 'info' : 'warning',
                   'ha_sync',
@@ -2600,6 +2714,15 @@ async function startServer() {
                   !nextOnline,
                   'system'
                 );
+                if (!nextOnline && isArmed) {
+                  dispatchMobilePushToTargets(
+                    `Sentinelle — Capteur indisponible (${sensor.name})`,
+                    `${sensor.name} (${sensor.entityId}) est devenu indisponible pendant l’état ${state.alarmState}.`,
+                    state.notifyServices || [],
+                    'Diagnostic Réseau',
+                    'critical'
+                  );
+                }
               }
               sensor.online = nextOnline;
               if (nextOnline) {
@@ -3234,16 +3357,9 @@ async function startServer() {
   });
 
   app.post('/api/sirens/silence-all', (_req: Request, res: Response) => {
-    silenceSirens();
-    appendEvent(
-      'info',
-      'siren',
-      'Coupure manuelle des sirènes',
-      'Ensemble des sirènes intérieures et extérieures stoppé par l’utilisateur.',
-      'Action Utilisateur',
-      false,
-      'user'
-    );
+    silenceSirens(true);
+    saveState(state);
+    broadcastSse('state_update', state);
     res.json({ ok: true, state: sanitizeStateForClient(state) });
   });
 
@@ -3791,16 +3907,21 @@ async function startServer() {
 
   // RFID Badges CRUD
   app.post('/api/rfid', (req: Request, res: Response) => {
-    const { uid: badgeUid, label, userName } = req.body as Partial<RfidBadge>;
+    const { uid: badgeUid, label, userName, targetMode } = req.body as Partial<RfidBadge>;
     if (!badgeUid || !label) {
       res.status(400).json({ error: 'UID et libellé du badge requis.' });
       return;
     }
+    const validTargetMode: ArmMode =
+      targetMode === 'armed_home' || targetMode === 'armed_night' || targetMode === 'armed_away'
+        ? targetMode
+        : 'armed_away';
     const created: RfidBadge = {
       id: uid('rfid'),
       uid: badgeUid.trim().toUpperCase(),
       label: label.trim(),
       userName: userName?.trim() || label.trim(),
+      targetMode: validTargetMode,
       active: true,
       scanCount: 0,
     };
@@ -3809,12 +3930,29 @@ async function startServer() {
       'info',
       'rfid_scan',
       `Badge RFID enregistré : ${created.label}`,
-      `UID ${created.uid} attribué à ${created.userName}.`,
+      `UID ${created.uid} attribué à ${created.userName} (${modeLabel(validTargetMode)}).`,
       'Sécurité & Accès',
       false,
       'user'
     );
+    saveState(state);
+    broadcastSse('state_update', sanitizeStateForClient(state));
     res.status(201).json({ ok: true, badge: created, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/rfid/:id', (req: Request, res: Response) => {
+    const badge = state.rfidBadges.find((b) => b.id === req.params.id);
+    if (!badge) {
+      res.status(404).json({ error: 'Badge introuvable.' });
+      return;
+    }
+    const { targetMode } = req.body as Partial<RfidBadge>;
+    if (targetMode === 'armed_home' || targetMode === 'armed_away' || targetMode === 'armed_night') {
+      badge.targetMode = targetMode;
+    }
+    saveState(state);
+    broadcastSse('state_update', sanitizeStateForClient(state));
+    res.json({ ok: true, badge, state: sanitizeStateForClient(state) });
   });
 
   app.post('/api/rfid/:id/toggle', (req: Request, res: Response) => {
@@ -4003,6 +4141,18 @@ async function startServer() {
         if (!cleaned.split('/').includes('..')) {
           state.storageConfig.local.folder = cleaned.startsWith('/') ? cleaned : `/media/${cleaned}`;
         }
+      }
+      if (body.local.maxFiles !== undefined) {
+        const n = Number(body.local.maxFiles);
+        if (Number.isFinite(n)) state.storageConfig.local.maxFiles = Math.max(20, Math.min(5000, Math.round(n)));
+      }
+      if (body.local.maxSizeMb !== undefined) {
+        const n = Number(body.local.maxSizeMb);
+        if (Number.isFinite(n)) state.storageConfig.local.maxSizeMb = Math.max(50, Math.min(51200, Math.round(n)));
+      }
+      if (body.local.maxTriggerMinutes !== undefined) {
+        const n = Number(body.local.maxTriggerMinutes);
+        if (Number.isFinite(n)) state.storageConfig.local.maxTriggerMinutes = Math.max(1, Math.min(120, Math.round(n)));
       }
     }
 
@@ -5174,10 +5324,17 @@ async function startServer() {
   }, 30_000);
 
   // Periodic schedule evaluation every 30s (supports multiple rules per mode)
+  const SCHEDULE_MODE_PRIORITY: Record<string, number> = {
+    disarmed: 0,
+    armed_home: 1,
+    armed_night: 2,
+    armed_away: 3,
+  };
   const lastScheduleFired = new Set<string>();
   const evaluateSchedules = () => {
     const now = new Date();
     const jsDay = now.getDay(); // 0=Sun..6=Sat
+    const prevJsDay = (jsDay + 6) % 7;
     const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const schedules = normalizeSchedules(state.logics?.schedules);
@@ -5186,24 +5343,62 @@ async function startServer() {
     for (const modeKey of ['armed_home', 'armed_away', 'armed_night'] as ArmMode[]) {
       const rules = schedules[modeKey] || [];
       rules.forEach((rule, idx) => {
-        if (!rule.enabled || !rule.days.includes(jsDay)) return;
+        if (!rule.enabled) return;
         const ruleId = rule.id || `${modeKey}_${idx}`;
-        if (rule.armTime === hhmm) {
+        const label = modeLabel(modeKey);
+        if (rule.armTime === hhmm && rule.days.includes(jsDay)) {
           const dedupKey = `${dayKey}:${modeKey}:${ruleId}:arm:${hhmm}`;
           if (!lastScheduleFired.has(dedupKey)) {
             lastScheduleFired.add(dedupKey);
-            if (state.alarmState !== modeKey && state.alarmState !== 'triggered') {
-              beginArming(modeKey, `Planification (${modeLabel(modeKey)})`);
-              changed = true;
+            const curPrio = SCHEDULE_MODE_PRIORITY[state.alarmState];
+            const targetPrio = SCHEDULE_MODE_PRIORITY[modeKey] ?? 0;
+            if (curPrio !== undefined && targetPrio > curPrio) {
+              const modeCfg = state.armModeConfigs[modeKey];
+              const allowBypass = Boolean(
+                state.logics?.bypassOpenSensors || modeCfg?.autoBypassOpen
+              );
+              const openBlocking = state.sensors.filter(
+                (s) =>
+                  s.triggered &&
+                  !s.bypassed &&
+                  !s.always24h &&
+                  sensorAppliesToState(s, modeKey)
+              );
+              if (openBlocking.length > 0 && !allowBypass) {
+                const msg = `Capteurs ouverts bloquants : ${openBlocking.map((s) => s.name).join(', ')}`;
+                appendEvent(
+                  'warning',
+                  'sensor_trigger',
+                  `Échec armement planifié (${label})`,
+                  msg,
+                  'Planification',
+                  false,
+                  'system'
+                );
+                if (state.pushMobileEnabled !== false) {
+                  dispatchMobilePushToTargets(
+                    `Échec armement planifié — ${label}`,
+                    `Armement automatique en mode ${label} impossible : ${msg}`,
+                    state.notifyServices || [],
+                    'Planification',
+                    'warning'
+                  );
+                }
+                changed = true;
+              } else {
+                beginArming(modeKey, `Planification (${label})`);
+                changed = true;
+              }
             }
           }
         }
-        if (rule.disarmTime === hhmm) {
+        const disarmDay = rule.disarmTime < rule.armTime ? prevJsDay : jsDay;
+        if (rule.disarmTime === hhmm && rule.days.includes(disarmDay)) {
           const dedupKey = `${dayKey}:${modeKey}:${ruleId}:disarm:${hhmm}`;
           if (!lastScheduleFired.has(dedupKey)) {
             lastScheduleFired.add(dedupKey);
             if (state.alarmState === modeKey) {
-              disarmSystem(`Planification (${modeLabel(modeKey)})`);
+              disarmSystem(`Planification (${label})`);
               changed = true;
             }
           }

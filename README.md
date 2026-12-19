@@ -5,8 +5,8 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.0`  
-**Domaine Home Assistant :** `sentinelle` · **Compatibilité :** HACS & installation manuelle (`local_push`)  
+**Version :** `1.4.1`  
+**Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
 
 ## Description
@@ -30,7 +30,8 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - **Capteurs** :
     - `Journal` : affiche le dernier évènement enregistré dans le journal (avec titre, détail, horodatage, sévérité et source en attributs).
   - **Configuration** :
-    - `Panneau Latéral` : interrupteur On/Off pour afficher ou masquer le tableau de bord Sentinelle dans la barre latérale de Home Assistant.
+    - `Panneau Latéral` : interrupteur On/Off pour afficher ou masquer le tableau de bord Sentinelle dans la barre latérale de Home Assistant (réservé aux administrateurs `require_admin=True`).
+  - **Contrôle d’accès strict** : l’ensemble des commandes WebSocket de paramétrage, la gestion des utilisateurs/codes/badges et l’accès aux médias locaux exigent le statut administrateur Home Assistant (`is_admin`).
   - Purge automatique des anciennes entités obsolètes (capteurs individuels, sélecteurs `unavailable`, anciens switches) lors de la mise à jour.
 - **Clavier PIN & RFID optimisé** :
   - Saisie directe en 2 temps : tapez votre code PIN puis touchez directement l’icône du mode souhaité (**Présent**, **Absent**, **Nuit** ou **Désarmé**) pour exécuter l’action immédiatement.
@@ -52,10 +53,10 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Création, modification et suppression directe (sans fenêtre de confirmation superflue) des caméras et des sirènes.
   - Sélection de la **Zone / Pièce** depuis un menu déroulant synchronisé avec les zones/pièces Home Assistant.
   - Association d’un **capteur de mouvement dédié** à chaque caméra pour suivre la détection de mouvement en temps réel, avec liste déroulante affichée **au-dessus de la modale** (non tronquée).
-  - Interrupteurs **Rec On/Off** indépendants par mode d’alarme (**Présent**, **Absent**, **Nuit**).
+  - Interrupteurs **Rec On/Off** indépendants par mode d’alarme (**Présent**, **Absent**, **Nuit**), strictement appliqués lors des déclenchements.
   - Bouton **Tester l’enregistrement** sur chaque caméra pour capturer un snapshot et un court extrait (5 s) vers tous les stockages activés dans *Paramètres → Stockage* (**Local**, **WebDAV**, **FTP**).
   - Badge **`REC` / `VEILLE`** du tableau de bord indiquant uniquement les enregistrements déclenchés par **Sentinelle**.
-  - **Interrupteur On/Off individuel sur chaque sirène** (intérieure et extérieure) libellé *Activé / Désactivé* permettant de lancer et d’arrêter manuellement la sirène, avec **arrêt automatique** à l’expiration de la durée configurée et repli sécurisé `homeassistant.turn_off`.
+  - **Interrupteur On/Off individuel sur chaque sirène** (intérieure et extérieure) libellé *Activé / Désactivé* permettant de lancer et d’arrêter manuellement la sirène, avec **arrêt automatique** à l’expiration de la durée configurée, arrêt sélectif au désarmement (uniquement si une sirène sonnait) et repli sécurisé `homeassistant.turn_off`.
   - Bouton **Couper toutes les sirènes** affiché dès qu’une sirène est active ou que l’alarme est déclenchée.
 - **Diffuseurs TTS & Notifications push mobiles flexibles** :
   - Gestion des enceintes **Google Home / Alexa** (*Hauts-parleurs Connectés*) et règles d’annonces vocales automatiques par évènement.
@@ -67,22 +68,22 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
       - Tout champ **Enceinte** propose automatiquement un menu déroulant des enceintes enregistrées dans **Hauts-parleurs Connectés**.
 - **Stockage des enregistrements (Local, WebDAV, FTP)** :
   - Nouvel onglet **Paramètres → Stockage** permettant d’activer indépendamment une ou plusieurs destinations :
-    - **Local** : enregistrement dans un dossier Home Assistant sélectionnable (`/media/sentinelle`, `/share/sentinelle`, `/config/www/sentinelle`, sous-dossiers détectés).
+    - **Local** : enregistrement non bloquant (`async_add_executor_job`) dans un dossier Home Assistant sélectionnable (`/media/sentinelle`, `/share/sentinelle`, `/config/www/sentinelle`, sous-dossiers détectés) avec **quotas configurables** (`Max fichiers`, `Max stockage Mo`, `Durée max min`) et **purge FIFO automatique**.
     - **WebDAV** : URL du serveur, identifiant, mot de passe (masqué), dossier distant et bouton **Tester la connexion**.
     - **FTP** : hôte, port, identifiant, mot de passe (masqué), répertoire distant et bouton **Tester la connexion**.
-  - Lors d’un déclenchement d’alarme, les caméras enregistrent **en continu jusqu’au désarmement** et répliquent les vidéos et captures vers **toutes les destinations activées**.
+  - Lors d’un déclenchement d’alarme, seules les caméras autorisées pour le mode actif enregistrent (dans la limite de la durée maximale configurée) et répliquent les vidéos et captures vers **toutes les destinations activées**.
 - **Utilisateurs, Invités temporaires & Code sous contrainte** :
-  - Codes PIN résidents/administrateurs masqués (`******`) et badges **RFID / NFC** (`tag_scanned`).
+  - Codes PIN résidents/administrateurs masqués (`******`) et badges **RFID / NFC** (`tag_scanned`) avec **mode cible configurable par badge** (**Présent**, **Absent**, **Nuit**).
   - **Gestion des invités** via modale complète : nom, code PIN, catégorie (*Ami*, *Aide ménagère*, *Baby sitter*, *Travaux*, *Famille*), option de **destruction après le 1er désarmement**, plage de dates via calendrier (`jj/mm/aaaa`), plage horaire optionnelle (24h/24 si vide) et jours de la semaine autorisés.
   - Purge automatique des codes invités expirés et notification mobile aux destinataires configurés si un code invité est utilisé en dehors de sa période autorisée.
-  - **Code de désactivation sous contrainte** : désarme silencieusement tout en déclenchant une alerte critique discrète.
+  - **Code de désactivation sous contrainte** : désarme silencieusement tout en déclenchant une alerte **push critique réelle** (priorité Android `high`/`alarm_stream`, iOS `interruption-level: critical`, `critical: true` sur script personnalisé).
 - **Logiques avancées, Géolocalisation & Planification** :
-  - **Confirmation d’intrusion** multi-capteurs avec délai configurable et **contournement** des capteurs ouverts.
+  - **Confirmation d’intrusion** multi-capteurs avec délai configurable, **contournement** des capteurs ouverts (automatiquement réinitialisé au désarmement) et **revérification post-temporisation de sortie** avec alerte critique si un capteur devient indisponible (`unavailable`).
   - **Armement automatique géolocalisé** (sans annonce vocale inutile lorsque le logement est vide).
   - **Désarmement automatique géolocalisé** : s’exécute **uniquement lorsque l’alarme est armée en mode Absent** (aucun désarmement si armée en mode **Présent** ou **Nuit**). Si l’alarme a été désarmée par géolocalisation, elle se **réactive automatiquement en mode Présent après 5 minutes de présence** dans la zone définie.
   - **Notification de sortie de zone** : option On/Off alertant par notification mobile lorsqu’une personne quitte la zone alors que l’alarme n’est pas armée.
   - **Zones & Personnes** : cadres **Zones** et **Personnes** avec boutons de simulation intelligents (*Simuler Présent* désactivé si déjà présent, *Simuler Absent* désactivé si déjà absent).
-  - **Planification horaire multiple** : cadre dédié permettant d’ajouter, activer/désactiver et supprimer **plusieurs plages horaires par mode** (ex. mode Nuit en semaine 23h00–06h00 et le week-end 00h00–08h00) exécutées automatiquement chaque minute.
+  - **Planification horaire multiple** : cadre dédié permettant d’ajouter, activer/désactiver et supprimer **plusieurs plages horaires par mode** (ex. mode Nuit en semaine 23h00–06h00 et le week-end 00h00–08h00) avec gestion des plages traversant minuit, priorité des modes (`Désarmé < Présent < Nuit < Absent`) et notification en cas d’échec sur capteur ouvert.
 - **Onglet Médias** (placé après **Journal**) :
   - Liste tous les enregistrements (vidéos et instantanés) stockés dans le dossier local configuré, classés par **date décroissante**.
   - Filtres **Tous / Vidéos / Instantanés** avec compteurs, affichage du **nom**, de la **date d’enregistrement** et de la **taille**.

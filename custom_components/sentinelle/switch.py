@@ -62,7 +62,7 @@ class SentinelleSidebarSwitch(SwitchEntity):
                 sidebar_title=PANEL_TITLE,
                 sidebar_icon=PANEL_ICON,
                 module_url=FRONTEND_SCRIPT_URL,
-                require_admin=False,
+                require_admin=True,
             )
         except ValueError:
             pass

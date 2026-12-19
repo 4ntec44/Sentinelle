@@ -45,6 +45,11 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
 
   const [localEnabled, setLocalEnabled] = useState(Boolean(initial?.local?.enabled));
   const [localFolder, setLocalFolder] = useState(initial?.local?.folder || '/media/sentinelle');
+  const [maxFiles, setMaxFiles] = useState(String(initial?.local?.maxFiles ?? 200));
+  const [maxSizeMb, setMaxSizeMb] = useState(String(initial?.local?.maxSizeMb ?? 1024));
+  const [maxTriggerMinutes, setMaxTriggerMinutes] = useState(
+    String(initial?.local?.maxTriggerMinutes ?? 10)
+  );
 
   const [webdavEnabled, setWebdavEnabled] = useState(Boolean(initial?.webdav?.enabled));
   const [webdavUrl, setWebdavUrl] = useState(initial?.webdav?.url || '');
@@ -80,6 +85,9 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
     if (!sc || dirtyRef.current) return;
     setLocalEnabled(Boolean(sc.local?.enabled));
     if (sc.local?.folder) setLocalFolder(sc.local.folder);
+    setMaxFiles(String(sc.local?.maxFiles ?? 200));
+    setMaxSizeMb(String(sc.local?.maxSizeMb ?? 1024));
+    setMaxTriggerMinutes(String(sc.local?.maxTriggerMinutes ?? 10));
     setWebdavEnabled(Boolean(sc.webdav?.enabled));
     setWebdavUrl(sc.webdav?.url || '');
     setWebdavUsername(sc.webdav?.username || '');
@@ -105,10 +113,19 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
 
   const buildPayload = (overrides?: Partial<StorageConfig>): StorageConfig => {
     const parsedPort = Math.max(1, Math.min(65535, Number(ftpPort) || 21));
+    const parsedMaxFiles = Math.max(20, Math.min(5000, Math.round(Number(maxFiles) || 200)));
+    const parsedMaxSizeMb = Math.max(50, Math.min(51200, Math.round(Number(maxSizeMb) || 1024)));
+    const parsedMaxTrigger = Math.max(
+      1,
+      Math.min(120, Math.round(Number(maxTriggerMinutes) || 10))
+    );
     return {
       local: {
         enabled: overrides?.local?.enabled ?? localEnabled,
         folder: (overrides?.local?.folder ?? localFolder).trim() || '/media/sentinelle',
+        maxFiles: overrides?.local?.maxFiles ?? parsedMaxFiles,
+        maxSizeMb: overrides?.local?.maxSizeMb ?? parsedMaxSizeMb,
+        maxTriggerMinutes: overrides?.local?.maxTriggerMinutes ?? parsedMaxTrigger,
       },
       webdav: {
         enabled: overrides?.webdav?.enabled ?? webdavEnabled,
@@ -312,6 +329,57 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               <p className="text-[11px] text-slate-500 mt-1.5">
                 {t('settings.storageSection.localFolderHint')}
               </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                  {t('settings.storageSection.maxFilesLabel')}
+                </label>
+                <input
+                  type="number"
+                  min={20}
+                  max={5000}
+                  value={maxFiles}
+                  onChange={(e) => {
+                    dirtyRef.current = true;
+                    setMaxFiles(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-slate-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                  {t('settings.storageSection.maxSizeMbLabel')}
+                </label>
+                <input
+                  type="number"
+                  min={50}
+                  max={51200}
+                  value={maxSizeMb}
+                  onChange={(e) => {
+                    dirtyRef.current = true;
+                    setMaxSizeMb(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-slate-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                  {t('settings.storageSection.maxTriggerMinutesLabel')}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={maxTriggerMinutes}
+                  onChange={(e) => {
+                    dirtyRef.current = true;
+                    setMaxTriggerMinutes(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:outline-none focus:border-slate-500"
+                />
+              </div>
             </div>
           </div>
         </section>

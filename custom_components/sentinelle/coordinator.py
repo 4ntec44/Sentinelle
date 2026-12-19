@@ -160,6 +160,7 @@ class SentinelleCoordinator:
         self.deleted_sensors: set[str] = set()
         self.siren_durations: dict[str, int] = {}
         self._siren_stop_unsubs: dict[str, CALLBACK_TYPE] = {}
+        self._active_sirens: set[str] = set()
         self._last_schedule_fired: set[str] = set()
         self.camera_overrides: dict[str, dict[str, Any]] = {}
         self.custom_speakers: list[dict[str, Any]] | None = None
@@ -172,11 +173,27 @@ class SentinelleCoordinator:
         self.physical_keypads_enabled: bool = False
         self.selected_keypads: list[str] = []
         self.storage_config: dict[str, dict[str, Any]] = {
-            "local": {"enabled": False, "folder": "/media/sentinelle"},
+            "local": {
+                "enabled": False,
+                "folder": "/media/sentinelle",
+                "max_files": 200,
+                "max_size_mb": 1024,
+                "max_trigger_minutes": 10,
+            },
             "webdav": {"enabled": False, "url": "", "username": "", "password": "", "remote_folder": "/sentinelle"},
             "ftp": {"enabled": False, "host": "", "port": 21, "username": "", "password": "", "remote_folder": "/sentinelle"},
         }
+        self._available_storage_folders: list[str] = [
+            "/media/sentinelle",
+            "/media",
+            "/share/sentinelle",
+            "/share",
+            "/config/www/sentinelle",
+            "/config/www",
+            "/backup",
+        ]
         self._recording_task: asyncio.Task[None] | None = None
+        self._recording_cameras: set[str] = set()
         self.mode_configs: dict[str, dict[str, Any]] = deepcopy(DEFAULT_MODE_CONFIGS)
         self.logics: dict[str, Any] = deepcopy(DEFAULT_LOGICS)
         self.sensor_rules: dict[str, dict[str, str]] = {}
@@ -417,6 +434,9 @@ class SentinelleCoordinator:
                 "local": {
                     "enabled": bool(loc.get("enabled", False)),
                     "folder": str(loc.get("folder") or "/media/sentinelle"),
+                    "max_files": max(20, min(5000, int(loc.get("max_files") or 200))),
+                    "max_size_mb": max(50, min(51200, int(loc.get("max_size_mb") or 1024))),
+                    "max_trigger_minutes": max(1, min(120, int(loc.get("max_trigger_minutes") or 10))),
                 },
                 "webdav": {
                     "enabled": bool(wd.get("enabled", False)),
@@ -526,6 +546,7 @@ class SentinelleCoordinator:
             self.target_mode = None
 
         self._register_ha_listeners()
+        await self.async_refresh_available_storage_folders()
 
     def _register_ha_listeners(self) -> None:
         for unsub_attr in ("_unsub_state_track", "_unsub_person_track", "_unsub_camera_track", "_unsub_tag_event"):
@@ -941,6 +962,14 @@ class SentinelleCoordinator:
             return False
         return st.state.lower() in OPEN_STATES
 
+    def is_sensor_unavailable(self, entity_id: str) -> bool:
+        if entity_id in self.simulated_open_sensors:
+            return False
+        st = self.hass.states.get(entity_id)
+        if not st:
+            return False
+        return str(st.state).lower() in ("unavailable", "unknown")
+
     def get_sensor_behavior(self, entity_id: str, mode: str) -> str:
         cat = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
         if cat == CATEGORY_TECHNICAL:
@@ -1003,20 +1032,39 @@ class SentinelleCoordinator:
         )
 
         blocking: list[str] = []
+        unavailable_blocking: list[str] = []
+        auto_bypassed_names: list[str] = []
         for eid in self.all_sensor_entities:
             if eid in self.bypassed_sensors:
                 continue
             behavior = self.get_sensor_behavior(eid, mode)
             if behavior == BEHAVIOR_OFF:
                 continue
-            if self.is_sensor_open(eid):
+            if self.is_sensor_unavailable(eid):
                 if auto_bypass:
                     self.bypassed_sensors.add(eid)
+                    auto_bypassed_names.append(f"{self._friendly_name(eid)} (hors ligne)")
+                else:
+                    unavailable_blocking.append(self._friendly_name(eid))
+            elif self.is_sensor_open(eid):
+                if auto_bypass:
+                    self.bypassed_sensors.add(eid)
+                    auto_bypassed_names.append(self._friendly_name(eid))
                 else:
                     blocking.append(self._friendly_name(eid))
 
-        if blocking:
-            return False, f"Capteurs ouverts bloquants : {', '.join(blocking)}"
+        if blocking or unavailable_blocking:
+            parts: list[str] = []
+            if blocking:
+                parts.append(f"Capteurs ouverts bloquants : {', '.join(blocking)}")
+            if unavailable_blocking:
+                parts.append(f"Capteurs indisponibles : {', '.join(unavailable_blocking)}")
+                unavail_msg = f"Capteurs hors ligne détectés lors de la tentative d'armement : {', '.join(unavailable_blocking)}."
+                self._append_event("warning", "Capteur indisponible détecté", unavail_msg, "Diagnostic Capteurs", "sensor_trigger")
+                await self.async_send_push("Capteur indisponible — Sentinelle", unavail_msg, critical=False)
+                self._notify_entities()
+                await self._async_save()
+            return False, " · ".join(parts)
 
         self._cancel_timer()
         self._cancel_geo_rearm_timer()
@@ -1029,6 +1077,15 @@ class SentinelleCoordinator:
         self.trigger_reason = None
         self.last_auth_by = actor
         self._skip_next_armed_tts = bool(skip_tts)
+
+        if auto_bypassed_names:
+            self._append_event(
+                "warning",
+                f"Capteur(s) contourné(s) ({label})",
+                f"Contournement temporaire jusqu'au désarmement : {', '.join(auto_bypassed_names)}.",
+                actor,
+                "sensor_trigger",
+            )
 
         if exit_delay <= 0:
             self.alarm_state = mode
@@ -1062,6 +1119,34 @@ class SentinelleCoordinator:
             await self.async_announce_rule("armed", mode=label)
         push_msg = self._render_announcement_rule("armed", mode=label) or f"La surveillance en mode {label} est désormais active."
         await self.async_send_push(f"Alarme armée — {label}", push_msg)
+
+        # Revérification post-temporisation de sortie : capteurs restés ouverts ou passés hors ligne
+        open_after_exit: list[str] = []
+        unavailable_after_exit: list[str] = []
+        for eid in self.all_sensor_entities:
+            if eid in self.bypassed_sensors:
+                continue
+            cat = self.sensor_categories.get(eid, CATEGORY_OPENING)
+            if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+                continue
+            if self.get_sensor_behavior(eid, mode) == BEHAVIOR_OFF:
+                continue
+            if self.is_sensor_unavailable(eid):
+                unavailable_after_exit.append(eid)
+            elif self.is_sensor_open(eid):
+                open_after_exit.append(eid)
+
+        if unavailable_after_exit:
+            names = ", ".join(self._friendly_name(e) for e in unavailable_after_exit)
+            unavail_msg = f"Capteur(s) indisponible(s) à l'issue du délai de sortie : {names}."
+            self._append_event("critical", "Capteur hors ligne après armement", unavail_msg, "Centrale Sentinelle", "sensor_trigger")
+            await self.async_send_push("ALERTE — Capteur indisponible", unavail_msg, critical=True)
+
+        for eid in open_after_exit:
+            await self._async_handle_sensor_triggered(eid)
+            if self.alarm_state == STATE_TRIGGERED:
+                break
+
         self._notify_entities()
         await self._async_save()
 
@@ -1098,17 +1183,19 @@ class SentinelleCoordinator:
                     cat_lbl = self._guest_category_label(str(matched_guest.get("category", "friend")))
                     actor = f"Invité {matched_guest.get('name', 'Invité')} ({cat_lbl})"
 
+        was_triggered = self.alarm_state == STATE_TRIGGERED
         self._cancel_timer()
         if actor != "Géolocalisation auto":
             self._cancel_geo_rearm_timer()
             self._disarmed_by_geo = False
         self._recent_sensor_triggers.clear()
+        self.bypassed_sensors.clear()
         self.alarm_state = STATE_DISARMED
         self.target_mode = None
         self.trigger_reason = None
         self.last_auth_by = actor
 
-        await self.async_silence_sirens()
+        await self.async_silence_sirens(explicit=False, was_triggered=was_triggered)
         self._stop_alarm_recording()
         if is_duress:
             self._append_event(
@@ -1153,7 +1240,7 @@ class SentinelleCoordinator:
 
         siren_policy = SIREN_ALL if is_24h else self.mode_configs.get(active_mode, {}).get("siren_policy", SIREN_ALL)
         await self._async_activate_sirens(siren_policy)
-        await self._async_trigger_cameras()
+        await self._async_trigger_cameras(active_mode=self.target_mode, is_24h=is_24h)
 
         self._append_event("critical", "ALARME DÉCLENCHÉE", reason, sensor_name or "Centrale")
 
@@ -1188,13 +1275,47 @@ class SentinelleCoordinator:
     @callback
     def _async_on_sensor_change(self, event: Event) -> None:
         entity_id = event.data.get("entity_id")
+        old_state = event.data.get("old_state")
         new_state = event.data.get("new_state")
         if not entity_id or not new_state:
             return
-        if new_state.state.lower() not in OPEN_STATES:
+        state_low = str(new_state.state).lower()
+        if state_low in ("unavailable", "unknown"):
+            old_low = str(old_state.state).lower() if old_state is not None else ""
+            if old_low not in ("unavailable", "unknown"):
+                self.hass.async_create_task(
+                    self._async_handle_sensor_unavailable(str(entity_id), str(new_state.state))
+                )
+            else:
+                self._notify_entities()
+            return
+        if state_low not in OPEN_STATES:
             self._notify_entities()
             return
         self.hass.async_create_task(self._async_handle_sensor_triggered(entity_id))
+
+    async def _async_handle_sensor_unavailable(self, entity_id: str, state_str: str) -> None:
+        if entity_id in self.bypassed_sensors:
+            self._notify_entities()
+            return
+        category = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
+        sensor_name = self._friendly_name(entity_id)
+        is_armed = self.alarm_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT, STATE_ARMING, STATE_PENDING)
+        active_mode = self.target_mode or self.alarm_state
+        relevant = category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER) or (
+            is_armed and self.get_sensor_behavior(entity_id, active_mode) != BEHAVIOR_OFF
+        )
+        severity = "critical" if (is_armed and relevant) or category == CATEGORY_TECHNICAL else "warning"
+        msg = f"{sensor_name} est passé à l'état {state_str} (perte de signal ou brouillage possible)."
+        self._append_event(severity, "Capteur indisponible (hors ligne)", msg, sensor_name, "sensor_trigger")
+        if relevant:
+            await self.async_send_push(
+                f"Capteur hors ligne — {sensor_name}",
+                msg,
+                critical=(severity == "critical"),
+            )
+        self._notify_entities()
+        await self._async_save()
 
     @callback
     def _async_on_camera_change(self, event: Event) -> None:
@@ -1366,9 +1487,11 @@ class SentinelleCoordinator:
         tag_id = str(event.data.get("tag_id", "")).strip().upper()
         if not tag_id:
             return
-        self.hass.async_create_task(self.async_handle_rfid_scan(tag_id))
+        raw_mode = str(event.data.get("target_mode") or event.data.get("mode") or "").strip()
+        target_mode = raw_mode if raw_mode in ARM_MODES else None
+        self.hass.async_create_task(self.async_handle_rfid_scan(tag_id, target_mode))
 
-    async def async_handle_rfid_scan(self, tag_uid: str, target_mode: str = MODE_AWAY) -> tuple[bool, str]:
+    async def async_handle_rfid_scan(self, tag_uid: str, target_mode: str | None = None) -> tuple[bool, str]:
         cleaned = tag_uid.strip().upper()
         badge = next(
             (b for b in self.rfid_badges if b.get("active", True) and str(b.get("uid", "")).strip().upper() == cleaned),
@@ -1380,9 +1503,17 @@ class SentinelleCoordinator:
             await self._async_save()
             return False, f"Badge RFID inconnu : {cleaned}"
 
+        badge["scan_count"] = int(badge.get("scan_count", 0)) + 1
+        badge["last_scanned_at"] = datetime.now().isoformat()
         actor = f"Badge RFID {badge.get('user_name') or badge.get('label') or cleaned}"
         if self.alarm_state == STATE_DISARMED:
-            return await self.async_arm(target_mode, actor=actor)
+            badge_mode = str(badge.get("target_mode") or badge.get("targetMode") or "").strip()
+            effective_mode = (
+                target_mode
+                if target_mode in ARM_MODES
+                else (badge_mode if badge_mode in ARM_MODES else MODE_AWAY)
+            )
+            return await self.async_arm(effective_mode, actor=actor)
         return await self.async_disarm(actor=actor)
 
     async def async_set_sensor_mode_rule(self, entity_id: str, mode: str, behavior: str) -> None:
@@ -1451,9 +1582,16 @@ class SentinelleCoordinator:
 
     async def _async_evaluate_schedules(self, now: datetime | None = None) -> None:
         """Évalue et exécute les plages de planification actives pour chaque mode."""
+        mode_priority = {
+            STATE_DISARMED: 0,
+            MODE_HOME: 1,
+            MODE_NIGHT: 2,
+            MODE_AWAY: 3,
+        }
         current = now or datetime.now()
         # Conversion Python weekday (0=Lun..6=Dim) vers JS getDay (0=Dim, 1=Lun..6=Sam)
         js_day = (current.weekday() + 1) % 7
+        prev_js_day = (js_day + 6) % 7
         hhmm = current.strftime("%H:%M")
         day_key = current.strftime("%Y-%m-%d")
         schedules = self._normalize_schedules(self.logics.get("schedules"))
@@ -1463,16 +1601,39 @@ class SentinelleCoordinator:
             for idx, rule in enumerate(schedules.get(mode_key, [])):
                 if not rule.get("enabled"):
                     continue
-                if js_day not in rule.get("days", []):
-                    continue
+                days = rule.get("days", [])
+                arm_time = str(rule.get("armTime") or "")
+                disarm_time = str(rule.get("disarmTime") or "")
                 rule_id = str(rule.get("id") or f"{mode_key}_{idx}")
-                if rule.get("armTime") == hhmm:
+
+                if arm_time == hhmm and js_day in days:
                     dedup_key = f"{day_key}:{mode_key}:{rule_id}:arm:{hhmm}"
                     if dedup_key not in self._last_schedule_fired:
                         self._last_schedule_fired.add(dedup_key)
-                        if self.alarm_state != mode_key and self.alarm_state != STATE_TRIGGERED:
-                            await self.async_arm(mode_key, actor=f"Planification ({label})")
-                if rule.get("disarmTime") == hhmm:
+                        cur_prio = mode_priority.get(self.alarm_state)
+                        target_prio = mode_priority.get(mode_key, 0)
+                        # Ne jamais rétrograder un mode plus protecteur (ex: Absent -> Présent) ni interrompre arming/pending/triggered
+                        if cur_prio is not None and target_prio > cur_prio:
+                            ok, msg = await self.async_arm(mode_key, actor=f"Planification ({label})")
+                            if not ok:
+                                self._append_event(
+                                    "warning",
+                                    f"Échec armement planifié ({label})",
+                                    msg,
+                                    "Planification",
+                                    "sensor_trigger",
+                                )
+                                await self.async_send_push(
+                                    f"Échec armement planifié — {label}",
+                                    f"Armement automatique en mode {label} impossible : {msg}",
+                                    critical=True,
+                                )
+                                self._notify_entities()
+                                await self._async_save()
+
+                # Si la plage traverse minuit (ex: 23:00 -> 06:30), le désarmement dépend du jour de départ (veille)
+                disarm_day = prev_js_day if disarm_time < arm_time else js_day
+                if disarm_time == hhmm and disarm_day in days:
                     dedup_key = f"{day_key}:{mode_key}:{rule_id}:disarm:{hhmm}"
                     if dedup_key not in self._last_schedule_fired:
                         self._last_schedule_fired.add(dedup_key)
@@ -1557,6 +1718,7 @@ class SentinelleCoordinator:
 
         async def _auto_stop(_now: Any) -> None:
             self._siren_stop_unsubs.pop(entity_id, None)
+            self._active_sirens.discard(entity_id)
             await self._async_call_siren_service(entity_id, False)
             name = self._friendly_name(entity_id)
             self._append_event(
@@ -1582,25 +1744,42 @@ class SentinelleCoordinator:
 
         for entity_id in targets:
             await self._async_call_siren_service(entity_id, True)
+            self._active_sirens.add(entity_id)
             self._schedule_siren_auto_stop(entity_id)
 
-    async def async_silence_sirens(self) -> None:
+    async def async_silence_sirens(self, explicit: bool = False, was_triggered: bool = False) -> None:
+        timer_entities = set(self._siren_stop_unsubs.keys())
         self._cancel_all_siren_timers()
         all_sirens = self._get_all_siren_entities()
+
+        targets: list[str] = []
         for entity_id in all_sirens:
-            await self._async_call_siren_service(entity_id, False)
-        if all_sirens:
+            tracked = (entity_id in self._active_sirens) or (entity_id in timer_entities)
+            state_active = False
+            if was_triggered:
+                st = self.hass.states.get(entity_id)
+                state_active = self._is_siren_state_active(st)
+            if tracked or explicit or state_active:
+                targets.append(entity_id)
+
+        silenced: list[str] = []
+        for entity_id in targets:
+            self._active_sirens.discard(entity_id)
+            if await self._async_call_siren_service(entity_id, False):
+                silenced.append(entity_id)
+
+        if silenced:
             self._append_event(
                 "info",
                 "Sirènes arrêtées",
-                "Extinction des sirènes intérieures et extérieures.",
-                "Centrale HA",
+                "Toutes les sirènes actives ont été coupées." if explicit else "Extinction des sirènes actives.",
+                "Utilisateur" if explicit else "Centrale HA",
                 "siren",
             )
-        self._notify_entities()
+            self._notify_entities()
 
-    def _get_available_storage_folders(self) -> list[str]:
-        """Retourne les répertoires locaux Home Assistant disponibles pour stocker les vidéos."""
+    def _scan_storage_folders_sync(self) -> list[str]:
+        """Scanne les répertoires locaux Home Assistant disponibles (exécuté hors boucle d'évènements)."""
         candidates = [
             "/media/sentinelle",
             "/media",
@@ -1625,6 +1804,12 @@ class SentinelleCoordinator:
                 except OSError:
                     continue
         return found
+
+    async def async_refresh_available_storage_folders(self) -> list[str]:
+        self._available_storage_folders = await self.hass.async_add_executor_job(
+            self._scan_storage_folders_sync
+        )
+        return list(self._available_storage_folders)
 
     def _has_any_storage_enabled(self) -> bool:
         return bool(
@@ -1797,6 +1982,85 @@ class SentinelleCoordinator:
         if self._recording_task and not self._recording_task.done():
             self._recording_task.cancel()
         self._recording_task = None
+        self._recording_cameras.clear()
+
+    def _get_recording_cameras_for_mode(self, active_mode: str | None, is_24h: bool = False) -> list[str]:
+        """Retourne les entités caméras autorisées à enregistrer pour le mode actif."""
+        selected: list[str] = []
+        details = self._get_cameras_detail()
+        for meta in details:
+            eid = str(meta.get("entity_id") or meta.get("id") or "").strip()
+            if not eid:
+                continue
+            ov = self.camera_overrides.get(eid, {})
+            rec_modes = ov.get("recording_modes") or meta.get("recording_modes") or {
+                "armed_home": False,
+                "armed_away": True,
+                "armed_night": True,
+                "disarmed": False,
+            }
+            if active_mode in ARM_MODES:
+                default_val = active_mode != MODE_HOME
+                if bool(rec_modes.get(active_mode, default_val)):
+                    selected.append(eid)
+            elif bool(rec_modes.get("disarmed", False)):
+                selected.append(eid)
+        if not selected and is_24h and active_mode not in ARM_MODES:
+            # Secours pour alerte Panic / 24h lorsque la centrale était désarmée
+            return [str(m.get("entity_id") or m.get("id")) for m in details if (m.get("entity_id") or m.get("id"))]
+        return selected
+
+    @staticmethod
+    def _existing_nonempty_paths_sync(paths: list[tuple[str, str]]) -> list[tuple[str, str]]:
+        return [(p, n) for p, n in paths if os.path.isfile(p) and os.path.getsize(p) > 0]
+
+    @staticmethod
+    def _remove_files_sync(paths: list[str]) -> None:
+        for fpath in paths:
+            try:
+                if os.path.isfile(fpath):
+                    os.remove(fpath)
+            except OSError:
+                pass
+
+    def _enforce_local_storage_quota_sync(self, folder: str, max_files: int, max_size_mb: int) -> tuple[int, int]:
+        """Purge les plus anciens médias Sentinelle si le quota de fichiers ou d'espace disque est dépassé."""
+        if not os.path.isdir(folder):
+            return 0, 0
+        entries: list[tuple[float, int, str]] = []
+        valid_exts = self._MEDIA_VIDEO_EXTS + self._MEDIA_IMAGE_EXTS
+        try:
+            for entry in os.scandir(folder):
+                if not entry.is_file():
+                    continue
+                low = entry.name.lower()
+                if not low.startswith("sentinelle_") or not low.endswith(valid_exts):
+                    continue
+                try:
+                    st = entry.stat()
+                    entries.append((float(st.st_mtime), int(st.st_size), entry.path))
+                except OSError:
+                    continue
+        except OSError:
+            return 0, 0
+
+        entries.sort(key=lambda x: x[0])  # Plus ancien en premier
+        total_bytes = sum(x[1] for x in entries)
+        max_bytes = max(1, int(max_size_mb)) * 1024 * 1024
+        max_count = max(1, int(max_files))
+        purged_count = 0
+        purged_bytes = 0
+
+        while len(entries) > 1 and (len(entries) > max_count or total_bytes > max_bytes):
+            _mtime, size, path = entries.pop(0)
+            try:
+                os.remove(path)
+                total_bytes -= size
+                purged_count += 1
+                purged_bytes += size
+            except OSError:
+                break
+        return purged_count, purged_bytes
 
     async def _async_upload_file_to_remotes(self, local_path: str, filename: str) -> None:
         wd_cfg = self.storage_config.get("webdav", {})
@@ -1828,10 +2092,13 @@ class SentinelleCoordinator:
                     "Stockage FTP",
                 )
 
-    async def _async_alarm_recording_loop(self) -> None:
-        """Enregistre les flux caméras et les envoie vers chaque stockage activé jusqu'au désarmement."""
+    async def _async_alarm_recording_loop(self, cameras_to_record: list[str]) -> None:
+        """Enregistre les flux des caméras autorisées pour le mode actif dans la limite du quota configuré."""
         loc_cfg = self.storage_config.get("local", {})
         use_local = bool(loc_cfg.get("enabled"))
+        max_files = max(20, min(5000, int(loc_cfg.get("max_files") or 200)))
+        max_size_mb = max(50, min(51200, int(loc_cfg.get("max_size_mb") or 1024)))
+        max_trigger_minutes = max(1, min(120, int(loc_cfg.get("max_trigger_minutes") or 10)))
         base_dir = (
             self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
             if use_local
@@ -1850,23 +2117,33 @@ class SentinelleCoordinator:
         if self.storage_config.get("ftp", {}).get("enabled"):
             active_dests.append("FTP")
 
+        self._recording_cameras = set(cameras_to_record)
         self._append_event(
             "info",
             "Enregistrement vidéo d’alarme démarré",
-            f"Destinations : {', '.join(active_dests) or 'aucune'}.",
+            f"{len(cameras_to_record)} caméra(s) · Destinations : {', '.join(active_dests) or 'aucune'} · Limite {max_trigger_minutes} min / {max_files} fichiers.",
             "Stockage",
         )
         self._notify_entities()
 
         chunk_duration = 30
+        started_monotonic = time.monotonic()
+        max_duration_sec = max_trigger_minutes * 60
         try:
             while self.alarm_state == STATE_TRIGGERED:
-                cams = list(self.cameras)
-                if not cams:
+                if (time.monotonic() - started_monotonic) >= max_duration_sec:
+                    self._append_event(
+                        "warning",
+                        "Durée maximale d’enregistrement atteinte",
+                        f"Capture interrompue automatiquement après {max_trigger_minutes} minute(s).",
+                        "Stockage",
+                    )
+                    break
+                if not cameras_to_record:
                     break
                 stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                 pending_files: list[tuple[str, str]] = []
-                for cam in cams:
+                for cam in cameras_to_record:
                     safe_cam = cam.replace(".", "_")
                     jpg_name = f"sentinelle_{stamp}_{safe_cam}.jpg"
                     jpg_path = os.path.join(base_dir, jpg_name)
@@ -1896,25 +2173,41 @@ class SentinelleCoordinator:
 
                 # Attendre la capture snapshot puis le segment vidéo avant d'envoyer aux stockages distants
                 await asyncio.sleep(chunk_duration + 4)
-                for fpath, fname in pending_files:
-                    if os.path.isfile(fpath):
-                        await self._async_upload_file_to_remotes(fpath, fname)
-                        if not use_local:
-                            try:
-                                os.remove(fpath)
-                            except OSError:
-                                pass
+                written = await self.hass.async_add_executor_job(
+                    self._existing_nonempty_paths_sync, pending_files
+                )
+                for fpath, fname in written:
+                    await self._async_upload_file_to_remotes(fpath, fname)
+                if not use_local and written:
+                    await self.hass.async_add_executor_job(
+                        self._remove_files_sync, [p for p, _ in written]
+                    )
+                elif use_local:
+                    purged, _bytes = await self.hass.async_add_executor_job(
+                        self._enforce_local_storage_quota_sync, base_dir, max_files, max_size_mb
+                    )
+                    if purged > 0:
+                        self._append_event(
+                            "info",
+                            "Purge automatique du stockage local",
+                            f"{purged} ancien(s) fichier(s) supprimé(s) selon le quota ({max_files} fichiers / {max_size_mb} Mo).",
+                            "Stockage",
+                        )
         except asyncio.CancelledError:
             pass
         finally:
+            self._recording_cameras.clear()
             self._notify_entities()
 
-    async def _async_trigger_cameras(self) -> None:
-        if self._has_any_storage_enabled() and self.cameras:
-            self._stop_alarm_recording()
-            self._recording_task = self.hass.async_create_task(self._async_alarm_recording_loop())
+    async def _async_trigger_cameras(self, active_mode: str | None = None, is_24h: bool = False) -> None:
+        cams = self._get_recording_cameras_for_mode(active_mode, is_24h=is_24h)
+        if not cams:
             return
-        for cam in self.cameras:
+        if self._has_any_storage_enabled():
+            self._stop_alarm_recording()
+            self._recording_task = self.hass.async_create_task(self._async_alarm_recording_loop(cams))
+            return
+        for cam in cams:
             if self.hass.services.has_service("camera", "snapshot"):
                 await self.hass.services.async_call(
                     "camera",
@@ -1998,19 +2291,21 @@ class SentinelleCoordinator:
             except Exception as err:  # noqa: BLE001
                 capture_errors.append(f"record : {err}")
 
-        # Attendre que le snapshot/clip soit bien écrit sur disque
+        # Attendre que le snapshot/clip soit bien écrit sur disque (hors boucle d'évènements)
         if record_started:
             for _ in range(10):
                 await asyncio.sleep(1)
-                if all(os.path.isfile(p) and os.path.getsize(p) > 0 for p, _ in candidates):
+                ready = await self.hass.async_add_executor_job(self._existing_nonempty_paths_sync, candidates)
+                if len(ready) == len(candidates):
                     break
         elif candidates:
             for _ in range(4):
-                if all(os.path.isfile(p) and os.path.getsize(p) > 0 for p, _ in candidates):
+                ready = await self.hass.async_add_executor_job(self._existing_nonempty_paths_sync, candidates)
+                if len(ready) == len(candidates):
                     break
                 await asyncio.sleep(0.5)
 
-        created_files = [(p, n) for p, n in candidates if os.path.isfile(p) and os.path.getsize(p) > 0]
+        created_files = await self.hass.async_add_executor_job(self._existing_nonempty_paths_sync, candidates)
         if not created_files:
             detail = " ; ".join(capture_errors) if capture_errors else "Aucun fichier généré par Home Assistant."
             self._append_event(
@@ -2029,6 +2324,11 @@ class SentinelleCoordinator:
 
         if use_local:
             ok_dests.append(f"Local ({base_dir})")
+            max_files = max(20, min(5000, int(loc_cfg.get("max_files") or 200)))
+            max_size_mb = max(50, min(51200, int(loc_cfg.get("max_size_mb") or 1024)))
+            await self.hass.async_add_executor_job(
+                self._enforce_local_storage_quota_sync, base_dir, max_files, max_size_mb
+            )
 
         if use_webdav:
             try:
@@ -2051,11 +2351,9 @@ class SentinelleCoordinator:
                 err_dests.append(f"FTP ({err})")
 
         if not use_local:
-            for fpath, _ in created_files:
-                try:
-                    os.remove(fpath)
-                except OSError:
-                    pass
+            await self.hass.async_add_executor_job(
+                self._remove_files_sync, [p for p, _ in created_files]
+            )
 
         if ok_dests and not err_dests:
             msg = f"Test réussi ({cam_name}) : {file_names} → {', '.join(ok_dests)}."
@@ -2158,7 +2456,7 @@ class SentinelleCoordinator:
         return await self.hass.async_add_executor_job(self.list_media_files_sync)
 
     async def async_delete_media_file(self, filename: str) -> tuple[bool, str]:
-        path, _mime = self.resolve_media_path(filename)
+        path, _mime = await self.hass.async_add_executor_job(self.resolve_media_path, filename)
         if not path:
             return False, "Média introuvable."
         try:
@@ -2313,7 +2611,7 @@ class SentinelleCoordinator:
         l = self._normalize_field_key(field_label)
         return "message" in n or "texte_alerte" in n or n == "msg" or "message" in l
 
-    def _build_custom_script_payload(self, title: str, message: str) -> dict[str, Any]:
+    def _build_custom_script_payload(self, title: str, message: str, critical: bool = False) -> dict[str, Any]:
         payload: dict[str, Any] = {}
         for key, val in (self.push_custom_script_params or {}).items():
             if val is None or self._is_script_message_field(str(key)):
@@ -2345,6 +2643,10 @@ class SentinelleCoordinator:
                 f_label = str(field.get("label") or "")
                 if f_name and self._is_script_message_field(f_name, f_label):
                     payload[f_name] = message
+                else:
+                    norm_fn = self._normalize_field_key(f_name)
+                    if norm_fn in ("critical", "critique", "urgent", "urgence"):
+                        payload[f_name] = bool(critical)
         else:
             for key in (self.push_custom_script_params or {}).keys():
                 if self._is_script_message_field(str(key)):
@@ -2369,13 +2671,28 @@ class SentinelleCoordinator:
             script_id = self.push_custom_script_entity_id.strip()
             srv = script_id.removeprefix("script.")
             if srv and self.hass.services.has_service("script", srv):
-                script_data = self._build_custom_script_payload(title, message)
+                script_data = self._build_custom_script_payload(title, message, critical=critical)
                 await self.hass.services.async_call("script", srv, script_data, blocking=False)
                 return
 
-        # Mode par défaut : notification mobile_app standard sans paramètres additionnels
+        # Mode par défaut : notification mobile_app (avec attributs critiques Android/iOS si critical=True)
         effective_targets = [t for t in (targets or []) if t] or list(self.notify_services)
         payload: dict[str, Any] = {"title": title, "message": message}
+        if critical:
+            payload["data"] = {
+                "ttl": 0,
+                "priority": "high",
+                "importance": "high",
+                "channel": "alarm_stream",
+                "push": {
+                    "interruption-level": "critical",
+                    "sound": {
+                        "name": "default",
+                        "critical": 1,
+                        "volume": 1.0,
+                    },
+                },
+            }
         for srv_full in effective_targets:
             if srv_full.startswith("notify."):
                 srv = srv_full.removeprefix("notify.")
@@ -2526,7 +2843,8 @@ class SentinelleCoordinator:
 
         if action == "rfid_scan":
             uid = str(payload.get("uid") or "")
-            target_mode = str(payload.get("targetMode") or MODE_AWAY)
+            raw_mode = str(payload.get("targetMode") or payload.get("target_mode") or "").strip()
+            target_mode = raw_mode if raw_mode in ARM_MODES else None
             explicit_action = payload.get("action")
             if explicit_action == "disarm":
                 cleaned = uid.strip().upper()
@@ -2540,9 +2858,7 @@ class SentinelleCoordinator:
             return await self.async_handle_rfid_scan(uid, target_mode)
 
         if action == "silence_sirens":
-            await self.async_silence_sirens()
-            self._append_event("info", "Sirènes coupées", "Toutes les sirènes ont été désactivées.", "Utilisateur", "siren")
-            self._notify_entities()
+            await self.async_silence_sirens(explicit=True)
             await self._async_save()
             return True, "OK"
 
@@ -2851,6 +3167,8 @@ class SentinelleCoordinator:
             uid = str(payload.get("uid") or "").strip().upper()
             label = str(payload.get("label") or "").strip()
             user_name = str(payload.get("userName") or "Résident").strip()
+            raw_target_mode = str(payload.get("targetMode") or payload.get("target_mode") or MODE_AWAY).strip()
+            target_mode = raw_target_mode if raw_target_mode in ARM_MODES else MODE_AWAY
             if not uid:
                 return False, "UID RFID requis."
             self.rfid_badges.append(
@@ -2859,10 +3177,24 @@ class SentinelleCoordinator:
                     "uid": uid,
                     "label": label or f"Badge {uid[:6]}",
                     "user_name": user_name,
+                    "target_mode": target_mode,
                     "active": True,
                     "scan_count": 0,
                 }
             )
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_rfid":
+            rid = str(payload.get("id") or "")
+            raw_target_mode = str(payload.get("targetMode") or payload.get("target_mode") or "").strip()
+            for idx, b in enumerate(self.rfid_badges):
+                bid = b.get("id") or f"rfid_{idx}"
+                if bid == rid:
+                    if raw_target_mode in ARM_MODES:
+                        b["target_mode"] = raw_target_mode
+                    break
             self._notify_entities()
             await self._async_save()
             return True, "OK"
@@ -2960,6 +3292,7 @@ class SentinelleCoordinator:
             is_on = self._is_siren_state_active(st)
             if is_on:
                 self._cancel_siren_timer(eid)
+                self._active_sirens.discard(eid)
                 await self._async_call_siren_service(eid, False)
                 self._append_event(
                     "info",
@@ -2970,6 +3303,7 @@ class SentinelleCoordinator:
                 )
             else:
                 await self._async_call_siren_service(eid, True)
+                self._active_sirens.add(eid)
                 self._schedule_siren_auto_stop(eid)
                 self._append_event(
                     "info",
@@ -3297,6 +3631,21 @@ class SentinelleCoordinator:
                 cur_loc["enabled"] = bool(local_in.get("enabled", cur_loc["enabled"]))
                 if "folder" in local_in:
                     cur_loc["folder"] = self._sanitize_local_folder(str(local_in.get("folder") or ""))
+                if "maxFiles" in local_in or "max_files" in local_in:
+                    try:
+                        cur_loc["max_files"] = max(20, min(5000, int(local_in.get("maxFiles") or local_in.get("max_files") or 200)))
+                    except (TypeError, ValueError):
+                        pass
+                if "maxSizeMb" in local_in or "max_size_mb" in local_in:
+                    try:
+                        cur_loc["max_size_mb"] = max(50, min(51200, int(local_in.get("maxSizeMb") or local_in.get("max_size_mb") or 1024)))
+                    except (TypeError, ValueError):
+                        pass
+                if "maxTriggerMinutes" in local_in or "max_trigger_minutes" in local_in:
+                    try:
+                        cur_loc["max_trigger_minutes"] = max(1, min(120, int(local_in.get("maxTriggerMinutes") or local_in.get("max_trigger_minutes") or 10)))
+                    except (TypeError, ValueError):
+                        pass
 
             if webdav_in:
                 cur_wd["enabled"] = bool(webdav_in.get("enabled", cur_wd["enabled"]))
@@ -3373,7 +3722,7 @@ class SentinelleCoordinator:
 
         return False, f"Action inconnue : {action}"
 
-    def serialize_for_frontend(self) -> dict[str, Any]:
+    def serialize_for_frontend(self, is_admin: bool = True) -> dict[str, Any]:
         sensors_payload = []
         for eid, cat in self.sensor_categories.items():
             st = self.hass.states.get(eid)
@@ -3442,6 +3791,7 @@ class SentinelleCoordinator:
                 self._recording_task
                 and not self._recording_task.done()
                 and self.alarm_state == STATE_TRIGGERED
+                and cam in self._recording_cameras
             )
             cameras_payload.append(
                 {
@@ -3465,6 +3815,34 @@ class SentinelleCoordinator:
                 }
             )
 
+        self._purge_expired_guests()
+
+        if not is_admin:
+            return {
+                "name": self.name,
+                "is_admin": False,
+                "alarm_state": self.alarm_state,
+                "target_mode": self.target_mode,
+                "countdown_remaining": self.countdown_remaining,
+                "trigger_reason": self.trigger_reason,
+                "last_auth_by": self.last_auth_by,
+                "last_updated_at": self.last_updated_at,
+                "ha_version": str(getattr(self.hass.config, "version", HA_VERSION) or HA_VERSION),
+                "language": self.language,
+                "tts_enabled": self.tts_enabled,
+                "push_enabled": self.push_enabled,
+                "has_sirens": self.has_sirens,
+                "mode_configs": self.mode_configs,
+                "sensors": sensors_payload,
+                "cameras": self.cameras,
+                "cameras_states": cameras_payload,
+                "sirens_detail": self._get_sirens_detail(),
+                "rfid_badges": [],
+                "pin_users": [],
+                "guest_users": [],
+                "events": [],
+            }
+
         masked_pins = [
             {
                 "id": str(u.get("id") or f"pin_{idx}"),
@@ -3477,7 +3855,6 @@ class SentinelleCoordinator:
             for idx, u in enumerate(self.pin_users)
         ]
 
-        self._purge_expired_guests()
         masked_guests = [
             {
                 "id": str(g.get("id") or f"guest_{idx}"),
@@ -3499,6 +3876,7 @@ class SentinelleCoordinator:
 
         return {
             "name": self.name,
+            "is_admin": True,
             "alarm_state": self.alarm_state,
             "target_mode": self.target_mode,
             "countdown_remaining": self.countdown_remaining,
@@ -3523,6 +3901,9 @@ class SentinelleCoordinator:
                 "local": {
                     "enabled": bool(self.storage_config["local"].get("enabled", False)),
                     "folder": str(self.storage_config["local"].get("folder") or "/media/sentinelle"),
+                    "max_files": max(20, min(5000, int(self.storage_config["local"].get("max_files") or 200))),
+                    "max_size_mb": max(50, min(51200, int(self.storage_config["local"].get("max_size_mb") or 1024))),
+                    "max_trigger_minutes": max(1, min(120, int(self.storage_config["local"].get("max_trigger_minutes") or 10))),
                 },
                 "webdav": {
                     "enabled": bool(self.storage_config["webdav"].get("enabled", False)),
@@ -3542,7 +3923,7 @@ class SentinelleCoordinator:
                     "remote_folder": str(self.storage_config["ftp"].get("remote_folder") or "/sentinelle"),
                 },
             },
-            "available_storage_folders": self._get_available_storage_folders(),
+            "available_storage_folders": list(self._available_storage_folders),
             "has_sirens": self.has_sirens,
             "mode_configs": self.mode_configs,
             "logics": self.logics,
@@ -3569,6 +3950,7 @@ class SentinelleCoordinator:
                     "uid": b.get("uid", ""),
                     "label": b.get("label", ""),
                     "user_name": b.get("user_name", ""),
+                    "target_mode": str(b.get("target_mode") or b.get("targetMode") or MODE_AWAY),
                     "active": bool(b.get("active", True)),
                     "scan_count": int(b.get("scan_count", 0)),
                     "last_scanned_at": b.get("last_scanned_at"),

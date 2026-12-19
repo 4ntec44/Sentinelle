@@ -135,7 +135,8 @@ interface SettingsViewProps {
   onDeleteGuest: (id: string) => Promise<void>;
   onUpdateGuestRecipients: (recipients: string[]) => Promise<void>;
   onUpdateDuressConfig: (patch: Partial<DuressConfig>) => Promise<void>;
-  onAddRfid: (uid: string, label: string, userName: string) => Promise<void>;
+  onAddRfid: (uid: string, label: string, userName: string, targetMode: ArmMode) => Promise<void>;
+  onUpdateRfid: (id: string, targetMode: ArmMode) => Promise<void>;
   onToggleRfid: (id: string) => Promise<void>;
   onDeleteRfid: (id: string) => Promise<void>;
   onAddSpeaker: (payload: {
@@ -243,6 +244,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateGuestRecipients,
   onUpdateDuressConfig,
   onAddRfid,
+  onUpdateRfid,
   onToggleRfid,
   onDeleteRfid,
   onAddSpeaker,
@@ -487,6 +489,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [rfidUid, setRfidUid] = useState('');
   const [rfidLabel, setRfidLabel] = useState('');
   const [rfidUser, setRfidUser] = useState('');
+  const [rfidTargetMode, setRfidTargetMode] = useState<ArmMode>('armed_away');
 
   // Logics numeric inputs
   const [intrusionDelayInput, setIntrusionDelayInput] = useState(
@@ -2255,12 +2258,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!rfidUid.trim() || !rfidLabel.trim()) return;
-                void onAddRfid(rfidUid.trim(), rfidLabel.trim(), rfidUser.trim() || rfidLabel.trim());
+                void onAddRfid(
+                  rfidUid.trim(),
+                  rfidLabel.trim(),
+                  rfidUser.trim() || rfidLabel.trim(),
+                  rfidTargetMode
+                );
                 setRfidUid('');
                 setRfidLabel('');
                 setRfidUser('');
+                setRfidTargetMode('armed_away');
               }}
-              className="grid grid-cols-1 sm:grid-cols-4 gap-2"
+              className="grid grid-cols-1 sm:grid-cols-5 gap-2"
             >
               <input
                 type="text"
@@ -2285,6 +2294,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 placeholder={t('settings.usersSection.holderPlaceholder')}
                 className="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
               />
+              <select
+                aria-label={t('settings.usersSection.rfidModeLabel')}
+                value={rfidTargetMode}
+                onChange={(e) => setRfidTargetMode(e.target.value as ArmMode)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900"
+              >
+                <option value="armed_away">{t('modes.armed_away.label')}</option>
+                <option value="armed_home">{t('modes.armed_home.label')}</option>
+                <option value="armed_night">{t('modes.armed_night.label')}</option>
+              </select>
               <button
                 type="submit"
                 className="min-h-[40px] rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 cursor-pointer"
@@ -2295,7 +2314,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <div className="divide-y divide-slate-100">
               {system.rfidBadges.map((badge) => (
-                <div key={badge.id} className="py-3 flex items-center justify-between gap-3">
+                <div key={badge.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-slate-900 truncate">{badge.label}</div>
                     <div className="text-xs text-slate-500 font-mono truncate">
@@ -2307,6 +2326,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    <select
+                      aria-label={`${t('settings.usersSection.rfidModeLabel')} — ${badge.label}`}
+                      value={badge.targetMode || 'armed_away'}
+                      onChange={(e) => void onUpdateRfid(badge.id, e.target.value as ArmMode)}
+                      className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                    >
+                      <option value="armed_away">{t('modes.armed_away.label')}</option>
+                      <option value="armed_home">{t('modes.armed_home.label')}</option>
+                      <option value="armed_night">{t('modes.armed_night.label')}</option>
+                    </select>
                     <button
                       type="button"
                       onClick={() => void onToggleRfid(badge.id)}

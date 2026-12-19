@@ -61,7 +61,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
                 sidebar_title=PANEL_TITLE,
                 sidebar_icon=PANEL_ICON,
                 module_url=FRONTEND_SCRIPT_URL,
-                require_admin=False,
+                require_admin=True,
             )
         except ValueError:
             pass  # Panneau déjà enregistré
@@ -72,7 +72,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
 
 class SentinelleMediaView(HomeAssistantView):
-    """Sert les vidéos et instantanés stockés localement de manière authentifiée."""
+    """Sert les vidéos et instantanés stockés localement aux administrateurs authentifiés."""
 
     url = "/api/sentinelle/media/{filename}"
     name = "api:sentinelle:media"
@@ -82,10 +82,13 @@ class SentinelleMediaView(HomeAssistantView):
         self.hass = hass
 
     async def get(self, request: web.Request, filename: str) -> web.StreamResponse:
+        hass_user = request.get("hass_user")
+        if hass_user is None or not getattr(hass_user, "is_admin", False):
+            return web.Response(status=403, text="Droits administrateur requis")
         coord = _get_first_coordinator(self.hass)
         if not coord:
             return web.Response(status=404, text="Sentinelle non configuré")
-        path, mime_type = coord.resolve_media_path(filename)
+        path, mime_type = await self.hass.async_add_executor_job(coord.resolve_media_path, filename)
         if not path:
             return web.Response(status=404, text="Média introuvable")
         return web.FileResponse(
@@ -169,7 +172,7 @@ def _register_services(hass: HomeAssistant) -> None:
         coord = _get_first_coordinator(hass)
         if coord:
             await coord.async_handle_rfid_scan(
-                call.data["uid"], call.data.get("target_mode", "armed_away")
+                call.data["uid"], call.data.get("target_mode")
             )
 
     async def handle_announce_tts(call: ServiceCall) -> None:
@@ -222,7 +225,7 @@ def _register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema(
             {
                 vol.Required("uid"): cv.string,
-                vol.Optional("target_mode", default="armed_away"): vol.In(ARM_MODES),
+                vol.Optional("target_mode"): vol.In(ARM_MODES),
             }
         ),
     )
@@ -265,8 +268,11 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
         try:
-            await coord.async_refresh_scripts()
-            connection.send_result(msg["id"], coord.serialize_for_frontend())
+            is_admin = bool(connection.user and getattr(connection.user, "is_admin", False))
+            if is_admin:
+                await coord.async_refresh_scripts()
+                await coord.async_refresh_available_storage_folders()
+            connection.send_result(msg["id"], coord.serialize_for_frontend(is_admin=is_admin))
         except Exception as err:
             _LOGGER.exception("Erreur lors de la sérialisation de l'état Sentinelle")
             connection.send_error(msg["id"], "serialize_error", str(err))
@@ -279,6 +285,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             vol.Required("behavior"): vol.In(VALID_BEHAVIORS),
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_update_sensor_rule(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -288,7 +295,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
         await coord.async_set_sensor_mode_rule(msg["entity_id"], msg["mode"], msg["behavior"])
-        connection.send_result(msg["id"], coord.serialize_for_frontend())
+        connection.send_result(msg["id"], coord.serialize_for_frontend(is_admin=True))
 
     @websocket_api.websocket_command(
         {
@@ -300,6 +307,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             vol.Optional("auto_bypass_open"): bool,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_update_mode_config(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -309,7 +317,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
         await coord.async_set_mode_config(msg["mode"], msg)
-        connection.send_result(msg["id"], coord.serialize_for_frontend())
+        connection.send_result(msg["id"], coord.serialize_for_frontend(is_admin=True))
 
     @websocket_api.websocket_command(
         {
@@ -323,6 +331,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             vol.Optional("geo_leave_notify_enabled"): bool,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_update_logics(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -332,7 +341,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
         await coord.async_set_logics(msg)
-        connection.send_result(msg["id"], coord.serialize_for_frontend())
+        connection.send_result(msg["id"], coord.serialize_for_frontend(is_admin=True))
 
     @websocket_api.websocket_command(
         {
@@ -340,6 +349,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             vol.Required("enabled"): bool,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_set_push(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -349,7 +359,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
         await coord.async_set_push_enabled(msg["enabled"])
-        connection.send_result(msg["id"], coord.serialize_for_frontend())
+        connection.send_result(msg["id"], coord.serialize_for_frontend(is_admin=True))
 
     @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/trigger_panic"})
     @websocket_api.async_response
@@ -360,16 +370,18 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         if not coord:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
+        is_admin = bool(connection.user and getattr(connection.user, "is_admin", False))
         await coord.async_trigger("Déclenchement Panic (Test)", sensor_name="Bouton Panic", is_24h=True)
-        connection.send_result(msg["id"], coord.serialize_for_frontend())
+        connection.send_result(msg["id"], coord.serialize_for_frontend(is_admin=is_admin))
 
     @websocket_api.websocket_command(
         {
             vol.Required("type"): f"{DOMAIN}/scan_rfid",
             vol.Required("uid"): str,
-            vol.Optional("target_mode", default="armed_away"): vol.In(ARM_MODES),
+            vol.Optional("target_mode"): vol.In(ARM_MODES),
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_scan_rfid(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -378,11 +390,11 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         if not coord:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
-        ok, err = await coord.async_handle_rfid_scan(msg["uid"], msg["target_mode"])
+        ok, err = await coord.async_handle_rfid_scan(msg["uid"], msg.get("target_mode"))
         if not ok:
             connection.send_error(msg["id"], "rfid_rejected", err)
             return
-        connection.send_result(msg["id"], coord.serialize_for_frontend())
+        connection.send_result(msg["id"], coord.serialize_for_frontend(is_admin=True))
 
     @websocket_api.websocket_command(
         {
@@ -399,20 +411,30 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         if not coord:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
+        action = str(msg.get("action") or "")
+        is_admin = bool(connection.user and getattr(connection.user, "is_admin", False))
+        if action not in ("pin_action", "trigger_panic") and not is_admin:
+            connection.send_error(
+                msg["id"],
+                "unauthorized",
+                "Droits administrateur Home Assistant requis pour cette action.",
+            )
+            return
         try:
-            ok, err = await coord.async_handle_ui_action(msg["action"], dict(msg.get("payload") or {}))
+            ok, err = await coord.async_handle_ui_action(action, dict(msg.get("payload") or {}))
             if not ok:
                 connection.send_error(msg["id"], "action_failed", err)
                 return
-            result = coord.serialize_for_frontend()
-            if msg["action"] in ("test_storage", "test_camera_recording"):
+            result = coord.serialize_for_frontend(is_admin=is_admin)
+            if action in ("test_storage", "test_camera_recording"):
                 result["_action_message"] = err
             connection.send_result(msg["id"], result)
         except Exception as err:
-            _LOGGER.exception("Erreur lors de l'action UI Sentinelle (%s)", msg.get("action"))
+            _LOGGER.exception("Erreur lors de l'action UI Sentinelle (%s)", action)
             connection.send_error(msg["id"], "action_exception", str(err))
 
     @websocket_api.websocket_command({vol.Required("type"): "sentinelle/list_media"})
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_list_media(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -430,6 +452,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             vol.Required("id"): str,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def ws_delete_media(
         hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
