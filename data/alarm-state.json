@@ -55,7 +55,7 @@
     }
   },
   "triggerReason": null,
-  "lastUpdatedAt": "2026-12-18T23:51:40.031Z",
+  "lastUpdatedAt": "2026-12-19T15:15:43.674Z",
   "lastAuthBy": "Xavier (Code PIN)",
   "sensors": [
     {
@@ -80,7 +80,7 @@
       "signalStrength": -58,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_patio_door",
@@ -104,7 +104,7 @@
       "signalStrength": -62,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_garage_door",
@@ -128,7 +128,7 @@
       "signalStrength": -71,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_win_kitchen",
@@ -152,7 +152,7 @@
       "signalStrength": -60,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_mot_hall",
@@ -176,7 +176,7 @@
       "signalStrength": -55,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_mot_living",
@@ -200,7 +200,7 @@
       "signalStrength": -57,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_mot_garden",
@@ -224,7 +224,7 @@
       "signalStrength": -74,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_tamp_panel",
@@ -248,7 +248,7 @@
       "signalStrength": -42,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_tamp_rfid",
@@ -272,7 +272,7 @@
       "signalStrength": -49,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_tamp_siren",
@@ -296,7 +296,7 @@
       "signalStrength": -67,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_tech_smoke_living",
@@ -321,7 +321,7 @@
       "signalStrength": -54,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_tech_no_boiler",
@@ -346,7 +346,7 @@
       "signalStrength": -64,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_tech_gas_kitchen",
@@ -371,7 +371,7 @@
       "signalStrength": -51,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     },
     {
       "id": "sen_tech_flood_laundry",
@@ -396,7 +396,7 @@
       "signalStrength": -69,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-18T23:51:40.031Z"
+      "lastPolledAt": "2026-12-19T15:15:21.975Z"
     }
   ],
   "cameras": [
@@ -670,6 +670,66 @@
   ],
   "events": [
     {
+      "id": "evt_1797693343674_1uign",
+      "timestamp": "2026-12-19T15:15:43.674Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "ha_sync",
+      "title": "Présence mise à jour : Xavier",
+      "detail": "À la maison (10 m).",
+      "source": "person.xavier"
+    },
+    {
+      "id": "evt_1797693278839_n49gc",
+      "timestamp": "2026-12-19T15:14:38.839Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "ha_sync",
+      "title": "Présence mise à jour : Camille",
+      "detail": "À la maison (10 m).",
+      "source": "person.camille"
+    },
+    {
+      "id": "evt_1797693278139_jalay",
+      "timestamp": "2026-12-19T15:14:38.139Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "ha_sync",
+      "title": "Présence mise à jour : Xavier",
+      "detail": "À la maison (10 m).",
+      "source": "person.xavier"
+    },
+    {
+      "id": "evt_1797693277597_4pmfs",
+      "timestamp": "2026-12-19T15:14:37.597Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "ha_sync",
+      "title": "Présence mise à jour : Xavier",
+      "detail": "Hors domicile (500 m).",
+      "source": "person.xavier"
+    },
+    {
+      "id": "evt_1797693276724_kgshn",
+      "timestamp": "2026-12-19T15:14:36.724Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "ha_sync",
+      "title": "Présence mise à jour : Camille",
+      "detail": "Hors domicile (500 m).",
+      "source": "person.camille"
+    },
+    {
+      "id": "evt_1797693275149_jap48",
+      "timestamp": "2026-12-19T15:14:35.149Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "ha_sync",
+      "title": "Présence mise à jour : Xavier",
+      "detail": "Hors domicile (500 m).",
+      "source": "person.xavier"
+    },
+    {
       "id": "evt_1797464294872_h6p5o",
       "timestamp": "2026-12-16T23:38:14.872Z",
       "severity": "info",
@@ -851,18 +911,18 @@
       "name": "Xavier",
       "domain": "person",
       "state": "home",
-      "latitude": 48.8566,
+      "latitude": 48.8566898311175,
       "longitude": 2.3522,
-      "distanceMeters": 15
+      "distanceMeters": 10
     },
     {
       "entityId": "person.camille",
       "name": "Camille",
       "domain": "person",
       "state": "home",
-      "latitude": 48.8566,
+      "latitude": 48.8566898311175,
       "longitude": 2.3522,
-      "distanceMeters": 22
+      "distanceMeters": 10
     },
     {
       "entityId": "person.invite",

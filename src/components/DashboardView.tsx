@@ -161,31 +161,49 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Camera carousel with automatic rotation & priority lock on motion detection
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const [manualPauseUntil, setManualPauseUntil] = useState(0);
   const motionCameras = useMemo(
     () => system.cameras.filter((c) => c.motionDetected),
     [system.cameras]
   );
 
+  const isManuallyPaused = manualPauseUntil > Date.now();
+
   useEffect(() => {
     if (system.cameras.length <= 1) return;
+    const remainingPause = manualPauseUntil - Date.now();
+    if (remainingPause > 0) {
+      const resumeTimer = window.setTimeout(() => {
+        setManualPauseUntil(0);
+      }, remainingPause);
+      return () => window.clearTimeout(resumeTimer);
+    }
     const intervalMs = motionCameras.length > 0 ? 3500 : 5000;
     const timer = window.setInterval(() => {
-      setCarouselIndex((prev) => prev + 1);
+      setCarouselIndex((prev) => (prev + 1) % system.cameras.length);
     }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [system.cameras.length, motionCameras.length]);
+  }, [system.cameras.length, motionCameras.length, manualPauseUntil]);
 
   const displayedCamera = useMemo(() => {
     if (system.cameras.length === 0) return null;
-    if (motionCameras.length > 0) {
+    if (!isManuallyPaused && motionCameras.length > 0) {
       return motionCameras[carouselIndex % motionCameras.length];
     }
-    return system.cameras[carouselIndex % system.cameras.length];
-  }, [system.cameras, motionCameras, carouselIndex]);
+    return system.cameras[((carouselIndex % system.cameras.length) + system.cameras.length) % system.cameras.length];
+  }, [system.cameras, motionCameras, carouselIndex, isManuallyPaused]);
 
   const displayedIndex = displayedCamera
-    ? system.cameras.findIndex((c) => c.id === displayedCamera.id)
+    ? Math.max(0, system.cameras.findIndex((c) => c.id === displayedCamera.id))
     : 0;
+
+  const selectCameraAt = (targetIdx: number) => {
+    const count = system.cameras.length;
+    if (count === 0) return;
+    const wrapped = ((targetIdx % count) + count) % count;
+    setCarouselIndex(wrapped);
+    setManualPauseUntil(Date.now() + 12000);
+  };
 
   const errorSensors = useMemo(
     () =>
@@ -239,6 +257,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span className="text-[11px]">{displayedCamera.name}</span>
                 </div>
                 <img
+                  key={displayedCamera.id}
                   src={displayedCamera.snapshotUrl}
                   alt={displayedCamera.name}
                   referrerPolicy="no-referrer"
@@ -278,24 +297,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                     </div>
                     {system.cameras.length > 1 && (
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0 relative z-30 pointer-events-auto">
                         <button
                           type="button"
                           aria-label={t('dashboard.prevCamera')}
-                          onClick={() =>
-                            setCarouselIndex((prev) =>
-                              prev === 0 ? system.cameras.length - 1 : prev - 1
-                            )
-                          }
-                          className="p-1 rounded-md bg-black/55 hover:bg-black/80 text-white cursor-pointer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectCameraAt(displayedIndex - 1);
+                          }}
+                          className="p-1.5 rounded-md bg-black/60 hover:bg-black/85 text-white cursor-pointer transition-colors"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           aria-label={t('dashboard.nextCamera')}
-                          onClick={() => setCarouselIndex((prev) => prev + 1)}
-                          className="p-1 rounded-md bg-black/55 hover:bg-black/80 text-white cursor-pointer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectCameraAt(displayedIndex + 1);
+                          }}
+                          className="p-1.5 rounded-md bg-black/60 hover:bg-black/85 text-white cursor-pointer transition-colors"
                         >
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
@@ -313,7 +334,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         key={cam.id}
                         type="button"
                         aria-label={t('dashboard.showCamera', { name: cam.name })}
-                        onClick={() => setCarouselIndex(idx)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          selectCameraAt(idx);
+                        }}
                         className={`h-1.5 rounded-full transition-all cursor-pointer ${
                           idx === displayedIndex
                             ? cam.motionDetected

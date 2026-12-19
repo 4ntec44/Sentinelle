@@ -4045,6 +4045,8 @@ async function startServer() {
       'user'
     );
     evaluateGeolocationLogic();
+    saveState(state);
+    broadcastSse('state_update', sanitizeStateForClient(state));
     res.json({ ok: true, person, state: sanitizeStateForClient(state) });
   });
 

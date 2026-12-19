@@ -10,6 +10,7 @@ import logging
 import math
 import os
 import tempfile
+import time
 from typing import Any
 import unicodedata
 import urllib.error
@@ -153,6 +154,8 @@ class SentinelleCoordinator:
         self.language: str = "fr"
         self.bypassed_sensors: set[str] = set()
         self.simulated_open_sensors: set[str] = set()
+        self.simulated_persons: dict[str, str] = {}
+        self._sim_person_ignore_until: dict[str, float] = {}
         self.custom_sensors: dict[str, dict[str, Any]] = {}
         self.deleted_sensors: set[str] = set()
         self.siren_durations: dict[str, int] = {}
@@ -1195,9 +1198,26 @@ class SentinelleCoordinator:
 
     @callback
     def _async_on_person_change(self, event: Event) -> None:
+        entity_id = str(event.data.get("entity_id") or "")
+        old_state = event.data.get("old_state")
+        new_state = event.data.get("new_state")
+        if entity_id:
+            if time.monotonic() < self._sim_person_ignore_until.get(entity_id, 0.0):
+                return
+            if (
+                old_state is not None
+                and new_state is not None
+                and old_state.state != new_state.state
+            ):
+                self.simulated_persons.pop(entity_id, None)
+            elif entity_id in self.simulated_persons:
+                return
         self.hass.async_create_task(self._async_evaluate_geolocation())
 
     def _is_person_at_home(self, entity_id: str) -> bool:
+        sim = self.simulated_persons.get(entity_id)
+        if sim is not None:
+            return sim == "home"
         st = self.hass.states.get(entity_id)
         if not st:
             return False
@@ -1726,6 +1746,8 @@ class SentinelleCoordinator:
                                 pass
         except asyncio.CancelledError:
             pass
+        finally:
+            self._notify_entities()
 
     async def _async_trigger_cameras(self) -> None:
         if self._has_any_storage_enabled() and self.cameras:
@@ -2693,6 +2715,53 @@ class SentinelleCoordinator:
             await self._async_save()
             return True, "OK"
 
+        if action == "simulate_person":
+            eid = str(payload.get("entityId") or payload.get("entity_id") or "").strip()
+            if not eid:
+                return False, "Personne introuvable."
+            away = bool(payload.get("away", False))
+            target_state = "not_home" if away else "home"
+
+            # Mémorise l'état réel précédent pour que la notification de sortie fonctionne dès la 1re simulation
+            prev_away = not self._is_person_at_home(eid)
+            self._person_away_state[eid] = prev_away
+
+            self.simulated_persons[eid] = target_state
+            self._sim_person_ignore_until[eid] = time.monotonic() + 2.5
+
+            # Met également à jour l'entité dans la machine d'état Home Assistant
+            cur_st = self.hass.states.get(eid)
+            if cur_st is not None:
+                try:
+                    attrs = dict(cur_st.attributes or {})
+                    home_st = self.hass.states.get(self.home_zone)
+                    h_lat = home_st.attributes.get("latitude") if home_st else None
+                    h_lon = home_st.attributes.get("longitude") if home_st else None
+                    if h_lat is not None and h_lon is not None:
+                        if away:
+                            dist = max(500, int(self.logics.get("geo_reminder_distance_meters", 250)) + 150)
+                            attrs["latitude"] = float(h_lat) + dist / 111320.0
+                            attrs["longitude"] = float(h_lon)
+                        else:
+                            attrs["latitude"] = float(h_lat) + 10.0 / 111320.0
+                            attrs["longitude"] = float(h_lon)
+                    self.hass.states.async_set(eid, target_state, attrs)
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.warning("Impossible de simuler l'état HA pour %s : %s", eid, err)
+
+            pname = self._friendly_name(eid)
+            self._append_event(
+                "info",
+                f"Présence simulée : {pname}",
+                "Absent (hors domicile)" if away else "Présent à la maison",
+                eid,
+                "ha_sync",
+            )
+            await self._async_evaluate_geolocation()
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
         if action == "update_logics":
             mapped = {}
             keymap = {
@@ -2941,6 +3010,12 @@ class SentinelleCoordinator:
                 if (ms_state and getattr(ms_state, "last_changed", None))
                 else (st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at)
             )
+            is_ha_recording = bool(st and st.state.lower() == "recording")
+            is_sentinelle_recording = bool(
+                self._recording_task
+                and not self._recording_task.done()
+                and self.alarm_state == STATE_TRIGGERED
+            )
             cameras_payload.append(
                 {
                     "id": str(cam_meta.get("id") or cam),
@@ -2954,9 +3029,9 @@ class SentinelleCoordinator:
                     "motion_detected": (
                         motion_from_sensor
                         if motion_from_sensor is not None
-                        else bool(ov.get("motionDetected", bool(st and st.state == "recording")))
+                        else bool(ov.get("motionDetected", False))
                     ),
-                    "recording": bool(ov.get("recording", bool(st and st.state == "recording"))),
+                    "recording": is_ha_recording or is_sentinelle_recording,
                     "night_vision": bool(ov.get("nightVision", True)),
                     "last_motion_at": last_motion,
                     "recording_modes": rec_modes,
@@ -3078,5 +3153,24 @@ class SentinelleCoordinator:
             "home_zone": self.home_zone,
             "zones": self.zones,
             "persons": self.persons,
+            "simulated_persons": dict(self.simulated_persons),
+            "persons_detail": [
+                {
+                    "entity_id": st.entity_id,
+                    "name": str((st.attributes or {}).get("friendly_name") or st.entity_id),
+                    "state": self.simulated_persons.get(st.entity_id, st.state),
+                    "simulated": st.entity_id in self.simulated_persons,
+                    "distance_meters": (
+                        (
+                            10
+                            if self.simulated_persons[st.entity_id] == "home"
+                            else max(500, int(self.logics.get("geo_reminder_distance_meters", 250)) + 150)
+                        )
+                        if st.entity_id in self.simulated_persons
+                        else None
+                    ),
+                }
+                for st in self.hass.states.async_all("person")
+            ],
             "events": self.events[:60],
         }

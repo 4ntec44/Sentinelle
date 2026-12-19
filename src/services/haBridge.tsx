@@ -459,7 +459,7 @@ export function mapHaPayloadToAlarmState(
       snapshotUrl: entityPicture,
       online: c.online !== false,
       motionDetected: Boolean(c.motion_detected),
-      recording: Boolean(c.recording),
+      recording: Boolean(c.recording) || String(liveState?.state || '').toLowerCase() === 'recording',
       nightVision: c.night_vision !== false,
       lastMotionAt: String(c.last_motion_at || new Date().toISOString()),
       recordingModes: {
@@ -603,20 +603,58 @@ export function mapHaPayloadToAlarmState(
           radiusMeters: typeof st.attributes?.radius === 'number' ? st.attributes.radius : undefined,
         });
       } else if (st.entity_id.startsWith('person.')) {
+        const simulatedMap = (raw.simulated_persons as Record<string, string>) || {};
+        const simState = simulatedMap[st.entity_id];
+        const effectiveState = simState ? simState : st.state;
         const pLat = typeof st.attributes?.latitude === 'number' ? st.attributes.latitude : undefined;
         const pLon = typeof st.attributes?.longitude === 'number' ? st.attributes.longitude : undefined;
-        const distanceMeters =
+        const rawDist =
           pLat !== undefined && pLon !== undefined && homeLat !== undefined && homeLon !== undefined
             ? haversineMeters(pLat, pLon, homeLat, homeLon)
             : undefined;
+        const distanceMeters = simState
+          ? simState === 'home'
+            ? 10
+            : Math.max(
+                500,
+                Number(((raw.logics as Record<string, unknown>) || {}).geo_reminder_distance_meters ?? 250) + 150
+              )
+          : rawDist;
         haPersons.push({
           entityId: st.entity_id,
           name: String(st.attributes?.friendly_name || st.entity_id),
           domain: 'person',
-          state: st.state,
+          state: effectiveState,
           latitude: pLat,
           longitude: pLon,
           distanceMeters,
+        });
+      }
+    }
+  }
+
+  const personsDetailRaw = Array.isArray(raw.persons_detail)
+    ? (raw.persons_detail as Array<Record<string, unknown>>)
+    : [];
+  if (personsDetailRaw.length > 0) {
+    const byId = new Map(haPersons.map((p) => [p.entityId, p]));
+    for (const item of personsDetailRaw) {
+      const entityId = String(item.entity_id || '');
+      if (!entityId) continue;
+      const existing = byId.get(entityId);
+      const effectiveState = String(item.state || existing?.state || 'not_home');
+      const simDist =
+        typeof item.distance_meters === 'number' ? item.distance_meters : existing?.distanceMeters;
+      if (existing) {
+        existing.state = effectiveState;
+        existing.distanceMeters = simDist;
+      } else {
+        haPersons.push({
+          entityId,
+          name: String(item.name || entityId),
+          domain: 'person',
+          state: effectiveState,
+          distanceMeters: simDist,
         });
       }
     }
@@ -926,6 +964,10 @@ export async function dispatchHaApiCall(
     const m = url.match(/^\/api\/sirens\/(.+)\/duration$/);
     action = 'update_siren_duration';
     payload = { id: decodeURIComponent(m![1]), ...obj };
+  } else if (url.match(/^\/api\/ha\/persons\/([^/?]+)\/simulate\/?(?:\?.*)?$/)) {
+    const m = url.match(/^\/api\/ha\/persons\/([^/?]+)\/simulate\/?(?:\?.*)?$/);
+    action = 'simulate_person';
+    payload = { entityId: decodeURIComponent(m![1]), ...obj };
   } else if (url === '/api/zones-persons') {
     action = 'update_zones_persons';
   } else if (url === '/api/logics') {

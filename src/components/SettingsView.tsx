@@ -2584,7 +2584,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 const checked = (system.zonesAndPersons?.selectedPersons || []).includes(
                   person.entityId
                 );
-                const isHome = person.state === 'home';
+                const isHome = String(person.state || '').trim().toLowerCase() === 'home';
                 return (
                   <div
                     key={person.entityId}
@@ -2623,7 +2623,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       <button
                         type="button"
                         disabled={isHome}
-                        onClick={() => void onSimulatePerson(person.entityId, false)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void onSimulatePerson(person.entityId, false);
+                        }}
                         className={`px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors ${
                           isHome
                             ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
@@ -2635,7 +2638,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       <button
                         type="button"
                         disabled={!isHome}
-                        onClick={() => void onSimulatePerson(person.entityId, true)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void onSimulatePerson(person.entityId, true);
+                        }}
                         className={`px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors ${
                           !isHome
                             ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
