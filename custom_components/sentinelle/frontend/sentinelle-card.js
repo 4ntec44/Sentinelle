@@ -46856,33 +46856,33 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 		armed_away: "instant",
 		armed_night: "instant",
 		disarmed: "off"
-	}), [Sr, Cr] = E.useState(null), [wr, Tr] = E.useState(""), [Er, ei] = E.useState(e.duressConfig?.otherNote || ""), [ti, ni] = E.useState(""), [ri, ii] = E.useState(""), [ai, oi] = E.useState("resident"), [si, ci] = E.useState(""), [li, ui] = E.useState(""), [di, fi] = E.useState(""), [pi, mi] = E.useState(""), [hi, gi] = E.useState("armed_away"), [_i, vi] = E.useState(String(e.logics?.intrusionConfirmationDelaySec ?? 30)), [yi, bi] = E.useState(String(e.logics?.geoReminderDistanceMeters ?? 250));
+	}), [Sr, Cr] = E.useState(null), [wr, Tr] = E.useState(!1), [Er, ei] = E.useState(""), [ti, ni] = E.useState(e.duressConfig?.otherNote || ""), [ri, ii] = E.useState(""), [ai, oi] = E.useState(""), [si, ci] = E.useState("resident"), [li, ui] = E.useState(""), [di, fi] = E.useState(""), [pi, mi] = E.useState(""), [hi, gi] = E.useState(""), [_i, vi] = E.useState("armed_away"), [yi, bi] = E.useState(String(e.logics?.intrusionConfirmationDelaySec ?? 30)), [xi, Si] = E.useState(String(e.logics?.geoReminderDistanceMeters ?? 250));
 	E.useEffect(() => {
-		e.duressConfig && ei(e.duressConfig.otherNote || "");
+		e.duressConfig && ni(e.duressConfig.otherNote || "");
 	}, [e.duressConfig]), E.useEffect(() => {
-		e.logics && (vi(String(e.logics.intrusionConfirmationDelaySec ?? 30)), bi(String(e.logics.geoReminderDistanceMeters ?? 250)));
+		e.logics && (bi(String(e.logics.intrusionConfirmationDelaySec ?? 30)), Si(String(e.logics.geoReminderDistanceMeters ?? 250)));
 	}, [e.logics]);
-	let xi = E.useMemo(() => new Set(e.sensors.map((e) => e.entityId)), [e.sensors]), Si = (e, t) => {
+	let Ci = E.useMemo(() => new Set(e.sensors.map((e) => e.entityId)), [e.sensors]), wi = (e, t) => {
 		let n = (e || "").toLowerCase(), r = (t || "").toLowerCase();
 		if (n === "smoke" || r.includes("smoke") || r.includes("fumee")) return "smoke";
 		if (n === "carbon_monoxide" || r.includes("_co") || r.includes("monoxyde")) return "no_co";
 		if (n === "gas" || r.includes("gas") || r.includes("gaz")) return "gas";
 		if (n === "moisture" || r.includes("flood") || r.includes("water") || r.includes("fuite")) return "flood";
-	}, Ci = E.useMemo(() => dt.filter((e) => xi.has(e.entityId) || e.category !== mr ? !1 : mr !== "technical" || (e.technicalSubtype || Si(e.deviceClass, e.entityId)) === vr), [
+	}, Ti = E.useMemo(() => dt.filter((e) => Ci.has(e.entityId) || e.category !== mr ? !1 : mr !== "technical" || (e.technicalSubtype || wi(e.deviceClass, e.entityId)) === vr), [
 		dt,
 		mr,
 		vr,
-		xi
+		Ci
 	]);
 	E.useEffect(() => {
-		if (Ci.length > 0) {
-			if (!Ci.some((e) => e.entityId === gr)) {
-				let e = Ci[0];
+		if (Ti.length > 0) {
+			if (!Ti.some((e) => e.entityId === gr)) {
+				let e = Ti[0];
 				_r(e.entityId);
 			}
 		} else _r("");
-	}, [Ci, gr]);
-	let wi = E.useMemo(() => {
+	}, [Ti, gr]);
+	let Ei = E.useMemo(() => {
 		let t = e.sensors.length, n = e.sensors.filter((e) => e.online !== !1).length;
 		return {
 			totalSensors: t,
@@ -46896,7 +46896,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 		e.cameras.length,
 		e.sirens.length,
 		e.speakers.length
-	]), Ti = E.useMemo(() => e.sensors.filter((e) => {
+	]), ea = E.useMemo(() => e.sensors.filter((e) => {
 		if (e.category !== or) return !1;
 		if (cr.trim()) {
 			let t = cr.toLowerCase();
@@ -46907,7 +46907,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 		e.sensors,
 		or,
 		cr
-	]), Ei = (t) => {
+	]), ta = (t) => {
 		hr(t), _r(""), xr(t === "technical" ? {
 			armed_home: "instant",
 			armed_away: "instant",
@@ -46922,15 +46922,15 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 			armed_away: e.armModeConfigs.armed_away.categoryDefaults[t],
 			armed_night: e.armModeConfigs.armed_night.categoryDefaults[t]
 		});
-	}, ea = (e) => {
+	}, na = (e) => {
 		_r(e);
-		let t = Ci.find((t) => t.entityId === e);
+		let t = Ti.find((t) => t.entityId === e);
 		t?.technicalSubtype && yr(t.technicalSubtype);
-	}, ta = () => {
+	}, ra = () => {
 		dr(!1), _r("");
-	}, na = async (e) => {
+	}, ia = async (e) => {
 		e.preventDefault();
-		let t = Ci.find((e) => e.entityId === gr);
+		let t = Ti.find((e) => e.entityId === gr);
 		t && (await p({
 			name: t.name,
 			entityId: t.entityId,
@@ -46939,13 +46939,13 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 			technicalSubtype: mr === "technical" ? vr : void 0,
 			modeRules: br
 		}), _r(""), dr(!1));
-	}, ra = (t) => {
+	}, aa = (t) => {
 		let n = e.zonesAndPersons?.selectedZones || [];
 		de({ selectedZones: n.includes(t) ? n.filter((e) => e !== t) : [...n, t] });
-	}, ia = (t) => {
+	}, oa = (t) => {
 		let n = e.zonesAndPersons?.selectedPersons || [];
 		de({ selectedPersons: n.includes(t) ? n.filter((e) => e !== t) : [...n, t] });
-	}, aa = e.pushMobileEnabled !== !1, oa = tt === "modes", sa = tt === "sensors", ca = tt === "broadcasters", la = tt === "users", ua = tt === "cameras", da = tt === "storage", fa = tt === "zones_persons", pa = tt === "logics", ma = tt === "interface";
+	}, sa = e.pushMobileEnabled !== !1, ca = tt === "modes", la = tt === "sensors", ua = tt === "broadcasters", da = tt === "users", fa = tt === "cameras", pa = tt === "storage", ma = tt === "zones_persons", ha = tt === "logics", ga = tt === "interface";
 	return /* @__PURE__ */ Y.jsxs("div", {
 		className: "space-y-6",
 		children: [
@@ -47018,7 +47018,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})]
 				}, e))
 			}),
-			oa && /* @__PURE__ */ Y.jsxs("section", {
+			ca && /* @__PURE__ */ Y.jsxs("section", {
 				className: "space-y-4",
 				children: [/* @__PURE__ */ Y.jsx(pD, {
 					title: q("settings.modesSection.title"),
@@ -47209,7 +47209,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})
 				})]
 			}),
-			sa && /* @__PURE__ */ Y.jsxs("div", {
+			la && /* @__PURE__ */ Y.jsxs("div", {
 				className: "space-y-6",
 				children: [/* @__PURE__ */ Y.jsx(pD, {
 					title: q("settings.sensorsSection.title"),
@@ -47251,18 +47251,18 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										}),
 										/* @__PURE__ */ Y.jsxs("div", {
 											className: "mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums",
-											children: [wi.availabilityPct, "%"]
+											children: [Ei.availabilityPct, "%"]
 										}),
 										/* @__PURE__ */ Y.jsx("div", {
 											className: "mt-1 text-[11px] text-slate-500 tabular-nums",
 											children: q("settings.sensorsSection.reachableCount", {
-												available: wi.availableSensors,
-												total: wi.totalSensors
+												available: Ei.availableSensors,
+												total: Ei.totalSensors
 											})
 										})
 									] }), /* @__PURE__ */ Y.jsx("div", {
 										className: "w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0",
-										children: /* @__PURE__ */ Y.jsx(Tt, { className: `w-4 h-4 ${wi.availabilityPct === 100 ? "text-emerald-600" : "text-amber-600"}` })
+										children: /* @__PURE__ */ Y.jsx(Tt, { className: `w-4 h-4 ${Ei.availabilityPct === 100 ? "text-emerald-600" : "text-amber-600"}` })
 									})]
 								}),
 								/* @__PURE__ */ Y.jsxs("div", {
@@ -47274,12 +47274,12 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										}),
 										/* @__PURE__ */ Y.jsx("div", {
 											className: "mt-1.5 text-2xl font-semibold text-slate-900 tabular-nums",
-											children: wi.totalEquipments
+											children: Ei.totalEquipments
 										}),
 										/* @__PURE__ */ Y.jsx("div", {
 											className: "mt-1 text-[11px] text-slate-500 tabular-nums",
 											children: q("settings.sensorsSection.equipmentsBreakdown", {
-												sensors: wi.totalSensors,
+												sensors: Ei.totalSensors,
 												cameras: e.cameras.length,
 												sirens: e.sirens.length,
 												speakers: e.speakers.length
@@ -47291,7 +47291,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 									})]
 								}),
 								/* @__PURE__ */ Y.jsxs("div", {
-									className: `rounded-xl border p-4 flex items-start justify-between gap-3 ${wi.lowBatterySensors.length > 0 ? "border-red-300 bg-red-50/70" : "border-slate-200 bg-slate-50/70"}`,
+									className: `rounded-xl border p-4 flex items-start justify-between gap-3 ${Ei.lowBatterySensors.length > 0 ? "border-red-300 bg-red-50/70" : "border-slate-200 bg-slate-50/70"}`,
 									children: [/* @__PURE__ */ Y.jsxs("div", {
 										className: "min-w-0",
 										children: [
@@ -47300,23 +47300,23 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 												children: q("settings.sensorsSection.lowBattery")
 											}),
 											/* @__PURE__ */ Y.jsx("div", {
-												className: `mt-1.5 text-2xl font-semibold tabular-nums ${wi.lowBatterySensors.length > 0 ? "text-red-700" : "text-slate-900"}`,
-												children: wi.lowBatterySensors.length
+												className: `mt-1.5 text-2xl font-semibold tabular-nums ${Ei.lowBatterySensors.length > 0 ? "text-red-700" : "text-slate-900"}`,
+												children: Ei.lowBatterySensors.length
 											}),
 											/* @__PURE__ */ Y.jsx("div", {
 												className: "mt-1 text-[11px] text-slate-500 truncate",
-												children: wi.lowBatterySensors.length === 0 ? q("settings.sensorsSection.noLowBattery") : wi.lowBatterySensors.map((e) => e.name).join(", ")
+												children: Ei.lowBatterySensors.length === 0 ? q("settings.sensorsSection.noLowBattery") : Ei.lowBatterySensors.map((e) => e.name).join(", ")
 											})
 										]
 									}), /* @__PURE__ */ Y.jsx("div", {
 										className: "w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0",
-										children: /* @__PURE__ */ Y.jsx(A, { className: `w-4 h-4 ${wi.lowBatterySensors.length > 0 ? "text-red-600" : "text-emerald-600"}` })
+										children: /* @__PURE__ */ Y.jsx(A, { className: `w-4 h-4 ${Ei.lowBatterySensors.length > 0 ? "text-red-600" : "text-emerald-600"}` })
 									})]
 								})
 							]
 						}),
 						ur && /* @__PURE__ */ Y.jsxs("form", {
-							onSubmit: (e) => void na(e),
+							onSubmit: (e) => void ia(e),
 							className: "my-5 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3",
 							children: [
 								/* @__PURE__ */ Y.jsxs("div", {
@@ -47327,7 +47327,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											children: q("settings.sensorsSection.selectTypeLabel")
 										}), /* @__PURE__ */ Y.jsx(fD, {
 											value: mr,
-											onChange: (e) => Ei(e),
+											onChange: (e) => ta(e),
 											searchPlaceholder: q("common.searchPlaceholder"),
 											emptyText: q("common.noResults"),
 											options: [
@@ -47385,13 +47385,13 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											children: q("settings.sensorsSection.selectHaSensorLabel")
 										}), /* @__PURE__ */ Y.jsx(fD, {
 											required: !0,
-											disabled: ln || Ci.length === 0,
+											disabled: ln || Ti.length === 0,
 											value: gr,
-											onChange: (e) => ea(e),
-											placeholder: Ci.length === 0 ? q(ln ? "settings.sensorsSection.loadingHaSensors" : "settings.sensorsSection.noHaSensorsForType") : void 0,
+											onChange: (e) => na(e),
+											placeholder: Ti.length === 0 ? q(ln ? "settings.sensorsSection.loadingHaSensors" : "settings.sensorsSection.noHaSensorsForType") : void 0,
 											searchPlaceholder: q("common.searchPlaceholder"),
 											emptyText: q("common.noResults"),
-											options: Ci.map((e) => ({
+											options: Ti.map((e) => ({
 												value: e.entityId,
 												label: `${e.name} (${e.entityId}${e.room && e.room.toLowerCase() !== "home assistant" ? ` · ${e.room}` : ""})`
 											})),
@@ -47469,7 +47469,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										children: q("settings.sensorsSection.saveSensor")
 									}), /* @__PURE__ */ Y.jsx("button", {
 										type: "button",
-										onClick: ta,
+										onClick: ra,
 										className: "min-h-[40px] px-5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-100 cursor-pointer",
 										children: q("settings.sensorsSection.cancelAddSensor")
 									})]
@@ -47502,12 +47502,12 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								})]
 							})]
 						}),
-						Ti.length === 0 ? /* @__PURE__ */ Y.jsx("div", {
+						ea.length === 0 ? /* @__PURE__ */ Y.jsx("div", {
 							className: "py-10 text-center text-sm text-slate-500",
 							children: q("settings.sensorsSection.empty")
 						}) : /* @__PURE__ */ Y.jsx("div", {
 							className: "divide-y divide-slate-100",
-							children: Ti.map((e) => {
+							children: ea.map((e) => {
 								let t = e.online !== !1;
 								return /* @__PURE__ */ Y.jsxs("div", {
 									className: `py-4 px-2 flex flex-col xl:flex-row xl:items-center justify-between gap-4 rounded-lg transition-colors ${e.triggered ? "bg-red-50/70" : t ? "hover:bg-slate-50" : "bg-amber-50/60"}`,
@@ -47807,7 +47807,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					]
 				})]
 			}),
-			ca && /* @__PURE__ */ Y.jsxs("div", {
+			ua && /* @__PURE__ */ Y.jsxs("div", {
 				className: "space-y-6",
 				children: [
 					/* @__PURE__ */ Y.jsx(pD, {
@@ -47833,9 +47833,9 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								icon: /* @__PURE__ */ Y.jsx(mt, { className: "w-4 h-4" }),
 								actions: /* @__PURE__ */ Y.jsx("button", {
 									type: "button",
-									onClick: () => void i(!aa),
-									className: `min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer shrink-0 transition-colors ${aa ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"}`,
-									children: q(aa ? "settings.broadcastersSection.pushMobileOn" : "settings.broadcastersSection.pushMobileOff")
+									onClick: () => void i(!sa),
+									className: `min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer shrink-0 transition-colors ${sa ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"}`,
+									children: q(sa ? "settings.broadcastersSection.pushMobileOn" : "settings.broadcastersSection.pushMobileOff")
 								})
 							}),
 							/* @__PURE__ */ Y.jsxs("div", {
@@ -47921,7 +47921,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										}), /* @__PURE__ */ Y.jsxs("form", {
 											onSubmit: (t) => {
 												t.preventDefault();
-												let n = wr.trim().toLowerCase();
+												let n = Er.trim().toLowerCase();
 												if (!n) return;
 												let r = n.startsWith("notify.") ? n : `notify.${n}`;
 												if (!r.startsWith("notify.mobile_app_")) {
@@ -47930,13 +47930,13 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 												}
 												Cr(null);
 												let i = e.notifyServices || [];
-												i.includes(r) || a([...i, r]), Tr("");
+												i.includes(r) || a([...i, r]), ei("");
 											},
 											className: "flex gap-2",
 											children: [/* @__PURE__ */ Y.jsx("input", {
 												type: "text",
-												value: wr,
-												onChange: (e) => Tr(e.target.value),
+												value: Er,
+												onChange: (e) => ei(e.target.value),
 												placeholder: q("settings.broadcastersSection.mobileAppCustomPlaceholder"),
 												className: "flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400"
 											}), /* @__PURE__ */ Y.jsx("button", {
@@ -48052,13 +48052,14 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										className: "flex flex-wrap items-center gap-3 pt-1",
 										children: [/* @__PURE__ */ Y.jsxs("button", {
 											type: "button",
-											disabled: !aa,
+											disabled: !sa,
 											onClick: async () => {
-												Cr(null);
+												Cr(null), Tr(!1);
 												try {
-													await s(), Cr(q(Sn === "custom_script" ? "settings.broadcastersSection.customScriptTestSent" : "settings.broadcastersSection.mobileAppTestSent"));
-												} catch {
-													Cr(q("settings.broadcastersSection.mobileAppTestError"));
+													let e = await s();
+													Cr(e || q(Sn === "custom_script" ? "settings.broadcastersSection.customScriptTestSent" : "settings.broadcastersSection.mobileAppTestSent"));
+												} catch (e) {
+													Tr(!0), Cr(e instanceof Error && e.message ? e.message : q("settings.broadcastersSection.mobileAppTestError"));
 												}
 											},
 											className: "min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer",
@@ -48071,7 +48072,8 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										})]
 									}),
 									Sr && /* @__PURE__ */ Y.jsx("div", {
-										className: "rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700",
+										role: wr ? "alert" : "status",
+										className: `rounded-lg border px-3 py-2 text-xs ${wr ? "bg-red-50 border-red-200 text-red-900" : "bg-emerald-50 border-emerald-200 text-emerald-900"}`,
 										children: Sr
 									})
 								]
@@ -48124,13 +48126,13 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											})]
 										}), e.duressConfig?.alertChannels?.other && /* @__PURE__ */ Y.jsxs("form", {
 											onSubmit: (e) => {
-												e.preventDefault(), D({ otherNote: Er });
+												e.preventDefault(), D({ otherNote: ti });
 											},
 											className: "flex gap-2 pt-1",
 											children: [/* @__PURE__ */ Y.jsx("input", {
 												type: "text",
-												value: Er,
-												onChange: (e) => ei(e.target.value),
+												value: ti,
+												onChange: (e) => ni(e.target.value),
 												placeholder: q("settings.usersSection.alertOtherPlaceholder"),
 												className: "flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
 											}), /* @__PURE__ */ Y.jsx("button", {
@@ -48146,7 +48148,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})
 				]
 			}),
-			la && /* @__PURE__ */ Y.jsxs("div", {
+			da && /* @__PURE__ */ Y.jsxs("div", {
 				className: "space-y-6",
 				children: [/* @__PURE__ */ Y.jsx(pD, {
 					title: q("settings.usersTab.title"),
@@ -48165,15 +48167,15 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								}),
 								/* @__PURE__ */ Y.jsxs("form", {
 									onSubmit: (e) => {
-										e.preventDefault(), ti.trim() && /^\d{4,8}$/.test(ri.trim()) && (y(ti.trim(), ri.trim(), ai), ni(""), ii(""));
+										e.preventDefault(), ri.trim() && /^\d{4,8}$/.test(ai.trim()) && (y(ri.trim(), ai.trim(), si), ii(""), oi(""));
 									},
 									className: "grid grid-cols-1 sm:grid-cols-4 gap-2",
 									children: [
 										/* @__PURE__ */ Y.jsx("input", {
 											type: "text",
 											required: !0,
-											value: ti,
-											onChange: (e) => ni(e.target.value),
+											value: ri,
+											onChange: (e) => ii(e.target.value),
 											placeholder: q("settings.usersSection.namePlaceholder"),
 											className: "rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
 										}),
@@ -48181,14 +48183,14 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											inputMode: "numeric",
 											required: !0,
 											pattern: "\\d{4,8}",
-											value: ri,
-											onChange: (e) => ii(e.target.value.replace(/\D/g, "").slice(0, 8)),
+											value: ai,
+											onChange: (e) => oi(e.target.value.replace(/\D/g, "").slice(0, 8)),
 											placeholder: q("settings.usersSection.pinPlaceholder"),
 											className: "w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 										}),
 										/* @__PURE__ */ Y.jsx(fD, {
-											value: ai,
-											onChange: (e) => oi(e),
+											value: si,
+											onChange: (e) => ci(e),
 											searchPlaceholder: q("common.searchPlaceholder"),
 											emptyText: q("common.noResults"),
 											options: [
@@ -48264,37 +48266,37 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								}),
 								/* @__PURE__ */ Y.jsxs("form", {
 									onSubmit: (e) => {
-										e.preventDefault(), li.trim() && di.trim() && (O(li.trim(), di.trim(), pi.trim() || di.trim(), hi), ui(""), fi(""), mi(""), gi("armed_away"));
+										e.preventDefault(), di.trim() && pi.trim() && (O(di.trim(), pi.trim(), hi.trim() || pi.trim(), _i), fi(""), mi(""), gi(""), vi("armed_away"));
 									},
 									className: "grid grid-cols-1 sm:grid-cols-5 gap-2",
 									children: [
 										/* @__PURE__ */ Y.jsx("input", {
 											type: "text",
 											required: !0,
-											value: li,
-											onChange: (e) => ui(e.target.value),
+											value: di,
+											onChange: (e) => fi(e.target.value),
 											placeholder: q("settings.usersSection.uidPlaceholder"),
 											className: "rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 										}),
 										/* @__PURE__ */ Y.jsx("input", {
 											type: "text",
 											required: !0,
-											value: di,
-											onChange: (e) => fi(e.target.value),
+											value: pi,
+											onChange: (e) => mi(e.target.value),
 											placeholder: q("settings.usersSection.badgeLabelPlaceholder"),
 											className: "rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
 										}),
 										/* @__PURE__ */ Y.jsx("input", {
 											type: "text",
-											value: pi,
-											onChange: (e) => mi(e.target.value),
+											value: hi,
+											onChange: (e) => gi(e.target.value),
 											placeholder: q("settings.usersSection.holderPlaceholder"),
 											className: "rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
 										}),
 										/* @__PURE__ */ Y.jsxs("select", {
 											"aria-label": q("settings.usersSection.rfidModeLabel"),
-											value: hi,
-											onChange: (e) => gi(e.target.value),
+											value: _i,
+											onChange: (e) => vi(e.target.value),
 											className: "rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900",
 											children: [
 												/* @__PURE__ */ Y.jsx("option", {
@@ -48400,10 +48402,10 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 								className: "grid grid-cols-1 lg:grid-cols-2 gap-6",
 								children: [/* @__PURE__ */ Y.jsxs("form", {
 									onSubmit: (e) => {
-										e.preventDefault(), /^\d{4,8}$/.test(si.trim()) && (D({
+										e.preventDefault(), /^\d{4,8}$/.test(li.trim()) && (D({
 											enabled: !0,
-											code: si.trim()
-										}), ci(""));
+											code: li.trim()
+										}), ui(""));
 									},
 									className: "space-y-2",
 									children: [
@@ -48417,8 +48419,8 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 												inputMode: "numeric",
 												required: !0,
 												pattern: "\\d{4,8}",
-												value: si,
-												onChange: (e) => ci(e.target.value.replace(/\D/g, "").slice(0, 8)),
+												value: li,
+												onChange: (e) => ui(e.target.value.replace(/\D/g, "").slice(0, 8)),
 												placeholder: "******",
 												wrapperClassName: "flex-1",
 												className: "w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
@@ -48463,7 +48465,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					]
 				})]
 			}),
-			ua && /* @__PURE__ */ Y.jsx(_D, {
+			fa && /* @__PURE__ */ Y.jsx(_D, {
 				system: e,
 				onToggleCamera: te,
 				onAddCamera: ne,
@@ -48480,7 +48482,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 				availableSirens: Et,
 				availableMotionSensors: dt.filter((e) => e.category === "motion" || e.deviceClass === "motion" || e.deviceClass === "occupancy" || e.deviceClass === "presence" || e.entityId.toLowerCase().includes("motion") || e.entityId.toLowerCase().includes("mouvement"))
 			}),
-			fa && /* @__PURE__ */ Y.jsxs("div", {
+			ma && /* @__PURE__ */ Y.jsxs("div", {
 				className: "space-y-6",
 				children: [/* @__PURE__ */ Y.jsx(pD, {
 					title: q("settings.zonesTab.title"),
@@ -48545,7 +48547,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 												className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-medium",
 												children: [/* @__PURE__ */ Y.jsx("span", { children: n }), /* @__PURE__ */ Y.jsx("button", {
 													type: "button",
-													onClick: () => ra(t),
+													onClick: () => aa(t),
 													className: "w-3.5 h-3.5 rounded-full hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer",
 													title: q("common.remove"),
 													children: "×"
@@ -48594,7 +48596,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 										}), /* @__PURE__ */ Y.jsx("input", {
 											type: "checkbox",
 											checked: n,
-											onChange: () => ia(t.entityId),
+											onChange: () => oa(t.entityId),
 											className: "w-4 h-4 accent-slate-900 shrink-0"
 										})]
 									}), /* @__PURE__ */ Y.jsxs("div", {
@@ -48623,7 +48625,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})]
 				})]
 			}),
-			pa && /* @__PURE__ */ Y.jsxs("div", {
+			ha && /* @__PURE__ */ Y.jsxs("div", {
 				className: "space-y-6",
 				children: [/* @__PURE__ */ Y.jsx(pD, {
 					title: q("settings.logicsTab.title"),
@@ -48667,9 +48669,9 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											/* @__PURE__ */ Y.jsx("input", {
 												type: "text",
 												inputMode: "numeric",
-												value: _i,
-												onChange: (e) => vi(e.target.value.replace(/\D/g, "")),
-												onBlur: () => void pe({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(_i) || 30)) }),
+												value: yi,
+												onChange: (e) => bi(e.target.value.replace(/\D/g, "")),
+												onBlur: () => void pe({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(yi) || 30)) }),
 												className: "w-28 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono tabular-nums text-slate-900"
 											}),
 											/* @__PURE__ */ Y.jsx("span", {
@@ -48678,7 +48680,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											}),
 											/* @__PURE__ */ Y.jsx("button", {
 												type: "button",
-												onClick: () => void pe({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(_i) || 30)) }),
+												onClick: () => void pe({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(yi) || 30)) }),
 												className: "px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer",
 												children: q("settings.logicsSection.applyBtn")
 											})
@@ -48739,9 +48741,9 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											/* @__PURE__ */ Y.jsx("input", {
 												type: "text",
 												inputMode: "numeric",
-												value: yi,
-												onChange: (e) => bi(e.target.value.replace(/\D/g, "")),
-												onBlur: () => void pe({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(yi) || 250)) }),
+												value: xi,
+												onChange: (e) => Si(e.target.value.replace(/\D/g, "")),
+												onBlur: () => void pe({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(xi) || 250)) }),
 												className: "w-28 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono tabular-nums text-slate-900"
 											}),
 											/* @__PURE__ */ Y.jsx("span", {
@@ -48750,7 +48752,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 											}),
 											/* @__PURE__ */ Y.jsx("button", {
 												type: "button",
-												onClick: () => void pe({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(yi) || 250)) }),
+												onClick: () => void pe({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(xi) || 250)) }),
 												className: "px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer",
 												children: q("settings.logicsSection.applyBtn")
 											})
@@ -49031,7 +49033,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					]
 				})]
 			}),
-			ma && /* @__PURE__ */ Y.jsxs("div", {
+			ga && /* @__PURE__ */ Y.jsxs("div", {
 				className: "space-y-6",
 				children: [/* @__PURE__ */ Y.jsx(pD, {
 					title: q("settings.interfaceSection.title"),
@@ -49252,7 +49254,7 @@ var nO = ({ system: e, initialSection: t = "modes", audioEnabled: n, onToggleAud
 					})]
 				})
 			}),
-			da && /* @__PURE__ */ Y.jsx(wD, {
+			pa && /* @__PURE__ */ Y.jsx(wD, {
 				system: e,
 				onSaveStorage: async (e) => {
 					me && await me(e);
@@ -49905,7 +49907,7 @@ function iO() {
 						onTogglePushMobile: (e) => P(() => j("/api/push/config", { pushMobileEnabled: e })),
 						onUpdateNotifyServices: (e) => P(() => j("/api/push/config", { notifyServices: e })),
 						onUpdatePushConfig: (e) => P(() => j("/api/push/config", e)),
-						onTestPush: () => P(() => j("/api/push/test", {})),
+						onTestPush: async () => (await j("/api/push/test", {}))?.message,
 						onUpdateDelays: (e, t) => P(() => j("/api/alarm/delays", {
 							exitDelaySec: e,
 							entryDelaySec: t

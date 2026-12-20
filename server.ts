@@ -1377,7 +1377,9 @@ function buildCustomScriptPayload(
   rawParams: Record<string, unknown> | undefined,
   title: string,
   detail: string,
-  scriptEntityId?: string
+  scriptEntityId?: string,
+  isCritical = false,
+  notificationUniquement?: boolean
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (rawParams && typeof rawParams === 'object') {
@@ -1406,13 +1408,33 @@ function buildCustomScriptPayload(
     state.availableScripts && state.availableScripts.length > 0
       ? state.availableScripts
       : SIMULATED_HA_SCRIPTS_CATALOG;
-  const meta = scriptEntityId
-    ? scriptsPool.find((sc) => sc.entityId === scriptEntityId)
+  const rawScriptId = (scriptEntityId || '').trim();
+  const canonicalScriptId = rawScriptId
+    ? `script.${rawScriptId.replace(/^script\./, '')}`
+    : '';
+  const meta = canonicalScriptId
+    ? scriptsPool.find((sc) => sc.entityId === canonicalScriptId)
     : undefined;
-  if (meta) {
+  if (meta && meta.fields.length > 0) {
     for (const f of meta.fields) {
+      const norm = normalizeScriptFieldKey(f.name);
       if (isScriptMessageField(f.name, f.label)) {
         out[f.name] = detail;
+      } else if (['critical', 'critique', 'urgent', 'urgence'].includes(norm)) {
+        out[f.name] = isCritical;
+      } else if (
+        notificationUniquement !== undefined &&
+        (norm.includes('notification_uniquement') || norm.includes('notif_only'))
+      ) {
+        out[f.name] = Boolean(notificationUniquement);
+      } else if ((norm.includes('titre') || norm.includes('title')) && !out[f.name]) {
+        out[f.name] = title;
+      }
+    }
+  } else if (rawParams && typeof rawParams === 'object') {
+    for (const key of Object.keys(rawParams)) {
+      if (isScriptMessageField(key)) {
+        out[key] = detail;
       }
     }
   }
@@ -1424,73 +1446,139 @@ function dispatchMobilePushToTargets(
   detail: string,
   targets: string[],
   source: string,
-  severity: EventSeverity = 'warning'
+  severity: EventSeverity = 'warning',
+  preferTargets = false,
+  force = false,
+  notificationUniquement?: boolean
 ): void {
+  if (state.pushMobileEnabled === false && !force) {
+    return;
+  }
+
   const mode: PushNotificationMode =
     state.pushNotificationMode === 'custom_script' ? 'custom_script' : 'default';
+  const explicitTargets = targets.filter(Boolean);
+  const effectiveTargets = explicitTargets.length > 0 ? explicitTargets : state.notifyServices || [];
+  const hasHaConnection = Boolean(state.haConfig.connected && state.haConfig.hasToken);
+  const useScript = mode === 'custom_script' && Boolean((state.pushCustomScriptEntityId || '').trim());
 
-  if (mode === 'custom_script' && state.pushCustomScriptEntityId) {
-    const scriptId = state.pushCustomScriptEntityId.trim();
-    const serviceName = scriptId.startsWith('script.')
-      ? scriptId.slice('script.'.length)
-      : scriptId;
+  const sendToNotifyList = async (list: string[]): Promise<boolean> => {
+    if (!hasHaConnection) {
+      return list.length > 0;
+    }
+    let sent = 0;
+    for (const srvFull of list) {
+      if (!srvFull.startsWith('notify.')) continue;
+      const srv = srvFull.slice('notify.'.length);
+      const payload: Record<string, unknown> = { title, message: detail };
+      if (severity === 'critical') {
+        payload.data = {
+          ttl: 0,
+          priority: 'high',
+          importance: 'high',
+          channel: 'alarm_stream',
+          push: {
+            'interruption-level': 'critical',
+            sound: { name: 'default', critical: 1, volume: 1.0 },
+          },
+        };
+      }
+      if (await callHomeAssistantService('notify', srv, payload)) {
+        sent += 1;
+      }
+    }
+    return sent > 0;
+  };
+
+  const sendViaCustomScript = async (): Promise<{ ok: boolean; scriptId: string }> => {
+    const scriptId = (state.pushCustomScriptEntityId || '').trim();
+    const serviceName = scriptId.replace(/^script\./, '');
+    if (!serviceName) return { ok: false, scriptId };
+    if (!hasHaConnection) return { ok: true, scriptId };
     const scriptData = buildCustomScriptPayload(
       state.pushCustomScriptParams,
       title,
       detail,
-      scriptId
+      scriptId,
+      severity === 'critical',
+      notificationUniquement
     );
-    if (severity === 'critical') {
-      scriptData.critical = true;
+    const ok = await callHomeAssistantService('script', serviceName, scriptData);
+    return { ok, scriptId };
+  };
+
+  void (async () => {
+    if (preferTargets && explicitTargets.length > 0) {
+      if (await sendToNotifyList(explicitTargets)) {
+        appendEvent(
+          severity,
+          'push_sent',
+          title,
+          `${detail} · Destinataires : ${explicitTargets.join(', ')}`,
+          source,
+          true,
+          'system'
+        );
+        return;
+      }
+      if (useScript) {
+        const res = await sendViaCustomScript();
+        if (res.ok) {
+          appendEvent(
+            severity,
+            'push_sent',
+            title,
+            `${detail} · Script ${res.scriptId}`,
+            source,
+            true,
+            'system'
+          );
+          return;
+        }
+      }
+      appendEvent(
+        'warning',
+        'push_sent',
+        title,
+        `${detail} · Échec d'envoi vers : ${explicitTargets.join(', ')}`,
+        source,
+        true,
+        'system'
+      );
+      return;
     }
-    if (state.haConfig.connected && state.haConfig.hasToken && serviceName) {
-      void callHomeAssistantService('script', serviceName, scriptData);
+
+    if (useScript) {
+      const res = await sendViaCustomScript();
+      if (res.ok) {
+        appendEvent(
+          severity,
+          'push_sent',
+          title,
+          `${detail} · Script ${res.scriptId}`,
+          source,
+          true,
+          'system'
+        );
+        return;
+      }
     }
+
+    const ok = await sendToNotifyList(effectiveTargets);
     appendEvent(
-      severity,
+      ok ? severity : 'warning',
       'push_sent',
       title,
-      `${detail} · Script ${scriptId}`,
+      ok
+        ? effectiveTargets.length > 0
+          ? `${detail} · Cibles : ${effectiveTargets.join(', ')}`
+          : detail
+        : `${detail} · Aucune cible de notification valide`,
       source,
       true,
       'system'
     );
-    return;
-  }
-
-  const effectiveTargets = targets.length > 0 ? targets : state.notifyServices || [];
-  if (state.haConfig.connected && state.haConfig.hasToken) {
-    for (const srvFull of effectiveTargets) {
-      if (srvFull.startsWith('notify.')) {
-        const srv = srvFull.slice('notify.'.length);
-        const payload: Record<string, unknown> = { title, message: detail };
-        if (severity === 'critical') {
-          payload.data = {
-            ttl: 0,
-            priority: 'high',
-            importance: 'high',
-            channel: 'alarm_stream',
-            push: {
-              'interruption-level': 'critical',
-              sound: { name: 'default', critical: 1, volume: 1.0 },
-            },
-          };
-        }
-        void callHomeAssistantService('notify', srv, payload);
-      }
-    }
-  }
-  appendEvent(
-    severity,
-    'push_sent',
-    title,
-    effectiveTargets.length > 0
-      ? `${detail} · Cibles : ${effectiveTargets.join(', ')}`
-      : detail,
-    source,
-    true,
-    'system'
-  );
+  })();
 }
 
 function purgeExpiredGuests(): number {
@@ -2138,7 +2226,9 @@ function evaluateGeolocationLogic(): void {
         `${item.person.name} a quitté la zone (${item.dist} m) alors que l’alarme n’est pas armée.`,
         state.notifyServices || [],
         'Logique Géolocalisation',
-        'warning'
+        'warning',
+        false,
+        true
       );
     }
   }
@@ -2505,6 +2595,18 @@ async function startServer() {
         state.duressConfig.alertChannels.push,
         'user'
       );
+      if (state.duressConfig.alertChannels.push) {
+        dispatchMobilePushToTargets(
+          'ALERTE SILENCIEUSE — CONTRAINTE',
+          'Désactivation effectuée avec le code sous contrainte.',
+          state.notifyServices || [],
+          'Clavier PIN (Contrainte)',
+          'critical',
+          false,
+          true,
+          true
+        );
+      }
       res.json({ ok: true, state: sanitizeStateForClient(state) });
       return;
     }
@@ -2516,8 +2618,6 @@ async function startServer() {
       });
       return;
     }
-
-    purgeExpiredGuests();
 
     const user = state.pinUsers.find((u) => u.active && verifyPinValue(trimmedPin, u.code));
     let matchedGuest: GuestPinUser | undefined;
@@ -2533,14 +2633,19 @@ async function startServer() {
             `${matchedGuest.name} (${catLabel}) a tenté un ${actionLabel} en dehors de sa plage autorisée.`,
             state.guestAlertRecipients || [],
             'Clavier PIN (Invité)',
-            'warning'
+            'warning',
+            true,
+            true
           );
+          purgeExpiredGuests();
           res.status(403).json({
             error: `Code invité non autorisé en dehors de la période définie (${matchedGuest.name}).`,
           });
           return;
         }
+        purgeExpiredGuests();
       } else {
+        purgeExpiredGuests();
         const nowMs = Date.now();
         pinFailedAttempts = pinFailedAttempts.filter((t) => t >= nowMs - PIN_FAILURE_WINDOW_MS);
         pinFailedAttempts.push(nowMs);
@@ -2572,7 +2677,9 @@ async function startServer() {
             lockMsg,
             state.notifyServices || [],
             'Sécurité & Accès',
-            'critical'
+            'critical',
+            false,
+            true
           );
           res.status(429).json({ error: lockMsg });
           return;
@@ -4261,30 +4368,59 @@ async function startServer() {
         ? 'Test de notification envoyé via le script personnalisé.'
         : 'Test de notification envoyé via notify.mobile_app.');
 
-    if (state.pushNotificationMode === 'custom_script' && state.pushCustomScriptEntityId) {
-      const scriptId = state.pushCustomScriptEntityId.trim();
+    let message = '';
+    if (state.pushNotificationMode === 'custom_script') {
+      const scriptId = (state.pushCustomScriptEntityId || '').trim();
+      if (!scriptId) {
+        res.status(400).json({ error: 'Aucun script de notification personnalisé sélectionné.' });
+        return;
+      }
       const serviceName = scriptId.startsWith('script.')
         ? scriptId.slice('script.'.length)
         : scriptId;
       if (state.haConfig.connected && state.haConfig.hasToken && serviceName) {
-        await callHomeAssistantService(
+        const ok = await callHomeAssistantService(
           'script',
           serviceName,
-          buildCustomScriptPayload(state.pushCustomScriptParams, notifTitle, notifMessage, scriptId)
+          buildCustomScriptPayload(state.pushCustomScriptParams, notifTitle, notifMessage, scriptId, false, true)
         );
-      }
-    } else {
-      const targets = state.notifyServices || [];
-      if (state.haConfig.connected && state.haConfig.hasToken) {
-        for (const srvFull of targets) {
-          if (srvFull.startsWith('notify.')) {
-            await callHomeAssistantService('notify', srvFull.slice('notify.'.length), {
-              title: notifTitle,
-              message: notifMessage,
-            });
-          }
+        if (!ok) {
+          res.status(502).json({ error: `Échec d’exécution du script ${scriptId} sur Home Assistant.` });
+          return;
         }
       }
+      message = `Notification de test envoyée via ${scriptId}.`;
+    } else {
+      const targets = (state.notifyServices || []).filter(Boolean);
+      if (targets.length === 0) {
+        res.status(400).json({ error: 'Aucun périphérique notify.mobile_app sélectionné.' });
+        return;
+      }
+      const succeeded: string[] = [];
+      const failed: string[] = [];
+      if (state.haConfig.connected && state.haConfig.hasToken) {
+        for (const srvFull of targets) {
+          if (!srvFull.startsWith('notify.')) {
+            failed.push(srvFull);
+            continue;
+          }
+          const ok = await callHomeAssistantService('notify', srvFull.slice('notify.'.length), {
+            title: notifTitle,
+            message: notifMessage,
+          });
+          if (ok) succeeded.push(srvFull);
+          else failed.push(srvFull);
+        }
+        if (succeeded.length === 0) {
+          res.status(502).json({
+            error: `Échec d’envoi vers : ${failed.join(', ')}.`,
+          });
+          return;
+        }
+      } else {
+        succeeded.push(...targets);
+      }
+      message = `Notification de test envoyée vers : ${succeeded.join(', ')}.`;
     }
 
     const evt = appendEvent(
@@ -4298,7 +4434,7 @@ async function startServer() {
       true,
       'user'
     );
-    res.json({ ok: true, event: evt, state: sanitizeStateForClient(state) });
+    res.json({ ok: true, message, event: evt, state: sanitizeStateForClient(state) });
   });
 
   // Storage configuration (Local, WebDAV, FTP)

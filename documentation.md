@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.6)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.7)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -204,8 +204,8 @@ Cet onglet est placé immédiatement après **Capteurs**.
 - **Si le script attend des paramètres d’entrée visibles** : une modale s’ouvre automatiquement pour les renseigner (vous pouvez la rouvrir ensuite via *Configurer les paramètres*).
   - **Champs « Message » / « Message d’alerte »** : ils sont **volontairement masqués** dans la modale et **automatiquement remplis** à chaque évènement par le texte généré depuis les **règles d’annonces automatiques** du même onglet (ou la raison de l’alerte si aucune règle spécifique ne s’applique).
   - **Champs « Enceinte »** : présentés automatiquement sous forme de **menu déroulant** proposant les enceintes configurées dans **Hauts-parleurs Connectés** (si aucune enceinte n’est encore ajoutée, un message vous invite à les configurer d’abord).
-  - **Autres champs** (`select`, `boolean`, `number`, `text`) : adaptés dynamiquement au sélecteur défini dans le script Home Assistant.
-- **Bouton « Envoyer notification test »** : exécute immédiatement la méthode active (notification par défaut ou script personnalisé) afin de valider la configuration.
+  - **Injection automatique & résilience des scripts** : l’identifiant est normalisé avec le préfixe `script.`, la description du script est actualisée à la demande si le cache initial est vide, et les champs reconnus (`message`, `titre`/`title`, `critique`/`critical`/`urgent`/`urgence`, `notification_uniquement`/`notif_only`) sont renseignés automatiquement (avec secours sur les clés `message` des paramètres configurés). En cas d’échec d’un script, Sentinelle bascule vers les services `notify.*` configurés.
+- **Bouton « Envoyer notification test »** : exécute immédiatement la méthode active (notification par défaut ou script personnalisé avec `notification_uniquement=True`) en mode bloquant afin de valider réellement la configuration, et affiche le message exact de confirmation ou d’erreur retourné par Home Assistant (sans masquer les échecs ni les cibles manquantes).
 
 ### Canal d’alerte sous contrainte
 - Permet de configurer si la désactivation silencieuse sous contrainte envoie une alerte Push critique et/ou une note/canal secondaire.
@@ -256,7 +256,7 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 | **Plage horaire autorisée** | Si les deux heures sont vides, le code est valide **24h/24**. Sinon, il n’est accepté que dans la tranche horaire (gère aussi les plages de nuit traversant minuit). |
 | **Jours de la semaine** | Jours autorisés (Lun → Dim). |
 
-- **Conséquence d’une tentative hors période** : l’action est **refusée**, un évènement `warning` est inscrit au journal et une **notification mobile** est immédiatement envoyée aux **destinataires d’alerte invités** configurés dans cet onglet.
+- **Conséquence d’une tentative hors période** : la recherche s’effectue avant la purge automatique des codes expirés (en heure locale Home Assistant) afin qu’un code expiré le jour même déclenche bien l’alerte. L’action est **refusée**, un évènement `warning` est inscrit au journal et une **notification mobile forcée** est immédiatement envoyée en priorité aux **destinataires d’alerte invités** configurés dans cet onglet (même lorsque le mode script personnalisé est actif, avec repli sur le script si aucun service `notify.*` n’aboutit).
 
 ### Badges & Tags RFID / NFC
 - Enrôlement par identifiant **UID** (lecteur ESPHome PN532, Zigbee, NFC mobile), libellé, porteur et **mode cible par défaut** (**Présent**, **Absent** ou **Nuit**, modifiable à tout moment).
@@ -264,7 +264,7 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 ### Code de désactivation sous contrainte
 - Code distinct des codes utilisateurs (4 à 8 chiffres).
-- **Conséquence à la saisie** : la centrale affiche et adopte l’état **Désarmé**, coupe les sirènes et **n’émet aucune annonce vocale**, mais enregistre une alerte `critical` et envoie une **notification push critique forcée** (priorité Android `high`/`alarm_stream` et `interruption-level: critical` sur iOS, même si le interrupteur Push global est désactivé).
+- **Conséquence à la saisie** : la centrale affiche et adopte l’état **Désarmé**, coupe les sirènes et **n’émet aucune annonce vocale**, mais enregistre une alerte `critical` et envoie une **notification push critique forcée** (priorité Android `high`/`alarm_stream`, `interruption-level: critical` sur iOS et `critical: true` + `notification_uniquement: true` sur script personnalisé, même si l’interrupteur Push global est désactivé).
 
 ---
 
@@ -322,7 +322,7 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 - **Écoute temps réel & revérification post-temporisation** : tous les capteurs surveillés et capteurs de mouvement liés aux caméras sont écoutés en direct via `async_track_state_change_event`. À la fin de la temporisation de sortie, Sentinelle revérifie tous les capteurs actifs non contournés : une porte restée ouverte déclenche l’entrée ou l’intrusion, et tout capteur devenu indisponible (`unavailable`/`unknown`) génère immédiatement un évènement dans le journal.
 - **Notifications groupées des capteurs hors ligne** : afin d’éviter une avalanche d’alertes lors d’une panne réseau, les capteurs indisponibles sont regroupés pendant **60 secondes**. Au moment de l’envoi, Sentinelle revérifie l’état réel de chaque capteur et ne conserve que ceux qui sont **encore** `unavailable` / `unknown` (aucune alerte si tous ont repris contact). Au-delà de **8 capteurs**, le message signale une perte de communication probable (ex. Zigbee). Le drapeau `critical=True` n’est conservé que si au moins un capteur encore hors ligne concerne le mode armé actif, un capteur technique ou de sabotage.
 - **Réinitialisation automatique des contournements** : la liste des capteurs contournés (`bypassed_sensors`) est systématiquement vidée à chaque désarmement afin qu’un contournement manuel ou automatique ne reste jamais ignoré sur le cycle suivant.
-- **Notifications push critiques réelles** : les alertes marquées critiques (intrusion, sabotage, technique, contrainte, verrouillage PIN, capteur critique indisponible) embarquent les attributs haute priorité Android (`ttl: 0`, `priority: high`, `importance: high`, `channel: alarm_stream`) et iOS (`interruption-level: critical`, volume `1.0`), ainsi que `critical: true` pour les scripts personnalisés.
+- **Notifications push critiques réelles & fiabilité** : les alertes marquées critiques (intrusion, sabotage, technique, contrainte, verrouillage PIN, capteur critique indisponible) embarquent les attributs haute priorité Android (`ttl: 0`, `priority: high`, `importance: high`, `channel: alarm_stream`) et iOS (`interruption-level: critical`, volume `1.0`), ainsi que `critical: true` pour les scripts personnalisés. La découverte des scripts est rafraîchie au démarrage et automatiquement réessayée si le cache des paramètres est vide ; les échecs d’appel `notify.*` / `script.*` sont journalisés avec bascule de secours entre les deux modes. Le serveur compagnon respecte également le commutateur push global (hors alertes forcées).
 - **Stockage & médias sécurisés** : `/config/www` est interdit (redirigé vers `/media/sentinelle` avec avertissement), et seuls les fichiers préfixés `sentinelle_` sont exposés, servis ou supprimables. L’exploration des dossiers locaux (`/media`, `/share`, etc.) et la gestion des fichiers média sont déportées dans l’exécuteur asynchrone de Home Assistant (`async_add_executor_job`) pour éviter tout blocage de la boucle d’évènements.
 - **Sécurité des secrets & saisie** : tous les codes PIN (utilisateurs, invités, contrainte) sont hachés en PBKDF2-HMAC-SHA256 et aucun code ni mot de passe (WebDAV, FTP) n’est renvoyé en clair vers le navigateur après enregistrement. Tous les champs de type mot de passe/code disposent d’un bouton œil **afficher / masquer** pendant la saisie.
 - **Ergonomie des paramètres** : tous les onglets de **Paramètres** partagent un en-tête global unifié présentant le titre et le rôle de l’onglet, ainsi que des bandeaux de section distincts pour faciliter la lecture.

@@ -102,7 +102,7 @@ interface SettingsViewProps {
     pushCustomScriptEntityId?: string;
     pushCustomScriptParams?: Record<string, unknown>;
   }) => Promise<void>;
-  onTestPush: () => Promise<void>;
+  onTestPush: () => Promise<string | void>;
   onUpdateDelays: (exitDelaySec: number, entryDelaySec: number) => Promise<void>;
   onUpdateModeConfig: (mode: ArmMode, patch: Partial<ArmModeConfig>) => Promise<void>;
   onApplyCategoryRule: (
@@ -478,6 +478,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   // Broadcasters / notify.mobile_app state
   const [pushFeedback, setPushFeedback] = useState<string | null>(null);
+  const [pushFeedbackIsError, setPushFeedbackIsError] = useState(false);
   const [customNotifyService, setCustomNotifyService] = useState('');
   const [duressNote, setDuressNote] = useState(system.duressConfig?.otherNote || '');
 
@@ -2012,15 +2013,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   disabled={!pushMobileEnabled}
                   onClick={async () => {
                     setPushFeedback(null);
+                    setPushFeedbackIsError(false);
                     try {
-                      await onTestPush();
+                      const msg = await onTestPush();
                       setPushFeedback(
-                        pushMode === 'custom_script'
-                          ? t('settings.broadcastersSection.customScriptTestSent')
-                          : t('settings.broadcastersSection.mobileAppTestSent')
+                        msg ||
+                          (pushMode === 'custom_script'
+                            ? t('settings.broadcastersSection.customScriptTestSent')
+                            : t('settings.broadcastersSection.mobileAppTestSent'))
                       );
-                    } catch {
-                      setPushFeedback(t('settings.broadcastersSection.mobileAppTestError'));
+                    } catch (err) {
+                      setPushFeedbackIsError(true);
+                      setPushFeedback(
+                        err instanceof Error && err.message
+                          ? err.message
+                          : t('settings.broadcastersSection.mobileAppTestError')
+                      );
                     }
                   }}
                   className="min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
@@ -2048,7 +2056,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
 
               {pushFeedback && (
-                <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700">
+                <div
+                  role={pushFeedbackIsError ? 'alert' : 'status'}
+                  className={`rounded-lg border px-3 py-2 text-xs ${
+                    pushFeedbackIsError
+                      ? 'bg-red-50 border-red-200 text-red-900'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  }`}
+                >
                   {pushFeedback}
                 </div>
               )}

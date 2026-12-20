@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.6`  
+**Version :** `1.4.7`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
@@ -66,8 +66,10 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
     - **Notification par défaut** : envoi standard via les périphériques `notify.mobile_app_*` sélectionnés (sans paramètres additionnels).
     - **Script personnalisé de notification** : sélection de n’importe quel script Home Assistant dans une liste déroulante avec recherche.
       - Ouverture automatique d’une modale de configuration **uniquement si le script attend des paramètres d’entrée visibles**.
-      - Les champs **Message** / **Message d’alerte** sont automatiquement masqués et alimentés dynamiquement par le texte issu des **règles d’annonces automatiques** du même onglet.
+      - Les champs **Message** / **Message d’alerte** sont automatiquement masqués et alimentés dynamiquement par le texte issu des **règles d’annonces automatiques** du même onglet (avec normalisation `script.`, injection automatique des champs `titre`, `critique` et `notification_uniquement`, et actualisation à la demande des descriptions si le cache de démarrage est vide).
       - Tout champ **Enceinte** propose automatiquement un menu déroulant des enceintes enregistrées dans **Hauts-parleurs Connectés**.
+    - **Notification de test fiable** : exécution bloquante avec délai d’attente et affichage direct du message réel de succès ou d’erreur retourné par Home Assistant (service ou script introuvable, aucune cible sélectionnée ou échec d’appel).
+    - **Bascule de secours & respect du commutateur global** : bascule automatique entre script personnalisé et services `notify.*` en cas d’échec ; le serveur compagnon respecte également l’interrupteur push global (hors alertes forcées).
 - **Stockage des enregistrements (Local, WebDAV, FTP)** :
   - Nouvel onglet **Paramètres → Stockage** permettant d’activer indépendamment une ou plusieurs destinations :
     - **Local** : enregistrement non bloquant (`async_add_executor_job`) dans un dossier Home Assistant sécurisé (`/media/sentinelle`, `/share/sentinelle` et sous-dossiers détectés) avec **quotas configurables** (`Max fichiers`, `Max stockage Mo`, `Durée max min`) et **purge FIFO automatique**. Le dossier `/config/www` (exposé sans authentification via `/local/`) est **strictement interdit** : tout chemin égal ou situé sous `/config/www` est automatiquement remplacé par `/media/sentinelle` avec journalisation d’avertissement (y compris pour la capture de secours), et les fichiers `sentinelle_*` déjà présents sont déplacés automatiquement sans écraser l’existant (évènement *N fichiers déplacés hors d’un dossier public*).
@@ -80,8 +82,8 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - **Verrouillage anti-force brute** : après **5 faux codes en 5 minutes** pour un compte utilisateur (ou le contexte partagé sans utilisateur), ou **20 échecs globaux en 5 minutes** tous utilisateurs confondus, les actions par code PIN sont verrouillées pendant **5 minutes** (**code sous contrainte compris** ; évènement `warning` à chaque échec, évènement et push `critical` au verrouillage, remise à zéro sur code valide). Les actions sans code (badge RFID, géolocalisation, planification) ne sont jamais bloquées.
   - Badges **RFID / NFC** (`tag_scanned`) avec **mode cible configurable par badge** (**Présent**, **Absent**, **Nuit**).
   - **Gestion des invités** via modale complète : nom, code PIN, catégorie (*Ami*, *Aide ménagère*, *Baby sitter*, *Travaux*, *Famille*), option de **destruction après le 1er désarmement**, plage de dates via calendrier (`jj/mm/aaaa`), plage horaire optionnelle (24h/24 si vide) et jours de la semaine autorisés.
-  - Purge automatique des codes invités expirés et notification mobile aux destinataires configurés si un code invité est utilisé en dehors de sa période autorisée.
-  - **Code de désactivation sous contrainte** : désarme silencieusement tout en déclenchant une alerte **push critique réelle** (priorité Android `high`/`alarm_stream`, iOS `interruption-level: critical`, `critical: true` sur script personnalisé).
+  - Purge automatique des codes invités expirés (en heure locale Home Assistant) et **notification mobile prioritaire aux destinataires configurés** si un code invité (y compris expiré le jour même) est utilisé en dehors de sa période autorisée, même lorsque le mode script personnalisé est actif.
+  - **Code de désactivation sous contrainte** : désarme silencieusement tout en déclenchant une alerte **push critique réelle** (`notification_uniquement: true` sur script personnalisé, priorité Android `high`/`alarm_stream`, iOS `interruption-level: critical`).
 - **Logiques avancées, Géolocalisation & Planification** :
   - **Confirmation d’intrusion** multi-capteurs avec délai configurable, **contournement** des capteurs ouverts (automatiquement réinitialisé au désarmement) et **revérification post-temporisation de sortie** avec alerte critique si un capteur devient indisponible (`unavailable`).
   - **Armement automatique géolocalisé** (sans annonce vocale inutile lorsque le logement est vide).

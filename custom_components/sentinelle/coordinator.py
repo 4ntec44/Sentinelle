@@ -667,6 +667,10 @@ class SentinelleCoordinator:
         self._register_ha_listeners()
         self._startup_grace_until = time.monotonic() + 90.0
         await self.async_refresh_available_storage_folders()
+        try:
+            await self.async_refresh_scripts()
+        except Exception as err:
+            _LOGGER.debug("Découverte initiale des scripts HA échouée : %s", err)
 
         if generated_admin_pin is not None:
             self._append_event(
@@ -1026,8 +1030,18 @@ class SentinelleCoordinator:
             "family": "Famille",
         }.get(category, "Invité")
 
+    @staticmethod
+    def _local_now() -> datetime:
+        """Retourne l'heure locale Home Assistant (avec repli sur datetime.now())."""
+        try:
+            from homeassistant.util import dt as dt_util
+
+            return dt_util.now()
+        except Exception:
+            return datetime.now()
+
     def _is_guest_expired(self, guest: dict[str, Any], now: datetime | None = None) -> bool:
-        now = now or datetime.now()
+        now = now or self._local_now()
         today = now.strftime("%Y-%m-%d")
         cur_time = now.strftime("%H:%M")
         valid_to = str(guest.get("valid_to") or guest.get("validTo") or "").strip()
@@ -1043,7 +1057,7 @@ class SentinelleCoordinator:
     def _is_guest_within_window(self, guest: dict[str, Any], now: datetime | None = None) -> bool:
         if not guest.get("active", True):
             return False
-        now = now or datetime.now()
+        now = now or self._local_now()
         if self._is_guest_expired(guest, now):
             return False
         today = now.strftime("%Y-%m-%d")
@@ -1074,7 +1088,7 @@ class SentinelleCoordinator:
     def _purge_expired_guests(self) -> bool:
         if not self.guest_users:
             return False
-        now = datetime.now()
+        now = self._local_now()
         kept: list[dict[str, Any]] = []
         removed: list[dict[str, Any]] = []
         for g in self.guest_users:
@@ -1247,10 +1261,11 @@ class SentinelleCoordinator:
                 return user
         return None
 
-    def find_guest_by_pin(self, code: str | None) -> dict[str, Any] | None:
+    def find_guest_by_pin(self, code: str | None, *, purge_expired: bool = True) -> dict[str, Any] | None:
         if not code:
             return None
-        self._purge_expired_guests()
+        if purge_expired:
+            self._purge_expired_guests()
         cleaned = str(code).strip()
         for guest in self.guest_users:
             if _verify_pin_value(cleaned, guest.get("code")):
@@ -1318,8 +1333,9 @@ class SentinelleCoordinator:
                 user["last_used_at"] = datetime.now().isoformat()
                 actor = f"PIN {user['name']}"
             else:
-                guest = self.find_guest_by_pin(code)
+                guest = self.find_guest_by_pin(code, purge_expired=False)
                 if not guest:
+                    self._purge_expired_guests()
                     _, fail_msg = await self._async_record_pin_failure(f"armement {mode}", user_id=user_id)
                     return False, fail_msg
                 if not self._is_guest_within_window(guest):
@@ -1331,10 +1347,13 @@ class SentinelleCoordinator:
                         msg,
                         self.guest_alert_recipients,
                         force=True,
+                        prefer_targets=True,
                     )
+                    self._purge_expired_guests()
                     self._notify_entities()
                     await self._async_save()
                     return False, f"Code invité non autorisé en dehors de la période définie ({guest.get('name', 'Invité')})."
+                self._purge_expired_guests()
                 self._reset_pin_failures(user_id)
                 guest["last_used_at"] = datetime.now().isoformat()
                 cat_lbl = self._guest_category_label(str(guest.get("category", "friend")))
@@ -1490,8 +1509,9 @@ class SentinelleCoordinator:
                     user["last_used_at"] = datetime.now().isoformat()
                     actor = f"PIN {user['name']}"
                 else:
-                    matched_guest = self.find_guest_by_pin(code)
+                    matched_guest = self.find_guest_by_pin(code, purge_expired=False)
                     if not matched_guest:
+                        self._purge_expired_guests()
                         _, fail_msg = await self._async_record_pin_failure("désarmement", user_id=user_id)
                         return False, fail_msg
                     if not self._is_guest_within_window(matched_guest):
@@ -1503,10 +1523,13 @@ class SentinelleCoordinator:
                             msg,
                             self.guest_alert_recipients,
                             force=True,
+                            prefer_targets=True,
                         )
+                        self._purge_expired_guests()
                         self._notify_entities()
                         await self._async_save()
                         return False, f"Code invité non autorisé en dehors de la période définie ({matched_guest.get('name', 'Invité')})."
+                    self._purge_expired_guests()
                     self._reset_pin_failures(user_id)
                     matched_guest["last_used_at"] = datetime.now().isoformat()
                     cat_lbl = self._guest_category_label(str(matched_guest.get("category", "friend")))
@@ -1538,6 +1561,7 @@ class SentinelleCoordinator:
                 "Désactivation effectuée avec le code sous contrainte.",
                 critical=True,
                 force=True,
+                notification_uniquement=True,
             )
         else:
             self._append_event("info", "Alarme désarmée", f"Centrale désarmée par {actor}.", actor)
@@ -3143,7 +3167,13 @@ class SentinelleCoordinator:
         l = self._normalize_field_key(field_label)
         return "message" in n or "texte_alerte" in n or n == "msg" or "message" in l
 
-    def _build_custom_script_payload(self, title: str, message: str, critical: bool = False) -> dict[str, Any]:
+    def _build_custom_script_payload(
+        self,
+        title: str,
+        message: str,
+        critical: bool = False,
+        notification_uniquement: bool | None = None,
+    ) -> dict[str, Any]:
         payload: dict[str, Any] = {}
         for key, val in (self.push_custom_script_params or {}).items():
             if val is None or self._is_script_message_field(str(key)):
@@ -3164,51 +3194,48 @@ class SentinelleCoordinator:
             else:
                 payload[key] = val
 
-        # Injecte automatiquement le message issu des règles d'annonces dans tout champ Message du script
+        # Injecte automatiquement le message, le titre et la priorité dans les champs reconnus du script
+        raw_script_id = self.push_custom_script_entity_id.strip()
+        canonical_script_id = (
+            f"script.{raw_script_id.removeprefix('script.')}" if raw_script_id else ""
+        )
         script_meta = next(
-            (s for s in self._available_scripts if s.get("entity_id") == self.push_custom_script_entity_id),
+            (s for s in self._available_scripts if s.get("entity_id") == canonical_script_id),
             None,
         )
-        if script_meta:
+        if script_meta and script_meta.get("fields"):
             for field in script_meta.get("fields") or []:
                 f_name = str(field.get("name") or "")
                 f_label = str(field.get("label") or "")
-                if f_name and self._is_script_message_field(f_name, f_label):
+                if not f_name:
+                    continue
+                norm_fn = self._normalize_field_key(f_name)
+                if self._is_script_message_field(f_name, f_label):
                     payload[f_name] = message
-                else:
-                    norm_fn = self._normalize_field_key(f_name)
-                    if norm_fn in ("critical", "critique", "urgent", "urgence"):
-                        payload[f_name] = bool(critical)
+                elif norm_fn in ("critical", "critique", "urgent", "urgence"):
+                    payload[f_name] = bool(critical)
+                elif notification_uniquement is not None and (
+                    "notification_uniquement" in norm_fn or "notif_only" in norm_fn
+                ):
+                    payload[f_name] = bool(notification_uniquement)
+                elif ("titre" in norm_fn or "title" in norm_fn) and not payload.get(f_name):
+                    payload[f_name] = title
         else:
             for key in (self.push_custom_script_params or {}).keys():
                 if self._is_script_message_field(str(key)):
                     payload[str(key)] = message
         return payload
 
-    async def async_send_push_to_targets(
+    async def _async_send_notify_services(
         self,
         title: str,
         message: str,
         targets: list[str],
         critical: bool = False,
-        force: bool = False,
-        enceinte: str | None = None,
-        notification_uniquement: bool | None = None,
-        tag_alerte: str = "AlarmAlerte",
-    ) -> None:
-        if not self.push_enabled and not force:
-            return
-
-        if self.push_notification_mode == "custom_script" and self.push_custom_script_entity_id:
-            script_id = self.push_custom_script_entity_id.strip()
-            srv = script_id.removeprefix("script.")
-            if srv and self.hass.services.has_service("script", srv):
-                script_data = self._build_custom_script_payload(title, message, critical=critical)
-                await self.hass.services.async_call("script", srv, script_data, blocking=False)
-                return
-
-        # Mode par défaut : notification mobile_app (avec attributs critiques Android/iOS si critical=True)
-        effective_targets = [t for t in (targets or []) if t] or list(self.notify_services)
+        blocking: bool = False,
+        errors_out: list[str] | None = None,
+        succeeded_out: list[str] | None = None,
+    ) -> int:
         payload: dict[str, Any] = {"title": title, "message": message}
         if critical:
             payload["data"] = {
@@ -3225,11 +3252,148 @@ class SentinelleCoordinator:
                     },
                 },
             }
-        for srv_full in effective_targets:
-            if srv_full.startswith("notify."):
-                srv = srv_full.removeprefix("notify.")
-                if self.hass.services.has_service("notify", srv):
-                    await self.hass.services.async_call("notify", srv, payload, blocking=False)
+        sent = 0
+        for srv_full in targets:
+            clean = str(srv_full or "").strip()
+            if not clean:
+                continue
+            if not clean.startswith("notify."):
+                msg = f"Service invalide : {clean}"
+                _LOGGER.warning("%s (alerte : %s)", msg, title)
+                if errors_out is not None:
+                    errors_out.append(msg)
+                continue
+            srv = clean.removeprefix("notify.")
+            if not self.hass.services.has_service("notify", srv):
+                msg = f"Service introuvable : {clean}"
+                _LOGGER.warning("%s (alerte : %s)", msg, title)
+                if errors_out is not None:
+                    errors_out.append(msg)
+                continue
+            try:
+                coro = self.hass.services.async_call("notify", srv, payload, blocking=blocking)
+                if blocking:
+                    await asyncio.wait_for(coro, timeout=15.0)
+                else:
+                    await coro
+                sent += 1
+                if succeeded_out is not None:
+                    succeeded_out.append(clean)
+            except asyncio.TimeoutError:
+                sent += 1
+                if succeeded_out is not None:
+                    succeeded_out.append(clean)
+            except Exception as err:
+                msg = f"{clean} : {err}"
+                _LOGGER.warning("Échec d'envoi de notification vers %s (%s) : %s", clean, title, err)
+                if errors_out is not None:
+                    errors_out.append(msg)
+        return sent
+
+    async def _async_call_custom_script(
+        self,
+        title: str,
+        message: str,
+        critical: bool = False,
+        notification_uniquement: bool | None = None,
+        blocking: bool = False,
+        error_out: list[str] | None = None,
+    ) -> bool:
+        script_id = self.push_custom_script_entity_id.strip()
+        if not script_id:
+            msg = "Aucun script personnalisé sélectionné."
+            if error_out is not None:
+                error_out.append(msg)
+            return False
+        srv = script_id.removeprefix("script.")
+        if not srv or not self.hass.services.has_service("script", srv):
+            msg = f"Script de notification introuvable : {script_id}"
+            _LOGGER.warning("%s (alerte : %s)", msg, title)
+            if error_out is not None:
+                error_out.append(msg)
+            return False
+        canonical_script_id = f"script.{srv}"
+        if not any(
+            s.get("entity_id") == canonical_script_id and s.get("fields")
+            for s in self._available_scripts
+        ):
+            try:
+                await self.async_refresh_scripts()
+            except Exception as err:
+                _LOGGER.debug("Impossible d'actualiser les scripts HA : %s", err)
+        script_data = self._build_custom_script_payload(
+            title,
+            message,
+            critical=critical,
+            notification_uniquement=notification_uniquement,
+        )
+        try:
+            coro = self.hass.services.async_call("script", srv, script_data, blocking=blocking)
+            if blocking:
+                await asyncio.wait_for(coro, timeout=15.0)
+            else:
+                await coro
+            return True
+        except asyncio.TimeoutError:
+            return True
+        except Exception as err:
+            msg = f"Échec du script {script_id} : {err}"
+            _LOGGER.warning("%s (%s)", msg, title)
+            if error_out is not None:
+                error_out.append(msg)
+            return False
+
+    async def async_send_push_to_targets(
+        self,
+        title: str,
+        message: str,
+        targets: list[str],
+        critical: bool = False,
+        force: bool = False,
+        enceinte: str | None = None,
+        notification_uniquement: bool | None = None,
+        tag_alerte: str = "AlarmAlerte",
+        prefer_targets: bool = False,
+    ) -> None:
+        if not self.push_enabled and not force:
+            return
+
+        explicit_targets = [t for t in (targets or []) if t]
+        effective_targets = explicit_targets or list(self.notify_services)
+        use_script = self.push_notification_mode == "custom_script" and bool(self.push_custom_script_entity_id)
+
+        # Si des destinataires explicites sont demandés (ex: alertes invités hors période),
+        # on les notifie directement même lorsque le mode script personnalisé est actif.
+        if prefer_targets and explicit_targets:
+            sent = await self._async_send_notify_services(title, message, explicit_targets, critical=critical)
+            if sent > 0:
+                return
+            if use_script:
+                if await self._async_call_custom_script(
+                    title,
+                    message,
+                    critical=critical,
+                    notification_uniquement=notification_uniquement,
+                ):
+                    return
+            _LOGGER.warning("Aucune notification envoyée pour « %s » (destinataires : %s)", title, explicit_targets)
+            return
+
+        if use_script:
+            if await self._async_call_custom_script(
+                title,
+                message,
+                critical=critical,
+                notification_uniquement=notification_uniquement,
+            ):
+                return
+
+        if effective_targets:
+            sent = await self._async_send_notify_services(title, message, effective_targets, critical=critical)
+            if sent > 0:
+                return
+
+        _LOGGER.warning("Aucune cible de notification push valide pour « %s ».", title)
 
     async def async_send_push(
         self,
@@ -4132,36 +4296,82 @@ class SentinelleCoordinator:
             return True, "OK"
 
         if action == "test_push":
-            if self.push_notification_mode == "custom_script" and self.push_custom_script_entity_id:
-                await self.async_send_push(
+            if self.push_notification_mode == "custom_script":
+                script_id = self.push_custom_script_entity_id.strip()
+                if not script_id:
+                    return False, "Aucun script de notification personnalisé sélectionné."
+                errors: list[str] = []
+                ok = await self._async_call_custom_script(
                     "Test Sentinelle",
                     "Test de notification envoyé via le script personnalisé.",
-                    force=True,
+                    critical=False,
+                    notification_uniquement=True,
+                    blocking=True,
+                    error_out=errors,
                 )
+                if not ok:
+                    err_detail = " · ".join(errors) or f"Impossible d'exécuter {script_id}."
+                    self._append_event(
+                        "warning",
+                        "Échec de la notification de test",
+                        err_detail,
+                        script_id,
+                        "push_sent",
+                    )
+                    self._notify_entities()
+                    await self._async_save()
+                    return False, err_detail
+                msg_ok = f"Notification de test envoyée via {script_id}."
                 self._append_event(
                     "info",
                     "Notification de test envoyée",
-                    f"Script : {self.push_custom_script_entity_id}.",
-                    self.push_custom_script_entity_id,
+                    f"Script : {script_id}.",
+                    script_id,
                     "push_sent",
                 )
-            else:
-                await self.async_send_push(
-                    "Test Sentinelle",
-                    "Notification notify.mobile_app de test envoyée depuis Home Assistant.",
-                    force=True,
-                )
-                targets = ", ".join(self.notify_services) if self.notify_services else "aucun périphérique sélectionné"
+                self._notify_entities()
+                await self._async_save()
+                return True, msg_ok
+
+            targets = list(self.notify_services)
+            if not targets:
+                return False, "Aucun périphérique notify.mobile_app sélectionné."
+            errors = []
+            succeeded: list[str] = []
+            sent = await self._async_send_notify_services(
+                "Test Sentinelle",
+                "Notification notify.mobile_app de test envoyée depuis Home Assistant.",
+                targets,
+                critical=False,
+                blocking=True,
+                errors_out=errors,
+                succeeded_out=succeeded,
+            )
+            if sent == 0:
+                err_detail = " · ".join(errors) or "Aucun service notify.mobile_app valide."
                 self._append_event(
-                    "info",
-                    "Notification mobile_app de test envoyée",
-                    f"Cibles : {targets}.",
+                    "warning",
+                    "Échec de la notification mobile_app de test",
+                    err_detail,
                     "notify.mobile_app",
                     "push_sent",
                 )
+                self._notify_entities()
+                await self._async_save()
+                return False, err_detail
+            msg_ok = f"Notification de test envoyée vers : {', '.join(succeeded)}."
+            if errors:
+                msg_ok += f" (Échec : {' · '.join(errors)})"
+            self._append_event(
+                "info",
+                "Notification mobile_app de test envoyée",
+                f"Cibles : {', '.join(succeeded)}." + (f" · Échecs : {' · '.join(errors)}" if errors else ""),
+                "notify.mobile_app",
+                "push_sent",
+            )
             self._notify_entities()
             await self._async_save()
-            return True, "OK"
+            return True, msg_ok
 
         if action == "set_language":
             self.language = str(payload.get("language") or "fr")

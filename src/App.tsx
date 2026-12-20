@@ -454,7 +454,10 @@ export default function App() {
                 onUpdatePushConfig={(patch) =>
                   wrapAction(() => apiCall('/api/push/config', patch))
                 }
-                onTestPush={() => wrapAction(() => apiCall('/api/push/test', {}))}
+                onTestPush={async () => {
+                  const res = (await apiCall('/api/push/test', {})) as { message?: string };
+                  return res?.message;
+                }}
                 onUpdateDelays={(exitDelaySec, entryDelaySec) =>
                   wrapAction(() =>
                     apiCall('/api/alarm/delays', { exitDelaySec, entryDelaySec })
