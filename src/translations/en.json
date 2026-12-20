@@ -93,10 +93,10 @@
     "sensorsCount": "{count} sensors",
     "allGood": "All clear",
     "allSensorsHealthy": "{healthy}/{total} sensors operational, no issues.",
-    "sensorsInError": "{count} sensor(s) in alert / error",
+    "sensorsInError": "{count} sensor(s) in detection",
     "healthyRatio": "{healthy}/{total} normal sensors",
     "moreSensors": "+ {count} more sensor(s)",
-    "okAndErrors": "{healthy} OK · {errors} error(s)",
+    "okAndErrors": "{healthy} OK · {errors} detection(s)",
     "details": "Details",
     "reasons": {
       "tampered": "Tamper detected",

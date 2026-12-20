@@ -184,7 +184,7 @@ export const MediasView: React.FC<MediasViewProps> = ({ system }) => {
       if (haBridge?.isHaEmbedded && haBridge.hass) {
         const res = await haBridge.hass.callWS<{ ok?: boolean; error?: string }>({
           type: 'sentinelle/delete_media',
-          id: item.id,
+          filename: item.id,
         });
         if (res && res.ok === false) {
           throw new Error(res.error || t('nav.actionImpossible'));

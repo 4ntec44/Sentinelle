@@ -10355,10 +10355,10 @@ var an = {
 		sensorsCount: "{count} capteurs",
 		allGood: "Tout va bien",
 		allSensorsHealthy: "{healthy}/{total} capteurs opérationnels, aucune anomalie.",
-		sensorsInError: "{count} capteur(s) en alerte / erreur",
+		sensorsInError: "{count} capteur(s) en détection",
 		healthyRatio: "{healthy}/{total} capteurs normaux",
 		moreSensors: "+ {count} autre(s) capteur(s)",
-		okAndErrors: "{healthy} OK · {errors} erreur(s)",
+		okAndErrors: "{healthy} OK · {errors} détection(s)",
 		details: "Détails",
 		reasons: {
 			tampered: "Sabotage détecté",
@@ -10791,10 +10791,10 @@ var an = {
 		sensorsCount: "{count} sensors",
 		allGood: "All clear",
 		allSensorsHealthy: "{healthy}/{total} sensors operational, no issues.",
-		sensorsInError: "{count} sensor(s) in alert / error",
+		sensorsInError: "{count} sensor(s) in detection",
 		healthyRatio: "{healthy}/{total} normal sensors",
 		moreSensors: "+ {count} more sensor(s)",
-		okAndErrors: "{healthy} OK · {errors} error(s)",
+		okAndErrors: "{healthy} OK · {errors} detection(s)",
 		details: "Details",
 		reasons: {
 			tampered: "Tamper detected",
@@ -11227,10 +11227,10 @@ var an = {
 		sensorsCount: "{count} sensori",
 		allGood: "Tutto ok",
 		allSensorsHealthy: "{healthy}/{total} sensori operativi, nessuna anomalia.",
-		sensorsInError: "{count} sensori in allerta / errore",
+		sensorsInError: "{count} sensori in rilevazione",
 		healthyRatio: "{healthy}/{total} sensori normali",
 		moreSensors: "+ {count} altri sensori",
-		okAndErrors: "{healthy} OK · {errors} errori",
+		okAndErrors: "{healthy} OK · {errors} rilevazioni",
 		details: "Dettagli",
 		reasons: {
 			tampered: "Manomissione rilevata",
@@ -11663,10 +11663,10 @@ var an = {
 		sensorsCount: "{count} sensores",
 		allGood: "Todo correcto",
 		allSensorsHealthy: "{healthy}/{total} sensores operativos, sin anomalías.",
-		sensorsInError: "{count} sensor(es) en alerta / error",
+		sensorsInError: "{count} sensor(es) en detección",
 		healthyRatio: "{healthy}/{total} sensores normales",
 		moreSensors: "+ {count} sensor(es) más",
-		okAndErrors: "{healthy} OK · {errors} error(es)",
+		okAndErrors: "{healthy} OK · {errors} detección(es)",
 		details: "Detalles",
 		reasons: {
 			tampered: "Sabotaje detectado",
@@ -12099,10 +12099,10 @@ var an = {
 		sensorsCount: "{count} 个传感器",
 		allGood: "一切正常",
 		allSensorsHealthy: "{healthy}/{total} 个传感器运行正常，无异常。",
-		sensorsInError: "{count} 个传感器处于警报 / 故障状态",
+		sensorsInError: "{count} 个传感器正在检测",
 		healthyRatio: "{healthy}/{total} 个正常传感器",
 		moreSensors: "+ 另外 {count} 个传感器",
-		okAndErrors: "{healthy} 正常 · {errors} 异常",
+		okAndErrors: "{healthy} 正常 · {errors} 检测",
 		details: "详情",
 		reasons: {
 			tampered: "检测到防拆警报",
@@ -12535,10 +12535,10 @@ var an = {
 		sensorsCount: "{count} 台",
 		allGood: "すべて正常",
 		allSensorsHealthy: "{healthy}/{total} 台のセンサーが正常稼働中。",
-		sensorsInError: "{count} 台のセンサーが警告・エラー",
+		sensorsInError: "{count} 台のセンサーが検知中",
 		healthyRatio: "{healthy}/{total} 台正常",
 		moreSensors: "+ 他 {count} 台",
-		okAndErrors: "{healthy} 正常 · {errors} エラー",
+		okAndErrors: "{healthy} 正常 · {errors} 検知",
 		details: "詳細",
 		reasons: {
 			tampered: "タンパー検知",
@@ -44311,7 +44311,7 @@ var uD = ({ system: e }) => {
 			if (r?.isHaEmbedded && r.hass) {
 				let n = await r.hass.callWS({
 					type: "sentinelle/delete_media",
-					id: e.id
+					filename: e.id
 				});
 				if (n && n.ok === !1) throw Error(n.error || t("nav.actionImpossible"));
 			} else {

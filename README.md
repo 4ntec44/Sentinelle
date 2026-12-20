@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.5`  
+**Version :** `1.4.6`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
@@ -93,7 +93,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
 - **Onglet Médias** (placé après **Journal**) :
   - Liste uniquement les enregistrements **Sentinelle** (fichiers préfixés `sentinelle_`) stockés dans le dossier local configuré, classés par **date décroissante**. Les autres fichiers présents dans le dossier ne sont ni listés, ni servis, ni supprimables.
   - Filtres **Tous / Vidéos / Instantanés** avec compteurs, affichage du **nom**, de la **date d’enregistrement** et de la **taille**.
-  - **Lecteur intégré** directement dans la page (clic sur le nom du média, chargement authentifié dans Home Assistant) et bouton de **suppression** par média, avec affichage détaillé des messages d’erreur retournés par Home Assistant en cas d’échec de chargement ou de suppression.
+  - **Lecteur intégré** directement dans la page (clic sur le nom du média, chargement authentifié dans Home Assistant) et bouton de **suppression** par média (commande WebSocket utilisant `filename`, évitant toute collision avec le champ réservé `id` de Home Assistant), avec affichage détaillé des messages d’erreur retournés en cas d’échec de chargement ou de suppression.
 - **Ergonomie des paramètres & mots de passe** :
   - Bouton **afficher / masquer** sur tous les champs mot de passe et code PIN/contrainte.
   - En-têtes d’onglets uniformisés et bandeaux de titre de section distincts sur l’ensemble des onglets de **Paramètres**.

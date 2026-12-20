@@ -93,10 +93,10 @@
     "sensorsCount": "{count} 个传感器",
     "allGood": "一切正常",
     "allSensorsHealthy": "{healthy}/{total} 个传感器运行正常，无异常。",
-    "sensorsInError": "{count} 个传感器处于警报 / 故障状态",
+    "sensorsInError": "{count} 个传感器正在检测",
     "healthyRatio": "{healthy}/{total} 个正常传感器",
     "moreSensors": "+ 另外 {count} 个传感器",
-    "okAndErrors": "{healthy} 正常 · {errors} 异常",
+    "okAndErrors": "{healthy} 正常 · {errors} 检测",
     "details": "详情",
     "reasons": {
       "tampered": "检测到防拆警报",

@@ -93,10 +93,10 @@
     "sensorsCount": "{count} 台",
     "allGood": "すべて正常",
     "allSensorsHealthy": "{healthy}/{total} 台のセンサーが正常稼働中。",
-    "sensorsInError": "{count} 台のセンサーが警告・エラー",
+    "sensorsInError": "{count} 台のセンサーが検知中",
     "healthyRatio": "{healthy}/{total} 台正常",
     "moreSensors": "+ 他 {count} 台",
-    "okAndErrors": "{healthy} 正常 · {errors} エラー",
+    "okAndErrors": "{healthy} 正常 · {errors} 検知",
     "details": "詳細",
     "reasons": {
       "tampered": "タンパー検知",

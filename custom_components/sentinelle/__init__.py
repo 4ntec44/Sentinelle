@@ -472,7 +472,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
     @websocket_api.websocket_command(
         {
             vol.Required("type"): "sentinelle/delete_media",
-            vol.Required("id"): str,
+            vol.Required("filename"): str,
         }
     )
     @websocket_api.require_admin
@@ -484,7 +484,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
         if not coord:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
-        ok, err = await coord.async_delete_media_file(msg["id"])
+        ok, err = await coord.async_delete_media_file(msg["filename"])
         if not ok:
             connection.send_error(msg["id"], "delete_failed", err)
             return

@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.5)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.6)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -57,6 +57,7 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
 - **Bascule directe entre modes** : si l’alarme est déjà armée (ex. **Présent**), taper le code puis cliquer sur **Nuit** ou **Absent** bascule immédiatement sans passer par un désarmement et sans délai de sortie.
 - **Bouton `Panic`** : affiché pleine largeur juste après les touches `Efface`, `0` et `X` (avant le lecteur Badge RFID / NFC), déclenche immédiatement l’alarme (`is_24h=True`, sirènes selon politique `all`, alertes push/TTS et journalisation).
 - **Affichage pleine largeur** : l’interface s’étend sur toute la largeur disponible de la fenêtre sur tous les onglets.
+- **Widget « État des capteurs »** : affiche les capteurs actifs sous le terme **détection** (et non « erreur ») afin de distinguer clairement les déclenchements normaux ou alertes de capteur.
 
 ### Conséquences en cas d’erreur ou d’accès particulier
 - **Code invalide & verrouillage anti-force brute** : chaque code faux (ni PIN valide, ni invité, ni contrainte) est refusé et ajoute un évènement `warning` (*Code PIN refusé*) au journal. Après **5 codes faux en 5 minutes** pour ce compte utilisateur Home Assistant (ou le contexte partagé si aucun `user_id` n’est fourni), ou après un **plafond global de 20 échecs en 5 minutes** tous utilisateurs confondus, toutes les tentatives par code PIN sont bloquées pendant **5 minutes** (évènement et notification push `critical`). Un code valide remet le compteur du compte à zéro.
@@ -93,7 +94,7 @@ Placé juste après l’onglet **Journal**, l’onglet **Médias** recense exclu
 - **Classement & filtres** : tri automatique par **date décroissante** avec filtres **Tous**, **Vidéos** et **Instantanés** (et compteurs associés).
 - **Métadonnées affichées** : **Nom d’enregistrement**, **Date d’enregistrement** et **Taille** du fichier.
 - **Lecteur intégré** : cliquer sur le nom d’un enregistrement ouvre directement le lecteur vidéo ou la visionneuse d’image dans la page (chargement sécurisé authentifié réservé aux administrateurs Home Assistant via `/api/sentinelle/media/<fichier>`).
-- **Suppression & erreurs** : chaque ligne dispose d’un bouton de suppression effaçant définitivement le fichier local et journalisant l’opération. En cas de refus ou d’échec lors du chargement ou de la suppression, le message d’erreur exact retourné par Home Assistant (`callWS`) est affiché directement dans l’interface.
+- **Suppression & erreurs** : chaque ligne dispose d’un bouton de suppression effaçant définitivement le fichier local et journalisant l’opération (commande WebSocket `sentinelle/delete_media` utilisant le paramètre `filename`, distinct de l’`id` réservé par Home Assistant). En cas de refus ou d’échec lors du chargement ou de la suppression, le message d’erreur exact retourné par Home Assistant (`callWS`) est affiché directement dans l’interface.
 
 ---
 
