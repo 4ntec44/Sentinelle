@@ -75,6 +75,7 @@ from .const import (
     MODE_HOME,
     MODE_NIGHT,
     PIN_FAILURE_WINDOW_SEC,
+    PIN_GLOBAL_MAX_FAILED_ATTEMPTS,
     PIN_LOCKOUT_DURATION_SEC,
     PIN_MAX_FAILED_ATTEMPTS,
     PIN_PBKDF2_ITERATIONS,
@@ -274,6 +275,13 @@ class SentinelleCoordinator:
         self._recent_sensor_triggers: dict[str, datetime] = {}
         self._pin_failed_attempts: dict[str, list[float]] = {}
         self._pin_locked_until: dict[str, float] = {}
+        self._pin_global_failed_attempts: list[float] = []
+        self._pin_global_locked_until: float = 0.0
+        self._startup_grace_until: float = 0.0
+        self._resync_open_sensors: set[str] = set()
+        self._unsub_resync_check: CALLBACK_TYPE | None = None
+        self._sensor_offline_at: dict[str, float] = {}
+        self._offline_history: list[tuple[float, str]] = []
         self._pending_unavailable_sensors: set[str] = set()
         self._pending_unavailable_critical: bool = False
         self._unsub_unavailable_push: CALLBACK_TYPE | None = None
@@ -651,6 +659,7 @@ class SentinelleCoordinator:
             self.target_mode = None
 
         self._register_ha_listeners()
+        self._startup_grace_until = time.monotonic() + 90.0
         await self.async_refresh_available_storage_folders()
 
         if generated_admin_pin is not None:
@@ -757,6 +766,7 @@ class SentinelleCoordinator:
             "_unsub_guest_purge",
             "_unsub_geo_rearm",
             "_unsub_unavailable_push",
+            "_unsub_resync_check",
         ):
             unsub = getattr(self, unsub_attr, None)
             if unsub:
@@ -1128,6 +1138,9 @@ class SentinelleCoordinator:
 
     def _is_pin_locked(self, user_id: str | None = None, now_mono: float | None = None) -> tuple[bool, int]:
         now = time.monotonic() if now_mono is None else now_mono
+        if now < self._pin_global_locked_until:
+            remaining = max(1, int(math.ceil(self._pin_global_locked_until - now)))
+            return True, remaining
         key = self._pin_lock_key(user_id)
         until = self._pin_locked_until.get(key, 0.0)
         if now < until:
@@ -1149,6 +1162,10 @@ class SentinelleCoordinator:
         self._pin_failed_attempts[key] = attempts_list
         attempts = len(attempts_list)
 
+        self._pin_global_failed_attempts = [t for t in self._pin_global_failed_attempts if t >= cutoff]
+        self._pin_global_failed_attempts.append(now)
+        global_attempts = len(self._pin_global_failed_attempts)
+
         caller_label = ""
         if user_id:
             ha_user = await self.hass.auth.async_get_user(user_id) if getattr(self.hass, "auth", None) else None
@@ -1162,6 +1179,30 @@ class SentinelleCoordinator:
             "Clavier PIN",
             "pin_auth",
         )
+
+        if global_attempts >= PIN_GLOBAL_MAX_FAILED_ATTEMPTS:
+            self._pin_global_locked_until = now + PIN_LOCKOUT_DURATION_SEC
+            self._pin_global_failed_attempts.clear()
+            lock_msg = (
+                f"Clavier PIN verrouillé globalement pendant {PIN_LOCKOUT_DURATION_SEC // 60} minutes "
+                f"après {PIN_GLOBAL_MAX_FAILED_ATTEMPTS} tentatives invalides (tous utilisateurs confondus)."
+            )
+            self._append_event(
+                "critical",
+                "Verrouillage global du clavier PIN",
+                lock_msg,
+                "Sécurité & Accès",
+                "pin_auth",
+            )
+            await self.async_send_push(
+                "ALERTE — Verrouillage global du clavier PIN",
+                lock_msg,
+                critical=True,
+                force=True,
+            )
+            self._notify_entities()
+            await self._async_save()
+            return True, lock_msg
 
         if attempts >= PIN_MAX_FAILED_ATTEMPTS:
             self._pin_locked_until[key] = now + PIN_LOCKOUT_DURATION_SEC
@@ -1429,14 +1470,14 @@ class SentinelleCoordinator:
         is_duress = False
         matched_guest: dict[str, Any] | None = None
         if actor is None:
+            locked, remaining_sec = self._is_pin_locked(user_id)
+            if locked:
+                return False, f"Clavier PIN verrouillé temporairement ({remaining_sec} s restantes)."
             if self.is_duress_pin(code):
                 is_duress = True
                 actor = "Code PIN"
                 self._reset_pin_failures(user_id)
             else:
-                locked, remaining_sec = self._is_pin_locked(user_id)
-                if locked:
-                    return False, f"Clavier PIN verrouillé temporairement ({remaining_sec} s restantes)."
                 user = self.verify_pin(code)
                 if user:
                     self._reset_pin_failures(user_id)
@@ -1554,6 +1595,52 @@ class SentinelleCoordinator:
             self.hass, _tick, timedelta(seconds=1)
         )
 
+    def _schedule_resync_check(self) -> None:
+        if self._unsub_resync_check is not None:
+            self._unsub_resync_check()
+            self._unsub_resync_check = None
+
+        @callback
+        def _on_resync_timeout(_now: Any) -> None:
+            self.hass.async_create_task(self._async_flush_resync_open_sensors())
+
+        self._unsub_resync_check = async_call_later(self.hass, 120, _on_resync_timeout)
+
+    async def _async_flush_resync_open_sensors(self) -> None:
+        self._unsub_resync_check = None
+        sensors = sorted(self._resync_open_sensors)
+        self._resync_open_sensors.clear()
+        if not sensors:
+            return
+        if self.alarm_state not in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT):
+            return
+        still_open: list[str] = []
+        for eid in sensors:
+            if eid in self.bypassed_sensors:
+                continue
+            state_obj = self.hass.states.get(eid)
+            if state_obj is not None and str(state_obj.state).lower() in OPEN_STATES:
+                still_open.append(eid)
+        if not still_open:
+            return
+        names = ", ".join(self._friendly_name(eid) for eid in still_open)
+        msg = f"Capteurs ouverts après reprise de communication : {names}"
+        is_critical = self.alarm_state == STATE_ARMED_AWAY
+        self._append_event(
+            "warning",
+            "Capteurs ouverts après reprise de communication",
+            msg,
+            "Centrale Sentinelle",
+            "sensor_trigger",
+        )
+        await self.async_send_push(
+            "Capteurs ouverts après reprise de communication",
+            msg,
+            critical=is_critical,
+        )
+        self._notify_entities()
+        await self._async_save()
+
     @callback
     def _async_on_sensor_change(self, event: Event) -> None:
         entity_id = event.data.get("entity_id")
@@ -1561,20 +1648,51 @@ class SentinelleCoordinator:
         new_state = event.data.get("new_state")
         if not entity_id or not new_state:
             return
+        eid = str(entity_id)
+        old_low = str(old_state.state).lower() if old_state is not None else ""
         state_low = str(new_state.state).lower()
+        now_mono = time.monotonic()
+
         if state_low in ("unavailable", "unknown"):
-            old_low = str(old_state.state).lower() if old_state is not None else ""
             if old_low not in ("unavailable", "unknown"):
+                cutoff = now_mono - 300.0
+                self._offline_history = [(ts, s) for ts, s in self._offline_history if ts >= cutoff]
+                self._offline_history.append((now_mono, eid))
+                self._sensor_offline_at[eid] = now_mono
                 self.hass.async_create_task(
-                    self._async_handle_sensor_unavailable(str(entity_id), str(new_state.state))
+                    self._async_handle_sensor_unavailable(eid, str(new_state.state))
                 )
             else:
                 self._notify_entities()
             return
+
         if state_low not in OPEN_STATES:
+            if old_state is None or old_low in ("unavailable", "unknown"):
+                self._sensor_offline_at.pop(eid, None)
             self._notify_entities()
             return
-        self.hass.async_create_task(self._async_handle_sensor_triggered(entity_id))
+
+        category = self.sensor_categories.get(eid, CATEGORY_OPENING)
+        was_missing_or_unavailable = old_state is None or old_low in ("unavailable", "unknown")
+        if was_missing_or_unavailable and category not in (CATEGORY_TAMPER, CATEGORY_TECHNICAL):
+            lost_at = self._sensor_offline_at.pop(eid, None)
+            cutoff_300 = now_mono - 300.0
+            cutoff_60 = now_mono - 60.0
+            self._offline_history = [(ts, s) for ts, s in self._offline_history if ts >= cutoff_300]
+            in_startup_grace = now_mono < self._startup_grace_until
+            recent_offline_sensors = {s for ts, s in self._offline_history if ts >= cutoff_60}
+            is_mass_recovery = (
+                len(recent_offline_sensors) >= 3
+                and lost_at is not None
+                and (now_mono - lost_at) <= 300.0
+            )
+            if in_startup_grace or is_mass_recovery:
+                self._resync_open_sensors.add(eid)
+                self._schedule_resync_check()
+                self._notify_entities()
+                return
+
+        self.hass.async_create_task(self._async_handle_sensor_triggered(eid))
 
     async def _async_flush_unavailable_push(self) -> None:
         self._unsub_unavailable_push = None

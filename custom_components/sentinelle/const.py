@@ -10,7 +10,7 @@ PLATFORMS: Final = ["alarm_control_panel", "button", "sensor", "switch"]
 STORAGE_KEY: Final = "sentinelle.state"
 STORAGE_VERSION: Final = 1
 
-FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.4.3.js"
+FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.4.4.js"
 PANEL_URL_PATH: Final = "sentinelle"
 PANEL_TITLE: Final = "Sentinelle"
 PANEL_ICON: Final = "mdi:shield-home"
@@ -18,6 +18,7 @@ PANEL_ICON: Final = "mdi:shield-home"
 # Sécurité des codes PIN
 PIN_PBKDF2_ITERATIONS: Final = 20_000
 PIN_MAX_FAILED_ATTEMPTS: Final = 5
+PIN_GLOBAL_MAX_FAILED_ATTEMPTS: Final = 20
 PIN_FAILURE_WINDOW_SEC: Final = 300
 PIN_LOCKOUT_DURATION_SEC: Final = 300
 
