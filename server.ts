@@ -1373,6 +1373,19 @@ function isScriptMessageField(name: string, label = ''): boolean {
   return n.includes('message') || n.includes('texte_alerte') || n === 'msg' || l.includes('message');
 }
 
+function isScriptNotifOnlyField(name: string): boolean {
+  const n = normalizeScriptFieldKey(name);
+  return [
+    'notification_uniquement',
+    'notif_only',
+    'notification_seule',
+    'notification_only',
+    'notif_seule',
+    'silencieux',
+    'silent',
+  ].some((token) => n.includes(token));
+}
+
 function buildCustomScriptPayload(
   rawParams: Record<string, unknown> | undefined,
   title: string,
@@ -1422,10 +1435,7 @@ function buildCustomScriptPayload(
         out[f.name] = detail;
       } else if (['critical', 'critique', 'urgent', 'urgence'].includes(norm)) {
         out[f.name] = isCritical;
-      } else if (
-        notificationUniquement !== undefined &&
-        (norm.includes('notification_uniquement') || norm.includes('notif_only'))
-      ) {
+      } else if (notificationUniquement !== undefined && isScriptNotifOnlyField(f.name)) {
         out[f.name] = Boolean(notificationUniquement);
       } else if ((norm.includes('titre') || norm.includes('title')) && !out[f.name]) {
         out[f.name] = title;
@@ -1435,6 +1445,8 @@ function buildCustomScriptPayload(
     for (const key of Object.keys(rawParams)) {
       if (isScriptMessageField(key)) {
         out[key] = detail;
+      } else if (notificationUniquement !== undefined && isScriptNotifOnlyField(key)) {
+        out[key] = Boolean(notificationUniquement);
       }
     }
   }

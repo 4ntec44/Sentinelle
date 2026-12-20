@@ -581,19 +581,39 @@ class SentinelleCoordinator:
             ),
         }
         needs_pin_save = False
+        valid_local_folder = self._sanitize_local_folder(
+            str(self.storage_config.get("local", {}).get("folder") or "/media/sentinelle")
+        )
+        self.storage_config["local"]["folder"] = valid_local_folder
         if forbidden_storage_folder is not None:
             self._append_event(
                 "warning",
                 "Dossier local interdit remplacé",
-                f"Le dossier « {forbidden_storage_folder} » est accessible sans authentification ; remplacé par « /media/sentinelle ».",
+                f"Le dossier « {forbidden_storage_folder} » est accessible sans authentification ; remplacé par « {valid_local_folder} ».",
                 "Stockage",
                 "ha_sync",
             )
-            await self._async_migrate_forbidden_www_files(
-                forbidden_storage_folder,
-                self.storage_config["local"]["folder"],
-            )
             needs_pin_save = True
+
+        forbidden_sources: list[str] = []
+        seen_forbidden: set[str] = set()
+        candidates = ([forbidden_storage_folder] if forbidden_storage_folder is not None else []) + [
+            "/config/www/media",
+            "/config/www/sentinelle",
+            "/config/www",
+        ]
+        for cand in candidates:
+            norm = os.path.normpath(str(cand).strip())
+            if norm not in seen_forbidden:
+                seen_forbidden.add(norm)
+                forbidden_sources.append(cand)
+        for old_www_folder in forbidden_sources:
+            moved_count = await self._async_migrate_forbidden_www_files(
+                old_www_folder,
+                valid_local_folder,
+            )
+            if moved_count > 0:
+                needs_pin_save = True
         generated_admin_pin: str | None = None
 
         self.guest_users = [dict(g) for g in saved.get("guest_users", [])]
@@ -2332,7 +2352,6 @@ class SentinelleCoordinator:
             return 0
         if not os.path.isdir(old_norm):
             return 0
-        os.makedirs(new_folder, exist_ok=True)
         moved = 0
         try:
             entries = os.listdir(old_norm)
@@ -2347,6 +2366,8 @@ class SentinelleCoordinator:
             if not os.path.isfile(src) or os.path.exists(dst):
                 continue
             try:
+                if moved == 0:
+                    os.makedirs(new_folder, exist_ok=True)
                 shutil.move(src, dst)
                 moved += 1
             except OSError as err:
@@ -3167,6 +3188,21 @@ class SentinelleCoordinator:
         l = self._normalize_field_key(field_label)
         return "message" in n or "texte_alerte" in n or n == "msg" or "message" in l
 
+    def _is_script_notif_only_field(self, field_name: str) -> bool:
+        n = self._normalize_field_key(field_name)
+        return any(
+            token in n
+            for token in (
+                "notification_uniquement",
+                "notif_only",
+                "notification_seule",
+                "notification_only",
+                "notif_seule",
+                "silencieux",
+                "silent",
+            )
+        )
+
     def _build_custom_script_payload(
         self,
         title: str,
@@ -3214,16 +3250,17 @@ class SentinelleCoordinator:
                     payload[f_name] = message
                 elif norm_fn in ("critical", "critique", "urgent", "urgence"):
                     payload[f_name] = bool(critical)
-                elif notification_uniquement is not None and (
-                    "notification_uniquement" in norm_fn or "notif_only" in norm_fn
-                ):
+                elif notification_uniquement is not None and self._is_script_notif_only_field(f_name):
                     payload[f_name] = bool(notification_uniquement)
                 elif ("titre" in norm_fn or "title" in norm_fn) and not payload.get(f_name):
                     payload[f_name] = title
         else:
             for key in (self.push_custom_script_params or {}).keys():
-                if self._is_script_message_field(str(key)):
-                    payload[str(key)] = message
+                key_str = str(key)
+                if self._is_script_message_field(key_str):
+                    payload[key_str] = message
+                elif notification_uniquement is not None and self._is_script_notif_only_field(key_str):
+                    payload[key_str] = bool(notification_uniquement)
         return payload
 
     async def _async_send_notify_services(
