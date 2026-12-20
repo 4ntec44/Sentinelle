@@ -6,9 +6,12 @@ import base64
 from copy import deepcopy
 from datetime import datetime, timedelta
 import ftplib
+import hashlib
+import hmac
 import logging
 import math
 import os
+import secrets
 import tempfile
 import time
 from typing import Any
@@ -73,6 +76,10 @@ from .const import (
     MODE_AWAY,
     MODE_HOME,
     MODE_NIGHT,
+    PIN_FAILURE_WINDOW_SEC,
+    PIN_LOCKOUT_DURATION_SEC,
+    PIN_MAX_FAILED_ATTEMPTS,
+    PIN_PBKDF2_ITERATIONS,
     PRESET_EXPORT_CONFIG,
     SIREN_ALL,
     SIREN_SILENT,
@@ -115,6 +122,63 @@ def _as_str_list(raw: Any) -> list[str]:
     if isinstance(raw, (list, tuple, set)):
         return [str(s).strip() for s in raw if str(s).strip()]
     return []
+
+
+def _is_valid_pin_format(code: str | None) -> bool:
+    if code is None:
+        return False
+    cleaned = str(code).strip()
+    return cleaned.isdigit() and 4 <= len(cleaned) <= 8
+
+
+def _is_pin_hashed(stored: str | None) -> bool:
+    if not stored:
+        return False
+    parts = str(stored).strip().split("$")
+    if len(parts) != 4 or parts[0] != "pbkdf2":
+        return False
+    try:
+        iters = int(parts[1])
+        bytes.fromhex(parts[2])
+        bytes.fromhex(parts[3])
+        return iters > 0 and len(parts[2]) >= 16 and len(parts[3]) >= 32
+    except ValueError:
+        return False
+
+
+def _hash_pin(code: str, iterations: int = PIN_PBKDF2_ITERATIONS) -> str:
+    cleaned = str(code).strip()
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        cleaned.encode("utf-8"),
+        bytes.fromhex(salt),
+        iterations,
+    ).hex()
+    return f"pbkdf2${iterations}${salt}${digest}"
+
+
+def _verify_pin_value(candidate: str | None, stored: str | None) -> bool:
+    if candidate is None or not stored:
+        return False
+    cleaned = str(candidate).strip()
+    stored_str = str(stored).strip()
+    if not cleaned or not stored_str:
+        return False
+    if _is_pin_hashed(stored_str):
+        try:
+            _, iter_str, salt_hex, expected_hex = stored_str.split("$", 3)
+            iters = int(iter_str)
+            derived_hex = hashlib.pbkdf2_hmac(
+                "sha256",
+                cleaned.encode("utf-8"),
+                bytes.fromhex(salt_hex),
+                iters,
+            ).hex()
+            return hmac.compare_digest(derived_hex, expected_hex)
+        except (ValueError, TypeError):
+            return False
+    return hmac.compare_digest(cleaned, stored_str)
 
 
 class SentinelleCoordinator:
@@ -188,8 +252,6 @@ class SentinelleCoordinator:
             "/media",
             "/share/sentinelle",
             "/share",
-            "/config/www/sentinelle",
-            "/config/www",
             "/backup",
         ]
         self._recording_task: asyncio.Task[None] | None = None
@@ -212,6 +274,11 @@ class SentinelleCoordinator:
         self.tts_rules: dict[str, dict[str, Any]] = deepcopy(DEFAULT_TTS_RULES)
         self.events: list[dict[str, Any]] = []
         self._recent_sensor_triggers: dict[str, datetime] = {}
+        self._pin_failed_attempts: list[float] = []
+        self._pin_locked_until: float = 0.0
+        self._pending_unavailable_sensors: set[str] = set()
+        self._pending_unavailable_critical: bool = False
+        self._unsub_unavailable_push: CALLBACK_TYPE | None = None
 
     @property
     def name(self) -> str:
@@ -425,15 +492,20 @@ class SentinelleCoordinator:
         self.custom_notify_services = list(saved["custom_notify_services"]) if "custom_notify_services" in saved else None
         self.physical_keypads_enabled = bool(saved.get("physical_keypads_enabled", False))
         self.selected_keypads = list(saved.get("selected_keypads", []))
+        forbidden_storage_folder: str | None = None
         saved_storage = saved.get("storage_config")
         if isinstance(saved_storage, dict):
             loc = saved_storage.get("local") if isinstance(saved_storage.get("local"), dict) else {}
             wd = saved_storage.get("webdav") if isinstance(saved_storage.get("webdav"), dict) else {}
             fp = saved_storage.get("ftp") if isinstance(saved_storage.get("ftp"), dict) else {}
+            raw_saved_folder = str(loc.get("folder") or "/media/sentinelle")
+            safe_saved_folder = self._sanitize_local_folder(raw_saved_folder)
+            if self._is_forbidden_www_path(raw_saved_folder):
+                forbidden_storage_folder = raw_saved_folder
             self.storage_config = {
                 "local": {
                     "enabled": bool(loc.get("enabled", False)),
-                    "folder": str(loc.get("folder") or "/media/sentinelle"),
+                    "folder": safe_saved_folder,
                     "max_files": max(20, min(5000, int(loc.get("max_files") or 200))),
                     "max_size_mb": max(50, min(51200, int(loc.get("max_size_mb") or 1024))),
                     "max_trigger_minutes": max(1, min(120, int(loc.get("max_trigger_minutes") or 10))),
@@ -500,24 +572,76 @@ class SentinelleCoordinator:
                 else base_logics.get("schedules", DEFAULT_LOGICS["schedules"])
             ),
         }
-        self.guest_users = list(saved.get("guest_users", []))
+        needs_pin_save = False
+        if forbidden_storage_folder is not None:
+            self._append_event(
+                "warning",
+                "Dossier local interdit remplacé",
+                f"Le dossier « {forbidden_storage_folder} » est accessible sans authentification ; remplacé par « /media/sentinelle ».",
+                "Stockage",
+                "ha_sync",
+            )
+            needs_pin_save = True
+        generated_admin_pin: str | None = None
+
+        self.guest_users = [dict(g) for g in saved.get("guest_users", [])]
         self.guest_alert_recipients = list(saved.get("guest_alert_recipients", []))
 
         opt_pin = str(self._merged_opt(CONF_PIN_CODE, "") or "").strip()
         raw_users = self._merged_opt(CONF_PIN_USERS) or PRESET_EXPORT_CONFIG.get("pin_users") or []
-        self.pin_users = list(saved.get("pin_users") or raw_users)
+        saved_pins = saved.get("pin_users")
+        self.pin_users = [dict(u) for u in (saved_pins if saved_pins is not None else raw_users)]
+
         if opt_pin:
             if self.pin_users:
-                self.pin_users[0] = {**self.pin_users[0], "code": opt_pin, "active": True}
+                if not _verify_pin_value(opt_pin, self.pin_users[0].get("code")):
+                    self.pin_users[0] = {**self.pin_users[0], "code": _hash_pin(opt_pin), "active": True}
+                    needs_pin_save = True
             else:
-                self.pin_users = [{"name": "Administrateur", "code": opt_pin, "role": "admin", "active": True}]
+                self.pin_users = [
+                    {
+                        "id": f"pin_{int(datetime.now().timestamp() * 1000)}",
+                        "name": "Administrateur",
+                        "code": _hash_pin(opt_pin),
+                        "role": "admin",
+                        "active": True,
+                    }
+                ]
+                needs_pin_save = True
         elif not self.pin_users:
-            self.pin_users = [{"name": "Administrateur", "code": "1234", "role": "admin", "active": True}]
+            generated_admin_pin = f"{secrets.randbelow(1_000_000):06d}"
+            self.pin_users = [
+                {
+                    "id": f"pin_{int(datetime.now().timestamp() * 1000)}",
+                    "name": "Administrateur",
+                    "code": _hash_pin(generated_admin_pin),
+                    "role": "admin",
+                    "active": True,
+                }
+            ]
+            needs_pin_save = True
+
+        # Migration automatique des anciens codes PIN en clair vers PBKDF2
+        for u in self.pin_users:
+            raw_code = str(u.get("code", "")).strip()
+            if raw_code and not _is_pin_hashed(raw_code):
+                u["code"] = _hash_pin(raw_code)
+                needs_pin_save = True
+
+        for g in self.guest_users:
+            raw_code = str(g.get("code", "")).strip()
+            if raw_code and not _is_pin_hashed(raw_code):
+                g["code"] = _hash_pin(raw_code)
+                needs_pin_save = True
 
         saved_duress = saved.get("duress_config") or {}
-        self.duress_code = str(
+        raw_duress_code = str(
             saved_duress.get("code") or self._merged_opt(CONF_DURESS_CODE, saved.get("duress_code", "")) or ""
         ).strip()
+        if raw_duress_code and not _is_pin_hashed(raw_duress_code):
+            raw_duress_code = _hash_pin(raw_duress_code)
+            needs_pin_save = True
+        self.duress_code = raw_duress_code
         self.duress_config = {
             "enabled": bool(saved_duress.get("enabled", bool(self.duress_code))),
             "code": self.duress_code,
@@ -547,6 +671,49 @@ class SentinelleCoordinator:
 
         self._register_ha_listeners()
         await self.async_refresh_available_storage_folders()
+
+        if generated_admin_pin is not None:
+            self._append_event(
+                "info",
+                "Code PIN administrateur initial généré",
+                "Un code administrateur aléatoire de 6 chiffres a été généré et affiché une seule fois dans une notification persistante Home Assistant.",
+                "Sécurité & Accès",
+                "pin_auth",
+            )
+            await self._async_create_persistent_notification(
+                f"{DOMAIN}_initial_admin_pin",
+                "Sentinelle — Code PIN administrateur initial",
+                (
+                    "Aucun utilisateur PIN n'était configuré. Un code administrateur aléatoire de 6 chiffres a été généré :\n\n"
+                    f"**{generated_admin_pin}**\n\n"
+                    "Notez ce code immédiatement puis modifiez-le depuis Paramètres → Utilisateurs. "
+                    "Il ne sera affiché qu'une seule fois."
+                ),
+            )
+
+        if any(
+            bool(u.get("active", True)) and _verify_pin_value("1234", u.get("code"))
+            for u in self.pin_users
+        ):
+            self._append_event(
+                "warning",
+                "Code PIN par défaut détecté",
+                "Un utilisateur actif utilise encore le code par défaut « 1234 ». Veuillez le remplacer.",
+                "Sécurité & Accès",
+                "pin_auth",
+            )
+            await self._async_create_persistent_notification(
+                f"{DOMAIN}_default_pin_warning",
+                "Sentinelle — Code PIN par défaut « 1234 » détecté",
+                (
+                    "Un utilisateur actif utilise encore le code PIN par défaut **1234**. "
+                    "Pour sécuriser votre alarme, créez un nouveau code PIN unique (4 à 8 chiffres) "
+                    "puis supprimez ou désactivez l'ancien depuis Paramètres → Utilisateurs."
+                ),
+            )
+
+        if needs_pin_save:
+            await self._async_save()
 
     def _register_ha_listeners(self) -> None:
         for unsub_attr in ("_unsub_state_track", "_unsub_person_track", "_unsub_camera_track", "_unsub_tag_event"):
@@ -608,6 +775,7 @@ class SentinelleCoordinator:
             "_unsub_tag_event",
             "_unsub_guest_purge",
             "_unsub_geo_rearm",
+            "_unsub_unavailable_push",
         ):
             unsub = getattr(self, unsub_attr, None)
             if unsub:
@@ -930,12 +1098,109 @@ class SentinelleCoordinator:
             )
         return True
 
+    async def _async_create_persistent_notification(
+        self, notification_id: str, title: str, message: str
+    ) -> None:
+        if not self.hass.services.has_service("persistent_notification", "create"):
+            _LOGGER.warning("%s : service persistent_notification.create indisponible.", title)
+            return
+        try:
+            await self.hass.services.async_call(
+                "persistent_notification",
+                "create",
+                {
+                    "notification_id": notification_id,
+                    "title": title,
+                    "message": message,
+                },
+                blocking=False,
+            )
+        except Exception as err:
+            _LOGGER.warning("Impossible de créer la notification persistante %s : %s", notification_id, err)
+
+    def _is_pin_in_use(
+        self,
+        code: str,
+        exclude_pin_id: str | None = None,
+        exclude_guest_id: str | None = None,
+        exclude_duress: bool = False,
+    ) -> bool:
+        for idx, u in enumerate(self.pin_users):
+            uid = str(u.get("id") or f"pin_{idx}")
+            if exclude_pin_id and uid == exclude_pin_id:
+                continue
+            if _verify_pin_value(code, u.get("code")):
+                return True
+        for g in self.guest_users:
+            gid = str(g.get("id") or "")
+            if exclude_guest_id and gid == exclude_guest_id:
+                continue
+            if _verify_pin_value(code, g.get("code")):
+                return True
+        if not exclude_duress and self.duress_code and _verify_pin_value(code, self.duress_code):
+            return True
+        return False
+
+    def _is_pin_locked(self, now_mono: float | None = None) -> tuple[bool, int]:
+        now = time.monotonic() if now_mono is None else now_mono
+        if now < self._pin_locked_until:
+            remaining = max(1, int(math.ceil(self._pin_locked_until - now)))
+            return True, remaining
+        return False, 0
+
+    def _reset_pin_failures(self) -> None:
+        self._pin_failed_attempts.clear()
+        self._pin_locked_until = 0.0
+
+    async def _async_record_pin_failure(self, action_label: str) -> tuple[bool, str]:
+        now = time.monotonic()
+        cutoff = now - PIN_FAILURE_WINDOW_SEC
+        self._pin_failed_attempts = [t for t in self._pin_failed_attempts if t >= cutoff]
+        self._pin_failed_attempts.append(now)
+        attempts = len(self._pin_failed_attempts)
+
+        self._append_event(
+            "warning",
+            "Code PIN refusé",
+            f"Tentative invalide ({action_label}) — {attempts}/{PIN_MAX_FAILED_ATTEMPTS}.",
+            "Clavier PIN",
+            "pin_auth",
+        )
+
+        if attempts >= PIN_MAX_FAILED_ATTEMPTS:
+            self._pin_locked_until = now + PIN_LOCKOUT_DURATION_SEC
+            self._pin_failed_attempts.clear()
+            lock_msg = (
+                f"Clavier PIN verrouillé pendant {PIN_LOCKOUT_DURATION_SEC // 60} minutes "
+                f"après {PIN_MAX_FAILED_ATTEMPTS} tentatives invalides."
+            )
+            self._append_event(
+                "critical",
+                "Clavier PIN verrouillé",
+                lock_msg,
+                "Sécurité & Accès",
+                "pin_auth",
+            )
+            await self.async_send_push(
+                "ALERTE — Clavier PIN verrouillé",
+                lock_msg,
+                critical=True,
+                force=True,
+            )
+            self._notify_entities()
+            await self._async_save()
+            return True, lock_msg
+
+        self._notify_entities()
+        await self._async_save()
+        return False, "Code PIN invalide."
+
     def verify_pin(self, code: str | None) -> dict[str, Any] | None:
         if not code:
             return None
         cleaned = str(code).strip()
         for user in self.pin_users:
-            if user.get("active", True) and str(user.get("code", "")).strip() == cleaned:
+            if user.get("active", True) and _verify_pin_value(cleaned, user.get("code")):
                 return user
         return None
 
@@ -945,14 +1210,14 @@ class SentinelleCoordinator:
         self._purge_expired_guests()
         cleaned = str(code).strip()
         for guest in self.guest_users:
-            if str(guest.get("code", "")).strip() == cleaned:
+            if _verify_pin_value(cleaned, guest.get("code")):
                 return guest
         return None
 
     def is_duress_pin(self, code: str | None) -> bool:
         if not code or not self.duress_code or not self.duress_config.get("enabled", True):
             return False
-        return str(code).strip() == self.duress_code
+        return _verify_pin_value(code, self.duress_code)
 
     def is_sensor_open(self, entity_id: str) -> bool:
         if entity_id in self.simulated_open_sensors:
@@ -1000,13 +1265,19 @@ class SentinelleCoordinator:
             return False, f"Mode d'armement invalide : {mode}"
 
         if actor is None:
+            locked, remaining_sec = self._is_pin_locked()
+            if locked:
+                return False, f"Clavier PIN verrouillé temporairement ({remaining_sec} s restantes)."
             user = self.verify_pin(code)
             if user:
+                self._reset_pin_failures()
+                user["last_used_at"] = datetime.now().isoformat()
                 actor = f"PIN {user['name']}"
             else:
                 guest = self.find_guest_by_pin(code)
                 if not guest:
-                    return False, "Code PIN invalide."
+                    _, fail_msg = await self._async_record_pin_failure(f"armement {mode}")
+                    return False, fail_msg
                 if not self._is_guest_within_window(guest):
                     cat_lbl = self._guest_category_label(str(guest.get("category", "friend")))
                     msg = f"{guest.get('name', 'Invité')} ({cat_lbl}) a tenté un armement hors de la période autorisée."
@@ -1020,6 +1291,7 @@ class SentinelleCoordinator:
                     self._notify_entities()
                     await self._async_save()
                     return False, f"Code invité non autorisé en dehors de la période définie ({guest.get('name', 'Invité')})."
+                self._reset_pin_failures()
                 guest["last_used_at"] = datetime.now().isoformat()
                 cat_lbl = self._guest_category_label(str(guest.get("category", "friend")))
                 actor = f"Invité {guest.get('name', 'Invité')} ({cat_lbl})"
@@ -1158,14 +1430,21 @@ class SentinelleCoordinator:
             if self.is_duress_pin(code):
                 is_duress = True
                 actor = "Code PIN"
+                self._reset_pin_failures()
             else:
+                locked, remaining_sec = self._is_pin_locked()
+                if locked:
+                    return False, f"Clavier PIN verrouillé temporairement ({remaining_sec} s restantes)."
                 user = self.verify_pin(code)
                 if user:
+                    self._reset_pin_failures()
+                    user["last_used_at"] = datetime.now().isoformat()
                     actor = f"PIN {user['name']}"
                 else:
                     matched_guest = self.find_guest_by_pin(code)
                     if not matched_guest:
-                        return False, "Code PIN invalide."
+                        _, fail_msg = await self._async_record_pin_failure("désarmement")
+                        return False, fail_msg
                     if not self._is_guest_within_window(matched_guest):
                         cat_lbl = self._guest_category_label(str(matched_guest.get("category", "friend")))
                         msg = f"{matched_guest.get('name', 'Invité')} ({cat_lbl}) a tenté un désarmement hors de la période autorisée."
@@ -1179,6 +1458,7 @@ class SentinelleCoordinator:
                         self._notify_entities()
                         await self._async_save()
                         return False, f"Code invité non autorisé en dehors de la période définie ({matched_guest.get('name', 'Invité')})."
+                    self._reset_pin_failures()
                     matched_guest["last_used_at"] = datetime.now().isoformat()
                     cat_lbl = self._guest_category_label(str(matched_guest.get("category", "friend")))
                     actor = f"Invité {matched_guest.get('name', 'Invité')} ({cat_lbl})"
@@ -1294,6 +1574,30 @@ class SentinelleCoordinator:
             return
         self.hass.async_create_task(self._async_handle_sensor_triggered(entity_id))
 
+    async def _async_flush_unavailable_push(self) -> None:
+        self._unsub_unavailable_push = None
+        sensors = sorted(self._pending_unavailable_sensors)
+        self._pending_unavailable_sensors.clear()
+        is_critical = self._pending_unavailable_critical
+        self._pending_unavailable_critical = False
+        if not sensors:
+            return
+        count = len(sensors)
+        if not is_critical and count <= 8:
+            return
+        if count > 8:
+            title = "Perte de communication probable (Zigbee ?)"
+            msg = f"Perte de communication probable (Zigbee ?) : {count} capteurs hors ligne"
+        elif count == 1:
+            sensor_name = self._friendly_name(sensors[0])
+            title = f"Capteur hors ligne — {sensor_name}"
+            msg = f"{sensor_name} est passé hors ligne (perte de signal ou brouillage possible)."
+        else:
+            names = ", ".join(self._friendly_name(eid) for eid in sensors)
+            title = f"{count} capteurs hors ligne"
+            msg = f"Capteurs indisponibles : {names}."
+        await self.async_send_push(title, msg, critical=is_critical)
+
     async def _async_handle_sensor_unavailable(self, entity_id: str, state_str: str) -> None:
         if entity_id in self.bypassed_sensors:
             self._notify_entities()
@@ -1305,15 +1609,20 @@ class SentinelleCoordinator:
         relevant = category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER) or (
             is_armed and self.get_sensor_behavior(entity_id, active_mode) != BEHAVIOR_OFF
         )
-        severity = "critical" if (is_armed and relevant) or category == CATEGORY_TECHNICAL else "warning"
+        severity = "critical" if relevant else "warning"
         msg = f"{sensor_name} est passé à l'état {state_str} (perte de signal ou brouillage possible)."
         self._append_event(severity, "Capteur indisponible (hors ligne)", msg, sensor_name, "sensor_trigger")
+
+        self._pending_unavailable_sensors.add(entity_id)
         if relevant:
-            await self.async_send_push(
-                f"Capteur hors ligne — {sensor_name}",
-                msg,
-                critical=(severity == "critical"),
-            )
+            self._pending_unavailable_critical = True
+        if self._unsub_unavailable_push is None:
+            @callback
+            def _schedule_flush(_now: Any) -> None:
+                self.hass.async_create_task(self._async_flush_unavailable_push())
+
+            self._unsub_unavailable_push = async_call_later(self.hass, 60, _schedule_flush)
+
         self._notify_entities()
         await self._async_save()
 
@@ -1785,12 +2094,10 @@ class SentinelleCoordinator:
             "/media",
             "/share/sentinelle",
             "/share",
-            "/config/www/sentinelle",
-            "/config/www",
             "/backup",
         ]
         found: list[str] = list(candidates)
-        for root in ("/media", "/share", "/config/www"):
+        for root in ("/media", "/share"):
             if os.path.isdir(root):
                 try:
                     for entry in sorted(os.listdir(root)):
@@ -1819,13 +2126,26 @@ class SentinelleCoordinator:
         )
 
     @staticmethod
+    def _is_forbidden_www_path(raw_folder: str) -> bool:
+        folder = str(raw_folder or "").strip()
+        if not folder:
+            return False
+        if not folder.startswith("/"):
+            folder = f"/media/{folder.lstrip('/')}"
+        normalized = os.path.normpath(folder)
+        return normalized == "/config/www" or normalized.startswith("/config/www/")
+
+    @staticmethod
     def _sanitize_local_folder(raw_folder: str) -> str:
         folder = str(raw_folder or "/media/sentinelle").strip()
         if not folder or ".." in folder.split("/"):
             return "/media/sentinelle"
         if not folder.startswith("/"):
             folder = f"/media/{folder.lstrip('/')}"
-        return folder
+        normalized = os.path.normpath(folder)
+        if normalized == "/config/www" or normalized.startswith("/config/www/"):
+            return "/media/sentinelle"
+        return normalized
 
     @staticmethod
     def _build_webdav_url(base_url: str, remote_folder: str, filename: str = "") -> str:
@@ -2207,12 +2527,17 @@ class SentinelleCoordinator:
             self._stop_alarm_recording()
             self._recording_task = self.hass.async_create_task(self._async_alarm_recording_loop(cams))
             return
+        fallback_dir = "/media/sentinelle"
+        try:
+            await self.hass.async_add_executor_job(lambda: os.makedirs(fallback_dir, exist_ok=True))
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Impossible de créer le dossier de capture %s : %s", fallback_dir, err)
         for cam in cams:
             if self.hass.services.has_service("camera", "snapshot"):
                 await self.hass.services.async_call(
                     "camera",
                     "snapshot",
-                    {"entity_id": cam, "filename": f"/config/www/sentinelle_{cam.replace('.', '_')}.jpg"},
+                    {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{cam.replace('.', '_')}.jpg"},
                     blocking=False,
                 )
 
@@ -2394,9 +2719,16 @@ class SentinelleCoordinator:
         return folder, enabled
 
     def resolve_media_path(self, filename: str) -> tuple[str | None, str]:
-        """Résout un nom de fichier média de manière strictement sécurisée."""
+        """Résout un nom de fichier média Sentinelle de manière strictement sécurisée."""
         raw = str(filename or "").strip()
-        if not raw or raw != os.path.basename(raw) or "/" in raw or "\\" in raw or raw.startswith("."):
+        if (
+            not raw
+            or raw != os.path.basename(raw)
+            or "/" in raw
+            or "\\" in raw
+            or raw.startswith(".")
+            or not raw.startswith("sentinelle_")
+        ):
             return None, ""
         ext = os.path.splitext(raw)[1].lower()
         if ext not in self._MEDIA_MIME_MAP:
@@ -2420,7 +2752,7 @@ class SentinelleCoordinator:
                     if not entry.is_file():
                         continue
                     name = entry.name
-                    if name.startswith("."):
+                    if name.startswith(".") or not name.startswith("sentinelle_"):
                         continue
                     ext = os.path.splitext(name)[1].lower()
                     if ext in self._MEDIA_VIDEO_EXTS:
@@ -2991,39 +3323,75 @@ class SentinelleCoordinator:
             name = str(payload.get("name") or "").strip()
             code = str(payload.get("code") or "").strip()
             role = str(payload.get("role") or "resident")
-            if not name or not code:
-                return False, "Nom et code PIN requis."
+            if not name or not _is_valid_pin_format(code):
+                return False, "Nom et code PIN numérique (4 à 8 chiffres) requis."
+            if self._is_pin_in_use(code):
+                return False, "Ce code PIN est déjà utilisé."
             self.pin_users.append(
                 {
                     "id": f"pin_{int(datetime.now().timestamp() * 1000)}",
                     "name": name,
-                    "code": code,
+                    "code": _hash_pin(code),
                     "role": role,
                     "active": True,
                 }
             )
-            self._append_event("info", "Utilisateur PIN ajouté", name, "Sécurité")
+            self._append_event("info", "Utilisateur PIN ajouté", name, "Sécurité", "pin_auth")
             self._notify_entities()
             await self._async_save()
             return True, "OK"
 
         if action == "toggle_pin":
             pid = str(payload.get("id") or "")
-            for idx, u in enumerate(self.pin_users):
-                uid = u.get("id") or f"pin_{idx}"
-                if uid == pid:
-                    u["active"] = not bool(u.get("active", True))
-                    break
+            target = next(
+                (u for idx, u in enumerate(self.pin_users) if str(u.get("id") or f"pin_{idx}") == pid),
+                None,
+            )
+            if not target:
+                return False, "Utilisateur introuvable."
+            currently_active = bool(target.get("active", True))
+            if currently_active:
+                active_count = sum(1 for u in self.pin_users if bool(u.get("active", True)))
+                if active_count <= 1:
+                    return False, "Au moins un code PIN actif doit être conservé."
+            target["active"] = not currently_active
+            self._append_event(
+                "info",
+                f"Code PIN {'activé' if target['active'] else 'suspendu'} : {target.get('name', 'Utilisateur')}",
+                "Statut modifié par l'administrateur.",
+                "Sécurité & Accès",
+                "pin_auth",
+            )
             self._notify_entities()
             await self._async_save()
             return True, "OK"
 
         if action == "delete_pin":
             pid = str(payload.get("id") or "")
+            target = next(
+                (u for idx, u in enumerate(self.pin_users) if str(u.get("id") or f"pin_{idx}") == pid),
+                None,
+            )
+            if not target:
+                return False, "Utilisateur introuvable."
+            remaining_active = sum(
+                1
+                for idx, u in enumerate(self.pin_users)
+                if str(u.get("id") or f"pin_{idx}") != pid and bool(u.get("active", True))
+            )
+            if remaining_active < 1:
+                return False, "Au moins un code PIN actif doit être conservé."
             self.pin_users = [
                 u for idx, u in enumerate(self.pin_users)
-                if (u.get("id") or f"pin_{idx}") != pid
+                if str(u.get("id") or f"pin_{idx}") != pid
             ]
+            self._append_event(
+                "info",
+                f"Utilisateur PIN supprimé : {target.get('name', 'Utilisateur')}",
+                "Code supprimé de la centrale.",
+                "Sécurité & Accès",
+                "pin_auth",
+            )
             self._notify_entities()
             await self._async_save()
             return True, "OK"
@@ -3050,13 +3418,9 @@ class SentinelleCoordinator:
             self._purge_expired_guests()
             name = str(payload.get("name") or "").strip()
             code = str(payload.get("code") or "").strip()
-            if not name or not code.isdigit() or not (4 <= len(code) <= 8):
+            if not name or not _is_valid_pin_format(code):
                 return False, "Nom et code PIN numérique (4 à 8 chiffres) requis."
-            if (
-                any(str(u.get("code", "")).strip() == code for u in self.pin_users)
-                or any(str(g.get("code", "")).strip() == code for g in self.guest_users)
-                or (self.duress_config.get("enabled") and self.duress_code == code)
-            ):
+            if self._is_pin_in_use(code):
                 return False, "Ce code PIN est déjà utilisé."
             cat = str(payload.get("category") or "friend")
             if cat not in ("friend", "cleaner", "babysitter", "works", "family"):
@@ -3071,7 +3435,7 @@ class SentinelleCoordinator:
             guest = {
                 "id": f"guest_{int(datetime.now().timestamp() * 1000)}",
                 "name": name,
-                "code": code,
+                "code": _hash_pin(code),
                 "category": cat,
                 "delete_after_first_disarm": bool(payload.get("deleteAfterFirstDisarm") or payload.get("delete_after_first_disarm")),
                 "valid_from": valid_from,
@@ -3105,15 +3469,11 @@ class SentinelleCoordinator:
                 target["name"] = str(patch["name"]).strip()
             new_code = str(patch.get("code") or "").strip()
             if new_code and new_code != "******":
-                if not new_code.isdigit() or not (4 <= len(new_code) <= 8):
+                if not _is_valid_pin_format(new_code):
                     return False, "Le code PIN doit contenir entre 4 et 8 chiffres."
-                if (
-                    any(str(u.get("code", "")).strip() == new_code for u in self.pin_users)
-                    or any(g.get("id") != gid and str(g.get("code", "")).strip() == new_code for g in self.guest_users)
-                    or (self.duress_config.get("enabled") and self.duress_code == new_code)
-                ):
+                if self._is_pin_in_use(new_code, exclude_guest_id=gid):
                     return False, "Ce code PIN est déjà utilisé."
-                target["code"] = new_code
+                target["code"] = _hash_pin(new_code)
             if "category" in patch and str(patch["category"]) in ("friend", "cleaner", "babysitter", "works", "family"):
                 target["category"] = str(patch["category"])
             if "deleteAfterFirstDisarm" in patch or "delete_after_first_disarm" in patch:
@@ -3147,11 +3507,17 @@ class SentinelleCoordinator:
             return True, "OK"
 
         if action == "update_duress":
+            raw_code = str(payload.get("code") or "").strip()
+            if "code" in payload and raw_code and raw_code != "******":
+                if not _is_valid_pin_format(raw_code):
+                    return False, "Le code sous contrainte doit contenir entre 4 et 8 chiffres."
+                if self._is_pin_in_use(raw_code, exclude_duress=True):
+                    return False, "Ce code PIN est déjà utilisé."
+                hashed_duress = _hash_pin(raw_code)
+                self.duress_code = hashed_duress
+                self.duress_config["code"] = hashed_duress
             if "enabled" in payload:
                 self.duress_config["enabled"] = bool(payload["enabled"])
-            if "code" in payload and str(payload["code"]).strip():
-                self.duress_code = str(payload["code"]).strip()
-                self.duress_config["code"] = self.duress_code
             if isinstance(payload.get("alertChannels"), dict):
                 self.duress_config["alert_channels"] = {
                     "push": bool(payload["alertChannels"].get("push", True)),
@@ -3159,6 +3525,13 @@ class SentinelleCoordinator:
                 }
             if "otherNote" in payload:
                 self.duress_config["other_note"] = str(payload["otherNote"] or "")
+            self._append_event(
+                "info",
+                "Code de désactivation sous contrainte mis à jour",
+                "Configuration de contrainte enregistrée.",
+                "Sécurité & Accès",
+                "pin_auth",
+            )
             self._notify_entities()
             await self._async_save()
             return True, "OK"
@@ -3487,26 +3860,6 @@ class SentinelleCoordinator:
             self.simulated_persons[eid] = target_state
             self._sim_person_ignore_until[eid] = time.monotonic() + 2.5
 
-            # Met également à jour l'entité dans la machine d'état Home Assistant
-            cur_st = self.hass.states.get(eid)
-            if cur_st is not None:
-                try:
-                    attrs = dict(cur_st.attributes or {})
-                    home_st = self.hass.states.get(self.home_zone)
-                    h_lat = home_st.attributes.get("latitude") if home_st else None
-                    h_lon = home_st.attributes.get("longitude") if home_st else None
-                    if h_lat is not None and h_lon is not None:
-                        if away:
-                            dist = max(500, int(self.logics.get("geo_reminder_distance_meters", 250)) + 150)
-                            attrs["latitude"] = float(h_lat) + dist / 111320.0
-                            attrs["longitude"] = float(h_lon)
-                        else:
-                            attrs["latitude"] = float(h_lat) + 10.0 / 111320.0
-                            attrs["longitude"] = float(h_lon)
-                    self.hass.states.async_set(eid, target_state, attrs)
-                except Exception as err:  # noqa: BLE001
-                    _LOGGER.warning("Impossible de simuler l'état HA pour %s : %s", eid, err)
-
             pname = self._friendly_name(eid)
             self._append_event(
                 "info",
@@ -3630,7 +3983,17 @@ class SentinelleCoordinator:
             if local_in:
                 cur_loc["enabled"] = bool(local_in.get("enabled", cur_loc["enabled"]))
                 if "folder" in local_in:
-                    cur_loc["folder"] = self._sanitize_local_folder(str(local_in.get("folder") or ""))
+                    raw_folder = str(local_in.get("folder") or "")
+                    sanitized = self._sanitize_local_folder(raw_folder)
+                    if self._is_forbidden_www_path(raw_folder):
+                        self._append_event(
+                            "warning",
+                            "Dossier local interdit remplacé",
+                            f"Le dossier « {raw_folder} » est accessible sans authentification ; remplacé par « {sanitized} ».",
+                            "Stockage",
+                            "ha_sync",
+                        )
+                    cur_loc["folder"] = sanitized
                 if "maxFiles" in local_in or "max_files" in local_in:
                     try:
                         cur_loc["max_files"] = max(20, min(5000, int(local_in.get("maxFiles") or local_in.get("max_files") or 200)))

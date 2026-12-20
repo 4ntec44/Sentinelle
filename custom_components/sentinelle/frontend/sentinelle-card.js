@@ -13454,8 +13454,6 @@ function tr(e, t) {
 			"/media",
 			"/share/sentinelle",
 			"/share",
-			"/config/www/sentinelle",
-			"/config/www",
 			"/backup"
 		],
 		zonesAndPersons: {
@@ -46374,8 +46372,6 @@ var xD = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 	"/media",
 	"/share/sentinelle",
 	"/share",
-	"/config/www/sentinelle",
-	"/config/www",
 	"/backup"
 ], CD = ({ system: e, onSaveStorage: t, onTestStorage: n }) => {
 	let { t: r } = yn(), i = e.storageConfig, [a, o] = E.useState(!!i?.local?.enabled), [s, c] = E.useState(i?.local?.folder || "/media/sentinelle"), [l, u] = E.useState(String(i?.local?.maxFiles ?? 200)), [d, f] = E.useState(String(i?.local?.maxSizeMb ?? 1024)), [p, m] = E.useState(String(i?.local?.maxTriggerMinutes ?? 10)), [h, g] = E.useState(!!i?.webdav?.enabled), [_, v] = E.useState(i?.webdav?.url || ""), [y, b] = E.useState(i?.webdav?.username || ""), [x, S] = E.useState(""), [C, w] = E.useState(i?.webdav?.remoteFolder || "/sentinelle"), [T, D] = E.useState(!!i?.ftp?.enabled), [O, k] = E.useState(i?.ftp?.host || ""), [A, j] = E.useState(String(i?.ftp?.port || 21)), [M, N] = E.useState(i?.ftp?.username || ""), [P, F] = E.useState(""), [I, R] = E.useState(i?.ftp?.remoteFolder || "/sentinelle"), [z, ee] = E.useState(!1), [B, re] = E.useState(!1), [ie, ae] = E.useState(!1), [oe, se] = E.useState(null), [H, U] = E.useState(!1), [ce, le] = E.useState(null), ue = E.useRef(!1);

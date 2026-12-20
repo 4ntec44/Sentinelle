@@ -30,8 +30,6 @@ const DEFAULT_HA_FOLDERS = [
   '/media',
   '/share/sentinelle',
   '/share',
-  '/config/www/sentinelle',
-  '/config/www',
   '/backup',
 ];
 

@@ -55,8 +55,8 @@
     }
   },
   "triggerReason": null,
-  "lastUpdatedAt": "2026-12-19T23:32:49.591Z",
-  "lastAuthBy": "Xavier (Code PIN)",
+  "lastUpdatedAt": "2026-12-20T12:26:30.542Z",
+  "lastAuthBy": "Code utilisateur (PIN)",
   "sensors": [
     {
       "id": "sen_door_main",
@@ -80,7 +80,7 @@
       "signalStrength": -58,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_patio_door",
@@ -104,7 +104,7 @@
       "signalStrength": -62,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_garage_door",
@@ -128,7 +128,7 @@
       "signalStrength": -71,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_win_kitchen",
@@ -152,7 +152,7 @@
       "signalStrength": -60,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_mot_hall",
@@ -176,7 +176,7 @@
       "signalStrength": -55,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_mot_living",
@@ -200,7 +200,7 @@
       "signalStrength": -57,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_mot_garden",
@@ -224,7 +224,7 @@
       "signalStrength": -74,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_tamp_panel",
@@ -248,7 +248,7 @@
       "signalStrength": -42,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_tamp_rfid",
@@ -272,7 +272,7 @@
       "signalStrength": -49,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_tamp_siren",
@@ -296,7 +296,7 @@
       "signalStrength": -67,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_tech_smoke_living",
@@ -321,7 +321,7 @@
       "signalStrength": -54,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_tech_no_boiler",
@@ -346,7 +346,7 @@
       "signalStrength": -64,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_tech_gas_kitchen",
@@ -371,7 +371,7 @@
       "signalStrength": -51,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     },
     {
       "id": "sen_tech_flood_laundry",
@@ -396,7 +396,7 @@
       "signalStrength": -69,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-19T23:32:49.591Z"
+      "lastPolledAt": "2026-12-20T12:26:30.542Z"
     }
   ],
   "cameras": [
@@ -621,7 +621,7 @@
     {
       "id": "pin_1",
       "name": "Xavier (Admin)",
-      "code": "1234",
+      "code": "pbkdf2$20000$44f4d6ea8ad396a8d41462ba63361e4e$b749de00983a653d382829320d59536036b2aa88e2db11af4a802536cf62603e",
       "role": "admin",
       "active": true,
       "lastUsedAt": "2026-12-16T22:11:30.353Z"
@@ -629,14 +629,14 @@
     {
       "id": "pin_2",
       "name": "Camille (Résident)",
-      "code": "4580",
+      "code": "pbkdf2$20000$2c9a2301b52b55b8564d143bb064a10e$6f5fcfe0c152e985c33a0b4db4067d2df56fa4026b24153405517540249fc24a",
       "role": "resident",
       "active": true
     },
     {
       "id": "pin_3",
       "name": "Accès Maintenance",
-      "code": "9021",
+      "code": "pbkdf2$20000$ee54b8bc808fc0d4e2185956438e88e4$e88c0f9841adb260f7c752da1eecc98812517b0c96d9f917657d15b08efb9547",
       "role": "invite",
       "active": true
     }
@@ -669,6 +669,136 @@
     }
   ],
   "events": [
+    {
+      "id": "evt_1797769583988_532uw",
+      "timestamp": "2026-12-20T12:26:23.988Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "state_change",
+      "title": "Paramètres de stockage mis à jour",
+      "detail": "Local : OFF · WebDAV : OFF · FTP : OFF.",
+      "source": "Stockage"
+    },
+    {
+      "id": "evt_1797769583988_p3yzs",
+      "timestamp": "2026-12-20T12:26:23.988Z",
+      "severity": "warning",
+      "origin": "system",
+      "type": "ha_sync",
+      "title": "Dossier local interdit remplacé",
+      "detail": "Le dossier « /config/www/test » est accessible sans authentification ; remplacé par « /media/sentinelle ».",
+      "source": "Stockage"
+    },
+    {
+      "id": "evt_1797769167903_t6i13",
+      "timestamp": "2026-12-20T12:19:27.903Z",
+      "severity": "critical",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "ALERTE : Désactivation sous contrainte",
+      "detail": "Alarme désarmée silencieusement avec le code de contrainte. Canaux déclenchés : Notification Push.",
+      "source": "Clavier PIN (Contrainte)"
+    },
+    {
+      "id": "evt_1797769167886_7zobp",
+      "timestamp": "2026-12-20T12:19:27.886Z",
+      "severity": "critical",
+      "origin": "system",
+      "type": "push_sent",
+      "title": "ALERTE — Clavier PIN verrouillé",
+      "detail": "Clavier PIN verrouillé pendant 5 minutes après 5 tentatives invalides.",
+      "source": "Sécurité & Accès"
+    },
+    {
+      "id": "evt_1797769167885_9iq7y",
+      "timestamp": "2026-12-20T12:19:27.885Z",
+      "severity": "critical",
+      "origin": "system",
+      "type": "pin_auth",
+      "title": "Clavier PIN verrouillé",
+      "detail": "Clavier PIN verrouillé pendant 5 minutes après 5 tentatives invalides.",
+      "source": "Sécurité & Accès"
+    },
+    {
+      "id": "evt_1797769167884_g3wce",
+      "timestamp": "2026-12-20T12:19:27.884Z",
+      "severity": "warning",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Code PIN refusé",
+      "detail": "Tentative avec un code PIN invalide (armement) — 5/5.",
+      "source": "Clavier PIN"
+    },
+    {
+      "id": "evt_1797769167848_u72im",
+      "timestamp": "2026-12-20T12:19:27.848Z",
+      "severity": "warning",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Code PIN refusé",
+      "detail": "Tentative avec un code PIN invalide (armement) — 4/5.",
+      "source": "Clavier PIN"
+    },
+    {
+      "id": "evt_1797769167810_dlnxx",
+      "timestamp": "2026-12-20T12:19:27.810Z",
+      "severity": "warning",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Code PIN refusé",
+      "detail": "Tentative avec un code PIN invalide (armement) — 3/5.",
+      "source": "Clavier PIN"
+    },
+    {
+      "id": "evt_1797769167773_muht1",
+      "timestamp": "2026-12-20T12:19:27.773Z",
+      "severity": "warning",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Code PIN refusé",
+      "detail": "Tentative avec un code PIN invalide (armement) — 2/5.",
+      "source": "Clavier PIN"
+    },
+    {
+      "id": "evt_1797769167735_4l5w9",
+      "timestamp": "2026-12-20T12:19:27.735Z",
+      "severity": "warning",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Code PIN refusé",
+      "detail": "Tentative avec un code PIN invalide (armement) — 1/5.",
+      "source": "Clavier PIN"
+    },
+    {
+      "id": "evt_1797769167698_fhyh1",
+      "timestamp": "2026-12-20T12:19:27.698Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Utilisateur PIN supprimé : TestSec",
+      "detail": "Code supprimé de la centrale.",
+      "source": "Sécurité & Accès"
+    },
+    {
+      "id": "evt_1797769167693_dmb7l",
+      "timestamp": "2026-12-20T12:19:27.693Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Code de désactivation sous contrainte mis à jour",
+      "detail": "Activé · Alerte : Notification Push",
+      "source": "Sécurité & Accès"
+    },
+    {
+      "id": "evt_1797769167477_d7aox",
+      "timestamp": "2026-12-20T12:19:27.477Z",
+      "severity": "info",
+      "origin": "user",
+      "type": "pin_auth",
+      "title": "Utilisateur PIN créé : TestSec",
+      "detail": "Rôle : resident.",
+      "source": "Sécurité & Accès"
+    },
     {
       "id": "evt_1797693343674_1uign",
       "timestamp": "2026-12-19T15:15:43.674Z",
@@ -805,8 +935,8 @@
     "connected": false
   },
   "duressConfig": {
-    "enabled": false,
-    "code": "9999",
+    "enabled": true,
+    "code": "pbkdf2$20000$bacd26e720c40c965fa347571752e6fb$1559dc13e6d9040913d3575f97641fcba5cdfd7a99e1f5ac6be8942f618f557d",
     "alertChannels": {
       "push": true,
       "other": false
@@ -1067,5 +1197,26 @@
     }
   ],
   "guestUsers": [],
-  "guestAlertRecipients": []
+  "guestAlertRecipients": [],
+  "storageConfig": {
+    "local": {
+      "enabled": false,
+      "folder": "/media/sentinelle"
+    },
+    "webdav": {
+      "enabled": false,
+      "url": "",
+      "username": "",
+      "password": "",
+      "remoteFolder": "/sentinelle"
+    },
+    "ftp": {
+      "enabled": false,
+      "host": "",
+      "port": 21,
+      "username": "",
+      "password": "",
+      "remoteFolder": "/sentinelle"
+    }
+  }
 }

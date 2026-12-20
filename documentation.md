@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.1)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.2)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -37,7 +37,10 @@ Dans *Paramètres → Appareils et services → Sentinelle*, la page de l’appa
 
 ### Contrôle d’accès et permissions Home Assistant
 - Le panneau de configuration **Sentinelle** dans la barre latérale ainsi que toutes les commandes WebSocket de paramétrage, la gestion des utilisateurs/codes/badges, la lecture/suppression de médias (`/api/sentinelle/media/<fichier>`) et la liste complète des évènements sont **strictement réservés aux utilisateurs administrateurs Home Assistant** (`is_admin`).
+- Les services `set_sensor_mode_rule`, `set_mode_config`, `scan_rfid`, `announce_tts` et `silence_sirens` vérifient également le statut administrateur lorsque `call.context.user_id` est renseigné (`Unauthorized` sinon). Les appels sans `user_id` (automatisations, scripts) et le service `trigger_panic` restent accessibles à tous.
+- Le service `silence_sirens` appelle explicitement `async_silence_sirens(explicit=True)` afin de couper aussi les sirènes qui ne seraient plus suivies en mémoire (par exemple après un redémarrage).
 - Un utilisateur non administrateur accédant à une carte tableau de bord intégrée ne voit que l’état de l’alarme, le clavier PIN et le bouton Panic ; toute action administrative ou lecture de secrets/badges est refusée côté serveur.
+- Les métadonnées de l’intégration (`manifest.json`) référencent le mainteneur `@4ntec44` et le dépôt officiel `https://github.com/4ntec44/Sentinelle`.
 
 ### Conséquences lors d’une mise à jour
 Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registre d’entités Home Assistant toutes les anciennes entités obsolètes (capteurs individuels, capteurs de caméras, alertes binaires, sélecteurs de politique sirène et anciens switches TTS/Push/Logiques). Aucune manipulation manuelle n’est nécessaire.
@@ -56,8 +59,9 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
 - **Affichage pleine largeur** : l’interface s’étend sur toute la largeur disponible de la fenêtre sur tous les onglets.
 
 ### Conséquences en cas d’erreur ou d’accès particulier
-- **Code invalide** : action refusée, ajout d’un évènement `warning` (*Code PIN refusé*) dans le journal.
-- **Code sous contrainte** : l’alarme se désarme normalement en apparence (sirènes coupées, aucune annonce vocale) mais déclenche silencieusement une **alerte critique** sur les canaux configurés.
+- **Code invalide & verrouillage anti-force brute** : chaque code faux est refusé et ajoute un évènement `warning` (*Code PIN refusé*) au journal. Après **5 codes faux en 5 minutes**, tout armement ou désarmement par code PIN est bloqué pendant **5 minutes** (évènement et notification push `critical`). Un code valide remet le compteur à zéro.
+- **Code sous contrainte** : jamais bloqué même pendant un verrouillage ; l’alarme se désarme normalement en apparence (sirènes coupées, aucune annonce vocale) mais déclenche silencieusement une **alerte critique** sur les canaux configurés.
+- **Actions sans code** : les badges RFID/NFC, la géolocalisation et les planifications horaires ne sont jamais bloqués par un verrouillage clavier.
 - **Code invité hors période** : action refusée, évènement journalisé et notification mobile envoyée aux destinataires d’alerte configurés.
 - **Scan badge RFID / NFC** : écoute l’évènement Home Assistant `tag_scanned`. Un badge actif désarme l’alarme si elle est armée/déclenchée, ou l’arme dans le **mode cible configuré sur ce badge** (ou le mode choisi explicitement) si elle est désarmée.
 
@@ -85,7 +89,7 @@ Historique chronologique des 60 derniers évènements (changements d’état, au
 
 ## 5. Onglet Médias
 
-Placé juste après l’onglet **Journal**, l’onglet **Médias** recense l’ensemble des captures vidéo et instantanés stockés dans le dossier local configuré (*Paramètres → Stockage*).
+Placé juste après l’onglet **Journal**, l’onglet **Médias** recense exclusivement les captures vidéo et instantanés **Sentinelle** (noms de fichiers commençant par `sentinelle_`) stockés dans le dossier local configuré (*Paramètres → Stockage*). Tout autre fichier éventuellement présent dans le dossier est ignoré (non listé, non servi et non supprimable).
 - **Classement & filtres** : tri automatique par **date décroissante** avec filtres **Tous**, **Vidéos** et **Instantanés** (et compteurs associés).
 - **Métadonnées affichées** : **Nom d’enregistrement**, **Date d’enregistrement** et **Taille** du fichier.
 - **Lecteur intégré** : cliquer sur le nom d’un enregistrement ouvre directement le lecteur vidéo ou la visionneuse d’image dans la page (chargement sécurisé authentifié réservé aux administrateurs Home Assistant via `/api/sentinelle/media/<fichier>`).
@@ -223,6 +227,7 @@ Cet onglet permet de définir où sont enregistrés les flux vidéo et captures 
 - Dès que l’alarme passe à l’état **`triggered`**, Sentinelle démarre une boucle d’enregistrement pour les **caméras autorisées dans le mode actif** (segments vidéo de 30 s + captures horodatées), dans la limite de la **durée maximale configurée** (`Durée max`).
 - L’enregistrement s’arrête automatiquement au **désarmement complet** de l’alarme ou à l’expiration de la durée maximale par déclenchement, et purge automatiquement les plus anciens enregistrements locaux (FIFO) si les quotas de nombre ou d’espace sont atteints.
 - Les fichiers générés sont **copiés vers toutes les destinations activées** (Local, WebDAV et/ou FTP). Si un envoi distant échoue, l’erreur est journalisée sans interrompre l’enregistrement ni les autres destinations.
+- **Interdiction de `/config/www`** : ce répertoire étant exposé publiquement sans authentification par Home Assistant (`/local/`), il est exclu des dossiers proposés. Tout chemin égal ou situé sous `/config/www` (y compris après normalisation `os.path.normpath`) est automatiquement remplacé par `/media/sentinelle` avec journalisation d’un évènement `warning` (au chargement de la configuration comme à l’enregistrement). La capture de secours utilise également `/media/sentinelle/sentinelle_<cam>.jpg`.
 - **Sécurité des identifiants** : les mots de passe WebDAV et FTP ne sont jamais renvoyés en clair vers le navigateur ; laisser le champ vide ou inchangé conserve le mot de passe déjà enregistré.
 
 ---
@@ -230,8 +235,10 @@ Cet onglet permet de définir où sont enregistrés les flux vidéo et captures 
 ## 11. Paramètres → Utilisateurs
 
 ### Codes PIN utilisateurs (résidents / administrateurs)
-- **Ajout** : nom, code PIN (4 à 8 chiffres), rôle (**Admin**, **Résident**, **Invité**).
-- **Sécurité** : les codes enregistrés sont toujours masqués (`******`) dans l’interface après création.
+- **Initialisation sécurisée** : le code par défaut `1234` est supprimé. S’il n’existe aucun utilisateur PIN au démarrage, Sentinelle génère un code administrateur aléatoire de **6 chiffres** (via `secrets`) et l’affiche **une seule fois** dans une `persistent_notification`. Si un utilisateur actif utilise encore `1234`, une notification d’avertissement est créée.
+- **Ajout** : nom, code PIN (4 à 8 chiffres), rôle (**Admin**, **Résident**, **Invité**). Unicité globale : un même code ne peut pas être utilisé à la fois par un utilisateur, un invité ou le code sous contrainte.
+- **Stockage & masquage** : tous les codes (utilisateurs, invités et contrainte) sont stockés hachés en **PBKDF2-HMAC-SHA256** (`pbkdf2$iter$sel$hash`, sel aléatoire, 20 000 itérations) et comparés via `hmac.compare_digest`. Les anciens codes en clair sont acceptés puis migrés automatiquement au démarrage. Les codes restent toujours masqués (`******`) dans l’interface.
+- **Protection du dernier accès** : il est impossible de supprimer ou de désactiver le dernier PIN actif.
 - **Suspendre / Activer** : désactive temporairement un code sans le supprimer.
 - **Supprimer** : révoque définitivement l’accès.
 
@@ -264,7 +271,7 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 
 - **Zones** : sélection de la zone domicile de référence (utilisée pour calculer la distance des personnes) et des zones surveillées (utilisées pour l’automatisation et la présélection des pièces/zones de caméras).
 - **Personnes** : sélection des entités `person.*` prises en compte par les logiques d’armement, de désarmement et d’alerte de sortie de zone.
-  - **Boutons de simulation intelligents** : si une personne est déjà présente dans la zone, **Simuler Présent** est désactivé et **Simuler Absent** reste cliquable ; inversement, si elle est absente, **Simuler Absent** est désactivé et **Simuler Présent** reste cliquable.
+  - **Boutons de simulation intelligents** : si une personne est déjà présente dans la zone, **Simuler Présent** est désactivé et **Simuler Absent** reste cliquable ; inversement, si elle est absente, **Simuler Absent** est désactivé et **Simuler Présent** reste cliquable. La simulation est **strictement interne à Sentinelle** (`simulated_persons`) et ne modifie jamais l’état réel des entités `person.*` dans Home Assistant.
   - **Conséquence** : si aucune personne n’est sélectionnée, les automatisations géolocalisées ne se déclenchent pas.
 
 ---
@@ -311,9 +318,10 @@ Accessible via le bouton d’ajout ouvrant une modale dédiée :
 ## 15. Comportements de sécurité transversaux
 
 - **Persistance locale** : toute la configuration (capteurs, caméras, sirènes, enceintes, règles TTS, mode push/script personnalisé, stockage Local/WebDAV/FTP, utilisateurs, invités, zones, logiques, planifications, état du panneau latéral, langue) est enregistrée de façon persistante dans `.storage/sentinelle.state` sur Home Assistant.
-- **Écoute temps réel & revérification post-temporisation** : tous les capteurs surveillés et capteurs de mouvement liés aux caméras sont écoutés en direct via `async_track_state_change_event`. À la fin de la temporisation de sortie, Sentinelle revérifie tous les capteurs actifs non contournés : une porte restée ouverte déclenche l’entrée ou l’intrusion, et tout capteur devenu indisponible (`unavailable`/`unknown`) génère une alerte journalisée et une notification push critique.
+- **Écoute temps réel & revérification post-temporisation** : tous les capteurs surveillés et capteurs de mouvement liés aux caméras sont écoutés en direct via `async_track_state_change_event`. À la fin de la temporisation de sortie, Sentinelle revérifie tous les capteurs actifs non contournés : une porte restée ouverte déclenche l’entrée ou l’intrusion, et tout capteur devenu indisponible (`unavailable`/`unknown`) génère immédiatement un évènement dans le journal.
+- **Notifications groupées des capteurs hors ligne** : afin d’éviter une avalanche d’alertes lors d’une panne réseau, les capteurs indisponibles sont regroupés pendant **60 secondes** pour n’envoyer qu’**une seule notification push**. Au-delà de **8 capteurs**, le message signale une perte de communication probable (ex. Zigbee). Le drapeau `critical=True` n’est conservé que si au moins un capteur du lot concerne le mode armé actif, un capteur technique ou de sabotage.
 - **Réinitialisation automatique des contournements** : la liste des capteurs contournés (`bypassed_sensors`) est systématiquement vidée à chaque désarmement afin qu’un contournement manuel ou automatique ne reste jamais ignoré sur le cycle suivant.
-- **Notifications push critiques réelles** : les alertes marquées critiques (intrusion, sabotage, technique, contrainte, capteur indisponible en mode armé) embarquent les attributs haute priorité Android (`ttl: 0`, `priority: high`, `importance: high`, `channel: alarm_stream`) et iOS (`interruption-level: critical`, volume `1.0`), ainsi que `critical: true` pour les scripts personnalisés.
-- **Opérations disque non bloquantes** : l’exploration des dossiers locaux (`/media`, `/share`, etc.) et la gestion des fichiers média sont déportées dans l’exécuteur asynchrone de Home Assistant (`async_add_executor_job`) pour éviter tout blocage de la boucle d’évènements.
-- **Sécurité des secrets & saisie** : aucun code PIN (utilisateur, invité ou contrainte) ni mot de passe (WebDAV, FTP) n’est renvoyé en clair vers le navigateur après enregistrement. Tous les champs de type mot de passe/code disposent d’un bouton œil **afficher / masquer** pendant la saisie.
+- **Notifications push critiques réelles** : les alertes marquées critiques (intrusion, sabotage, technique, contrainte, verrouillage PIN, capteur critique indisponible) embarquent les attributs haute priorité Android (`ttl: 0`, `priority: high`, `importance: high`, `channel: alarm_stream`) et iOS (`interruption-level: critical`, volume `1.0`), ainsi que `critical: true` pour les scripts personnalisés.
+- **Stockage & médias sécurisés** : `/config/www` est interdit (redirigé vers `/media/sentinelle` avec avertissement), et seuls les fichiers préfixés `sentinelle_` sont exposés, servis ou supprimables. L’exploration des dossiers locaux (`/media`, `/share`, etc.) et la gestion des fichiers média sont déportées dans l’exécuteur asynchrone de Home Assistant (`async_add_executor_job`) pour éviter tout blocage de la boucle d’évènements.
+- **Sécurité des secrets & saisie** : tous les codes PIN (utilisateurs, invités, contrainte) sont hachés en PBKDF2-HMAC-SHA256 et aucun code ni mot de passe (WebDAV, FTP) n’est renvoyé en clair vers le navigateur après enregistrement. Tous les champs de type mot de passe/code disposent d’un bouton œil **afficher / masquer** pendant la saisie.
 - **Ergonomie des paramètres** : tous les onglets de **Paramètres** partagent un en-tête global unifié présentant le titre et le rôle de l’onglet, ainsi que des bandeaux de section distincts pour faciliter la lecture.

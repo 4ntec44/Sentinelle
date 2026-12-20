@@ -1,12 +1,14 @@
 {
   "domain": "sentinelle",
   "name": "Sentinelle — Alarme Domotique",
-  "codeowners": ["@sentinelle"],
+  "codeowners": ["@4ntec44"],
   "config_flow": true,
   "dependencies": ["http", "frontend", "panel_custom"],
+  "documentation": "https://github.com/4ntec44/Sentinelle",
   "homeassistant": "2026.10.0",
   "integration_type": "hub",
   "iot_class": "local_push",
+  "issue_tracker": "https://github.com/4ntec44/Sentinelle/issues",
   "requirements": [],
-  "version": "1.4.1"
+  "version": "1.4.2"
 }

@@ -785,7 +785,7 @@ export function mapHaPayloadToAlarmState(
     })(),
     availableStorageFolders: Array.isArray(raw.available_storage_folders)
       ? raw.available_storage_folders.map(String)
-      : ['/media/sentinelle', '/media', '/share/sentinelle', '/share', '/config/www/sentinelle', '/config/www', '/backup'],
+      : ['/media/sentinelle', '/media', '/share/sentinelle', '/share', '/backup'],
     zonesAndPersons: {
       homeZoneId,
       selectedZones: Array.isArray(raw.zones) ? raw.zones.map(String) : [homeZoneId],

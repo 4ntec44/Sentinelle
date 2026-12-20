@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import { execFileSync } from 'child_process';
+import crypto from 'crypto';
 import fs from 'fs';
 import http from 'http';
 import net from 'net';
@@ -63,10 +64,115 @@ function uid(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
+const PIN_PBKDF2_ITERATIONS = 20_000;
+const PIN_MAX_FAILED_ATTEMPTS = 5;
+const PIN_FAILURE_WINDOW_MS = 5 * 60 * 1000;
+const PIN_LOCKOUT_DURATION_MS = 5 * 60 * 1000;
+
+let pinFailedAttempts: number[] = [];
+let pinLockedUntil = 0;
+
+function isValidPinFormat(code: unknown): boolean {
+  if (typeof code !== 'string') return false;
+  return /^\d{4,8}$/.test(code.trim());
+}
+
+function isPinHashed(stored: unknown): boolean {
+  if (typeof stored !== 'string') return false;
+  const parts = stored.trim().split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const iters = Number(parts[1]);
+  return (
+    Number.isInteger(iters) &&
+    iters > 0 &&
+    /^[0-9a-f]{16,}$/i.test(parts[2]) &&
+    /^[0-9a-f]{32,}$/i.test(parts[3])
+  );
+}
+
+function hashPin(code: string, iterations = PIN_PBKDF2_ITERATIONS): string {
+  const cleaned = code.trim();
+  const saltHex = crypto.randomBytes(16).toString('hex');
+  const digestHex = crypto
+    .pbkdf2Sync(cleaned, Buffer.from(saltHex, 'hex'), iterations, 32, 'sha256')
+    .toString('hex');
+  return `pbkdf2$${iterations}$${saltHex}$${digestHex}`;
+}
+
+function verifyPinValue(candidate: unknown, stored: unknown): boolean {
+  if (typeof candidate !== 'string' || typeof stored !== 'string') return false;
+  const cleaned = candidate.trim();
+  const storedStr = stored.trim();
+  if (!cleaned || !storedStr) return false;
+  if (isPinHashed(storedStr)) {
+    try {
+      const [, iterStr, saltHex, expectedHex] = storedStr.split('$');
+      const iters = Number(iterStr);
+      const derived = crypto.pbkdf2Sync(
+        cleaned,
+        Buffer.from(saltHex, 'hex'),
+        iters,
+        32,
+        'sha256'
+      );
+      const expected = Buffer.from(expectedHex, 'hex');
+      if (derived.length !== expected.length) return false;
+      return crypto.timingSafeEqual(derived, expected);
+    } catch {
+      return false;
+    }
+  }
+  const a = Buffer.from(cleaned, 'utf-8');
+  const b = Buffer.from(storedStr, 'utf-8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isPinInUse(
+  code: string,
+  options?: { excludePinId?: string; excludeGuestId?: string; excludeDuress?: boolean }
+): boolean {
+  if (
+    state.pinUsers.some(
+      (u) => (!options?.excludePinId || u.id !== options.excludePinId) && verifyPinValue(code, u.code)
+    )
+  ) {
+    return true;
+  }
+  if (
+    (state.guestUsers || []).some(
+      (g) => (!options?.excludeGuestId || g.id !== options.excludeGuestId) && verifyPinValue(code, g.code)
+    )
+  ) {
+    return true;
+  }
+  if (
+    !options?.excludeDuress &&
+    state.duressConfig?.code &&
+    verifyPinValue(code, state.duressConfig.code)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isPinLocked(): { locked: boolean; remainingSec: number } {
+  const now = Date.now();
+  if (now < pinLockedUntil) {
+    return { locked: true, remainingSec: Math.max(1, Math.ceil((pinLockedUntil - now) / 1000)) };
+  }
+  return { locked: false, remainingSec: 0 };
+}
+
+function resetPinFailures(): void {
+  pinFailedAttempts = [];
+  pinLockedUntil = 0;
+}
+
 function createDefaultDuressConfig(): DuressConfig {
   return {
     enabled: false,
-    code: '9999',
+    code: '',
     alertChannels: {
       push: true,
       other: false,
@@ -460,8 +566,6 @@ function createInitialState(): AlarmSystemState {
       '/media',
       '/share/sentinelle',
       '/share',
-      '/config/www/sentinelle',
-      '/config/www',
       '/backup',
     ],
     zonesAndPersons: createDefaultZonesAndPersons(),
@@ -862,30 +966,7 @@ function createInitialState(): AlarmSystemState {
         speakerIds: ['spk_google_entree', 'spk_google_salon', 'spk_alexa_cuisine', 'spk_alexa_chambre'],
       },
     ],
-    pinUsers: [
-      {
-        id: 'pin_1',
-        name: 'Xavier (Admin)',
-        code: '1234',
-        role: 'admin',
-        active: true,
-        lastUsedAt: now,
-      },
-      {
-        id: 'pin_2',
-        name: 'Camille (Résident)',
-        code: '4580',
-        role: 'resident',
-        active: true,
-      },
-      {
-        id: 'pin_3',
-        name: 'Accès Maintenance',
-        code: '9021',
-        role: 'invite',
-        active: true,
-      },
-    ],
+    pinUsers: [],
     guestUsers: [],
     guestAlertRecipients: ['notify.mobile_app_iphone_xavier'],
     duressConfig: createDefaultDuressConfig(),
@@ -1025,12 +1106,69 @@ function loadState(): AlarmSystemState {
           lastPolledAt: s.lastPolledAt || s.lastChanged || nowIso(),
         };
       });
+      let needsPinSave = false;
+      if (!Array.isArray(parsed.pinUsers)) {
+        parsed.pinUsers = [];
+      }
+      if (parsed.pinUsers.length === 0) {
+        const generated = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
+        parsed.pinUsers = [
+          {
+            id: uid('pin'),
+            name: 'Administrateur',
+            code: hashPin(generated),
+            role: 'admin',
+            active: true,
+          },
+        ];
+        needsPinSave = true;
+        console.warn(
+          `[Sentinelle] Aucun code PIN configuré — code administrateur initial généré : ${generated}`
+        );
+      }
+      for (const u of parsed.pinUsers) {
+        if (u.code && !isPinHashed(u.code)) {
+          u.code = hashPin(u.code);
+          needsPinSave = true;
+        }
+      }
+      for (const g of parsed.guestUsers) {
+        if (g.code && !isPinHashed(g.code)) {
+          g.code = hashPin(g.code);
+          needsPinSave = true;
+        }
+      }
+      if (parsed.duressConfig?.code && !isPinHashed(parsed.duressConfig.code)) {
+        parsed.duressConfig.code = hashPin(parsed.duressConfig.code);
+        needsPinSave = true;
+      }
+      if (needsPinSave) {
+        try {
+          fs.writeFileSync(STATE_FILE, JSON.stringify(parsed, null, 2), 'utf-8');
+        } catch (err) {
+          console.error('Failed to persist migrated PIN hashes:', err);
+        }
+      }
       return parsed;
     }
   } catch (err) {
     console.error('Failed to read state file, resetting:', err);
   }
-  return createInitialState();
+  const initial = createInitialState();
+  const generated = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
+  initial.pinUsers = [
+    {
+      id: uid('pin'),
+      name: 'Administrateur',
+      code: hashPin(generated),
+      role: 'admin',
+      active: true,
+    },
+  ];
+  console.warn(
+    `[Sentinelle] Aucun code PIN configuré — code administrateur initial généré : ${generated}`
+  );
+  return initial;
 }
 
 function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
@@ -2316,13 +2454,14 @@ async function startServer() {
 
     const trimmedPin = String(pin || '').trim();
 
-    // Check Duress Code on disarm
+    // Check Duress Code on disarm (NEVER blocked by PIN lockout)
     if (
       action === 'disarm' &&
       state.duressConfig?.enabled &&
       state.duressConfig.code &&
-      trimmedPin === state.duressConfig.code
+      verifyPinValue(trimmedPin, state.duressConfig.code)
     ) {
+      resetPinFailures();
       clearCountdown();
       pendingIntrusionConfirmations = [];
       state.alarmState = 'disarmed';
@@ -2370,13 +2509,21 @@ async function startServer() {
       return;
     }
 
+    const lockStatus = isPinLocked();
+    if (lockStatus.locked) {
+      res.status(429).json({
+        error: `Clavier PIN verrouillé temporairement (${lockStatus.remainingSec} s restantes).`,
+      });
+      return;
+    }
+
     purgeExpiredGuests();
 
-    const user = state.pinUsers.find((u) => u.active && u.code === trimmedPin);
+    const user = state.pinUsers.find((u) => u.active && verifyPinValue(trimmedPin, u.code));
     let matchedGuest: GuestPinUser | undefined;
 
     if (!user) {
-      matchedGuest = (state.guestUsers || []).find((g) => g.code === trimmedPin);
+      matchedGuest = (state.guestUsers || []).find((g) => verifyPinValue(trimmedPin, g.code));
       if (matchedGuest) {
         if (!isGuestWithinWindow(matchedGuest, new Date())) {
           const catLabel = guestCategoryLabel(matchedGuest.category);
@@ -2394,20 +2541,48 @@ async function startServer() {
           return;
         }
       } else {
+        const nowMs = Date.now();
+        pinFailedAttempts = pinFailedAttempts.filter((t) => t >= nowMs - PIN_FAILURE_WINDOW_MS);
+        pinFailedAttempts.push(nowMs);
+        const attempts = pinFailedAttempts.length;
         appendEvent(
           'warning',
           'pin_auth',
           'Code PIN refusé',
-          `Tentative avec un code PIN invalide (${action === 'disarm' ? 'désarmement' : 'armement'}).`,
+          `Tentative avec un code PIN invalide (${action === 'disarm' ? 'désarmement' : 'armement'}) — ${attempts}/${PIN_MAX_FAILED_ATTEMPTS}.`,
           'Clavier PIN',
-          true,
+          false,
           'user'
         );
+        if (attempts >= PIN_MAX_FAILED_ATTEMPTS) {
+          pinLockedUntil = nowMs + PIN_LOCKOUT_DURATION_MS;
+          pinFailedAttempts = [];
+          const lockMsg = `Clavier PIN verrouillé pendant ${PIN_LOCKOUT_DURATION_MS / 60000} minutes après ${PIN_MAX_FAILED_ATTEMPTS} tentatives invalides.`;
+          appendEvent(
+            'critical',
+            'pin_auth',
+            'Clavier PIN verrouillé',
+            lockMsg,
+            'Sécurité & Accès',
+            true,
+            'system'
+          );
+          dispatchMobilePushToTargets(
+            'ALERTE — Clavier PIN verrouillé',
+            lockMsg,
+            state.notifyServices || [],
+            'Sécurité & Accès',
+            'critical'
+          );
+          res.status(429).json({ error: lockMsg });
+          return;
+        }
         res.status(401).json({ error: 'Code PIN invalide ou utilisateur désactivé.' });
         return;
       }
     }
 
+    resetPinFailures();
     let actor = '';
     if (user) {
       user.lastUsedAt = nowIso();
@@ -3086,7 +3261,14 @@ async function startServer() {
 
   function resolveSafeMediaPath(filename: string): { path: string; mime: string } | null {
     const raw = String(filename || '').trim();
-    if (!raw || raw !== path.basename(raw) || raw.includes('/') || raw.includes('\\') || raw.startsWith('.')) {
+    if (
+      !raw ||
+      raw !== path.basename(raw) ||
+      raw.includes('/') ||
+      raw.includes('\\') ||
+      raw.startsWith('.') ||
+      !raw.startsWith('sentinelle_')
+    ) {
       return null;
     }
     const ext = path.extname(raw).toLowerCase();
@@ -3119,7 +3301,7 @@ async function startServer() {
     if (fs.existsSync(folder)) {
       try {
         for (const name of fs.readdirSync(folder)) {
-          if (name.startsWith('.')) continue;
+          if (name.startsWith('.') || !name.startsWith('sentinelle_')) continue;
           const ext = path.extname(name).toLowerCase();
           const type = MEDIA_VIDEO_EXTS.has(ext)
             ? 'video'
@@ -3599,21 +3781,21 @@ async function startServer() {
   // PIN Users CRUD
   app.post('/api/pins', (req: Request, res: Response) => {
     const { name, code, role } = req.body as Partial<PinUser>;
-    if (!name || !code || !/^\d{4,8}$/.test(code)) {
+    if (!name || !name.trim() || !isValidPinFormat(code)) {
       res.status(400).json({ error: 'Nom et code PIN numérique (4 à 8 chiffres) requis.' });
       return;
     }
-    const cleanCode = code.trim();
-    if (state.duressConfig?.enabled && state.duressConfig.code === cleanCode) {
+    const cleanCode = code!.trim();
+    if (isPinInUse(cleanCode)) {
       res.status(409).json({
-        error: 'Ce code est déjà utilisé comme code de désactivation sous contrainte.',
+        error: 'Ce code PIN est déjà utilisé.',
       });
       return;
     }
     const user: PinUser = {
       id: uid('pin'),
       name: name.trim(),
-      code: cleanCode,
+      code: hashPin(cleanCode),
       role: role || 'resident',
       active: true,
     };
@@ -3639,19 +3821,19 @@ async function startServer() {
     const body = req.body as Partial<DuressConfig>;
     if (typeof body.code === 'string' && body.code.trim() && body.code.trim() !== '******') {
       const cleanCode = body.code.trim();
-      if (!/^\d{4,8}$/.test(cleanCode)) {
+      if (!isValidPinFormat(cleanCode)) {
         res.status(400).json({
           error: 'Le code sous contrainte doit contenir entre 4 et 8 chiffres.',
         });
         return;
       }
-      if (state.pinUsers.some((u) => u.code === cleanCode)) {
+      if (isPinInUse(cleanCode, { excludeDuress: true })) {
         res.status(409).json({
-          error: 'Le code sous contrainte doit être différent des codes PIN utilisateurs.',
+          error: 'Ce code PIN est déjà utilisé.',
         });
         return;
       }
-      state.duressConfig.code = cleanCode;
+      state.duressConfig.code = hashPin(cleanCode);
     }
     if (typeof body.enabled === 'boolean') {
       state.duressConfig.enabled = body.enabled;
@@ -3685,7 +3867,7 @@ async function startServer() {
     );
     res.json({
       ok: true,
-      duressConfig: { ...state.duressConfig, code: '******' },
+      duressConfig: { ...state.duressConfig, code: state.duressConfig.code ? '******' : '' },
       state: sanitizeStateForClient(state),
     });
   });
@@ -3694,6 +3876,10 @@ async function startServer() {
     const user = state.pinUsers.find((u) => u.id === req.params.id);
     if (!user) {
       res.status(404).json({ error: 'Utilisateur introuvable.' });
+      return;
+    }
+    if (user.active && state.pinUsers.filter((u) => u.active).length <= 1) {
+      res.status(400).json({ error: 'Au moins un code PIN actif doit être conservé.' });
       return;
     }
     user.active = !user.active;
@@ -3710,26 +3896,26 @@ async function startServer() {
   });
 
   app.delete('/api/pins/:id', (req: Request, res: Response) => {
-    if (state.pinUsers.length <= 1) {
+    const removed = state.pinUsers.find((u) => u.id === req.params.id);
+    if (!removed) {
+      res.status(404).json({ error: 'Utilisateur introuvable.' });
+      return;
+    }
+    const remainingActive = state.pinUsers.filter((u) => u.id !== req.params.id && u.active).length;
+    if (remainingActive < 1) {
       res.status(400).json({ error: 'Au moins un code PIN actif doit être conservé.' });
       return;
     }
-    const removed = state.pinUsers.find((u) => u.id === req.params.id);
     state.pinUsers = state.pinUsers.filter((u) => u.id !== req.params.id);
-    if (removed) {
-      appendEvent(
-        'info',
-        'pin_auth',
-        `Utilisateur PIN supprimé : ${removed.name}`,
-        `Code supprimé de la centrale.`,
-        'Sécurité & Accès',
-        false,
-        'user'
-      );
-    } else {
-      saveState(state);
-      broadcastSse('state_update', state);
-    }
+    appendEvent(
+      'info',
+      'pin_auth',
+      `Utilisateur PIN supprimé : ${removed.name}`,
+      `Code supprimé de la centrale.`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
     res.json({ ok: true, state: sanitizeStateForClient(state) });
   });
 
@@ -3758,15 +3944,11 @@ async function startServer() {
     const body = req.body as Partial<GuestPinUser>;
     const name = String(body.name || '').trim();
     const code = String(body.code || '').trim();
-    if (!name || !/^\d{4,8}$/.test(code)) {
+    if (!name || !isValidPinFormat(code)) {
       res.status(400).json({ error: 'Nom et code PIN numérique (4 à 8 chiffres) requis.' });
       return;
     }
-    if (
-      state.pinUsers.some((u) => u.code === code) ||
-      (state.guestUsers || []).some((g) => g.code === code) ||
-      (state.duressConfig?.enabled && state.duressConfig.code === code)
-    ) {
+    if (isPinInUse(code)) {
       res.status(409).json({ error: 'Ce code PIN est déjà utilisé.' });
       return;
     }
@@ -3790,7 +3972,7 @@ async function startServer() {
     const guest: GuestPinUser = {
       id: uid('guest'),
       name,
-      code,
+      code: hashPin(code),
       category,
       deleteAfterFirstDisarm: Boolean(body.deleteAfterFirstDisarm),
       validFrom,
@@ -3829,19 +4011,15 @@ async function startServer() {
     }
     if (typeof body.code === 'string' && body.code.trim() && body.code.trim() !== '******') {
       const cleanCode = body.code.trim();
-      if (!/^\d{4,8}$/.test(cleanCode)) {
+      if (!isValidPinFormat(cleanCode)) {
         res.status(400).json({ error: 'Le code PIN doit contenir entre 4 et 8 chiffres.' });
         return;
       }
-      if (
-        state.pinUsers.some((u) => u.code === cleanCode) ||
-        (state.guestUsers || []).some((g) => g.id !== guest.id && g.code === cleanCode) ||
-        (state.duressConfig?.enabled && state.duressConfig.code === cleanCode)
-      ) {
+      if (isPinInUse(cleanCode, { excludeGuestId: guest.id })) {
         res.status(409).json({ error: 'Ce code PIN est déjà utilisé.' });
         return;
       }
-      guest.code = cleanCode;
+      guest.code = hashPin(cleanCode);
     }
     const validCategories: GuestCategory[] = ['friend', 'cleaner', 'babysitter', 'works', 'family'];
     if (body.category && validCategories.includes(body.category as GuestCategory)) {
@@ -4138,8 +4316,23 @@ async function startServer() {
       state.storageConfig.local.enabled = Boolean(body.local.enabled);
       if (typeof body.local.folder === 'string' && body.local.folder.trim()) {
         const cleaned = body.local.folder.trim();
-        if (!cleaned.split('/').includes('..')) {
-          state.storageConfig.local.folder = cleaned.startsWith('/') ? cleaned : `/media/${cleaned}`;
+        const candidate = cleaned.startsWith('/') ? cleaned : `/media/${cleaned.replace(/^\/+/, '')}`;
+        const normalized = path.posix.normalize(candidate);
+        if (cleaned.split('/').includes('..') || normalized === '/config/www' || normalized.startsWith('/config/www/')) {
+          state.storageConfig.local.folder = '/media/sentinelle';
+          if (normalized === '/config/www' || normalized.startsWith('/config/www/')) {
+            appendEvent(
+              'warning',
+              'ha_sync',
+              'Dossier local interdit remplacé',
+              `Le dossier « ${cleaned} » est accessible sans authentification ; remplacé par « /media/sentinelle ».`,
+              'Stockage',
+              false,
+              'system'
+            );
+          }
+        } else {
+          state.storageConfig.local.folder = normalized;
         }
       }
       if (body.local.maxFiles !== undefined) {
@@ -4989,16 +5182,9 @@ async function startServer() {
   const HA_CUSTOM_COMPONENTS_DIR = path.join(__dirname, 'custom_components');
   const HA_ROOT_FILES = ['hacs.json', 'README.md', 'documentation.md'];
 
-  const buildPresetPayload = (maskCodes = false) => ({
+  const buildPresetPayload = (_maskCodes = false) => ({
     sensors: [],
-    pin_users: state.pinUsers
-      .filter((u) => u.active)
-      .map((u) => ({
-        name: u.name,
-        code: maskCodes ? '******' : u.code,
-        role: u.role,
-        active: u.active,
-      })),
+    pin_users: [],
     rfid_badges: state.rfidBadges
       .filter((b) => b.active)
       .map((b) => ({ uid: b.uid, label: b.label, user_name: b.userName, active: b.active })),

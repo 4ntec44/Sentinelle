@@ -12,6 +12,7 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 
 from .const import (
@@ -156,7 +157,16 @@ def _register_services(hass: HomeAssistant) -> None:
     if hass.services.has_service(DOMAIN, SERVICE_SET_SENSOR_RULE):
         return
 
+    async def _require_service_admin(call: ServiceCall) -> None:
+        user_id = getattr(call.context, "user_id", None) if getattr(call, "context", None) else None
+        if user_id is None:
+            return
+        user = await hass.auth.async_get_user(user_id)
+        if user is None or not getattr(user, "is_admin", False):
+            raise Unauthorized(context=call.context)
+
     async def handle_set_sensor_rule(call: ServiceCall) -> None:
+        await _require_service_admin(call)
         coord = _get_first_coordinator(hass)
         if coord:
             await coord.async_set_sensor_mode_rule(
@@ -164,11 +174,13 @@ def _register_services(hass: HomeAssistant) -> None:
             )
 
     async def handle_set_mode_config(call: ServiceCall) -> None:
+        await _require_service_admin(call)
         coord = _get_first_coordinator(hass)
         if coord:
             await coord.async_set_mode_config(call.data["mode"], dict(call.data))
 
     async def handle_scan_rfid(call: ServiceCall) -> None:
+        await _require_service_admin(call)
         coord = _get_first_coordinator(hass)
         if coord:
             await coord.async_handle_rfid_scan(
@@ -176,14 +188,16 @@ def _register_services(hass: HomeAssistant) -> None:
             )
 
     async def handle_announce_tts(call: ServiceCall) -> None:
+        await _require_service_admin(call)
         coord = _get_first_coordinator(hass)
         if coord:
             await coord.async_announce_tts(call.data["message"])
 
     async def handle_silence_sirens(call: ServiceCall) -> None:
+        await _require_service_admin(call)
         coord = _get_first_coordinator(hass)
         if coord:
-            await coord.async_silence_sirens()
+            await coord.async_silence_sirens(explicit=True)
 
     async def handle_panic(call: ServiceCall) -> None:
         coord = _get_first_coordinator(hass)

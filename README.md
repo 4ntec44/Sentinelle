@@ -5,8 +5,9 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.1`  
+**Version :** `1.4.2`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
+**Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
 
 ## Description
@@ -31,7 +32,8 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
     - `Journal` : affiche le dernier évènement enregistré dans le journal (avec titre, détail, horodatage, sévérité et source en attributs).
   - **Configuration** :
     - `Panneau Latéral` : interrupteur On/Off pour afficher ou masquer le tableau de bord Sentinelle dans la barre latérale de Home Assistant (réservé aux administrateurs `require_admin=True`).
-  - **Contrôle d’accès strict** : l’ensemble des commandes WebSocket de paramétrage, la gestion des utilisateurs/codes/badges et l’accès aux médias locaux exigent le statut administrateur Home Assistant (`is_admin`).
+  - **Contrôle d’accès strict** : les commandes WebSocket de paramétrage, la gestion des utilisateurs/codes/badges, l’accès aux médias locaux (`/api/sentinelle/media/<fichier>`) et les services `set_sensor_mode_rule`, `set_mode_config`, `scan_rfid`, `announce_tts` et `silence_sirens` (appelés par un utilisateur) exigent le statut administrateur Home Assistant (`is_admin`). Les automatisations/scripts sans `user_id` et le service `trigger_panic` restent accessibles.
+  - `silence_sirens` force un arrêt explicite (`explicit=True`) pour couper également les sirènes non suivies après un redémarrage.
   - Purge automatique des anciennes entités obsolètes (capteurs individuels, sélecteurs `unavailable`, anciens switches) lors de la mise à jour.
 - **Clavier PIN & RFID optimisé** :
   - Saisie directe en 2 temps : tapez votre code PIN puis touchez directement l’icône du mode souhaité (**Présent**, **Absent**, **Nuit** ou **Désarmé**) pour exécuter l’action immédiatement.
@@ -68,12 +70,15 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
       - Tout champ **Enceinte** propose automatiquement un menu déroulant des enceintes enregistrées dans **Hauts-parleurs Connectés**.
 - **Stockage des enregistrements (Local, WebDAV, FTP)** :
   - Nouvel onglet **Paramètres → Stockage** permettant d’activer indépendamment une ou plusieurs destinations :
-    - **Local** : enregistrement non bloquant (`async_add_executor_job`) dans un dossier Home Assistant sélectionnable (`/media/sentinelle`, `/share/sentinelle`, `/config/www/sentinelle`, sous-dossiers détectés) avec **quotas configurables** (`Max fichiers`, `Max stockage Mo`, `Durée max min`) et **purge FIFO automatique**.
+    - **Local** : enregistrement non bloquant (`async_add_executor_job`) dans un dossier Home Assistant sécurisé (`/media/sentinelle`, `/share/sentinelle` et sous-dossiers détectés) avec **quotas configurables** (`Max fichiers`, `Max stockage Mo`, `Durée max min`) et **purge FIFO automatique**. Le dossier `/config/www` (exposé sans authentification via `/local/`) est **strictement interdit** : tout chemin égal ou situé sous `/config/www` est automatiquement remplacé par `/media/sentinelle` avec journalisation d’avertissement (y compris pour la capture de secours).
     - **WebDAV** : URL du serveur, identifiant, mot de passe (masqué), dossier distant et bouton **Tester la connexion**.
     - **FTP** : hôte, port, identifiant, mot de passe (masqué), répertoire distant et bouton **Tester la connexion**.
   - Lors d’un déclenchement d’alarme, seules les caméras autorisées pour le mode actif enregistrent (dans la limite de la durée maximale configurée) et répliquent les vidéos et captures vers **toutes les destinations activées**.
-- **Utilisateurs, Invités temporaires & Code sous contrainte** :
-  - Codes PIN résidents/administrateurs masqués (`******`) et badges **RFID / NFC** (`tag_scanned`) avec **mode cible configurable par badge** (**Présent**, **Absent**, **Nuit**).
+- **Utilisateurs, Sécurité PIN, Invités temporaires & Code sous contrainte** :
+  - **Aucun code par défaut `1234`** : s’il n’existe aucun utilisateur PIN au démarrage, un code administrateur aléatoire de 6 chiffres est généré via `secrets` et affiché **une seule fois** dans une `persistent_notification`. Un avertissement s’affiche si un utilisateur actif utilise encore `1234`.
+  - **Hachage & unicité** : tous les codes (utilisateurs, invités et contrainte) sont stockés hachés en **PBKDF2-HMAC-SHA256** (`pbkdf2$iter$sel$hash`, comparaison en temps constant `hmac.compare_digest`), avec migration automatique des anciens codes en clair au démarrage. Validation stricte (4 à 8 chiffres, unicité globale) et impossibilité de supprimer ou désactiver le dernier PIN actif.
+  - **Verrouillage anti-force brute** : après **5 faux codes en 5 minutes**, les actions par code PIN sont verrouillées pendant **5 minutes** (évènement `warning` à chaque échec, évènement et push `critical` au verrouillage, remise à zéro sur code valide). Le **code sous contrainte** et les actions sans code (badge RFID, géolocalisation, planification) ne sont jamais bloqués.
+  - Badges **RFID / NFC** (`tag_scanned`) avec **mode cible configurable par badge** (**Présent**, **Absent**, **Nuit**).
   - **Gestion des invités** via modale complète : nom, code PIN, catégorie (*Ami*, *Aide ménagère*, *Baby sitter*, *Travaux*, *Famille*), option de **destruction après le 1er désarmement**, plage de dates via calendrier (`jj/mm/aaaa`), plage horaire optionnelle (24h/24 si vide) et jours de la semaine autorisés.
   - Purge automatique des codes invités expirés et notification mobile aux destinataires configurés si un code invité est utilisé en dehors de sa période autorisée.
   - **Code de désactivation sous contrainte** : désarme silencieusement tout en déclenchant une alerte **push critique réelle** (priorité Android `high`/`alarm_stream`, iOS `interruption-level: critical`, `critical: true` sur script personnalisé).
@@ -82,10 +87,11 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - **Armement automatique géolocalisé** (sans annonce vocale inutile lorsque le logement est vide).
   - **Désarmement automatique géolocalisé** : s’exécute **uniquement lorsque l’alarme est armée en mode Absent** (aucun désarmement si armée en mode **Présent** ou **Nuit**). Si l’alarme a été désarmée par géolocalisation, elle se **réactive automatiquement en mode Présent après 5 minutes de présence** dans la zone définie.
   - **Notification de sortie de zone** : option On/Off alertant par notification mobile lorsqu’une personne quitte la zone alors que l’alarme n’est pas armée.
-  - **Zones & Personnes** : cadres **Zones** et **Personnes** avec boutons de simulation intelligents (*Simuler Présent* désactivé si déjà présent, *Simuler Absent* désactivé si déjà absent).
+  - **Zones & Personnes** : cadres **Zones** et **Personnes** avec boutons de simulation intelligents (*Simuler Présent* désactivé si déjà présent, *Simuler Absent* désactivé si déjà absent) ; la simulation reste **strictement interne à Sentinelle** et ne modifie jamais l’état réel des entités `person.*` dans Home Assistant.
+  - **Alertes capteurs hors ligne groupées** : chaque capteur `unavailable` génère immédiatement un évènement dans le journal, puis **une seule notification push groupée** est envoyée après 60 s (alerte de perte de communication Zigbee au-delà de 8 capteurs ; priorité `critical` uniquement si un capteur concerné par le mode armé, technique ou sabotage est touché).
   - **Planification horaire multiple** : cadre dédié permettant d’ajouter, activer/désactiver et supprimer **plusieurs plages horaires par mode** (ex. mode Nuit en semaine 23h00–06h00 et le week-end 00h00–08h00) avec gestion des plages traversant minuit, priorité des modes (`Désarmé < Présent < Nuit < Absent`) et notification en cas d’échec sur capteur ouvert.
 - **Onglet Médias** (placé après **Journal**) :
-  - Liste tous les enregistrements (vidéos et instantanés) stockés dans le dossier local configuré, classés par **date décroissante**.
+  - Liste uniquement les enregistrements **Sentinelle** (fichiers préfixés `sentinelle_`) stockés dans le dossier local configuré, classés par **date décroissante**. Les autres fichiers présents dans le dossier ne sont ni listés, ni servis, ni supprimables.
   - Filtres **Tous / Vidéos / Instantanés** avec compteurs, affichage du **nom**, de la **date d’enregistrement** et de la **taille**.
   - **Lecteur intégré** directement dans la page (clic sur le nom du média, chargement authentifié dans Home Assistant) et bouton de **suppression** par média.
 - **Ergonomie des paramètres & mots de passe** :
