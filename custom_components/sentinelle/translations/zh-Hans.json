@@ -15,8 +15,6 @@
       "init": {
         "title": "Sentinelle 设置与设备",
         "data": {
-          "pin_code": "主 PIN 码（留空以保留原密码）",
-          "duress_code": "胁迫撤防密码（4-8位数字）",
           "opening_sensors": "门窗开合传感器",
           "motion_sensors": "移动传感器",
           "tamper_sensors": "防拆传感器（24小时）",

@@ -435,7 +435,16 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             )
             return
         try:
-            ok, err = await coord.async_handle_ui_action(action, dict(msg.get("payload") or {}))
+            caller_user_id = (
+                str(connection.user.id)
+                if connection.user and getattr(connection.user, "id", None)
+                else None
+            )
+            ok, err = await coord.async_handle_ui_action(
+                action,
+                dict(msg.get("payload") or {}),
+                user_id=caller_user_id,
+            )
             if not ok:
                 connection.send_error(msg["id"], "action_failed", err)
                 return

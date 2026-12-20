@@ -15,8 +15,6 @@
       "init": {
         "title": "Ajustes y Equipos de Sentinelle",
         "data": {
-          "pin_code": "Código PIN principal (dejar vacío para conservar)",
-          "duress_code": "Código de desactivación bajo coacción (4-8 dígitos)",
           "opening_sensors": "Sensores de apertura",
           "motion_sensors": "Sensores de movimiento",
           "tamper_sensors": "Sensores de sabotaje (24/7)",

@@ -43,7 +43,6 @@ from .const import (
     CONF_ALEXA_SPEAKERS,
     CONF_BYPASS_OPEN,
     CONF_CAMERAS,
-    CONF_DURESS_CODE,
     CONF_EXTERIOR_SIRENS,
     CONF_GEO_AUTO_ARM,
     CONF_GEO_AUTO_DISARM,
@@ -59,7 +58,6 @@ from .const import (
     CONF_NOTIFY_SERVICES,
     CONF_OPENING_SENSORS,
     CONF_PERSONS,
-    CONF_PIN_CODE,
     CONF_PIN_USERS,
     CONF_PUSH_ENABLED,
     CONF_RFID_BADGES,
@@ -274,8 +272,8 @@ class SentinelleCoordinator:
         self.tts_rules: dict[str, dict[str, Any]] = deepcopy(DEFAULT_TTS_RULES)
         self.events: list[dict[str, Any]] = []
         self._recent_sensor_triggers: dict[str, datetime] = {}
-        self._pin_failed_attempts: list[float] = []
-        self._pin_locked_until: float = 0.0
+        self._pin_failed_attempts: dict[str, list[float]] = {}
+        self._pin_locked_until: dict[str, float] = {}
         self._pending_unavailable_sensors: set[str] = set()
         self._pending_unavailable_critical: bool = False
         self._unsub_unavailable_push: CALLBACK_TYPE | None = None
@@ -587,28 +585,11 @@ class SentinelleCoordinator:
         self.guest_users = [dict(g) for g in saved.get("guest_users", [])]
         self.guest_alert_recipients = list(saved.get("guest_alert_recipients", []))
 
-        opt_pin = str(self._merged_opt(CONF_PIN_CODE, "") or "").strip()
         raw_users = self._merged_opt(CONF_PIN_USERS) or PRESET_EXPORT_CONFIG.get("pin_users") or []
         saved_pins = saved.get("pin_users")
         self.pin_users = [dict(u) for u in (saved_pins if saved_pins is not None else raw_users)]
 
-        if opt_pin:
-            if self.pin_users:
-                if not _verify_pin_value(opt_pin, self.pin_users[0].get("code")):
-                    self.pin_users[0] = {**self.pin_users[0], "code": _hash_pin(opt_pin), "active": True}
-                    needs_pin_save = True
-            else:
-                self.pin_users = [
-                    {
-                        "id": f"pin_{int(datetime.now().timestamp() * 1000)}",
-                        "name": "Administrateur",
-                        "code": _hash_pin(opt_pin),
-                        "role": "admin",
-                        "active": True,
-                    }
-                ]
-                needs_pin_save = True
-        elif not self.pin_users:
+        if not self.pin_users:
             generated_admin_pin = f"{secrets.randbelow(1_000_000):06d}"
             self.pin_users = [
                 {
@@ -636,7 +617,7 @@ class SentinelleCoordinator:
 
         saved_duress = saved.get("duress_config") or {}
         raw_duress_code = str(
-            saved_duress.get("code") or self._merged_opt(CONF_DURESS_CODE, saved.get("duress_code", "")) or ""
+            saved_duress.get("code") or saved.get("duress_code", "") or ""
         ).strip()
         if raw_duress_code and not _is_pin_hashed(raw_duress_code):
             raw_duress_code = _hash_pin(raw_duress_code)
@@ -1141,37 +1122,52 @@ class SentinelleCoordinator:
             return True
         return False
 
-    def _is_pin_locked(self, now_mono: float | None = None) -> tuple[bool, int]:
+    @staticmethod
+    def _pin_lock_key(user_id: str | None = None) -> str:
+        return f"user:{user_id}" if user_id else "global"
+
+    def _is_pin_locked(self, user_id: str | None = None, now_mono: float | None = None) -> tuple[bool, int]:
         now = time.monotonic() if now_mono is None else now_mono
-        if now < self._pin_locked_until:
-            remaining = max(1, int(math.ceil(self._pin_locked_until - now)))
+        key = self._pin_lock_key(user_id)
+        until = self._pin_locked_until.get(key, 0.0)
+        if now < until:
+            remaining = max(1, int(math.ceil(until - now)))
             return True, remaining
         return False, 0
 
-    def _reset_pin_failures(self) -> None:
-        self._pin_failed_attempts.clear()
-        self._pin_locked_until = 0.0
+    def _reset_pin_failures(self, user_id: str | None = None) -> None:
+        key = self._pin_lock_key(user_id)
+        self._pin_failed_attempts.pop(key, None)
+        self._pin_locked_until.pop(key, None)
 
-    async def _async_record_pin_failure(self, action_label: str) -> tuple[bool, str]:
+    async def _async_record_pin_failure(self, action_label: str, user_id: str | None = None) -> tuple[bool, str]:
         now = time.monotonic()
+        key = self._pin_lock_key(user_id)
         cutoff = now - PIN_FAILURE_WINDOW_SEC
-        self._pin_failed_attempts = [t for t in self._pin_failed_attempts if t >= cutoff]
-        self._pin_failed_attempts.append(now)
-        attempts = len(self._pin_failed_attempts)
+        attempts_list = [t for t in self._pin_failed_attempts.get(key, []) if t >= cutoff]
+        attempts_list.append(now)
+        self._pin_failed_attempts[key] = attempts_list
+        attempts = len(attempts_list)
+
+        caller_label = ""
+        if user_id:
+            ha_user = await self.hass.auth.async_get_user(user_id) if getattr(self.hass, "auth", None) else None
+            caller_label = getattr(ha_user, "name", None) or user_id
+        detail_suffix = f" ({caller_label})" if caller_label else ""
 
         self._append_event(
             "warning",
             "Code PIN refusé",
-            f"Tentative invalide ({action_label}) — {attempts}/{PIN_MAX_FAILED_ATTEMPTS}.",
+            f"Tentative invalide ({action_label}){detail_suffix} — {attempts}/{PIN_MAX_FAILED_ATTEMPTS}.",
             "Clavier PIN",
             "pin_auth",
         )
 
         if attempts >= PIN_MAX_FAILED_ATTEMPTS:
-            self._pin_locked_until = now + PIN_LOCKOUT_DURATION_SEC
-            self._pin_failed_attempts.clear()
+            self._pin_locked_until[key] = now + PIN_LOCKOUT_DURATION_SEC
+            self._pin_failed_attempts.pop(key, None)
             lock_msg = (
-                f"Clavier PIN verrouillé pendant {PIN_LOCKOUT_DURATION_SEC // 60} minutes "
+                f"Clavier PIN verrouillé{detail_suffix} pendant {PIN_LOCKOUT_DURATION_SEC // 60} minutes "
                 f"après {PIN_MAX_FAILED_ATTEMPTS} tentatives invalides."
             )
             self._append_event(
@@ -1259,24 +1255,25 @@ class SentinelleCoordinator:
         actor: str | None = None,
         bypass: bool = False,
         skip_tts: bool = False,
+        user_id: str | None = None,
     ) -> tuple[bool, str]:
         """Arme la centrale dans le mode demandé, y compris par bascule directe depuis un autre mode armé."""
         if mode not in ARM_MODES:
             return False, f"Mode d'armement invalide : {mode}"
 
         if actor is None:
-            locked, remaining_sec = self._is_pin_locked()
+            locked, remaining_sec = self._is_pin_locked(user_id)
             if locked:
                 return False, f"Clavier PIN verrouillé temporairement ({remaining_sec} s restantes)."
             user = self.verify_pin(code)
             if user:
-                self._reset_pin_failures()
+                self._reset_pin_failures(user_id)
                 user["last_used_at"] = datetime.now().isoformat()
                 actor = f"PIN {user['name']}"
             else:
                 guest = self.find_guest_by_pin(code)
                 if not guest:
-                    _, fail_msg = await self._async_record_pin_failure(f"armement {mode}")
+                    _, fail_msg = await self._async_record_pin_failure(f"armement {mode}", user_id=user_id)
                     return False, fail_msg
                 if not self._is_guest_within_window(guest):
                     cat_lbl = self._guest_category_label(str(guest.get("category", "friend")))
@@ -1291,7 +1288,7 @@ class SentinelleCoordinator:
                     self._notify_entities()
                     await self._async_save()
                     return False, f"Code invité non autorisé en dehors de la période définie ({guest.get('name', 'Invité')})."
-                self._reset_pin_failures()
+                self._reset_pin_failures(user_id)
                 guest["last_used_at"] = datetime.now().isoformat()
                 cat_lbl = self._guest_category_label(str(guest.get("category", "friend")))
                 actor = f"Invité {guest.get('name', 'Invité')} ({cat_lbl})"
@@ -1422,7 +1419,12 @@ class SentinelleCoordinator:
         self._notify_entities()
         await self._async_save()
 
-    async def async_disarm(self, code: str | None = None, actor: str | None = None) -> tuple[bool, str]:
+    async def async_disarm(
+        self,
+        code: str | None = None,
+        actor: str | None = None,
+        user_id: str | None = None,
+    ) -> tuple[bool, str]:
         """Désarme la centrale, ou déclenche l'alerte silencieuse si code sous contrainte."""
         is_duress = False
         matched_guest: dict[str, Any] | None = None
@@ -1430,20 +1432,20 @@ class SentinelleCoordinator:
             if self.is_duress_pin(code):
                 is_duress = True
                 actor = "Code PIN"
-                self._reset_pin_failures()
+                self._reset_pin_failures(user_id)
             else:
-                locked, remaining_sec = self._is_pin_locked()
+                locked, remaining_sec = self._is_pin_locked(user_id)
                 if locked:
                     return False, f"Clavier PIN verrouillé temporairement ({remaining_sec} s restantes)."
                 user = self.verify_pin(code)
                 if user:
-                    self._reset_pin_failures()
+                    self._reset_pin_failures(user_id)
                     user["last_used_at"] = datetime.now().isoformat()
                     actor = f"PIN {user['name']}"
                 else:
                     matched_guest = self.find_guest_by_pin(code)
                     if not matched_guest:
-                        _, fail_msg = await self._async_record_pin_failure("désarmement")
+                        _, fail_msg = await self._async_record_pin_failure("désarmement", user_id=user_id)
                         return False, fail_msg
                     if not self._is_guest_within_window(matched_guest):
                         cat_lbl = self._guest_category_label(str(matched_guest.get("category", "friend")))
@@ -1458,7 +1460,7 @@ class SentinelleCoordinator:
                         self._notify_entities()
                         await self._async_save()
                         return False, f"Code invité non autorisé en dehors de la période définie ({matched_guest.get('name', 'Invité')})."
-                    self._reset_pin_failures()
+                    self._reset_pin_failures(user_id)
                     matched_guest["last_used_at"] = datetime.now().isoformat()
                     cat_lbl = self._guest_category_label(str(matched_guest.get("category", "friend")))
                     actor = f"Invité {matched_guest.get('name', 'Invité')} ({cat_lbl})"
@@ -1576,13 +1578,31 @@ class SentinelleCoordinator:
 
     async def _async_flush_unavailable_push(self) -> None:
         self._unsub_unavailable_push = None
-        sensors = sorted(self._pending_unavailable_sensors)
+        pending = sorted(self._pending_unavailable_sensors)
         self._pending_unavailable_sensors.clear()
-        is_critical = self._pending_unavailable_critical
         self._pending_unavailable_critical = False
-        if not sensors:
+        if not pending:
             return
+        is_armed = self.alarm_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT, STATE_ARMING, STATE_PENDING)
+        active_mode = self.target_mode or self.alarm_state
+        sensors: list[str] = []
+        is_critical = False
+        for eid in pending:
+            if eid in self.bypassed_sensors:
+                continue
+            state_obj = self.hass.states.get(eid)
+            state_low = str(state_obj.state).lower() if state_obj is not None else "unavailable"
+            if state_low not in ("unavailable", "unknown"):
+                continue
+            sensors.append(eid)
+            category = self.sensor_categories.get(eid, CATEGORY_OPENING)
+            if category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER) or (
+                is_armed and self.get_sensor_behavior(eid, active_mode) != BEHAVIOR_OFF
+            ):
+                is_critical = True
         count = len(sensors)
+        if count == 0:
+            return
         if not is_critical and count <= 8:
             return
         if count > 8:
@@ -3163,15 +3183,20 @@ class SentinelleCoordinator:
             )
         return items
 
-    async def async_handle_ui_action(self, action: str, payload: dict[str, Any]) -> tuple[bool, str]:
+    async def async_handle_ui_action(
+        self,
+        action: str,
+        payload: dict[str, Any],
+        user_id: str | None = None,
+    ) -> tuple[bool, str]:
         """Point d'entrée unique des actions de l'interface complète React dans Home Assistant."""
         if action == "pin_action":
             act = payload.get("action")
             pin = str(payload.get("pin") or "")
             mode = str(payload.get("mode") or MODE_AWAY)
             if act == "disarm":
-                return await self.async_disarm(code=pin)
-            return await self.async_arm(mode, code=pin)
+                return await self.async_disarm(code=pin, user_id=user_id)
+            return await self.async_arm(mode, code=pin, user_id=user_id)
 
         if action == "rfid_scan":
             uid = str(payload.get("uid") or "")

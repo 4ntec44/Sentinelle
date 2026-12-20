@@ -15,8 +15,6 @@
       "init": {
         "title": "Paramètres & Équipements Sentinelle",
         "data": {
-          "pin_code": "Code PIN principal (laisser vide pour conserver)",
-          "duress_code": "Code de désactivation sous contrainte (4-8 chiffres)",
           "opening_sensors": "Capteurs d'ouverture",
           "motion_sensors": "Capteurs de mouvement",
           "tamper_sensors": "Capteurs de sabotage (24h/24)",

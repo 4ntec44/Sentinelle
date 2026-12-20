@@ -13,7 +13,6 @@ from .const import (
     CONF_ALEXA_SPEAKERS,
     CONF_BYPASS_OPEN,
     CONF_CAMERAS,
-    CONF_DURESS_CODE,
     CONF_EXTERIOR_SIRENS,
     CONF_GEO_AUTO_ARM,
     CONF_GEO_AUTO_DISARM,
@@ -27,7 +26,6 @@ from .const import (
     CONF_NOTIFY_SERVICES,
     CONF_OPENING_SENSORS,
     CONF_PERSONS,
-    CONF_PIN_CODE,
     CONF_PUSH_ENABLED,
     CONF_RFID_BADGES,
     CONF_TAMPER_SENSORS,
@@ -76,21 +74,18 @@ class SentinelleOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            cleaned = {
+                k: v
+                for k, v in user_input.items()
+                if k not in ("pin_code", "duress_code")
+            }
+            return self.async_create_entry(title="", data=cleaned)
 
         current = {**self._config_entry.data, **self._config_entry.options}
         preset_logics = PRESET_EXPORT_CONFIG.get("logics", {})
 
         schema = vol.Schema(
             {
-                vol.Optional(
-                    CONF_PIN_CODE,
-                    default=current.get(CONF_PIN_CODE, ""),
-                ): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
-                vol.Optional(
-                    CONF_DURESS_CODE,
-                    default=current.get(CONF_DURESS_CODE, ""),
-                ): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
                 vol.Optional(
                     CONF_OPENING_SENSORS,
                     default=current.get(CONF_OPENING_SENSORS, _default_entities_by_cat("opening")),

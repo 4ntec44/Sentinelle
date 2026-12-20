@@ -15,8 +15,6 @@
       "init": {
         "title": "Sentinelle Settings & Devices",
         "data": {
-          "pin_code": "Primary PIN code (leave blank to keep current)",
-          "duress_code": "Duress disarm PIN code (4-8 digits)",
           "opening_sensors": "Opening sensors",
           "motion_sensors": "Motion sensors",
           "tamper_sensors": "Tamper sensors (24/7)",

@@ -54,7 +54,7 @@ class SentinelleAlarmControlPanel(AlarmControlPanelEntity):
             name=coordinator.name,
             manufacturer="Sentinelle",
             model="Centrale Domotique Multi-Modes",
-            sw_version="1.4.2",
+            sw_version="1.4.3",
         )
 
     async def async_added_to_hass(self) -> None:
@@ -102,23 +102,28 @@ class SentinelleAlarmControlPanel(AlarmControlPanelEntity):
             "cameras_count": len(self.coordinator.cameras),
         }
 
+    def _caller_user_id(self) -> str | None:
+        ctx = getattr(self, "_context", None)
+        uid = getattr(ctx, "user_id", None) if ctx is not None else None
+        return str(uid) if uid else None
+
     async def async_alarm_disarm(self, code: str | None = None) -> None:
-        ok, msg = await self.coordinator.async_disarm(code=code)
+        ok, msg = await self.coordinator.async_disarm(code=code, user_id=self._caller_user_id())
         if not ok:
             raise ValueError(msg)
 
     async def async_alarm_arm_home(self, code: str | None = None) -> None:
-        ok, msg = await self.coordinator.async_arm(MODE_HOME, code=code)
+        ok, msg = await self.coordinator.async_arm(MODE_HOME, code=code, user_id=self._caller_user_id())
         if not ok:
             raise ValueError(msg)
 
     async def async_alarm_arm_away(self, code: str | None = None) -> None:
-        ok, msg = await self.coordinator.async_arm(MODE_AWAY, code=code)
+        ok, msg = await self.coordinator.async_arm(MODE_AWAY, code=code, user_id=self._caller_user_id())
         if not ok:
             raise ValueError(msg)
 
     async def async_alarm_arm_night(self, code: str | None = None) -> None:
-        ok, msg = await self.coordinator.async_arm(MODE_NIGHT, code=code)
+        ok, msg = await self.coordinator.async_arm(MODE_NIGHT, code=code, user_id=self._caller_user_id())
         if not ok:
             raise ValueError(msg)
 

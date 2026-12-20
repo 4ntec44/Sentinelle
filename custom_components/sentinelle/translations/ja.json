@@ -15,8 +15,6 @@
       "init": {
         "title": "Sentinelle 設定と機器管理",
         "data": {
-          "pin_code": "メインPINコード（変更しない場合は空欄）",
-          "duress_code": "脅迫時（デュレス）解除コード（4〜8桁）",
           "opening_sensors": "開閉センサー",
           "motion_sensors": "人感センサー",
           "tamper_sensors": "タンパーセンサー（24時間）",

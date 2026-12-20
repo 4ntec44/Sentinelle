@@ -15,8 +15,6 @@
       "init": {
         "title": "Impostazioni e Dispositivi Sentinelle",
         "data": {
-          "pin_code": "Codice PIN principale (lascia vuoto per mantenere)",
-          "duress_code": "Codice di disattivazione sotto costrizione (4-8 cifre)",
           "opening_sensors": "Sensori di apertura",
           "motion_sensors": "Sensori di movimento",
           "tamper_sensors": "Sensori di manomissione (24/24)",
