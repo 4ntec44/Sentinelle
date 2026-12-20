@@ -12,6 +12,7 @@ import logging
 import math
 import os
 import secrets
+import shutil
 import tempfile
 import time
 from typing import Any
@@ -281,6 +282,7 @@ class SentinelleCoordinator:
         self._resync_open_sensors: set[str] = set()
         self._unsub_resync_check: CALLBACK_TYPE | None = None
         self._sensor_offline_at: dict[str, float] = {}
+        self._sensor_mass_loss: set[str] = set()
         self._offline_history: list[tuple[float, str]] = []
         self._pending_unavailable_sensors: set[str] = set()
         self._pending_unavailable_critical: bool = False
@@ -586,6 +588,10 @@ class SentinelleCoordinator:
                 f"Le dossier « {forbidden_storage_folder} » est accessible sans authentification ; remplacé par « /media/sentinelle ».",
                 "Stockage",
                 "ha_sync",
+            )
+            await self._async_migrate_forbidden_www_files(
+                forbidden_storage_folder,
+                self.storage_config["local"]["folder"],
             )
             needs_pin_save = True
         generated_admin_pin: str | None = None
@@ -1659,6 +1665,12 @@ class SentinelleCoordinator:
                 self._offline_history = [(ts, s) for ts, s in self._offline_history if ts >= cutoff]
                 self._offline_history.append((now_mono, eid))
                 self._sensor_offline_at[eid] = now_mono
+                self._sensor_mass_loss.discard(eid)
+                nearby = {s for ts, s in self._offline_history if abs(now_mono - ts) <= 30.0}
+                if len(nearby) >= 4:
+                    for s in nearby:
+                        if s in self._sensor_offline_at and (now_mono - self._sensor_offline_at[s]) <= 300.0:
+                            self._sensor_mass_loss.add(s)
                 self.hass.async_create_task(
                     self._async_handle_sensor_unavailable(eid, str(new_state.state))
                 )
@@ -1669,6 +1681,7 @@ class SentinelleCoordinator:
         if state_low not in OPEN_STATES:
             if old_state is None or old_low in ("unavailable", "unknown"):
                 self._sensor_offline_at.pop(eid, None)
+                self._sensor_mass_loss.discard(eid)
             self._notify_entities()
             return
 
@@ -1676,13 +1689,11 @@ class SentinelleCoordinator:
         was_missing_or_unavailable = old_state is None or old_low in ("unavailable", "unknown")
         if was_missing_or_unavailable and category not in (CATEGORY_TAMPER, CATEGORY_TECHNICAL):
             lost_at = self._sensor_offline_at.pop(eid, None)
-            cutoff_300 = now_mono - 300.0
-            cutoff_60 = now_mono - 60.0
-            self._offline_history = [(ts, s) for ts, s in self._offline_history if ts >= cutoff_300]
+            was_mass_loss = eid in self._sensor_mass_loss
+            self._sensor_mass_loss.discard(eid)
             in_startup_grace = now_mono < self._startup_grace_until
-            recent_offline_sensors = {s for ts, s in self._offline_history if ts >= cutoff_60}
             is_mass_recovery = (
-                len(recent_offline_sensors) >= 3
+                was_mass_loss
                 and lost_at is not None
                 and (now_mono - lost_at) <= 300.0
             )
@@ -2284,6 +2295,57 @@ class SentinelleCoordinator:
         if normalized == "/config/www" or normalized.startswith("/config/www/"):
             return "/media/sentinelle"
         return normalized
+
+    @staticmethod
+    def _migrate_forbidden_www_files_sync(old_folder: str, new_folder: str) -> int:
+        old_raw = str(old_folder or "").strip()
+        if not old_raw:
+            return 0
+        if not old_raw.startswith("/"):
+            old_raw = f"/media/{old_raw.lstrip('/')}"
+        old_norm = os.path.normpath(old_raw)
+        if not (old_norm == "/config/www" or old_norm.startswith("/config/www/")):
+            return 0
+        if not os.path.isdir(old_norm):
+            return 0
+        os.makedirs(new_folder, exist_ok=True)
+        moved = 0
+        try:
+            entries = os.listdir(old_norm)
+        except OSError as err:
+            _LOGGER.warning("Impossible de lire le dossier interdit %s : %s", old_norm, err)
+            return 0
+        for name in entries:
+            if not name.startswith("sentinelle_"):
+                continue
+            src = os.path.join(old_norm, name)
+            dst = os.path.join(new_folder, name)
+            if not os.path.isfile(src) or os.path.exists(dst):
+                continue
+            try:
+                shutil.move(src, dst)
+                moved += 1
+            except OSError as err:
+                _LOGGER.warning("Impossible de déplacer %s vers %s : %s", src, dst, err)
+        return moved
+
+    async def _async_migrate_forbidden_www_files(self, old_folder: str, new_folder: str) -> int:
+        try:
+            moved = await self.hass.async_add_executor_job(
+                self._migrate_forbidden_www_files_sync, old_folder, new_folder
+            )
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Migration des fichiers hors de %s échouée : %s", old_folder, err)
+            return 0
+        if moved > 0:
+            self._append_event(
+                "warning",
+                f"{moved} fichiers déplacés hors d'un dossier public",
+                f"Les enregistrements Sentinelle ont été déplacés de « {old_folder} » vers « {new_folder} ».",
+                "Stockage",
+                "ha_sync",
+            )
+        return moved
 
     @staticmethod
     def _build_webdav_url(base_url: str, remote_folder: str, filename: str = "") -> str:
@@ -4136,6 +4198,7 @@ class SentinelleCoordinator:
                             "Stockage",
                             "ha_sync",
                         )
+                        await self._async_migrate_forbidden_www_files(raw_folder, sanitized)
                     cur_loc["folder"] = sanitized
                 if "maxFiles" in local_in or "max_files" in local_in:
                     try:

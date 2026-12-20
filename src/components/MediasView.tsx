@@ -36,6 +36,15 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} Go`;
 }
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (err && typeof err === 'object' && 'message' in err) {
+    const msg = (err as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg.trim()) return msg;
+  }
+  return fallback;
+}
+
 export const MediasView: React.FC<MediasViewProps> = ({ system }) => {
   const { t, languageMeta } = useI18n();
   const haBridge = useHaBridge();
@@ -94,7 +103,7 @@ export const MediasView: React.FC<MediasViewProps> = ({ system }) => {
       if (typeof data.folder === 'string') setFolder(data.folder);
       if (typeof data.localEnabled === 'boolean') setLocalEnabled(data.localEnabled);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('nav.serverError'));
+      setError(getErrorMessage(err, t('nav.serverError')));
     } finally {
       setLoading(false);
     }
@@ -194,7 +203,7 @@ export const MediasView: React.FC<MediasViewProps> = ({ system }) => {
       }
       setItems((prev) => prev.filter((x) => x.id !== item.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('nav.actionImpossible'));
+      setError(getErrorMessage(err, t('nav.actionImpossible')));
     } finally {
       setDeletingId(null);
     }
