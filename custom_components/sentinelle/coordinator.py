@@ -1888,21 +1888,8 @@ class SentinelleCoordinator:
         entity_id = str(event.data.get("entity_id") or "")
         old_state = event.data.get("old_state")
         new_state = event.data.get("new_state")
-        if entity_id:
-            if time.monotonic() < self._sim_person_ignore_until.get(entity_id, 0.0):
-                return
-            old_val = str(old_state.state).lower() if old_state is not None else ""
-            new_val = str(new_state.state).lower() if new_state is not None else ""
-            if (
-                old_state is not None
-                and new_state is not None
-                and old_val not in ("", "unknown", "unavailable")
-                and new_val not in ("", "unknown", "unavailable")
-                and old_val != new_val
-            ):
-                self.simulated_persons.pop(entity_id, None)
-            elif entity_id in self.simulated_persons:
-                return
+        if entity_id and entity_id in self.simulated_persons:
+            return
         self.hass.async_create_task(self._async_evaluate_geolocation())
 
     def _person_distance_meters(self, st: Any) -> int | None:
@@ -1950,10 +1937,10 @@ class SentinelleCoordinator:
             return dist <= limit
         return False
 
-    async def _async_evaluate_geolocation(self) -> None:
+    async def _async_evaluate_geolocation(self) -> str:
         tracked = self.persons
         if not tracked:
-            return
+            return "Aucune personne suivie (cochez au moins une personne dans Zones & Personnes)."
         departed: list[str] = []
         states_map: dict[str, bool] = {}
         for pid in tracked:
@@ -1979,7 +1966,20 @@ class SentinelleCoordinator:
             self._cancel_geo_rearm_timer()
             self._disarmed_by_geo = False
 
-        if self.logics.get("geo_auto_arm_enabled") and self.alarm_state == STATE_DISARMED and all_away:
+        if all_away:
+            if not self.logics.get("geo_auto_arm_enabled"):
+                return "Toutes les personnes suivies sont absentes, mais l'armement automatique géolocalisé est désactivé dans Paramètres → Logiques."
+            if self.alarm_state != STATE_DISARMED:
+                state_labels = {
+                    STATE_ARMING: "Armement en cours",
+                    STATE_ARMED_HOME: "Armé Présent",
+                    STATE_ARMED_AWAY: "Armé Absent",
+                    STATE_ARMED_NIGHT: "Armé Nuit",
+                    STATE_PENDING: "Délai d'entrée",
+                    STATE_TRIGGERED: "Déclenchée",
+                }
+                cur = state_labels.get(self.alarm_state, self.alarm_state)
+                return f"Toutes les personnes suivies sont absentes, mais l'alarme est déjà en état « {cur} » (l'armement auto ne s'active qu'à partir de Désarmé)."
             ok, reason = await self.async_arm(MODE_AWAY, actor="Géolocalisation auto", skip_tts=True)
             if not ok:
                 msg = f"Toutes les personnes suivies sont absentes, mais l'armement automatique a échoué : {reason}"
@@ -1994,7 +1994,12 @@ class SentinelleCoordinator:
                 await self.async_send_push("Armement géolocalisé impossible", msg, critical=False)
                 self._notify_entities()
                 await self._async_save()
-        elif (
+                return msg
+            if self.alarm_state == STATE_ARMING:
+                return f"Armement automatique lancé en mode Absent (temporisation {self.countdown_remaining} s)."
+            return "Alarme armée automatiquement en mode Absent."
+
+        if (
             self.logics.get("geo_auto_disarm_enabled")
             and self.alarm_state == STATE_ARMED_AWAY
             and any_home
@@ -2002,6 +2007,14 @@ class SentinelleCoordinator:
             await self.async_disarm(actor="Géolocalisation auto")
             self._disarmed_by_geo = True
             self._schedule_geo_rearm_home()
+            return "Désarmement automatique effectué (personne détectée à domicile)."
+
+        still_home = [self._friendly_name(pid) for pid, away in states_map.items() if not away]
+        try:
+            limit = int(self.logics.get("geo_reminder_distance_meters", 250))
+        except (TypeError, ValueError):
+            limit = 250
+        return f"En attente : {', '.join(still_home)} encore présent(e)(s) dans le périmètre ({limit} m)."
 
     async def _async_handle_sensor_triggered(self, entity_id: str) -> None:
         category = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
@@ -4520,10 +4533,29 @@ class SentinelleCoordinator:
                     "Logique Géolocalisation",
                     "state_change",
                 )
-            await self._async_evaluate_geolocation()
+            geo_msg = await self._async_evaluate_geolocation()
             self._notify_entities()
             await self._async_save()
-            return True, "OK"
+            return True, geo_msg
+
+        if action == "clear_person_simulation":
+            eid = str(payload.get("entityId") or payload.get("entity_id") or "").strip()
+            if not eid:
+                return False, "Personne introuvable."
+            self.simulated_persons.pop(eid, None)
+            self._sim_person_ignore_until.pop(eid, None)
+            pname = self._friendly_name(eid)
+            self._append_event(
+                "info",
+                f"Simulation réinitialisée : {pname}",
+                "Retour au suivi réel Home Assistant.",
+                eid,
+                "ha_sync",
+            )
+            geo_msg = await self._async_evaluate_geolocation()
+            self._notify_entities()
+            await self._async_save()
+            return True, geo_msg
 
         if action == "update_logics":
             mapped = {}

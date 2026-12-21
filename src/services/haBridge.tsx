@@ -1043,6 +1043,10 @@ export async function dispatchHaApiCall(
     const m = url.match(/^\/api\/ha\/persons\/([^/?]+)\/simulate\/?(?:\?.*)?$/);
     action = 'simulate_person';
     payload = { entityId: decodeURIComponent(m![1]), ...obj };
+  } else if (url.match(/^\/api\/ha\/persons\/([^/?]+)\/reset-simulation\/?(?:\?.*)?$/)) {
+    const m = url.match(/^\/api\/ha\/persons\/([^/?]+)\/reset-simulation\/?(?:\?.*)?$/);
+    action = 'clear_person_simulation';
+    payload = { entityId: decodeURIComponent(m![1]) };
   } else if (url === '/api/zones-persons') {
     action = 'update_zones_persons';
   } else if (url === '/api/logics') {

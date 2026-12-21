@@ -666,11 +666,42 @@ export default function App() {
                 onUpdateZonesPersons={(patch: Partial<ZonesAndPersonsConfig>) =>
                   wrapAction(() => apiCall('/api/zones-persons', patch))
                 }
-                onSimulatePerson={(entityId: string, away: boolean) =>
-                  wrapAction(() =>
-                    apiCall(`/api/ha/persons/${encodeURIComponent(entityId)}/simulate`, { away })
-                  )
-                }
+                onSimulatePerson={async (entityId: string, away: boolean) => {
+                  try {
+                    const data = (await apiCall(
+                      `/api/ha/persons/${encodeURIComponent(entityId)}/simulate`,
+                      { away }
+                    )) as { ok?: boolean; message?: string; error?: string };
+                    return {
+                      ok: data.ok !== false,
+                      message: data.message,
+                      error: data.error,
+                    };
+                  } catch (err) {
+                    return {
+                      ok: false,
+                      error: err instanceof Error ? err.message : t('nav.actionImpossible'),
+                    };
+                  }
+                }}
+                onResetPersonSimulation={async (entityId: string) => {
+                  try {
+                    const data = (await apiCall(
+                      `/api/ha/persons/${encodeURIComponent(entityId)}/reset-simulation`,
+                      {}
+                    )) as { ok?: boolean; message?: string; error?: string };
+                    return {
+                      ok: data.ok !== false,
+                      message: data.message,
+                      error: data.error,
+                    };
+                  } catch (err) {
+                    return {
+                      ok: false,
+                      error: err instanceof Error ? err.message : t('nav.actionImpossible'),
+                    };
+                  }
+                }}
                 onUpdateLogics={(patch: Partial<LogicsConfig>) =>
                   wrapAction(() => apiCall('/api/logics', patch))
                 }

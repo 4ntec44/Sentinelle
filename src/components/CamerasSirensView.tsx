@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  Maximize2,
   Pencil,
   Plus,
   Siren,
@@ -93,6 +94,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   const [camTestResults, setCamTestResults] = useState<
     Record<string, { ok: boolean; text: string }>
   >({});
+  const [expandedCamera, setExpandedCamera] = useState<CameraDevice | null>(null);
 
   // Siren modal state
   const [showSirenModal, setShowSirenModal] = useState(false);
@@ -413,7 +415,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                 className="rounded-2xl bg-white border border-slate-200 overflow-hidden flex flex-col group relative"
               >
                 <div className="relative aspect-video bg-slate-900">
-                  <CameraLiveFeed camera={cam} />
+                  <CameraLiveFeed camera={cam} concurrentCount={system.cameras.length} />
                   <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3.5 flex flex-col justify-between">
                     <div className="flex items-center justify-between text-[11px] font-mono text-white">
                       <span>
@@ -427,8 +429,19 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                             ? t('camerasSirens.recActive')
                             : t('camerasSirens.standby')}
                         </span>
-                        {/* Edit / Delete quick buttons */}
+                        {/* Expand / Edit / Delete quick buttons */}
                         <div className="pointer-events-auto flex items-center gap-1 ml-2 bg-black/40 backdrop-blur-xs p-1 rounded-md">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedCamera(cam);
+                            }}
+                            title={cam.name}
+                            className="p-1 rounded text-slate-300 hover:text-white hover:bg-white/20 transition-colors cursor-pointer"
+                          >
+                            <Maximize2 className="w-3.5 h-3.5" />
+                          </button>
                           {onUpdateCamera && (
                             <button
                               type="button"
@@ -1059,6 +1072,37 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Modal Flux Vidéo en Direct */}
+      {expandedCamera && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs"
+          onClick={() => setExpandedCamera(null)}
+        >
+          <div
+            className="w-full max-w-4xl rounded-2xl bg-slate-950 border border-slate-800 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 text-white">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold truncate">{expandedCamera.name}</div>
+                <div className="text-[11px] font-mono text-slate-400 truncate">
+                  {expandedCamera.entityId}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExpandedCamera(null)}
+                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="aspect-video w-full bg-black">
+              <CameraLiveFeed camera={expandedCamera} forceStream />
+            </div>
           </div>
         </div>
       )}

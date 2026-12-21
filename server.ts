@@ -2333,9 +2333,11 @@ function disarmSystem(actor: string, options?: { byGeo?: boolean }): void {
   broadcastSse('state_update', state);
 }
 
-function evaluateGeolocationLogic(): void {
+function evaluateGeolocationLogic(): string {
   const selectedPersons = state.zonesAndPersons?.selectedPersons || [];
-  if (selectedPersons.length === 0) return;
+  if (selectedPersons.length === 0) {
+    return 'Aucune personne suivie (cochez au moins une personne dans Zones & Personnes).';
+  }
 
   const homeZone =
     state.haZones.find((z) => z.entityId === (state.zonesAndPersons?.homeZoneId || 'zone.home')) ||
@@ -2346,7 +2348,9 @@ function evaluateGeolocationLogic(): void {
   const reminderDistance = Math.max(10, state.logics?.geoReminderDistanceMeters || 250);
 
   const tracked = state.haPersons.filter((p) => selectedPersons.includes(p.entityId));
-  if (tracked.length === 0) return;
+  if (tracked.length === 0) {
+    return 'Aucune personne suivie (cochez au moins une personne dans Zones & Personnes).';
+  }
 
   const withDistances = tracked.map((p) => {
     const dist =
@@ -2384,6 +2388,7 @@ function evaluateGeolocationLogic(): void {
   }
 
   const anyHome = withDistances.some((item) => item.isNearOrHome);
+  const allAway = withDistances.every((item) => item.isFarAway);
   if (!anyHome && geoDisarmedByAuto) {
     clearGeoRearmTimer();
     geoDisarmedByAuto = false;
@@ -2398,32 +2403,39 @@ function evaluateGeolocationLogic(): void {
     disarmSystem(`Géolocalisation (${nearest.person.name})`, { byGeo: true });
     geoDisarmedByAuto = true;
     scheduleGeoRearmHome();
-    return;
+    return `Désarmement automatique effectué (${nearest.person.name} détecté à domicile).`;
   }
 
-  if (
-    state.logics?.geoAutoArmEnabled &&
-    state.alarmState === 'disarmed' &&
-    withDistances.every((item) => item.isFarAway)
-  ) {
+  if (allAway) {
+    if (!state.logics?.geoAutoArmEnabled) {
+      return 'Toutes les personnes suivies sont absentes, mais l’armement automatique géolocalisé est désactivé dans Paramètres → Logiques.';
+    }
+    if (state.alarmState !== 'disarmed') {
+      return `Toutes les personnes suivies sont absentes, mais l’alarme est déjà en état « ${state.alarmState} » (l’armement auto ne s’active qu’à partir de Désarmé).`;
+    }
     const awayCfg = state.armModeConfigs.armed_away;
     const allowBypass = Boolean(state.logics?.bypassOpenSensors || awayCfg?.autoBypassOpen);
     const openBlocking = state.sensors.filter(
       (s) => s.triggered && !s.bypassed && !s.always24h && sensorAppliesToState(s, 'armed_away')
     );
     if (openBlocking.length > 0 && !allowBypass) {
+      const msg = `Personnes éloignées (>= ${reminderDistance}m), mais capteurs ouverts : ${openBlocking.map((s) => s.name).join(', ')}.`;
       appendEvent(
         'warning',
         'state_change',
         'Armement géolocalisé impossible',
-        `Personnes éloignées (>= ${reminderDistance}m), mais capteurs ouverts : ${openBlocking.map((s) => s.name).join(', ')}.`,
+        msg,
         'Logique Géolocalisation',
         true
       );
-      return;
+      return `Armement géolocalisé impossible : ${msg}`;
     }
     beginArming('armed_away', 'Géolocalisation auto', { skipTts: true });
+    return 'Armement automatique lancé en mode Absent.';
   }
+
+  const stillHome = withDistances.filter((item) => item.isNearOrHome).map((item) => item.person.name);
+  return `En attente : ${stillHome.join(', ')} encore présent(e)(s) dans le périmètre (${reminderDistance} m).`;
 }
 
 function sensorBehaviorInMode(sensor: AlarmSensor, mode: ArmMode): SensorModeBehavior {
@@ -4956,10 +4968,15 @@ async function startServer() {
       false,
       'user'
     );
-    evaluateGeolocationLogic();
+    const geoMsg = evaluateGeolocationLogic();
     saveState(state);
     broadcastSse('state_update', sanitizeStateForClient(state));
-    res.json({ ok: true, person, state: sanitizeStateForClient(state) });
+    res.json({ ok: true, message: geoMsg, person, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/ha/persons/:entityId/reset-simulation', (_req: Request, res: Response) => {
+    const geoMsg = evaluateGeolocationLogic();
+    res.json({ ok: true, message: geoMsg, state: sanitizeStateForClient(state) });
   });
 
   // Physical Keypads Configuration
