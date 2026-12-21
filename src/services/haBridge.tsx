@@ -529,6 +529,7 @@ export function mapHaPayloadToAlarmState(
     id: String(u.id || `pin_${idx}`),
     name: String(u.name || `Utilisateur ${idx + 1}`),
     code: '******',
+    revealedCode: u.revealed_code ? String(u.revealed_code) : undefined,
     role: (u.role as PinUser['role']) || 'resident',
     active: u.active !== false,
     lastUsedAt: u.last_used_at ? String(u.last_used_at) : undefined,
@@ -541,6 +542,7 @@ export function mapHaPayloadToAlarmState(
     id: String(g.id || `guest_${idx}`),
     name: String(g.name || `Invité ${idx + 1}`),
     code: '******',
+    revealedCode: g.revealed_code ? String(g.revealed_code) : undefined,
     category: (g.category as GuestCategory) || 'friend',
     deleteAfterFirstDisarm: Boolean(g.delete_after_first_disarm ?? g.deleteAfterFirstDisarm),
     validFrom: String(g.valid_from || g.validFrom || ''),
@@ -929,6 +931,10 @@ export async function dispatchHaApiCall(
     const m = url.match(/^\/api\/pins\/(.+)\/toggle$/);
     action = 'toggle_pin';
     payload = { id: decodeURIComponent(m![1]) };
+  } else if (url.match(/^\/api\/pins\/([^/]+)$/) && method === 'POST') {
+    const m = url.match(/^\/api\/pins\/([^/]+)$/);
+    action = 'update_pin';
+    payload = { id: decodeURIComponent(m![1]), ...obj };
   } else if (url.startsWith('/api/pins/') && method === 'DELETE') {
     action = 'delete_pin';
     payload = { id: decodeURIComponent(url.replace('/api/pins/', '')) };

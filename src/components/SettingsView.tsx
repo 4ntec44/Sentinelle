@@ -23,6 +23,7 @@ import {
   MapPin,
   Megaphone,
   Moon,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -89,6 +90,7 @@ export type SettingsSection =
 interface SettingsViewProps {
   system: AlarmSystemState;
   initialSection?: SettingsSection;
+  initialSensorCategory?: { category: SensorCategory; seq: number } | null;
   audioEnabled: boolean;
   onToggleAudio: () => void;
   pushPermission?: NotificationPermission;
@@ -125,6 +127,10 @@ interface SettingsViewProps {
     selectedKeypads?: string[];
   }) => Promise<void>;
   onAddPin: (name: string, code: string, role: PinUser['role']) => Promise<void>;
+  onUpdatePin: (
+    id: string,
+    patch: { name?: string; code?: string; role?: PinUser['role'] }
+  ) => Promise<void>;
   onTogglePin: (id: string) => Promise<void>;
   onDeletePin: (id: string) => Promise<void>;
   onAddGuest: (payload: Omit<GuestPinUser, 'id' | 'active' | 'createdAt' | 'lastUsedAt'>) => Promise<void>;
@@ -218,6 +224,7 @@ function sensorIcon(sensor: AlarmSensor) {
 export const SettingsView: React.FC<SettingsViewProps> = ({
   system,
   initialSection = 'modes',
+  initialSensorCategory = null,
   audioEnabled,
   onToggleAudio,
   onTogglePushMobile,
@@ -236,6 +243,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateSensorModeRules,
   onUpdateKeypadsConfig,
   onAddPin,
+  onUpdatePin,
   onTogglePin,
   onDeletePin,
   onAddGuest,
@@ -279,6 +287,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useEffect(() => {
     setSection(initialSection);
   }, [initialSection]);
+
+  useEffect(() => {
+    if (initialSensorCategory?.category) {
+      setFilter(initialSensorCategory.category);
+    }
+  }, [initialSensorCategory]);
 
   useEffect(() => {
     setExitDelay(system.exitDelaySec);
@@ -445,7 +459,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       const visibleFields = script.fields.filter((f) => !isScriptMessageField(f));
       for (const f of visibleFields) {
         if (initialValues && Object.prototype.hasOwnProperty.call(initialValues, f.name)) {
-          nextParams[f.name] = initialValues[f.name];
+          let initialVal = initialValues[f.name];
+          if (
+            isScriptSpeakerField(f) &&
+            typeof initialVal === 'string' &&
+            initialVal.trim() &&
+            !initialVal.trim().startsWith('media_player.')
+          ) {
+            const trimmedVal = initialVal.trim();
+            const rawLower = trimmedVal.toLowerCase();
+            const matchedSpeaker = system.speakers.find(
+              (sp) =>
+                sp.entityId === trimmedVal ||
+                sp.name.trim().toLowerCase() === rawLower
+            );
+            if (matchedSpeaker?.entityId) {
+              initialVal = matchedSpeaker.entityId;
+            }
+          }
+          nextParams[f.name] = initialVal;
         } else if (f.type === 'boolean') {
           nextParams[f.name] = f.defaultValue === 'true';
         } else {
@@ -456,11 +488,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setScriptDraftParams(nextParams);
       setScriptModalOpen(true);
     },
-    []
+    [system.speakers]
   );
 
   // Sensors state
-  const [filter, setFilter] = useState<SensorCategory>('opening');
+  const [filter, setFilter] = useState<SensorCategory>(
+    initialSensorCategory?.category ?? 'opening'
+  );
   const [query, setQuery] = useState('');
   const [showAddSensor, setShowAddSensor] = useState(false);
   const [polling, setPolling] = useState(false);
@@ -482,15 +516,61 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [customNotifyService, setCustomNotifyService] = useState('');
   const [duressNote, setDuressNote] = useState(system.duressConfig?.otherNote || '');
 
-  // Users state (never prefill plaintext duress/user codes)
+  // Users state (never prefill plaintext duress/user codes on creation)
   const [pinName, setPinName] = useState('');
   const [pinCode, setPinCode] = useState('');
   const [pinRole, setPinRole] = useState<PinUser['role']>('resident');
+  const [editingPinUser, setEditingPinUser] = useState<PinUser | null>(null);
+  const [editPinName, setEditPinName] = useState('');
+  const [editPinCode, setEditPinCode] = useState('');
+  const [editPinRole, setEditPinRole] = useState<PinUser['role']>('resident');
+  const [editPinError, setEditPinError] = useState<string | null>(null);
+  const [savingPinEdit, setSavingPinEdit] = useState(false);
   const [duressCode, setDuressCode] = useState('');
   const [rfidUid, setRfidUid] = useState('');
   const [rfidLabel, setRfidLabel] = useState('');
   const [rfidUser, setRfidUser] = useState('');
   const [rfidTargetMode, setRfidTargetMode] = useState<ArmMode>('armed_away');
+
+  const openEditPinModal = (user: PinUser) => {
+    setEditingPinUser(user);
+    setEditPinName(user.name);
+    setEditPinCode(user.revealedCode || '');
+    setEditPinRole(user.role);
+    setEditPinError(null);
+  };
+
+  const handleSavePinEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPinUser) return;
+    setEditPinError(null);
+    const trimmedName = editPinName.trim();
+    const trimmedCode = editPinCode.trim();
+    if (!trimmedName) {
+      setEditPinError(t('settings.guestsSection.errNameRequired'));
+      return;
+    }
+    if (trimmedCode && !/^\d{4,8}$/.test(trimmedCode)) {
+      setEditPinError(t('settings.guestsSection.errPinInvalid'));
+      return;
+    }
+    setSavingPinEdit(true);
+    try {
+      const patch: { name: string; code?: string; role: PinUser['role'] } = {
+        name: trimmedName,
+        role: editPinRole,
+      };
+      if (trimmedCode) {
+        patch.code = trimmedCode;
+      }
+      await onUpdatePin(editingPinUser.id, patch);
+      setEditingPinUser(null);
+    } catch (err) {
+      setEditPinError(err instanceof Error ? err.message : t('nav.actionImpossible'));
+    } finally {
+      setSavingPinEdit(false);
+    }
+  };
 
   // Logics numeric inputs
   const [intrusionDelayInput, setIntrusionDelayInput] = useState(
@@ -2240,6 +2320,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
+                      onClick={() => openEditPinModal(user)}
+                      aria-label={t('settings.usersSection.editAria', { name: user.name })}
+                      title={t('settings.usersSection.editPin')}
+                      className="min-h-[38px] min-w-[38px] rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 flex items-center justify-center cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void onTogglePin(user.id)}
                       className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
                     >
@@ -2259,6 +2348,101 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               ))}
             </div>
+
+            {editingPinUser && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+                <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
+                  <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+                        <KeyRound className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        {t('settings.usersSection.editPin')}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingPinUser(null)}
+                      className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={(e) => void handleSavePinEdit(e)} className="p-5 space-y-4">
+                    {editPinError && (
+                      <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                        {editPinError}
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        {t('settings.guestsSection.nameLabel')} *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={editPinName}
+                        onChange={(e) => setEditPinName(e.target.value)}
+                        placeholder={t('settings.usersSection.namePlaceholder')}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        {t('settings.guestsSection.pinLabel')}
+                      </label>
+                      <PasswordInput
+                        inputMode="numeric"
+                        value={editPinCode}
+                        onChange={(e) => setEditPinCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                        placeholder={t('settings.guestsSection.pinKeepPlaceholder')}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        {t('settings.usersSection.roleLabel')}
+                      </label>
+                      <SearchableSelect
+                        value={editPinRole}
+                        onChange={(val) => setEditPinRole(val as PinUser['role'])}
+                        searchPlaceholder={t('common.searchPlaceholder')}
+                        emptyText={t('common.noResults')}
+                        options={[
+                          { value: 'admin', label: t('settings.usersSection.roles.admin') },
+                          { value: 'resident', label: t('settings.usersSection.roles.resident') },
+                          { value: 'invite', label: t('settings.usersSection.roles.invite') },
+                        ]}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => setEditingPinUser(null)}
+                        className="px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={savingPinEdit}
+                        className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{savingPinEdit ? t('common.saving') : t('common.save')}</span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
           </section>
 
           {/* RFID Badges */}
@@ -3354,7 +3538,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             searchPlaceholder={t('common.searchPlaceholder')}
                             emptyText={t('common.noResults')}
                             options={system.speakers.map((sp) => ({
-                              value: sp.name,
+                              value: sp.entityId,
                               label: `${sp.name} (${sp.entityId})`,
                             }))}
                             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"

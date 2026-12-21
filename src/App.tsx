@@ -42,6 +42,10 @@ export default function App() {
   const [system, setSystem] = useState<AlarmSystemState | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('modes');
+  const [sensorCategoryNav, setSensorCategoryNav] = useState<{
+    category: SensorCategory;
+    seq: number;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [keypadError, setKeypadError] = useState<string | null>(null);
   const [toastError, setToastError] = useState<string | null>(null);
@@ -235,13 +239,21 @@ export default function App() {
   );
 
   const handleNavigateTab = useCallback(
-    (tab: TabKey, section?: SettingsSection) => {
+    (tab: TabKey, section?: SettingsSection, sensorCategory?: SensorCategory) => {
       if (isNonAdminUser && tab !== 'dashboard') {
         setActiveTab('dashboard');
         return;
       }
       if (tab === 'settings') {
         setSettingsSection(section ?? 'modes');
+        if (sensorCategory) {
+          setSensorCategoryNav((prev) => ({
+            category: sensorCategory,
+            seq: (prev?.seq ?? 0) + 1,
+          }));
+        } else {
+          setSensorCategoryNav(null);
+        }
       }
       setActiveTab(tab);
     },
@@ -441,6 +453,7 @@ export default function App() {
               <SettingsView
                 system={system}
                 initialSection={settingsSection}
+                initialSensorCategory={sensorCategoryNav}
                 audioEnabled={audioEnabled}
                 onToggleAudio={() => setAudioEnabled((prev) => !prev)}
                 pushPermission={permission}
@@ -500,6 +513,9 @@ export default function App() {
                 }
                 onAddPin={(name: string, code: string, role: PinUser['role']) =>
                   wrapAction(() => apiCall('/api/pins', { name, code, role }))
+                }
+                onUpdatePin={(id, patch) =>
+                  wrapAction(() => apiCall(`/api/pins/${encodeURIComponent(id)}`, patch))
                 }
                 onTogglePin={(id) =>
                   wrapAction(() => apiCall(`/api/pins/${id}/toggle`, {}))

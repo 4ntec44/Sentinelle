@@ -124,6 +124,8 @@ export interface PinUser {
   id: string;
   name: string;
   code: string;
+  revealedCode?: string;
+  codeEnc?: string;
   role: 'admin' | 'resident' | 'invite';
   active: boolean;
   lastUsedAt?: string;
@@ -219,6 +221,8 @@ export interface GuestPinUser {
   id: string;
   name: string;
   code: string;
+  revealedCode?: string;
+  codeEnc?: string;
   category: GuestCategory;
   deleteAfterFirstDisarm: boolean;
   validFrom: string;

@@ -122,7 +122,7 @@ export const GuestUsersSection: React.FC<GuestUsersSectionProps> = ({
   const openEditModal = (guest: GuestPinUser) => {
     setEditingId(guest.id);
     setName(guest.name);
-    setCode('');
+    setCode(guest.revealedCode || '');
     setCategory(guest.category || 'friend');
     setDeleteAfterFirstDisarm(Boolean(guest.deleteAfterFirstDisarm));
     setValidFrom(guest.validFrom || todayIsoDate());

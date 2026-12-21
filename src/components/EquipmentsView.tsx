@@ -48,11 +48,23 @@ function sensorCategoryIcon(category: SensorCategory, subtype?: TechnicalSubtype
   return <Flame className="w-4 h-4 text-red-600" />;
 }
 
+const DEFAULT_COLLAPSED_GROUPS: Record<string, boolean> = {
+  opening: true,
+  motion: true,
+  tamper: true,
+  technical: true,
+  cameras: true,
+  sirens: true,
+  speakers: true,
+};
+
 export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
   const { t, formatDateTime } = useI18n();
   const [groupFilter, setGroupFilter] = useState<EquipmentGroupKey>('all');
   const [query, setQuery] = useState('');
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(
+    DEFAULT_COLLAPSED_GROUPS
+  );
 
   const toggleGroupCollapse = (key: string) => {
     if (effectiveFilter !== 'all') return;

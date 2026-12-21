@@ -181,6 +181,48 @@ def _verify_pin_value(candidate: str | None, stored: str | None) -> bool:
     return hmac.compare_digest(cleaned, stored_str)
 
 
+def _encrypt_pin_for_admin(code: str, key_hex: str) -> str:
+    cleaned = str(code).strip()
+    if not _is_valid_pin_format(cleaned) or not key_hex:
+        return ""
+    try:
+        key = bytes.fromhex(key_hex)
+    except ValueError:
+        return ""
+    nonce = secrets.token_bytes(16)
+    pad = hashlib.sha256(key + nonce).digest()
+    plain = cleaned.encode("utf-8")
+    ct = bytes(b ^ pad[i] for i, b in enumerate(plain))
+    tag = hmac.new(key, nonce + ct, hashlib.sha256).hexdigest()[:16]
+    return f"enc1${nonce.hex()}${ct.hex()}${tag}"
+
+
+def _decrypt_pin_for_admin(enc: str | None, key_hex: str) -> str:
+    if not enc or not key_hex:
+        return ""
+    parts = str(enc).strip().split("$")
+    if len(parts) != 4 or parts[0] != "enc1":
+        return ""
+    try:
+        key = bytes.fromhex(key_hex)
+        nonce = bytes.fromhex(parts[1])
+        ct = bytes.fromhex(parts[2])
+        expected_tag = parts[3]
+    except ValueError:
+        return ""
+    actual_tag = hmac.new(key, nonce + ct, hashlib.sha256).hexdigest()[:16]
+    if not hmac.compare_digest(actual_tag, expected_tag):
+        return ""
+    pad = hashlib.sha256(key + nonce).digest()
+    if len(ct) > len(pad):
+        return ""
+    try:
+        decoded = bytes(b ^ pad[i] for i, b in enumerate(ct)).decode("utf-8")
+    except UnicodeDecodeError:
+        return ""
+    return decoded if _is_valid_pin_format(decoded) else ""
+
+
 class SentinelleCoordinator:
     """Gère l'état de l'alarme, capteurs, caméras, sirènes, TTS, push, RFID et logiques."""
 
@@ -263,6 +305,7 @@ class SentinelleCoordinator:
         self.pin_users: list[dict[str, Any]] = []
         self.guest_users: list[dict[str, Any]] = []
         self.guest_alert_recipients: list[str] = []
+        self._pin_cipher_key: str = ""
         self.duress_code: str = ""
         self.duress_config: dict[str, Any] = {
             "enabled": False,
@@ -616,6 +659,17 @@ class SentinelleCoordinator:
                 needs_pin_save = True
         generated_admin_pin: str | None = None
 
+        saved_cipher_key = str(saved.get("pin_cipher_key") or "").strip()
+        try:
+            valid_cipher_key = len(saved_cipher_key) == 64 and len(bytes.fromhex(saved_cipher_key)) == 32
+        except ValueError:
+            valid_cipher_key = False
+        if valid_cipher_key:
+            self._pin_cipher_key = saved_cipher_key
+        else:
+            self._pin_cipher_key = secrets.token_hex(32)
+            needs_pin_save = True
+
         self.guest_users = [dict(g) for g in saved.get("guest_users", [])]
         self.guest_alert_recipients = list(saved.get("guest_alert_recipients", []))
 
@@ -630,6 +684,7 @@ class SentinelleCoordinator:
                     "id": f"pin_{int(datetime.now().timestamp() * 1000)}",
                     "name": "Administrateur",
                     "code": _hash_pin(generated_admin_pin),
+                    "code_enc": _encrypt_pin_for_admin(generated_admin_pin, self._pin_cipher_key),
                     "role": "admin",
                     "active": True,
                 }
@@ -640,12 +695,16 @@ class SentinelleCoordinator:
         for u in self.pin_users:
             raw_code = str(u.get("code", "")).strip()
             if raw_code and not _is_pin_hashed(raw_code):
+                if _is_valid_pin_format(raw_code):
+                    u["code_enc"] = _encrypt_pin_for_admin(raw_code, self._pin_cipher_key)
                 u["code"] = _hash_pin(raw_code)
                 needs_pin_save = True
 
         for g in self.guest_users:
             raw_code = str(g.get("code", "")).strip()
             if raw_code and not _is_pin_hashed(raw_code):
+                if _is_valid_pin_format(raw_code):
+                    g["code_enc"] = _encrypt_pin_for_admin(raw_code, self._pin_cipher_key)
                 g["code"] = _hash_pin(raw_code)
                 needs_pin_save = True
 
@@ -839,6 +898,7 @@ class SentinelleCoordinator:
             "deleted_sensors": sorted(self.deleted_sensors),
             "siren_durations": self.siren_durations,
             "camera_overrides": self.camera_overrides,
+            "pin_cipher_key": self._pin_cipher_key,
             "pin_users": self.pin_users,
             "duress_code": self.duress_code,
             "duress_config": self.duress_config,
@@ -3203,6 +3263,54 @@ class SentinelleCoordinator:
             )
         )
 
+    def _is_script_speaker_field(self, field_name: str, field_label: str = "") -> bool:
+        n = self._normalize_field_key(field_name)
+        l = self._normalize_field_key(field_label)
+        return (
+            "enceinte" in n
+            or "speaker" in n
+            or "haut_parleur" in n
+            or "hautparleur" in n
+            or "enceinte" in l
+            or "speaker" in l
+            or "haut-parleur" in l
+            or "haut parleur" in l
+        )
+
+    def _resolve_script_speaker_entity(self, raw_value: str) -> str | None:
+        raw = str(raw_value or "").strip()
+        if not raw:
+            return None
+        if raw.startswith("media_player."):
+            return raw
+
+        raw_lower = raw.lower()
+        speakers_pool = (
+            self.custom_speakers
+            if getattr(self, "custom_speakers", None) is not None
+            else self._get_speakers_detail()
+        ) or []
+        for sp in speakers_pool:
+            if not isinstance(sp, dict):
+                continue
+            sp_name = str(sp.get("name") or "").strip()
+            sp_eid = str(sp.get("entity_id") or sp.get("entityId") or "").strip()
+            if not sp_eid:
+                continue
+            if raw == sp_eid or (sp_name and raw_lower == sp_name.lower()):
+                return sp_eid
+
+        hass_obj = getattr(self, "hass", None)
+        states_obj = getattr(hass_obj, "states", None) if hass_obj is not None else None
+        if states_obj is not None and hasattr(states_obj, "async_all"):
+            for st in states_obj.async_all("media_player"):
+                st_eid = str(getattr(st, "entity_id", "") or "").strip()
+                attrs = getattr(st, "attributes", None) or {}
+                friendly = str(attrs.get("friendly_name") or "").strip()
+                if st_eid and (raw == st_eid or (friendly and raw_lower == friendly.lower())):
+                    return st_eid
+        return None
+
     def _build_custom_script_payload(
         self,
         title: str,
@@ -3239,6 +3347,7 @@ class SentinelleCoordinator:
             (s for s in self._available_scripts if s.get("entity_id") == canonical_script_id),
             None,
         )
+        speaker_keys: set[str] = set()
         if script_meta and script_meta.get("fields"):
             for field in script_meta.get("fields") or []:
                 f_name = str(field.get("name") or "")
@@ -3246,6 +3355,8 @@ class SentinelleCoordinator:
                 if not f_name:
                     continue
                 norm_fn = self._normalize_field_key(f_name)
+                if self._is_script_speaker_field(f_name, f_label):
+                    speaker_keys.add(f_name)
                 if self._is_script_message_field(f_name, f_label):
                     payload[f_name] = message
                 elif norm_fn in ("critical", "critique", "urgent", "urgence"):
@@ -3261,6 +3372,36 @@ class SentinelleCoordinator:
                     payload[key_str] = message
                 elif notification_uniquement is not None and self._is_script_notif_only_field(key_str):
                     payload[key_str] = bool(notification_uniquement)
+
+        for key in list(payload.keys()):
+            key_str = str(key)
+            if key_str not in speaker_keys and not self._is_script_speaker_field(key_str):
+                continue
+            raw_speaker = payload.get(key)
+            if raw_speaker is None:
+                payload.pop(key, None)
+                continue
+            raw_speaker_str = str(raw_speaker).strip()
+            if raw_speaker_str.startswith("media_player."):
+                payload[key] = raw_speaker_str
+                continue
+            resolved_eid = self._resolve_script_speaker_entity(raw_speaker_str)
+            if resolved_eid:
+                if resolved_eid != raw_speaker_str:
+                    _LOGGER.warning(
+                        "Champ script '%s' : enceinte '%s' résolue vers '%s' ; réenregistrez la configuration du script.",
+                        key_str,
+                        raw_speaker_str,
+                        resolved_eid,
+                    )
+                payload[key] = resolved_eid
+            else:
+                _LOGGER.warning(
+                    "Champ script '%s' : enceinte '%s' introuvable dans Sentinelle ; champ omis pour utiliser la valeur par défaut du script.",
+                    key_str,
+                    raw_speaker_str,
+                )
+                payload.pop(key, None)
         return payload
 
     async def _async_send_notify_services(
@@ -3729,6 +3870,8 @@ class SentinelleCoordinator:
             name = str(payload.get("name") or "").strip()
             code = str(payload.get("code") or "").strip()
             role = str(payload.get("role") or "resident")
+            if role not in ("admin", "resident", "invite"):
+                role = "resident"
             if not name or not _is_valid_pin_format(code):
                 return False, "Nom et code PIN numérique (4 à 8 chiffres) requis."
             if self._is_pin_in_use(code):
@@ -3738,11 +3881,48 @@ class SentinelleCoordinator:
                     "id": f"pin_{int(datetime.now().timestamp() * 1000)}",
                     "name": name,
                     "code": _hash_pin(code),
+                    "code_enc": _encrypt_pin_for_admin(code, self._pin_cipher_key),
                     "role": role,
                     "active": True,
                 }
             )
             self._append_event("info", "Utilisateur PIN ajouté", name, "Sécurité", "pin_auth")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "update_pin":
+            pid = str(payload.get("id") or "")
+            target = next(
+                (u for idx, u in enumerate(self.pin_users) if str(u.get("id") or f"pin_{idx}") == pid),
+                None,
+            )
+            if not target:
+                return False, "Utilisateur introuvable."
+            if "name" in payload:
+                new_name = str(payload.get("name") or "").strip()
+                if not new_name:
+                    return False, "Le nom est requis."
+                target["name"] = new_name
+            raw_code = str(payload.get("code") or "").strip()
+            if raw_code and raw_code != "******":
+                if not _is_valid_pin_format(raw_code):
+                    return False, "Le code PIN doit contenir entre 4 et 8 chiffres."
+                if self._is_pin_in_use(raw_code, exclude_pin_id=pid):
+                    return False, "Ce code PIN est déjà utilisé."
+                target["code"] = _hash_pin(raw_code)
+                target["code_enc"] = _encrypt_pin_for_admin(raw_code, self._pin_cipher_key)
+            if "role" in payload:
+                new_role = str(payload.get("role") or "").strip()
+                if new_role in ("admin", "resident", "invite"):
+                    target["role"] = new_role
+            self._append_event(
+                "info",
+                f"Utilisateur PIN modifié : {target.get('name', 'Utilisateur')}",
+                "Informations ou code PIN mis à jour par l'administrateur.",
+                "Sécurité & Accès",
+                "pin_auth",
+            )
             self._notify_entities()
             await self._async_save()
             return True, "OK"
@@ -3842,6 +4022,7 @@ class SentinelleCoordinator:
                 "id": f"guest_{int(datetime.now().timestamp() * 1000)}",
                 "name": name,
                 "code": _hash_pin(code),
+                "code_enc": _encrypt_pin_for_admin(code, self._pin_cipher_key),
                 "category": cat,
                 "delete_after_first_disarm": bool(payload.get("deleteAfterFirstDisarm") or payload.get("delete_after_first_disarm")),
                 "valid_from": valid_from,
@@ -3880,6 +4061,7 @@ class SentinelleCoordinator:
                 if self._is_pin_in_use(new_code, exclude_guest_id=gid):
                     return False, "Ce code PIN est déjà utilisé."
                 target["code"] = _hash_pin(new_code)
+                target["code_enc"] = _encrypt_pin_for_admin(new_code, self._pin_cipher_key)
             if "category" in patch and str(patch["category"]) in ("friend", "cleaner", "babysitter", "works", "family"):
                 target["category"] = str(patch["category"])
             if "deleteAfterFirstDisarm" in patch or "delete_after_first_disarm" in patch:
@@ -4664,6 +4846,7 @@ class SentinelleCoordinator:
                 "id": str(u.get("id") or f"pin_{idx}"),
                 "name": str(u.get("name", f"Utilisateur {idx + 1}")),
                 "code": "******",
+                "revealed_code": _decrypt_pin_for_admin(u.get("code_enc"), self._pin_cipher_key),
                 "role": str(u.get("role", "resident")),
                 "active": bool(u.get("active", True)),
                 "last_used_at": u.get("last_used_at"),
@@ -4676,6 +4859,7 @@ class SentinelleCoordinator:
                 "id": str(g.get("id") or f"guest_{idx}"),
                 "name": str(g.get("name", f"Invité {idx + 1}")),
                 "code": "******",
+                "revealed_code": _decrypt_pin_for_admin(g.get("code_enc"), self._pin_cipher_key),
                 "category": str(g.get("category", "friend")),
                 "delete_after_first_disarm": bool(g.get("delete_after_first_disarm") or g.get("deleteAfterFirstDisarm")),
                 "valid_from": str(g.get("valid_from") or g.get("validFrom") or ""),

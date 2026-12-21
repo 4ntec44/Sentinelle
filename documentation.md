@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.8)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.10)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -56,7 +56,8 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
 - **Bouton `X`** : efface instantanément le code en cours de saisie (remplace l’ancien bouton « Armer »).
 - **Bascule directe entre modes** : si l’alarme est déjà armée (ex. **Présent**), taper le code puis cliquer sur **Nuit** ou **Absent** bascule immédiatement sans passer par un désarmement et sans délai de sortie.
 - **Bouton `Panic`** : affiché pleine largeur juste après les touches `Efface`, `0` et `X` (avant le lecteur Badge RFID / NFC), déclenche immédiatement l’alarme (`is_24h=True`, sirènes selon politique `all`, alertes push/TTS et journalisation).
-- **Affichage pleine largeur** : l’interface s’étend sur toute la largeur disponible de la fenêtre sur tous les onglets.
+- **Affichage pleine largeur & vue Mobile** : l’interface s’étend sur toute la largeur disponible de la fenêtre sur tous les onglets. Sur **mobile**, le **clavier PIN / RFID** est automatiquement placé juste en dessous du **bloc d’état de l’alarme** (2e position sur l’écran) afin d’offrir un accès immédiat au clavier.
+- **Accès filtré aux capteurs depuis les 4 cadres** : cliquer sur **Ouvertures**, **Mouvements**, **Sabotage 24h** ou **Techniques 24h** (ainsi que sur un capteur affiché dans *État des capteurs*) ouvre *Paramètres → Capteurs* directement **filtré sur la catégorie sélectionnée**.
 - **Widget « État des capteurs »** : affiche les capteurs actifs sous le terme **détection** (et non « erreur ») afin de distinguer clairement les déclenchements normaux ou alertes de capteur.
 
 ### Conséquences en cas d’erreur ou d’accès particulier
@@ -70,7 +71,7 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
 
 ## 3. Onglet Équipements
 
-- **Bouton global `Réduire / Développer`** : plie ou déplie d’un seul clic toutes les catégories de capteurs.
+- **Catégories réduites par défaut & bouton global `Réduire / Développer`** : à l’ouverture de l’onglet, toutes les catégories d’équipements sont **réduites par défaut** pour une lecture synthétique ; cliquez sur l’en-tête d’une catégorie pour l’ouvrir ou utilisez le bouton global pour tout déplier/replier d’un clic.
 - **Affichage de la pièce réelle** : pour chaque capteur, le nom de la pièce/zone est résolu depuis les registres Home Assistant (entité → appareil → zone). Les mentions génériques (ex. `Home Assistant`) ou clés techniques brutes sont masquées.
 - **Dernière interrogation** : affiche l’horodatage réel de la dernière scrutation du capteur (`lastPolledAt`), avec repli automatique sur la date de dernier changement d’état (`lastChanged`) si nécessaire.
 - **Actions rapides** :
@@ -203,7 +204,7 @@ Cet onglet est placé immédiatement après **Capteurs**.
 - **Si le script n’attend aucun paramètre visible** : la sélection est enregistrée directement, **aucune modale ne s’ouvre**.
 - **Si le script attend des paramètres d’entrée visibles** : une modale s’ouvre automatiquement pour les renseigner (vous pouvez la rouvrir ensuite via *Configurer les paramètres*).
   - **Champs « Message » / « Message d’alerte »** : ils sont **volontairement masqués** dans la modale et **automatiquement remplis** à chaque évènement par le texte généré depuis les **règles d’annonces automatiques** du même onglet (ou la raison de l’alerte si aucune règle spécifique ne s’applique).
-  - **Champs « Enceinte »** : présentés automatiquement sous forme de **menu déroulant** proposant les enceintes configurées dans **Hauts-parleurs Connectés** (si aucune enceinte n’est encore ajoutée, un message vous invite à les configurer d’abord).
+  - **Champs « Enceinte »** : présentés automatiquement sous forme de **menu déroulant** proposant les enceintes configurées dans **Hauts-parleurs Connectés** (`nom (entity_id)`, enregistrant l’`entity_id` réel ; si aucune enceinte n’est encore ajoutée, un message vous invite à les configurer d’abord). À l’exécution, toute ancienne valeur ne commençant pas par `media_player.` est automatiquement résolue par son nom affiché ou son `entity_id` dans `custom_speakers` (avec avertissement dans les logs) ou omise si introuvable afin de laisser la valeur par défaut du script.
   - **Injection automatique & résilience des scripts** : l’identifiant est normalisé avec le préfixe `script.`, la description du script est actualisée à la demande si le cache initial est vide, et les champs reconnus (`message`, `titre`/`title`, `critique`/`critical`/`urgent`/`urgence`, ainsi que les champs de mode silencieux contenant `notification_uniquement`, `notif_only`, `notification_seule`, `notification_only`, `notif_seule`, `silencieux` ou `silent`) sont renseignés automatiquement (avec secours sur les clés correspondantes des paramètres configurés). En cas d’échec d’un script, Sentinelle bascule vers les services `notify.*` configurés.
 - **Bouton « Envoyer notification test »** : exécute immédiatement la méthode active (notification par défaut ou script personnalisé avec `notification_uniquement=True`) en mode bloquant afin de valider réellement la configuration, et affiche le message exact de confirmation ou d’erreur retourné par Home Assistant (sans masquer les échecs ni les cibles manquantes).
 
@@ -237,19 +238,19 @@ Cet onglet permet de définir où sont enregistrés les flux vidéo et captures 
 
 ### Codes PIN utilisateurs (résidents / administrateurs)
 - **Initialisation sécurisée** : le code par défaut `1234` est supprimé et les champs PIN/contrainte en clair ont été retirés de l’assistant d’options (toute ancienne valeur d’option est ignorée et n’écrase jamais les codes de l’interface). S’il n’existe aucun utilisateur PIN au démarrage, Sentinelle génère un code administrateur aléatoire de **6 chiffres** (via `secrets`) et l’affiche **une seule fois** dans une `persistent_notification`. Si un utilisateur actif utilise encore `1234`, une notification d’avertissement est créée.
-- **Ajout** : nom, code PIN (4 à 8 chiffres), rôle (**Admin**, **Résident**, **Invité**). Unicité globale : un même code ne peut pas être utilisé à la fois par un utilisateur, un invité ou le code sous contrainte.
-- **Stockage & masquage** : tous les codes (utilisateurs, invités et contrainte) sont stockés hachés en **PBKDF2-HMAC-SHA256** (`pbkdf2$iter$sel$hash`, sel aléatoire, 20 000 itérations) et comparés via `hmac.compare_digest`. Les anciens codes en clair sont acceptés puis migrés automatiquement au démarrage. Les codes restent toujours masqués (`******`) dans l’interface.
+- **Ajout & Modification** : nom, code PIN (4 à 8 chiffres), rôle (**Admin**, **Résident**, **Invité**). Chaque ligne dispose désormais d’un bouton **Modifier** (icône crayon) ouvrant une modale permettant de modifier le nom, le rôle et le code PIN. Unicité globale : un même code ne peut pas être utilisé à la fois par un utilisateur, un invité ou le code sous contrainte.
+- **Stockage, masquage & révélation en modification** : tous les codes (utilisateurs, invités et contrainte) sont stockés hachés en **PBKDF2-HMAC-SHA256** (`pbkdf2$iter$sel$hash`, sel aléatoire, 20 000 itérations) et comparés via `hmac.compare_digest`. Les codes restent toujours masqués (`******`) dans les listes et ne sont jamais renvoyés aux utilisateurs non administrateurs. Côté administrateur, une copie chiffrée localement permet de pré-remplir le code existant **masqué par défaut** dans la modale de modification (utilisateur ou invité) tout en permettant de le **révéler** via le bouton œil (pour les anciens codes antérieurs à la v1.4.10 uniquement hachés, laisser le champ vide conserve le code actuel jusqu’à sa prochaine mise à jour).
 - **Protection du dernier accès** : il est impossible de supprimer ou de désactiver le dernier PIN actif.
 - **Suspendre / Activer** : désactive temporairement un code sans le supprimer.
 - **Supprimer** : révoque définitivement l’accès.
 
 ### Gestion des invités temporaires
-Accessible via le bouton d’ajout ouvrant une modale dédiée :
+Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant une modale dédiée :
 
 | Champ | Rôle et conséquence |
 | :--- | :--- |
 | **Nom** | Identifie l’invité dans le journal (ex. *Invité Marie (Aide ménagère)*). |
-| **Code PIN** | Code d’armement/désarmement propre à cet invité (masqué après création). |
+| **Code PIN** | Code d’armement/désarmement propre à cet invité (toujours affiché `******` dans la liste ; lors de la modification, pré-rempli **masqué par défaut** avec bouton œil pour le révéler ou le modifier). |
 | **Catégorie** | *Ami*, *Aide ménagère*, *Baby sitter*, *Travaux* ou *Famille* (affichée dans le journal et les alertes). |
 | **Détruire après le 1er désarmement** | Si coché, le code est **immédiatement supprimé** de la centrale juste après son premier désarmement valide. |
 | **Valide du / au** | Calendriers de début et de fin (`jj/mm/aaaa`). Dès que la date de fin est dépassée, le code est **supprimé automatiquement**. |

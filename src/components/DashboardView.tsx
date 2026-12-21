@@ -18,7 +18,7 @@ import {
   VolumeX,
   Wrench,
 } from 'lucide-react';
-import type { AlarmSensor, AlarmState, AlarmSystemState, ArmMode } from '../types/alarm';
+import type { AlarmSensor, AlarmState, AlarmSystemState, ArmMode, SensorCategory } from '../types/alarm';
 import { useI18n } from '../translations';
 import { KeypadPanel } from './KeypadPanel';
 import type { SettingsSection } from './SettingsView';
@@ -36,7 +36,8 @@ interface DashboardViewProps {
   onTriggerSensor: (id: string, active: boolean) => Promise<void>;
   onNavigateTab: (
     tab: 'dashboard' | 'equipments' | 'journal' | 'settings' | 'ha',
-    section?: SettingsSection
+    section?: SettingsSection,
+    sensorCategory?: SensorCategory
   ) => void;
   busy: boolean;
   keypadError: string | null;
@@ -218,9 +219,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const healthySensors = totalSensors - errorSensors.length;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 items-start">
+    <div className="flex flex-col lg:grid lg:grid-cols-4 gap-5 items-start">
       {/* COLONNE 1 (1/4) : Carrousel Caméras -> Santé Capteurs -> Journal Temps Réel */}
-      <div className="lg:col-span-1 order-3 lg:order-1 flex flex-col gap-5">
+      <div className="w-full lg:col-span-1 order-4 lg:order-1 flex flex-col gap-5">
         {/* 1. Carte Carrousel des Caméras */}
         <section
           className={`rounded-2xl bg-white border p-4 space-y-3 transition-colors ${
@@ -417,7 +418,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     key={sensor.id}
                     type="button"
-                    onClick={() => onNavigateTab('settings', 'sensors')}
+                    onClick={() => onNavigateTab('settings', 'sensors', sensor.category)}
                     className="w-full rounded-lg bg-white border border-red-200 px-2.5 py-2 text-left flex items-center justify-between gap-2 hover:bg-red-50/40 transition-colors cursor-pointer"
                   >
                     <span className="text-xs font-medium text-slate-900 truncate">
@@ -508,10 +509,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
       </div>
 
-      {/* COLONNE 2 (2/4) : Informations générales du système */}
-      <div className="lg:col-span-2 order-1 lg:order-2 flex flex-col gap-5">
+      {/* COLONNE 2 (2/4) : Informations générales du système (mobile: contents pour placer le clavier juste sous l'état) */}
+      <div className="contents lg:flex lg:col-span-2 lg:order-2 lg:flex-col lg:gap-5">
         {/* Primary Status Anchor */}
-        <div className={`rounded-2xl border p-6 transition-colors ${vis.badgeBg}`}>
+        <div className={`w-full order-1 lg:order-none rounded-2xl border p-6 transition-colors ${vis.badgeBg}`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-4 min-w-0">
               <div className="mt-0.5">{vis.icon}</div>
@@ -611,10 +612,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* 4-Column Sensor Category Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="w-full order-3 lg:order-none grid grid-cols-2 sm:grid-cols-4 gap-3">
           <button
             type="button"
-            onClick={() => onNavigateTab('settings', 'sensors')}
+            onClick={() => onNavigateTab('settings', 'sensors', 'opening')}
             className="rounded-xl bg-white border border-slate-200 p-4 text-left hover:border-slate-300 transition-colors cursor-pointer"
           >
             <div className="flex items-center justify-between text-slate-500">
@@ -633,7 +634,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <button
             type="button"
-            onClick={() => onNavigateTab('settings', 'sensors')}
+            onClick={() => onNavigateTab('settings', 'sensors', 'motion')}
             className="rounded-xl bg-white border border-slate-200 p-4 text-left hover:border-slate-300 transition-colors cursor-pointer"
           >
             <div className="flex items-center justify-between text-slate-500">
@@ -652,7 +653,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <button
             type="button"
-            onClick={() => onNavigateTab('settings', 'sensors')}
+            onClick={() => onNavigateTab('settings', 'sensors', 'tamper')}
             className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
               tamperCount > 0
                 ? 'bg-red-50 border-red-300'
@@ -675,7 +676,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <button
             type="button"
-            onClick={() => onNavigateTab('settings', 'sensors')}
+            onClick={() => onNavigateTab('settings', 'sensors', 'technical')}
             className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
               techAlertCount > 0
                 ? 'bg-red-50 border-red-300'
@@ -698,7 +699,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Arming Modes Coverage & Quick Sensor Test Bar */}
-        <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+        <div className="w-full order-3 lg:order-none rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
@@ -796,7 +797,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* COLONNE 3 (1/4) : Clavier PIN & Lecteur RFID */}
-      <div className="lg:col-span-1 order-2 lg:order-3">
+      <div className="w-full lg:col-span-1 order-2 lg:order-3">
         <KeypadPanel
           alarmState={system.alarmState}
           armModeConfigs={system.armModeConfigs}

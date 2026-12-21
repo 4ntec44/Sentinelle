@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.8`  
+**Version :** `1.4.10`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
@@ -44,7 +44,10 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
 - **Modes d’armement, capteurs & claviers physiques** :
   - Modes **Présent**, **Absent** et **Nuit** avec temporisations de sortie/entrée, politique de sirènes conditionnelle et auto-contournement par mode.
   - **Batterie et signal réels** : lecture directe des attributs du capteur et des entités sœurs du même appareil Home Assistant (aucune valeur fictive à `100%` lorsqu’un capteur ne remonte pas de batterie ou de signal).
-  - Onglet **Équipements** : bouton **Réduire/Développer** global, affichage du nom réel de la pièce/zone Home Assistant (résolu via les registres entité/appareil/zone) et **dernière interrogation** fiable (horodatage de scrutation ou dernier changement d’état).
+  - **Tableau de bord ergonomique** :
+    - Sur **mobile**, le **clavier PIN / RFID** s’affiche automatiquement en 2e position juste sous le **bloc d’état de l’alarme**.
+    - Les 4 cadres cliquables (**Ouvertures**, **Mouvements**, **Sabotage 24h**, **Techniques 24h**) ainsi que les capteurs en alerte ouvrent directement *Paramètres → Capteurs* **pré-filtrés sur la catégorie correspondante**.
+  - Onglet **Équipements** : toutes les catégories sont **réduites par défaut** à l’ouverture avec bouton **Réduire/Développer** global, affichage du nom réel de la pièce/zone Home Assistant (résolu via les registres entité/appareil/zone) et **dernière interrogation** fiable (horodatage de scrutation ou dernier changement d’état).
   - **Capteurs de sabotage** : sélection du comportement par mode incluant le mode **Désarmé** (pratique pour le changement de piles sans déclenchement intempestif).
   - **Capteurs techniques** : filtrage strict selon le sous-type sélectionné (ex. détecteur de fumée = capteurs `smoke` uniquement).
   - **Claviers physiques déportés** : activation On/Off et sélection multi-périphériques parmi les claviers/panneaux déclarés dans Home Assistant.
@@ -67,7 +70,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
     - **Script personnalisé de notification** : sélection de n’importe quel script Home Assistant dans une liste déroulante avec recherche.
       - Ouverture automatique d’une modale de configuration **uniquement si le script attend des paramètres d’entrée visibles**.
       - Les champs **Message** / **Message d’alerte** sont automatiquement masqués et alimentés dynamiquement par le texte issu des **règles d’annonces automatiques** du même onglet (avec normalisation `script.`, injection automatique des champs `titre`, `critique` et des variantes silencieuses `notification_uniquement` / `notification_seule` / `notification_only` / `notif_only` / `notif_seule` / `silencieux` / `silent`, et actualisation à la demande des descriptions si le cache de démarrage est vide).
-      - Tout champ **Enceinte** propose automatiquement un menu déroulant des enceintes enregistrées dans **Hauts-parleurs Connectés**.
+      - Tout champ **Enceinte** propose automatiquement un menu déroulant des enceintes enregistrées dans **Hauts-parleurs Connectés** (enregistrant directement leur `entity_id`, avec résolution automatique d’éventuels anciens libellés via `custom_speakers` ou suppression du champ si introuvable afin de conserver la valeur par défaut du script).
     - **Notification de test fiable** : exécution bloquante avec délai d’attente et affichage direct du message réel de succès ou d’erreur retourné par Home Assistant (service ou script introuvable, aucune cible sélectionnée ou échec d’appel).
     - **Bascule de secours & respect du commutateur global** : bascule automatique entre script personnalisé et services `notify.*` en cas d’échec ; le serveur compagnon respecte également l’interrupteur push global (hors alertes forcées).
 - **Stockage des enregistrements (Local, WebDAV, FTP)** :
@@ -78,10 +81,10 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Lors d’un déclenchement d’alarme, seules les caméras autorisées pour le mode actif enregistrent (dans la limite de la durée maximale configurée) et répliquent les vidéos et captures vers **toutes les destinations activées**.
 - **Utilisateurs, Sécurité PIN, Invités temporaires & Code sous contrainte** :
   - **Aucun code par défaut `1234`** : les champs PIN/contrainte en clair ont été retirés de l’assistant d’options Home Assistant (toute ancienne valeur d’option est ignorée). S’il n’existe aucun utilisateur PIN au démarrage, un code administrateur aléatoire de 6 chiffres est généré via `secrets` et affiché **une seule fois** dans une `persistent_notification`. Un avertissement s’affiche si un utilisateur actif utilise encore `1234`.
-  - **Hachage & unicité** : tous les codes (utilisateurs, invités et contrainte) sont stockés hachés en **PBKDF2-HMAC-SHA256** (`pbkdf2$iter$sel$hash`, comparaison en temps constant `hmac.compare_digest`), avec migration automatique des anciens codes en clair au démarrage. Validation stricte (4 à 8 chiffres, unicité globale) et impossibilité de supprimer ou désactiver le dernier PIN actif.
+  - **Hachage, modification & révélation sécurisée** : tous les codes (utilisateurs, invités et contrainte) sont stockés hachés en **PBKDF2-HMAC-SHA256** (`pbkdf2$iter$sel$hash`, comparaison en temps constant `hmac.compare_digest`), avec migration automatique des anciens codes en clair au démarrage. Validation stricte (4 à 8 chiffres, unicité globale) et impossibilité de supprimer ou désactiver le dernier PIN actif. Les **Codes PIN utilisateurs** sont désormais **modifiables** (nom, code PIN, rôle) via une modale dédiée, et le code PIN défini (utilisateur ou invité) est pré-rempli **masqué par défaut** dans la modale d’édition avec bouton œil pour le **révéler** côté administrateur (chiffrement local dédié).
   - **Verrouillage anti-force brute** : après **5 faux codes en 5 minutes** pour un compte utilisateur (ou le contexte partagé sans utilisateur), ou **20 échecs globaux en 5 minutes** tous utilisateurs confondus, les actions par code PIN sont verrouillées pendant **5 minutes** (**code sous contrainte compris** ; évènement `warning` à chaque échec, évènement et push `critical` au verrouillage, remise à zéro sur code valide). Les actions sans code (badge RFID, géolocalisation, planification) ne sont jamais bloquées.
   - Badges **RFID / NFC** (`tag_scanned`) avec **mode cible configurable par badge** (**Présent**, **Absent**, **Nuit**).
-  - **Gestion des invités** via modale complète : nom, code PIN, catégorie (*Ami*, *Aide ménagère*, *Baby sitter*, *Travaux*, *Famille*), option de **destruction après le 1er désarmement**, plage de dates via calendrier (`jj/mm/aaaa`), plage horaire optionnelle (24h/24 si vide) et jours de la semaine autorisés.
+  - **Gestion des invités** via modale complète : nom, code PIN (révélable en édition), catégorie (*Ami*, *Aide ménagère*, *Baby sitter*, *Travaux*, *Famille*), option de **destruction après le 1er désarmement**, plage de dates via calendrier (`jj/mm/aaaa`), plage horaire optionnelle (24h/24 si vide) et jours de la semaine autorisés.
   - Purge automatique des codes invités expirés (en heure locale Home Assistant) et **notification mobile prioritaire aux destinataires configurés** si un code invité (y compris expiré le jour même) est utilisé en dehors de sa période autorisée, même lorsque le mode script personnalisé est actif.
   - **Code de désactivation sous contrainte** : désarme silencieusement tout en déclenchant une alerte **push critique réelle** (`notification_uniquement: true` sur script personnalisé, priorité Android `high`/`alarm_stream`, iOS `interruption-level: critical`).
 - **Logiques avancées, Géolocalisation & Planification** :

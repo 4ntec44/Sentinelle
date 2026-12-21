@@ -50,6 +50,7 @@ const __dirname = path.dirname(__filename);
 const DATA_DIR = path.join(__dirname, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'alarm-state.json');
 const SECRET_FILE = path.join(DATA_DIR, 'ha-secret.json');
+const PIN_CIPHER_FILE = path.join(DATA_DIR, 'pin-cipher.key');
 const PORT = Number(process.env.PORT || 3000);
 
 if (!fs.existsSync(DATA_DIR)) {
@@ -97,6 +98,82 @@ function hashPin(code: string, iterations = PIN_PBKDF2_ITERATIONS): string {
     .pbkdf2Sync(cleaned, Buffer.from(saltHex, 'hex'), iterations, 32, 'sha256')
     .toString('hex');
   return `pbkdf2$${iterations}$${saltHex}$${digestHex}`;
+}
+
+let cachedPinCipherKey: Buffer | null = null;
+function getPinCipherKey(): Buffer {
+  if (cachedPinCipherKey) return cachedPinCipherKey;
+  try {
+    if (fs.existsSync(PIN_CIPHER_FILE)) {
+      const hex = fs.readFileSync(PIN_CIPHER_FILE, 'utf-8').trim();
+      if (/^[0-9a-f]{64}$/i.test(hex)) {
+        cachedPinCipherKey = Buffer.from(hex, 'hex');
+        return cachedPinCipherKey;
+      }
+    }
+  } catch {
+    // Fall through to key generation
+  }
+  const key = crypto.randomBytes(32);
+  try {
+    fs.writeFileSync(PIN_CIPHER_FILE, key.toString('hex'), 'utf-8');
+  } catch {
+    // Ignore write failure in read-only env
+  }
+  cachedPinCipherKey = key;
+  return cachedPinCipherKey;
+}
+
+function encryptPinForAdmin(code: string): string {
+  const cleaned = code.trim();
+  if (!isValidPinFormat(cleaned)) return '';
+  const key = getPinCipherKey();
+  const nonce = crypto.randomBytes(16);
+  const pad = crypto.createHash('sha256').update(Buffer.concat([key, nonce])).digest();
+  const plain = Buffer.from(cleaned, 'utf-8');
+  const ct = Buffer.alloc(plain.length);
+  for (let i = 0; i < plain.length; i++) {
+    ct[i] = plain[i] ^ pad[i];
+  }
+  const tag = crypto
+    .createHmac('sha256', key)
+    .update(Buffer.concat([nonce, ct]))
+    .digest('hex')
+    .slice(0, 16);
+  return `enc1$${nonce.toString('hex')}$${ct.toString('hex')}$${tag}`;
+}
+
+function decryptPinForAdmin(enc: unknown): string | undefined {
+  if (typeof enc !== 'string' || !enc) return undefined;
+  const parts = enc.trim().split('$');
+  if (parts.length !== 4 || parts[0] !== 'enc1') return undefined;
+  try {
+    const key = getPinCipherKey();
+    const nonce = Buffer.from(parts[1], 'hex');
+    const ct = Buffer.from(parts[2], 'hex');
+    const expectedTag = parts[3];
+    const actualTag = crypto
+      .createHmac('sha256', key)
+      .update(Buffer.concat([nonce, ct]))
+      .digest('hex')
+      .slice(0, 16);
+    if (
+      actualTag.length !== expectedTag.length ||
+      !crypto.timingSafeEqual(Buffer.from(actualTag), Buffer.from(expectedTag))
+    ) {
+      return undefined;
+    }
+    const pad = crypto.createHash('sha256').update(Buffer.concat([key, nonce])).digest();
+    if (ct.length > pad.length) return undefined;
+    const plain = Buffer.alloc(ct.length);
+    for (let i = 0; i < ct.length; i++) {
+      plain[i] = ct[i] ^ pad[i];
+    }
+    const decoded = plain.toString('utf-8');
+    return isValidPinFormat(decoded) ? decoded : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function verifyPinValue(candidate: unknown, stored: unknown): boolean {
@@ -1117,6 +1194,7 @@ function loadState(): AlarmSystemState {
             id: uid('pin'),
             name: 'Administrateur',
             code: hashPin(generated),
+            codeEnc: encryptPinForAdmin(generated),
             role: 'admin',
             active: true,
           },
@@ -1128,12 +1206,18 @@ function loadState(): AlarmSystemState {
       }
       for (const u of parsed.pinUsers) {
         if (u.code && !isPinHashed(u.code)) {
+          if (isValidPinFormat(u.code)) {
+            u.codeEnc = encryptPinForAdmin(u.code);
+          }
           u.code = hashPin(u.code);
           needsPinSave = true;
         }
       }
       for (const g of parsed.guestUsers) {
         if (g.code && !isPinHashed(g.code)) {
+          if (isValidPinFormat(g.code)) {
+            g.codeEnc = encryptPinForAdmin(g.code);
+          }
           g.code = hashPin(g.code);
           needsPinSave = true;
         }
@@ -1161,6 +1245,7 @@ function loadState(): AlarmSystemState {
       id: uid('pin'),
       name: 'Administrateur',
       code: hashPin(generated),
+      codeEnc: encryptPinForAdmin(generated),
       role: 'admin',
       active: true,
     },
@@ -1174,13 +1259,15 @@ function loadState(): AlarmSystemState {
 function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
   return {
     ...src,
-    pinUsers: src.pinUsers.map((u) => ({
+    pinUsers: src.pinUsers.map(({ codeEnc, ...u }) => ({
       ...u,
       code: '******',
+      revealedCode: decryptPinForAdmin(codeEnc),
     })),
-    guestUsers: (src.guestUsers || []).map((g) => ({
+    guestUsers: (src.guestUsers || []).map(({ codeEnc, ...g }) => ({
       ...g,
       code: '******',
+      revealedCode: decryptPinForAdmin(codeEnc),
     })),
     duressConfig: {
       ...src.duressConfig,
@@ -1386,6 +1473,21 @@ function isScriptNotifOnlyField(name: string): boolean {
   ].some((token) => n.includes(token));
 }
 
+function isScriptSpeakerField(name: string, label = ''): boolean {
+  const n = normalizeScriptFieldKey(name);
+  const l = normalizeScriptFieldKey(label);
+  return (
+    n.includes('enceinte') ||
+    n.includes('speaker') ||
+    n.includes('haut_parleur') ||
+    n.includes('hautparleur') ||
+    l.includes('enceinte') ||
+    l.includes('speaker') ||
+    l.includes('haut-parleur') ||
+    l.includes('haut parleur')
+  );
+}
+
 function buildCustomScriptPayload(
   rawParams: Record<string, unknown> | undefined,
   title: string,
@@ -1428,9 +1530,13 @@ function buildCustomScriptPayload(
   const meta = canonicalScriptId
     ? scriptsPool.find((sc) => sc.entityId === canonicalScriptId)
     : undefined;
+  const speakerKeys = new Set<string>();
   if (meta && meta.fields.length > 0) {
     for (const f of meta.fields) {
       const norm = normalizeScriptFieldKey(f.name);
+      if (isScriptSpeakerField(f.name, f.label)) {
+        speakerKeys.add(f.name);
+      }
       if (isScriptMessageField(f.name, f.label)) {
         out[f.name] = detail;
       } else if (['critical', 'critique', 'urgent', 'urgence'].includes(norm)) {
@@ -1450,6 +1556,38 @@ function buildCustomScriptPayload(
       }
     }
   }
+
+  for (const key of Object.keys(out)) {
+    if (!speakerKeys.has(key) && !isScriptSpeakerField(key)) continue;
+    const rawSpeaker = out[key];
+    if (rawSpeaker === undefined || rawSpeaker === null) {
+      delete out[key];
+      continue;
+    }
+    const rawStr = String(rawSpeaker).trim();
+    if (rawStr.startsWith('media_player.')) {
+      out[key] = rawStr;
+      continue;
+    }
+    const rawLower = rawStr.toLowerCase();
+    const matched = (state.speakers || []).find(
+      (sp) => sp.entityId === rawStr || sp.name.trim().toLowerCase() === rawLower
+    );
+    if (matched?.entityId) {
+      if (matched.entityId !== rawStr) {
+        console.warn(
+          `[sentinelle] Champ script '${key}' : enceinte '${rawStr}' résolue vers '${matched.entityId}'.`
+        );
+      }
+      out[key] = matched.entityId;
+    } else {
+      console.warn(
+        `[sentinelle] Champ script '${key}' : enceinte '${rawStr}' introuvable ; champ omis.`
+      );
+      delete out[key];
+    }
+  }
+
   return out;
 }
 
@@ -3915,6 +4053,7 @@ async function startServer() {
       id: uid('pin'),
       name: name.trim(),
       code: hashPin(cleanCode),
+      codeEnc: encryptPinForAdmin(cleanCode),
       role: role || 'resident',
       active: true,
     };
@@ -3928,9 +4067,64 @@ async function startServer() {
       false,
       'user'
     );
+    saveState(state);
+    broadcastSse('state_update', state);
     res.status(201).json({
       ok: true,
-      user: { ...user, code: '******' },
+      user: { ...user, codeEnc: undefined, code: '******', revealedCode: cleanCode },
+      state: sanitizeStateForClient(state),
+    });
+  });
+
+  app.post('/api/pins/:id', (req: Request, res: Response) => {
+    const user = state.pinUsers.find((u) => u.id === req.params.id);
+    if (!user) {
+      res.status(404).json({ error: 'Utilisateur introuvable.' });
+      return;
+    }
+    const { name, code, role } = req.body as Partial<PinUser>;
+    if (typeof name === 'string') {
+      if (!name.trim()) {
+        res.status(400).json({ error: 'Le nom est requis.' });
+        return;
+      }
+      user.name = name.trim();
+    }
+    if (typeof code === 'string' && code.trim() && code.trim() !== '******') {
+      const cleanCode = code.trim();
+      if (!isValidPinFormat(cleanCode)) {
+        res.status(400).json({ error: 'Le code PIN doit contenir entre 4 et 8 chiffres.' });
+        return;
+      }
+      if (isPinInUse(cleanCode, { excludePinId: user.id })) {
+        res.status(409).json({ error: 'Ce code PIN est déjà utilisé.' });
+        return;
+      }
+      user.code = hashPin(cleanCode);
+      user.codeEnc = encryptPinForAdmin(cleanCode);
+    }
+    if (role && (role === 'admin' || role === 'resident' || role === 'invite')) {
+      user.role = role;
+    }
+    appendEvent(
+      'info',
+      'pin_auth',
+      `Utilisateur PIN modifié : ${user.name}`,
+      `Rôle : ${user.role}.`,
+      'Sécurité & Accès',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({
+      ok: true,
+      user: {
+        ...user,
+        codeEnc: undefined,
+        code: '******',
+        revealedCode: decryptPinForAdmin(user.codeEnc),
+      },
       state: sanitizeStateForClient(state),
     });
   });
@@ -4092,6 +4286,7 @@ async function startServer() {
       id: uid('guest'),
       name,
       code: hashPin(code),
+      codeEnc: encryptPinForAdmin(code),
       category,
       deleteAfterFirstDisarm: Boolean(body.deleteAfterFirstDisarm),
       validFrom,
@@ -4114,7 +4309,11 @@ async function startServer() {
     );
     saveState(state);
     broadcastSse('state_update', state);
-    res.status(201).json({ ok: true, guest: { ...guest, code: '******' }, state: sanitizeStateForClient(state) });
+    res.status(201).json({
+      ok: true,
+      guest: { ...guest, codeEnc: undefined, code: '******', revealedCode: code },
+      state: sanitizeStateForClient(state),
+    });
   });
 
   app.post('/api/guests/:id', (req: Request, res: Response) => {
@@ -4139,6 +4338,7 @@ async function startServer() {
         return;
       }
       guest.code = hashPin(cleanCode);
+      guest.codeEnc = encryptPinForAdmin(cleanCode);
     }
     const validCategories: GuestCategory[] = ['friend', 'cleaner', 'babysitter', 'works', 'family'];
     if (body.category && validCategories.includes(body.category as GuestCategory)) {
