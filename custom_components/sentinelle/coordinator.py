@@ -13,6 +13,8 @@ import math
 import os
 import secrets
 import shutil
+import ssl
+import subprocess
 import tempfile
 import time
 from typing import Any
@@ -20,6 +22,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import __version__ as HA_VERSION
@@ -286,8 +289,25 @@ class SentinelleCoordinator:
                 "max_size_mb": 1024,
                 "max_trigger_minutes": 10,
             },
-            "webdav": {"enabled": False, "url": "", "username": "", "password": "", "remote_folder": "/sentinelle"},
+            "webdav": {
+                "enabled": False,
+                "url": "",
+                "username": "",
+                "password": "",
+                "remote_folder": "/sentinelle",
+                "verify_ssl": True,
+            },
             "ftp": {"enabled": False, "host": "", "port": 21, "username": "", "password": "", "remote_folder": "/sentinelle"},
+            "samba": {
+                "enabled": False,
+                "host": "",
+                "port": 445,
+                "share": "",
+                "domain": "",
+                "username": "",
+                "password": "",
+                "remote_folder": "/sentinelle",
+            },
         }
         self._available_storage_folders: list[str] = [
             "/media/sentinelle",
@@ -549,6 +569,7 @@ class SentinelleCoordinator:
             loc = saved_storage.get("local") if isinstance(saved_storage.get("local"), dict) else {}
             wd = saved_storage.get("webdav") if isinstance(saved_storage.get("webdav"), dict) else {}
             fp = saved_storage.get("ftp") if isinstance(saved_storage.get("ftp"), dict) else {}
+            sb = saved_storage.get("samba") if isinstance(saved_storage.get("samba"), dict) else {}
             raw_saved_folder = str(loc.get("folder") or "/media/sentinelle")
             safe_saved_folder = self._sanitize_local_folder(raw_saved_folder)
             if self._is_forbidden_www_path(raw_saved_folder):
@@ -567,6 +588,7 @@ class SentinelleCoordinator:
                     "username": str(wd.get("username") or ""),
                     "password": str(wd.get("password") or ""),
                     "remote_folder": str(wd.get("remote_folder") or "/sentinelle"),
+                    "verify_ssl": bool(wd.get("verify_ssl", True)),
                 },
                 "ftp": {
                     "enabled": bool(fp.get("enabled", False)),
@@ -575,6 +597,16 @@ class SentinelleCoordinator:
                     "username": str(fp.get("username") or ""),
                     "password": str(fp.get("password") or ""),
                     "remote_folder": str(fp.get("remote_folder") or "/sentinelle"),
+                },
+                "samba": {
+                    "enabled": bool(sb.get("enabled", False)),
+                    "host": str(sb.get("host") or ""),
+                    "port": max(1, min(65535, int(sb.get("port") or 445))),
+                    "share": str(sb.get("share") or ""),
+                    "domain": str(sb.get("domain") or ""),
+                    "username": str(sb.get("username") or ""),
+                    "password": str(sb.get("password") or ""),
+                    "remote_folder": str(sb.get("remote_folder") or "/sentinelle"),
                 },
             }
         self.events = list(saved.get("events", []))[:60]
@@ -2440,6 +2472,7 @@ class SentinelleCoordinator:
             self.storage_config.get("local", {}).get("enabled")
             or self.storage_config.get("webdav", {}).get("enabled")
             or self.storage_config.get("ftp", {}).get("enabled")
+            or self.storage_config.get("samba", {}).get("enabled")
         )
 
     @staticmethod
@@ -2517,12 +2550,62 @@ class SentinelleCoordinator:
         return moved
 
     @staticmethod
-    def _build_webdav_url(base_url: str, remote_folder: str, filename: str = "") -> str:
+    def _clean_remote_segments(remote_folder: str) -> list[str]:
+        raw = str(remote_folder or "").replace("\\", "/")
+        segments: list[str] = []
+        for seg in raw.split("/"):
+            s = seg.strip()
+            if not s or s == ".":
+                continue
+            if s == "..":
+                raise ValueError("Le chemin distant ne peut pas contenir « .. ».")
+            if any(ch in s for ch in (";", '"', "\r", "\n", "\x00")):
+                raise ValueError("Le chemin distant contient des caractères interdits.")
+            segments.append(s)
+        return segments
+
+    @staticmethod
+    def _normalize_webdav_base_url(raw_url: str) -> str:
+        url = str(raw_url or "").strip()
+        if not url:
+            return ""
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return ""
+        path = parsed.path or ""
+        # Si l'utilisateur colle un lien de l'interface web Nextcloud, remonte à la racine Nextcloud
+        for marker in ("/index.php/apps/", "/apps/"):
+            idx = path.find(marker)
+            if idx != -1:
+                path = path[:idx]
+                break
+        path = path.rstrip("/")
+        return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))
+
+    @classmethod
+    def _webdav_candidate_urls(cls, raw_url: str, username: str) -> list[str]:
+        base = cls._normalize_webdav_base_url(raw_url)
+        if not base:
+            return []
+        candidates = [base]
+        low = base.lower()
+        if "/remote.php/" not in low:
+            user_clean = str(username or "").strip()
+            if user_clean:
+                nc_dav = f"{base}/remote.php/dav/files/{urllib.parse.quote(user_clean, safe='')}"
+                if nc_dav not in candidates:
+                    candidates.append(nc_dav)
+            nc_legacy = f"{base}/remote.php/webdav"
+            if nc_legacy not in candidates:
+                candidates.append(nc_legacy)
+        return candidates
+
+    @classmethod
+    def _build_webdav_url(cls, base_url: str, remote_folder: str, filename: str = "") -> str:
         base = base_url.strip().rstrip("/")
-        folder = remote_folder.strip().strip("/")
         parts = [base]
-        if folder:
-            parts.append(urllib.parse.quote(folder, safe="/"))
+        for seg in cls._clean_remote_segments(remote_folder):
+            parts.append(urllib.parse.quote(seg, safe=""))
         if filename:
             parts.append(urllib.parse.quote(filename, safe=""))
         return "/".join(parts) + ("" if filename else "/")
@@ -2534,73 +2617,513 @@ class SentinelleCoordinator:
         token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
         return {"Authorization": f"Basic {token}"}
 
-    def _test_webdav_sync(self, cfg: dict[str, Any]) -> tuple[bool, str]:
-        url = str(cfg.get("url") or "").strip()
-        if not url.startswith(("http://", "https://")):
-            return False, "L’URL WebDAV doit commencer par http:// ou https://"
+    @staticmethod
+    def _webdav_request_sync(
+        url: str,
+        method: str,
+        headers: dict[str, str],
+        data: bytes | Any | None = None,
+        *,
+        verify_ssl: bool = True,
+        timeout: int = 12,
+        content_length: int | None = None,
+    ) -> tuple[int, str, str, bytes]:
+        """Effectue une requête WebDAV compatible Nextcloud en préservant la méthode et l'auth lors des redirections même-hôte."""
+        class _NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, hdrs, newurl):  # type: ignore[no-untyped-def]
+                return None
+
+        ctx = ssl.create_default_context() if verify_ssl else ssl._create_unverified_context()
+        opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
+
+        req_headers = {
+            "User-Agent": "Sentinelle/1.4.14",
+            "OCS-APIRequest": "true",
+            **headers,
+        }
+        if content_length is not None:
+            req_headers["Content-Length"] = str(content_length)
+        elif method in ("MKCOL", "PROPFIND") and data is None and "Content-Length" not in req_headers:
+            req_headers["Content-Length"] = "0"
+
+        current_url = url
+        for _ in range(5):
+            if hasattr(data, "seek"):
+                try:
+                    data.seek(0)
+                except OSError:
+                    pass
+            req = urllib.request.Request(current_url, data=data, headers=req_headers, method=method)
+            try:
+                with opener.open(req, timeout=timeout) as resp:
+                    status = int(resp.getcode() or 0)
+                    ctype = str(resp.headers.get("Content-Type") or "")
+                    body = resp.read(8192)
+                    return status, current_url, ctype, body
+            except urllib.error.HTTPError as err:
+                code = int(err.code)
+                if code in (301, 302, 303, 307, 308):
+                    location = err.headers.get("Location")
+                    err.close()
+                    if not location:
+                        return code, current_url, str(err.headers.get("Content-Type") or ""), b""
+                    next_url = urllib.parse.urljoin(current_url, location)
+                    cur_p = urllib.parse.urlsplit(current_url)
+                    nxt_p = urllib.parse.urlsplit(next_url)
+                    if (
+                        nxt_p.scheme not in ("http", "https")
+                        or nxt_p.hostname != cur_p.hostname
+                        or (cur_p.scheme == "https" and nxt_p.scheme == "http")
+                    ):
+                        raise RuntimeError(f"Redirection externe refusée vers {nxt_p.netloc or next_url}.") from err
+                    current_url = next_url
+                    continue
+                ctype = str(err.headers.get("Content-Type") or "")
+                body = b""
+                try:
+                    body = err.read(8192)
+                finally:
+                    err.close()
+                return code, current_url, ctype, body
+        raise RuntimeError("Trop de redirections HTTP WebDAV.")
+
+    @staticmethod
+    def _is_valid_webdav_response(status: int, content_type: str, body: bytes) -> bool:
+        if status == 207:
+            return True
+        if 200 <= status < 300:
+            ct_low = content_type.lower()
+            if "xml" in ct_low:
+                return True
+            if b"multistatus" in body.lower():
+                return True
+            return False
+        return False
+
+    def _resolve_working_webdav_endpoint(
+        self, cfg: dict[str, Any]
+    ) -> tuple[str | None, int, str, bool]:
+        """Tente l'URL saisie puis, si nécessaire, les points de terminaison Nextcloud standard."""
+        raw_url = str(cfg.get("url") or "").strip()
         username = str(cfg.get("username") or "").strip()
         password = str(cfg.get("password") or "")
+        verify_ssl = bool(cfg.get("verify_ssl", True))
         headers = {**self._webdav_auth_header(username, password), "Depth": "0"}
-        target_url = url.rstrip("/") + "/"
-        req = urllib.request.Request(target_url, headers=headers, method="PROPFIND")
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                status = resp.getcode()
-                if 200 <= status < 300 or status == 207:
-                    return True, f"Connexion WebDAV réussie (HTTP {status})."
-                return False, f"Réponse WebDAV inattendue (HTTP {status})."
-        except urllib.error.HTTPError as err:
-            if err.code in (401, 403):
-                return False, f"Authentification WebDAV refusée (HTTP {err.code})."
-            if err.code == 405:
-                try:
-                    opt_req = urllib.request.Request(
-                        target_url,
-                        headers=self._webdav_auth_header(username, password),
-                        method="OPTIONS",
-                    )
-                    with urllib.request.urlopen(opt_req, timeout=10) as resp2:
-                        return True, f"Serveur WebDAV joignable (HTTP {resp2.getcode()})."
-                except Exception as err2:  # noqa: BLE001
-                    return False, f"Erreur WebDAV : {err2}"
-            return False, f"Erreur HTTP WebDAV ({err.code}) : {err.reason}"
-        except Exception as err:  # noqa: BLE001
-            return False, f"Impossible de joindre le serveur WebDAV : {err}"
+        candidates = self._webdav_candidate_urls(raw_url, username)
+        if not candidates:
+            return None, 0, "L’URL WebDAV doit commencer par http:// ou https://", False
 
-    def _ensure_webdav_folder_sync(self, cfg: dict[str, Any]) -> None:
-        base = str(cfg.get("url") or "").strip().rstrip("/")
-        folder = str(cfg.get("remote_folder") or "").strip().strip("/")
-        if not base or not folder:
-            return
-        headers = self._webdav_auth_header(str(cfg.get("username") or ""), str(cfg.get("password") or ""))
-        current = base
-        for segment in [s for s in folder.split("/") if s]:
-            current = f"{current}/{urllib.parse.quote(segment, safe='')}"
-            req = urllib.request.Request(current + "/", headers=headers, method="MKCOL")
+        last_status = 0
+        last_err = ""
+        for idx, cand in enumerate(candidates):
+            probe_url = cand.rstrip("/") + "/"
             try:
-                urllib.request.urlopen(req, timeout=10).close()
-            except urllib.error.HTTPError as err:
-                if err.code not in (200, 201, 204, 301, 405):
-                    continue
-            except Exception:  # noqa: BLE001
+                status, final_url, ctype, body = self._webdav_request_sync(
+                    probe_url, "PROPFIND", headers, verify_ssl=verify_ssl, timeout=10
+                )
+            except ssl.SSLError as err:
+                return None, 0, f"Erreur de certificat SSL ({err}). Désactivez « Vérifier le certificat SSL » si votre serveur Nextcloud utilise un certificat auto-signé.", False
+            except urllib.error.URLError as err:
+                reason = err.reason
+                if isinstance(reason, ssl.SSLError) or "CERTIFICATE_VERIFY_FAILED" in str(reason):
+                    return None, 0, f"Certificat SSL non reconnu ({reason}). Désactivez « Vérifier le certificat SSL » si vous utilisez un certificat auto-signé.", False
+                return None, 0, f"Impossible de joindre le serveur WebDAV : {reason}", False
+            except Exception as err:  # noqa: BLE001
+                return None, 0, f"Impossible de joindre le serveur WebDAV : {err}", False
+
+            if self._is_valid_webdav_response(status, ctype, body):
+                return final_url.rstrip("/"), status, "", idx > 0
+
+            last_status = status
+            if status in (401, 403):
+                return cand, status, "auth", idx > 0
+            if status == 405 and idx == len(candidates) - 1:
+                try:
+                    opt_status, _, _, _ = self._webdav_request_sync(
+                        probe_url, "OPTIONS", self._webdav_auth_header(username, password), verify_ssl=verify_ssl, timeout=10
+                    )
+                    if 200 <= opt_status < 300:
+                        return cand, opt_status, "options_only", idx > 0
+                except Exception:  # noqa: BLE001
+                    pass
+            if status in (200, 301, 302, 404, 405):
+                last_err = f"HTTP {status} sur {probe_url}" + (" (page HTML détectée — endpoint WebDAV incorrect)" if "html" in ctype.lower() else "")
                 continue
+            last_err = f"Réponse WebDAV inattendue (HTTP {status}) sur {probe_url}"
+
+        return None, last_status, last_err or "Aucun point de terminaison WebDAV valide trouvé.", False
+
+    def _test_webdav_sync(self, cfg: dict[str, Any]) -> tuple[bool, str]:
+        raw_url = str(cfg.get("url") or "").strip()
+        if not raw_url.startswith(("http://", "https://")):
+            return False, "L’URL WebDAV doit commencer par http:// ou https://"
+        try:
+            folder_segs = self._clean_remote_segments(str(cfg.get("remote_folder") or ""))
+        except ValueError as err:
+            return False, str(err)
+
+        endpoint, status, err_msg, auto_detected = self._resolve_working_webdav_endpoint(cfg)
+        if err_msg == "auth":
+            return (
+                False,
+                f"Authentification WebDAV refusée (HTTP {status}). Sur Nextcloud, vérifiez votre identifiant exact et utilisez un mot de passe d’application (Paramètres → Sécurité → Appareils et sessions) si la 2FA est activée.",
+            )
+        if not endpoint:
+            if status == 404 and "/remote.php/dav/files/" in raw_url.lower():
+                return (
+                    False,
+                    "Dossier Nextcloud introuvable (HTTP 404). Vérifiez que le nom d’utilisateur dans l’URL (/remote.php/dav/files/<utilisateur>/) correspond exactement à votre identifiant Nextcloud.",
+                )
+            return False, err_msg
+
+        verify_ssl = bool(cfg.get("verify_ssl", True))
+        headers = {
+            **self._webdav_auth_header(str(cfg.get("username") or ""), str(cfg.get("password") or "")),
+            "Depth": "0",
+        }
+        folder_note = ""
+        if folder_segs:
+            folder_url = self._build_webdav_url(endpoint, "/".join(folder_segs))
+            try:
+                f_status, _, f_ctype, f_body = self._webdav_request_sync(
+                    folder_url, "PROPFIND", headers, verify_ssl=verify_ssl, timeout=10
+                )
+                if self._is_valid_webdav_response(f_status, f_ctype, f_body):
+                    folder_note = f" · dossier « /{'/'.join(folder_segs)} » accessible"
+                elif f_status == 404:
+                    folder_note = f" · dossier « /{'/'.join(folder_segs)} » à créer lors du 1er envoi"
+                elif f_status in (401, 403):
+                    return False, f"Accès refusé au dossier « /{'/'.join(folder_segs)} » (HTTP {f_status})."
+            except Exception as err:  # noqa: BLE001
+                folder_note = f" · vérification dossier ignorée ({err})"
+
+        if auto_detected:
+            return (
+                True,
+                f"Connexion Nextcloud WebDAV réussie (HTTP {status}){folder_note}. URL détectée : {endpoint}/",
+            )
+        if err_msg == "options_only":
+            return True, f"Serveur WebDAV joignable (OPTIONS HTTP {status}){folder_note}."
+        return True, f"Connexion WebDAV réussie (HTTP {status}){folder_note}."
+
+    def _ensure_webdav_folder_sync(self, endpoint: str, cfg: dict[str, Any]) -> None:
+        folder_segs = self._clean_remote_segments(str(cfg.get("remote_folder") or ""))
+        if not endpoint or not folder_segs:
+            return
+        verify_ssl = bool(cfg.get("verify_ssl", True))
+        headers = self._webdav_auth_header(str(cfg.get("username") or ""), str(cfg.get("password") or ""))
+        current = endpoint.rstrip("/")
+        for segment in folder_segs:
+            current = f"{current}/{urllib.parse.quote(segment, safe='')}"
+            status, _, _, _ = self._webdav_request_sync(
+                current + "/", "MKCOL", headers, verify_ssl=verify_ssl, timeout=10, content_length=0
+            )
+            # Nextcloud renvoie 405 Method Not Allowed si le dossier existe déjà
+            if status in (200, 201, 204, 405):
+                continue
+            if status in (401, 403):
+                raise RuntimeError(f"Droits insuffisants pour créer le dossier « {segment} » (HTTP {status}).")
+            if status == 507:
+                raise RuntimeError("Espace disque insuffisant sur le serveur WebDAV/Nextcloud (HTTP 507).")
+            if status == 409:
+                raise RuntimeError(f"Conflit lors de la création du dossier « {segment} » (HTTP 409 — dossier parent manquant).")
+            raise RuntimeError(f"Échec création du dossier « {segment} » (HTTP {status}).")
 
     def _upload_webdav_file_sync(self, cfg: dict[str, Any], local_path: str, filename: str) -> None:
-        url = str(cfg.get("url") or "").strip()
-        if not url.startswith(("http://", "https://")) or not os.path.isfile(local_path):
+        raw_url = str(cfg.get("url") or "").strip()
+        if not raw_url.startswith(("http://", "https://")) or not os.path.isfile(local_path):
             return
-        self._ensure_webdav_folder_sync(cfg)
-        dest_url = self._build_webdav_url(url, str(cfg.get("remote_folder") or ""), filename)
-        with open(local_path, "rb") as fh:
-            data = fh.read()
+        endpoint = self._normalize_webdav_base_url(raw_url)
+        if "/remote.php/" not in endpoint.lower():
+            resolved, _, err_msg, _ = self._resolve_working_webdav_endpoint(cfg)
+            if resolved and err_msg != "auth":
+                endpoint = resolved
+        self._ensure_webdav_folder_sync(endpoint, cfg)
+        dest_url = self._build_webdav_url(endpoint, str(cfg.get("remote_folder") or ""), filename)
+        file_size = os.path.getsize(local_path)
         content_type = "video/mp4" if filename.endswith(".mp4") else "image/jpeg"
+        verify_ssl = bool(cfg.get("verify_ssl", True))
         headers = {
             **self._webdav_auth_header(str(cfg.get("username") or ""), str(cfg.get("password") or "")),
             "Content-Type": content_type,
         }
-        req = urllib.request.Request(dest_url, data=data, headers=headers, method="PUT")
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            resp.read()
+        with open(local_path, "rb") as fh:
+            status, _, _, _ = self._webdav_request_sync(
+                dest_url,
+                "PUT",
+                headers,
+                data=fh,
+                verify_ssl=verify_ssl,
+                timeout=60,
+                content_length=file_size,
+            )
+        if not (200 <= status < 300):
+            if status in (401, 403):
+                raise RuntimeError(f"Authentification ou droits WebDAV/Nextcloud refusés (HTTP {status}).")
+            if status == 507:
+                raise RuntimeError("Quota dépassé sur le serveur WebDAV/Nextcloud (HTTP 507).")
+            if status == 413:
+                raise RuntimeError("Fichier trop volumineux pour le serveur WebDAV/Nextcloud (HTTP 413).")
+            raise RuntimeError(f"Échec envoi WebDAV (HTTP {status}) vers {dest_url}.")
+
+    @staticmethod
+    def _clean_samba_host(raw_host: str) -> str:
+        host = str(raw_host or "").strip()
+        host = host.replace("\\", "/")
+        for prefix in ("smb://", "cifs://"):
+            if host.lower().startswith(prefix):
+                host = host[len(prefix):]
+        host = host.lstrip("/").split("/")[0].strip()
+        if any(ch in host for ch in ("\r", "\n", "\x00")):
+            return ""
+        return host
+
+    @staticmethod
+    def _clean_samba_share(raw_share: str) -> str:
+        share = str(raw_share or "").strip().replace("\\", "/")
+        parts = [p.strip() for p in share.split("/") if p.strip()]
+        if not parts:
+            return ""
+        first = parts[0]
+        if first in (".", "..") or any(ch in first for ch in ("\r", "\n", "\x00")):
+            return ""
+        return first
+
+    @staticmethod
+    def _samba_effective_username(username: str, domain: str) -> str:
+        user = str(username or "").strip()
+        dom = str(domain or "").strip()
+        if dom and user and "\\" not in user and "@" not in user:
+            return f"{dom}\\{user}"
+        return user
+
+    def _test_samba_sync(self, cfg: dict[str, Any]) -> tuple[bool, str]:
+        host = self._clean_samba_host(str(cfg.get("host") or ""))
+        if not host:
+            return False, "Veuillez renseigner l’hôte ou l’adresse IP du serveur Samba."
+        share = self._clean_samba_share(str(cfg.get("share") or ""))
+        if not share:
+            return False, "Veuillez renseigner le nom du partage Samba."
+        try:
+            port = max(1, min(65535, int(cfg.get("port") or 445)))
+        except (TypeError, ValueError):
+            port = 445
+        try:
+            folder_segs = self._clean_remote_segments(str(cfg.get("remote_folder") or ""))
+        except ValueError as err:
+            return False, str(err)
+
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        domain = str(cfg.get("domain") or "").strip()
+
+        # 1. Méthode native Python via smbprotocol (aucun sous-processus, aucune fuite d'identifiants)
+        try:
+            from smbprotocol.connection import Connection
+            from smbprotocol.exceptions import SMBException
+            from smbprotocol.open import (
+                CreateDisposition,
+                CreateOptions,
+                DirectoryAccessMask,
+                FileAttributes,
+                ImpersonationLevel,
+                Open,
+                ShareAccess,
+            )
+            from smbprotocol.session import Session
+            from smbprotocol.tree import TreeConnect
+
+            conn = Connection(uuid.uuid4(), host, port)
+            try:
+                conn.connect(timeout=10)
+                session = Session(conn, username=self._samba_effective_username(username, domain) or "guest", password=password)
+                session.connect()
+                tree = TreeConnect(session, f"\\\\{host}\\{share}")
+                tree.connect()
+                folder_note = ""
+                if folder_segs:
+                    rel_path = "\\".join(folder_segs)
+                    dir_open = Open(tree, rel_path)
+                    try:
+                        dir_open.create(
+                            ImpersonationLevel.Impersonation,
+                            DirectoryAccessMask.FILE_LIST_DIRECTORY | DirectoryAccessMask.FILE_READ_ATTRIBUTES,
+                            FileAttributes.FILE_ATTRIBUTE_DIRECTORY,
+                            ShareAccess.FILE_SHARE_READ | ShareAccess.FILE_SHARE_WRITE | ShareAccess.FILE_SHARE_DELETE,
+                            CreateDisposition.FILE_OPEN,
+                            CreateOptions.FILE_DIRECTORY_FILE,
+                        )
+                        dir_open.close()
+                        folder_note = f" · dossier « /{'/'.join(folder_segs)} » accessible"
+                    except SMBException:
+                        folder_note = f" · dossier « /{'/'.join(folder_segs)} » à créer lors du 1er envoi"
+                tree.disconnect()
+                session.disconnect()
+                return True, f"Connexion Samba réussie (//{host}:{port}/{share}){folder_note}."
+            except Exception as err:  # noqa: BLE001
+                err_txt = str(err)
+                if "STATUS_LOGON_FAILURE" in err_txt or "logon" in err_txt.lower():
+                    return False, f"Authentification Samba refusée sur {host} ({err_txt})."
+                if "STATUS_BAD_NETWORK_NAME" in err_txt:
+                    return False, f"Partage Samba « {share} » introuvable sur {host}."
+                return False, f"Connexion Samba échouée (//{host}:{port}/{share}) : {err_txt}"
+            finally:
+                try:
+                    conn.disconnect(close=True)
+                except Exception:  # noqa: BLE001
+                    pass
+        except ImportError:
+            pass
+
+        # 2. Repli CLI smbclient si disponible (fichier d'authentification temporaire 0600, sans shell)
+        smb_bin = shutil.which("smbclient")
+        if not smb_bin:
+            return (
+                False,
+                "Le client Samba (smbprotocol) n’est pas encore installé. Redémarrez Home Assistant après la mise à jour de l’intégration Sentinelle.",
+            )
+        auth_fd, auth_path = tempfile.mkstemp(prefix="sentinelle_smb_")
+        try:
+            os.chmod(auth_path, 0o600)
+            with os.fdopen(auth_fd, "w", encoding="utf-8") as af:
+                af.write(f"username={username or 'guest'}\n")
+                af.write(f"password={password}\n")
+                if domain:
+                    af.write(f"domain={domain}\n")
+            cmd = [smb_bin, f"//{host}/{share}", "-p", str(port), "-A", auth_path, "-c", "ls"]
+            if not username and not password:
+                cmd.append("-N")
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=12, check=False)
+            if proc.returncode == 0:
+                return True, f"Connexion Samba réussie (//{host}:{port}/{share})."
+            detail = (proc.stderr or proc.stdout or "").strip() or f"code {proc.returncode}"
+            return False, f"Échec connexion Samba (//{host}:{port}/{share}) : {detail}"
+        except Exception as err:  # noqa: BLE001
+            return False, f"Impossible de joindre le serveur Samba (//{host}:{port}/{share}) : {err}"
+        finally:
+            try:
+                os.remove(auth_path)
+            except OSError:
+                pass
+
+    def _upload_samba_file_sync(self, cfg: dict[str, Any], local_path: str, filename: str) -> None:
+        host = self._clean_samba_host(str(cfg.get("host") or ""))
+        share = self._clean_samba_share(str(cfg.get("share") or ""))
+        if not host or not share or not os.path.isfile(local_path):
+            return
+        try:
+            port = max(1, min(65535, int(cfg.get("port") or 445)))
+        except (TypeError, ValueError):
+            port = 445
+        folder_segs = self._clean_remote_segments(str(cfg.get("remote_folder") or ""))
+        safe_name = os.path.basename(filename)
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        domain = str(cfg.get("domain") or "").strip()
+
+        try:
+            from smbprotocol.connection import Connection
+            from smbprotocol.open import (
+                CreateDisposition,
+                CreateOptions,
+                DirectoryAccessMask,
+                FileAttributes,
+                FilePipePrinterAccessMask,
+                ImpersonationLevel,
+                Open,
+                ShareAccess,
+            )
+            from smbprotocol.session import Session
+            from smbprotocol.tree import TreeConnect
+
+            conn = Connection(uuid.uuid4(), host, port)
+            try:
+                conn.connect(timeout=15)
+                session = Session(conn, username=self._samba_effective_username(username, domain) or "guest", password=password)
+                session.connect()
+                tree = TreeConnect(session, f"\\\\{host}\\{share}")
+                tree.connect()
+
+                # Création récursive des sous-dossiers si nécessaire
+                built_parts: list[str] = []
+                for seg in folder_segs:
+                    built_parts.append(seg)
+                    dir_handle = Open(tree, "\\".join(built_parts))
+                    dir_handle.create(
+                        ImpersonationLevel.Impersonation,
+                        DirectoryAccessMask.FILE_LIST_DIRECTORY | DirectoryAccessMask.FILE_ADD_SUBDIRECTORY,
+                        FileAttributes.FILE_ATTRIBUTE_DIRECTORY,
+                        ShareAccess.FILE_SHARE_READ | ShareAccess.FILE_SHARE_WRITE | ShareAccess.FILE_SHARE_DELETE,
+                        CreateDisposition.FILE_OPEN_IF,
+                        CreateOptions.FILE_DIRECTORY_FILE,
+                    )
+                    dir_handle.close()
+
+                remote_rel = "\\".join([*folder_segs, safe_name]) if folder_segs else safe_name
+                file_handle = Open(tree, remote_rel)
+                file_handle.create(
+                    ImpersonationLevel.Impersonation,
+                    FilePipePrinterAccessMask.GENERIC_WRITE,
+                    FileAttributes.FILE_ATTRIBUTE_NORMAL,
+                    ShareAccess.FILE_SHARE_READ,
+                    CreateDisposition.FILE_OVERWRITE_IF,
+                    CreateOptions.FILE_NON_DIRECTORY_FILE,
+                )
+                try:
+                    offset = 0
+                    with open(local_path, "rb") as fh:
+                        while True:
+                            chunk = fh.read(65536)
+                            if not chunk:
+                                break
+                            written = file_handle.write(chunk, offset)
+                            offset += written or len(chunk)
+                finally:
+                    file_handle.close()
+                tree.disconnect()
+                session.disconnect()
+                return
+            finally:
+                try:
+                    conn.disconnect(close=True)
+                except Exception:  # noqa: BLE001
+                    pass
+        except ImportError:
+            pass
+
+        smb_bin = shutil.which("smbclient")
+        if not smb_bin:
+            raise RuntimeError("Module smbprotocol non installé (redémarrez Home Assistant après mise à jour).")
+        auth_fd, auth_path = tempfile.mkstemp(prefix="sentinelle_smb_")
+        try:
+            os.chmod(auth_path, 0o600)
+            with os.fdopen(auth_fd, "w", encoding="utf-8") as af:
+                af.write(f"username={username or 'guest'}\n")
+                af.write(f"password={password}\n")
+                if domain:
+                    af.write(f"domain={domain}\n")
+            cmds: list[str] = []
+            cur = ""
+            for seg in folder_segs:
+                cur = f"{cur}/{seg}" if cur else seg
+                cmds.append(f'mkdir "{cur}"')
+            remote_target = f"{cur}/{safe_name}" if cur else safe_name
+            cmds.append(f'put "{local_path}" "{remote_target}"')
+            proc = subprocess.run(
+                [smb_bin, f"//{host}/{share}", "-p", str(port), "-A", auth_path, "-c", "; ".join(cmds)],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+            if proc.returncode != 0:
+                detail = (proc.stderr or proc.stdout or "").strip() or f"code {proc.returncode}"
+                raise RuntimeError(f"Échec upload Samba ({detail})")
+        finally:
+            try:
+                os.remove(auth_path)
+            except OSError:
+                pass
 
     @staticmethod
     def _clean_ftp_host(raw_host: str) -> str:
@@ -2780,6 +3303,20 @@ class SentinelleCoordinator:
                     f"{filename} : {err}",
                     "Stockage FTP",
                 )
+        smb_cfg = self.storage_config.get("samba", {})
+        if smb_cfg.get("enabled") and smb_cfg.get("host") and smb_cfg.get("share"):
+            try:
+                await self.hass.async_add_executor_job(
+                    self._upload_samba_file_sync, smb_cfg, local_path, filename
+                )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Échec upload Samba (%s) : %s", filename, err)
+                self._append_event(
+                    "warning",
+                    "Échec envoi Samba",
+                    f"{filename} : {err}",
+                    "Stockage Samba",
+                )
 
     async def _async_alarm_recording_loop(self, cameras_to_record: list[str]) -> None:
         """Enregistre les flux des caméras autorisées pour le mode actif dans la limite du quota configuré."""
@@ -2805,6 +3342,8 @@ class SentinelleCoordinator:
             active_dests.append("WebDAV")
         if self.storage_config.get("ftp", {}).get("enabled"):
             active_dests.append("FTP")
+        if self.storage_config.get("samba", {}).get("enabled"):
+            active_dests.append("Samba")
 
         self._recording_cameras = set(cameras_to_record)
         self._append_event(
@@ -2925,12 +3464,18 @@ class SentinelleCoordinator:
         loc_cfg = self.storage_config.get("local", {})
         wd_cfg = self.storage_config.get("webdav", {})
         ftp_cfg = self.storage_config.get("ftp", {})
+        smb_cfg = self.storage_config.get("samba", {})
 
         use_local = bool(loc_cfg.get("enabled"))
         use_webdav = bool(wd_cfg.get("enabled") and str(wd_cfg.get("url") or "").strip())
         use_ftp = bool(ftp_cfg.get("enabled") and str(ftp_cfg.get("host") or "").strip())
+        use_samba = bool(
+            smb_cfg.get("enabled")
+            and str(smb_cfg.get("host") or "").strip()
+            and str(smb_cfg.get("share") or "").strip()
+        )
 
-        if not (use_local or use_webdav or use_ftp):
+        if not (use_local or use_webdav or use_ftp or use_samba):
             return False, "Aucun espace de stockage n’est activé dans Paramètres → Stockage."
 
         base_dir = (
@@ -3043,6 +3588,16 @@ class SentinelleCoordinator:
                 ok_dests.append("FTP")
             except Exception as err:  # noqa: BLE001
                 err_dests.append(f"FTP ({err})")
+
+        if use_samba:
+            try:
+                for fpath, fname in created_files:
+                    await self.hass.async_add_executor_job(
+                        self._upload_samba_file_sync, smb_cfg, fpath, fname
+                    )
+                ok_dests.append("Samba")
+            except Exception as err:  # noqa: BLE001
+                err_dests.append(f"Samba ({err})")
 
         if not use_local:
             await self.hass.async_add_executor_job(
@@ -4710,10 +5265,24 @@ class SentinelleCoordinator:
             local_in = payload.get("local") if isinstance(payload.get("local"), dict) else {}
             webdav_in = payload.get("webdav") if isinstance(payload.get("webdav"), dict) else {}
             ftp_in = payload.get("ftp") if isinstance(payload.get("ftp"), dict) else {}
+            samba_in = payload.get("samba") if isinstance(payload.get("samba"), dict) else {}
 
             cur_loc = self.storage_config["local"]
             cur_wd = self.storage_config["webdav"]
             cur_ftp = self.storage_config["ftp"]
+            cur_smb = self.storage_config.setdefault(
+                "samba",
+                {
+                    "enabled": False,
+                    "host": "",
+                    "port": 445,
+                    "share": "",
+                    "domain": "",
+                    "username": "",
+                    "password": "",
+                    "remote_folder": "/sentinelle",
+                },
+            )
 
             if local_in:
                 cur_loc["enabled"] = bool(local_in.get("enabled", cur_loc["enabled"]))
@@ -4759,6 +5328,10 @@ class SentinelleCoordinator:
                     cur_wd["remote_folder"] = str(
                         webdav_in.get("remoteFolder") if "remoteFolder" in webdav_in else webdav_in.get("remote_folder") or "/sentinelle"
                     ).strip() or "/sentinelle"
+                if "verifySsl" in webdav_in or "verify_ssl" in webdav_in:
+                    cur_wd["verify_ssl"] = bool(
+                        webdav_in.get("verifySsl") if "verifySsl" in webdav_in else webdav_in.get("verify_ssl")
+                    )
 
             if ftp_in:
                 cur_ftp["enabled"] = bool(ftp_in.get("enabled", cur_ftp["enabled"]))
@@ -4779,10 +5352,33 @@ class SentinelleCoordinator:
                         ftp_in.get("remoteFolder") if "remoteFolder" in ftp_in else ftp_in.get("remote_folder") or "/sentinelle"
                     ).strip() or "/sentinelle"
 
+            if samba_in:
+                cur_smb["enabled"] = bool(samba_in.get("enabled", cur_smb["enabled"]))
+                if "host" in samba_in:
+                    cur_smb["host"] = self._clean_samba_host(str(samba_in.get("host") or ""))
+                if "port" in samba_in:
+                    try:
+                        cur_smb["port"] = max(1, min(65535, int(samba_in.get("port") or 445)))
+                    except (TypeError, ValueError):
+                        cur_smb["port"] = 445
+                if "share" in samba_in:
+                    cur_smb["share"] = self._clean_samba_share(str(samba_in.get("share") or ""))
+                if "domain" in samba_in:
+                    cur_smb["domain"] = str(samba_in.get("domain") or "").strip()
+                if "username" in samba_in:
+                    cur_smb["username"] = str(samba_in.get("username") or "").strip()
+                raw_smb_pw = samba_in.get("password")
+                if isinstance(raw_smb_pw, str) and raw_smb_pw and raw_smb_pw != "******":
+                    cur_smb["password"] = raw_smb_pw
+                if "remoteFolder" in samba_in or "remote_folder" in samba_in:
+                    cur_smb["remote_folder"] = str(
+                        samba_in.get("remoteFolder") if "remoteFolder" in samba_in else samba_in.get("remote_folder") or "/sentinelle"
+                    ).strip() or "/sentinelle"
+
             self._append_event(
                 "info",
                 "Paramètres de stockage mis à jour",
-                f"Local: {'ON' if cur_loc['enabled'] else 'OFF'} · WebDAV: {'ON' if cur_wd['enabled'] else 'OFF'} · FTP: {'ON' if cur_ftp['enabled'] else 'OFF'}.",
+                f"Local: {'ON' if cur_loc['enabled'] else 'OFF'} · WebDAV: {'ON' if cur_wd['enabled'] else 'OFF'} · FTP: {'ON' if cur_ftp['enabled'] else 'OFF'} · Samba: {'ON' if cur_smb['enabled'] else 'OFF'}.",
                 "Stockage",
             )
             self._notify_entities()
@@ -4800,6 +5396,11 @@ class SentinelleCoordinator:
                     "username": str(cfg_in.get("username") if "username" in cfg_in else cur_wd.get("username") or ""),
                     "password": str(pw_in) if isinstance(pw_in, str) and pw_in and pw_in != "******" else str(cur_wd.get("password") or ""),
                     "remote_folder": str(cfg_in.get("remoteFolder") or cfg_in.get("remote_folder") or cur_wd.get("remote_folder") or "/sentinelle"),
+                    "verify_ssl": bool(
+                        cfg_in.get("verifySsl")
+                        if "verifySsl" in cfg_in
+                        else cfg_in.get("verify_ssl", cur_wd.get("verify_ssl", True))
+                    ),
                 }
                 return await self.hass.async_add_executor_job(self._test_webdav_sync, eff_cfg)
             if target == "ftp":
@@ -4813,6 +5414,19 @@ class SentinelleCoordinator:
                     "remote_folder": str(cfg_in.get("remoteFolder") or cfg_in.get("remote_folder") or cur_ftp.get("remote_folder") or "/sentinelle"),
                 }
                 return await self.hass.async_add_executor_job(self._test_ftp_sync, eff_cfg)
+            if target == "samba":
+                cur_smb = self.storage_config.get("samba", {})
+                pw_in = cfg_in.get("password")
+                eff_cfg = {
+                    "host": str(cfg_in.get("host") if "host" in cfg_in else cur_smb.get("host") or ""),
+                    "port": int(cfg_in.get("port") or cur_smb.get("port") or 445),
+                    "share": str(cfg_in.get("share") if "share" in cfg_in else cur_smb.get("share") or ""),
+                    "domain": str(cfg_in.get("domain") if "domain" in cfg_in else cur_smb.get("domain") or ""),
+                    "username": str(cfg_in.get("username") if "username" in cfg_in else cur_smb.get("username") or ""),
+                    "password": str(pw_in) if isinstance(pw_in, str) and pw_in and pw_in != "******" else str(cur_smb.get("password") or ""),
+                    "remote_folder": str(cfg_in.get("remoteFolder") or cfg_in.get("remote_folder") or cur_smb.get("remote_folder") or "/sentinelle"),
+                }
+                return await self.hass.async_add_executor_job(self._test_samba_sync, eff_cfg)
             return False, "Type de stockage inconnu."
 
         if action == "test_camera_recording":
@@ -5014,6 +5628,7 @@ class SentinelleCoordinator:
                     "password": "",
                     "has_password": bool(self.storage_config["webdav"].get("password")),
                     "remote_folder": str(self.storage_config["webdav"].get("remote_folder") or "/sentinelle"),
+                    "verify_ssl": bool(self.storage_config["webdav"].get("verify_ssl", True)),
                 },
                 "ftp": {
                     "enabled": bool(self.storage_config["ftp"].get("enabled", False)),
@@ -5023,6 +5638,17 @@ class SentinelleCoordinator:
                     "password": "",
                     "has_password": bool(self.storage_config["ftp"].get("password")),
                     "remote_folder": str(self.storage_config["ftp"].get("remote_folder") or "/sentinelle"),
+                },
+                "samba": {
+                    "enabled": bool(self.storage_config.get("samba", {}).get("enabled", False)),
+                    "host": str(self.storage_config.get("samba", {}).get("host") or ""),
+                    "port": int(self.storage_config.get("samba", {}).get("port") or 445),
+                    "share": str(self.storage_config.get("samba", {}).get("share") or ""),
+                    "domain": str(self.storage_config.get("samba", {}).get("domain") or ""),
+                    "username": str(self.storage_config.get("samba", {}).get("username") or ""),
+                    "password": "",
+                    "has_password": bool(self.storage_config.get("samba", {}).get("password")),
+                    "remote_folder": str(self.storage_config.get("samba", {}).get("remote_folder") or "/sentinelle"),
                 },
             },
             "available_storage_folders": list(self._available_storage_folders),

@@ -4,6 +4,7 @@ import { execFileSync } from 'child_process';
 import crypto from 'crypto';
 import fs from 'fs';
 import http from 'http';
+import https from 'https';
 import net from 'net';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -635,8 +636,9 @@ function createInitialState(): AlarmSystemState {
     availableKeypads: SIMULATED_HA_KEYPADS_CATALOG,
     storageConfig: {
       local: { enabled: false, folder: '/media/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10 },
-      webdav: { enabled: false, url: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle' },
+      webdav: { enabled: false, url: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', verifySsl: true },
       ftp: { enabled: false, host: '', port: 21, username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle' },
+      samba: { enabled: false, host: '', port: 445, share: '', domain: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle' },
     },
     availableStorageFolders: [
       '/media/sentinelle',
@@ -1288,6 +1290,7 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
         password: '',
         hasPassword: Boolean(src.storageConfig?.webdav?.password),
         remoteFolder: src.storageConfig?.webdav?.remoteFolder || '/sentinelle',
+        verifySsl: src.storageConfig?.webdav?.verifySsl !== false,
       },
       ftp: {
         enabled: Boolean(src.storageConfig?.ftp?.enabled),
@@ -1297,6 +1300,17 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
         password: '',
         hasPassword: Boolean(src.storageConfig?.ftp?.password),
         remoteFolder: src.storageConfig?.ftp?.remoteFolder || '/sentinelle',
+      },
+      samba: {
+        enabled: Boolean(src.storageConfig?.samba?.enabled),
+        host: src.storageConfig?.samba?.host || '',
+        port: Number(src.storageConfig?.samba?.port || 445),
+        share: src.storageConfig?.samba?.share || '',
+        domain: src.storageConfig?.samba?.domain || '',
+        username: src.storageConfig?.samba?.username || '',
+        password: '',
+        hasPassword: Boolean(src.storageConfig?.samba?.password),
+        remoteFolder: src.storageConfig?.samba?.remoteFolder || '/sentinelle',
       },
     },
   };
@@ -2091,6 +2105,9 @@ function triggerAlarmNow(
   }
   if (state.storageConfig?.ftp?.enabled) {
     activeStorageDests.push('FTP');
+  }
+  if (state.storageConfig?.samba?.enabled) {
+    activeStorageDests.push('Samba');
   }
   if (activeStorageDests.length > 0 && recordingCount > 0) {
     appendEvent(
@@ -3492,6 +3509,13 @@ async function startServer() {
     if (state.storageConfig?.ftp?.enabled && state.storageConfig.ftp.host?.trim()) {
       dests.push('FTP');
     }
+    if (
+      state.storageConfig?.samba?.enabled &&
+      state.storageConfig.samba.host?.trim() &&
+      state.storageConfig.samba.share?.trim()
+    ) {
+      dests.push('Samba');
+    }
     if (dests.length === 0) {
       res.status(400).json({
         ok: false,
@@ -4683,15 +4707,131 @@ async function startServer() {
     res.json({ ok: true, message, event: evt, state: sanitizeStateForClient(state) });
   });
 
-  // Storage configuration (Local, WebDAV, FTP)
+  // Storage configuration (Local, WebDAV, FTP, Samba)
+  const isBlockedMetadataHost = (hostname: string): boolean => {
+    const h = hostname.trim().toLowerCase();
+    return h === '169.254.169.254' || h === 'metadata.google.internal' || h === 'metadata';
+  };
+
+  const cleanRemoteSegments = (raw: string): string[] | null => {
+    const segs: string[] = [];
+    for (const part of raw.replace(/\\/g, '/').split('/')) {
+      const s = part.trim();
+      if (!s || s === '.') continue;
+      if (s === '..') return null;
+      if (/[;"\r\n\0]/.test(s)) return null;
+      segs.push(s);
+    }
+    return segs;
+  };
+
+  const webdavRequest = (
+    initialUrl: string,
+    method: string,
+    headers: Record<string, string>,
+    verifySsl: boolean
+  ): Promise<{ status: number; finalUrl: string; contentType: string; body: string }> =>
+    new Promise((resolve, reject) => {
+      const doHop = (targetUrl: string, hopsLeft: number) => {
+        let parsed: URL;
+        try {
+          parsed = new URL(targetUrl);
+        } catch {
+          reject(new Error('URL WebDAV invalide.'));
+          return;
+        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          reject(new Error('L’URL WebDAV doit commencer par http:// ou https://'));
+          return;
+        }
+        if (isBlockedMetadataHost(parsed.hostname)) {
+          reject(new Error('Hôte non autorisé.'));
+          return;
+        }
+        const transport = parsed.protocol === 'https:' ? https : http;
+        const req = transport.request(
+          parsed,
+          {
+            method,
+            headers: {
+              'User-Agent': 'Sentinelle/1.4.14',
+              'OCS-APIRequest': 'true',
+              ...(method === 'PROPFIND' || method === 'MKCOL' ? { 'Content-Length': '0' } : {}),
+              ...headers,
+            },
+            timeout: 10000,
+            ...(parsed.protocol === 'https:' ? { rejectUnauthorized: verifySsl } : {}),
+          },
+          (resp) => {
+            const status = resp.statusCode || 0;
+            const ctype = String(resp.headers['content-type'] || '');
+            if ([301, 302, 303, 307, 308].includes(status) && resp.headers.location && hopsLeft > 0) {
+              resp.resume();
+              let nextUrl: URL;
+              try {
+                nextUrl = new URL(resp.headers.location, parsed);
+              } catch {
+                reject(new Error('Redirection WebDAV invalide.'));
+                return;
+              }
+              if (
+                (nextUrl.protocol !== 'http:' && nextUrl.protocol !== 'https:') ||
+                nextUrl.hostname !== parsed.hostname ||
+                (parsed.protocol === 'https:' && nextUrl.protocol === 'http:')
+              ) {
+                reject(new Error(`Redirection externe refusée vers ${nextUrl.host}.`));
+                return;
+              }
+              doHop(nextUrl.toString(), hopsLeft - 1);
+              return;
+            }
+            const chunks: Buffer[] = [];
+            let received = 0;
+            resp.on('data', (chunk: Buffer) => {
+              if (received < 8192) {
+                chunks.push(chunk);
+                received += chunk.length;
+              }
+            });
+            resp.on('end', () => {
+              resolve({
+                status,
+                finalUrl: parsed.toString(),
+                contentType: ctype,
+                body: Buffer.concat(chunks).toString('utf-8'),
+              });
+            });
+          }
+        );
+        req.on('timeout', () => {
+          req.destroy(new Error('Délai d’attente dépassé (timeout).'));
+        });
+        req.on('error', reject);
+        req.end();
+      };
+      doHop(initialUrl, 4);
+    });
+
+  const isValidWebDavResponse = (status: number, contentType: string, body: string): boolean => {
+    if (status === 207) return true;
+    if (status >= 200 && status < 300) {
+      return contentType.toLowerCase().includes('xml') || body.toLowerCase().includes('multistatus');
+    }
+    return false;
+  };
+
   app.post('/api/storage/config', (req: Request, res: Response) => {
     const body = (req.body || {}) as Partial<StorageConfig>;
     if (!state.storageConfig) {
       state.storageConfig = {
         local: { enabled: false, folder: '/media/sentinelle' },
-        webdav: { enabled: false, url: '', username: '', password: '', remoteFolder: '/sentinelle' },
+        webdav: { enabled: false, url: '', username: '', password: '', remoteFolder: '/sentinelle', verifySsl: true },
         ftp: { enabled: false, host: '', port: 21, username: '', password: '', remoteFolder: '/sentinelle' },
+        samba: { enabled: false, host: '', port: 445, share: '', domain: '', username: '', password: '', remoteFolder: '/sentinelle' },
       };
+    }
+    if (!state.storageConfig.samba) {
+      state.storageConfig.samba = { enabled: false, host: '', port: 445, share: '', domain: '', username: '', password: '', remoteFolder: '/sentinelle' };
     }
 
     if (body.local) {
@@ -4743,6 +4883,9 @@ async function startServer() {
       if (typeof body.webdav.remoteFolder === 'string') {
         state.storageConfig.webdav.remoteFolder = body.webdav.remoteFolder.trim() || '/sentinelle';
       }
+      if (typeof body.webdav.verifySsl === 'boolean') {
+        state.storageConfig.webdav.verifySsl = body.webdav.verifySsl;
+      }
     }
 
     if (body.ftp) {
@@ -4761,11 +4904,33 @@ async function startServer() {
       }
     }
 
+    if (body.samba) {
+      state.storageConfig.samba.enabled = Boolean(body.samba.enabled);
+      if (typeof body.samba.host === 'string') {
+        state.storageConfig.samba.host = body.samba.host.trim().replace(/\\/g, '/').replace(/^(smb|cifs):\/\//i, '').replace(/^\/+/, '').split('/')[0];
+      }
+      if (body.samba.port !== undefined) {
+        const p = Number(body.samba.port);
+        state.storageConfig.samba.port = Number.isFinite(p) ? Math.max(1, Math.min(65535, Math.round(p))) : 445;
+      }
+      if (typeof body.samba.share === 'string') {
+        state.storageConfig.samba.share = body.samba.share.trim().replace(/\\/g, '/').replace(/^\/+/, '').split('/')[0] || '';
+      }
+      if (typeof body.samba.domain === 'string') state.storageConfig.samba.domain = body.samba.domain.trim();
+      if (typeof body.samba.username === 'string') state.storageConfig.samba.username = body.samba.username.trim();
+      if (typeof body.samba.password === 'string' && body.samba.password && body.samba.password !== '******') {
+        state.storageConfig.samba.password = body.samba.password;
+      }
+      if (typeof body.samba.remoteFolder === 'string') {
+        state.storageConfig.samba.remoteFolder = body.samba.remoteFolder.trim() || '/sentinelle';
+      }
+    }
+
     appendEvent(
       'info',
       'state_change',
       'Paramètres de stockage mis à jour',
-      `Local : ${state.storageConfig.local.enabled ? 'ON' : 'OFF'} · WebDAV : ${state.storageConfig.webdav.enabled ? 'ON' : 'OFF'} · FTP : ${state.storageConfig.ftp.enabled ? 'ON' : 'OFF'}.`,
+      `Local : ${state.storageConfig.local.enabled ? 'ON' : 'OFF'} · WebDAV : ${state.storageConfig.webdav.enabled ? 'ON' : 'OFF'} · FTP : ${state.storageConfig.ftp.enabled ? 'ON' : 'OFF'} · Samba : ${state.storageConfig.samba.enabled ? 'ON' : 'OFF'}.`,
       'Stockage',
       false,
       'user'
@@ -4777,58 +4942,133 @@ async function startServer() {
 
   app.post('/api/storage/test', async (req: Request, res: Response) => {
     const { target, config } = (req.body || {}) as {
-      target?: 'webdav' | 'ftp';
+      target?: 'webdav' | 'ftp' | 'samba';
       config?: Record<string, unknown>;
     };
     const cfg = config || {};
 
     if (target === 'webdav') {
-      const url = String(cfg.url || state.storageConfig?.webdav?.url || '').trim();
-      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      const rawUrl = String(cfg.url || state.storageConfig?.webdav?.url || '').trim();
+      if (!rawUrl.startsWith('http://') && !rawUrl.startsWith('https://')) {
         res.status(400).json({ ok: false, error: 'L’URL WebDAV doit commencer par http:// ou https://' });
+        return;
+      }
+      const folderRaw = String(cfg.remoteFolder ?? state.storageConfig?.webdav?.remoteFolder ?? '/sentinelle').trim();
+      const folderSegs = cleanRemoteSegments(folderRaw);
+      if (folderSegs === null) {
+        res.status(400).json({ ok: false, error: 'Le chemin distant ne peut pas contenir « .. ».' });
         return;
       }
       const username = String(cfg.username ?? state.storageConfig?.webdav?.username ?? '').trim();
       const rawPw = typeof cfg.password === 'string' && cfg.password && cfg.password !== '******'
         ? cfg.password
         : state.storageConfig?.webdav?.password || '';
+      const verifySsl =
+        typeof cfg.verifySsl === 'boolean'
+          ? cfg.verifySsl
+          : state.storageConfig?.webdav?.verifySsl !== false;
+
+      let base = rawUrl;
+      try {
+        const parsed = new URL(rawUrl);
+        let p = parsed.pathname || '';
+        for (const marker of ['/index.php/apps/', '/apps/']) {
+          const idx = p.indexOf(marker);
+          if (idx !== -1) {
+            p = p.slice(0, idx);
+            break;
+          }
+        }
+        base = `${parsed.protocol}//${parsed.host}${p.replace(/\/+$/, '')}`;
+      } catch {
+        res.status(400).json({ ok: false, error: 'URL WebDAV invalide.' });
+        return;
+      }
+
+      const candidates = [base];
+      if (!base.toLowerCase().includes('/remote.php/')) {
+        if (username) {
+          candidates.push(`${base}/remote.php/dav/files/${encodeURIComponent(username)}`);
+        }
+        candidates.push(`${base}/remote.php/webdav`);
+      }
+
       const headers: Record<string, string> = { Depth: '0' };
       if (username || rawPw) {
         headers.Authorization = `Basic ${Buffer.from(`${username}:${rawPw}`, 'utf-8').toString('base64')}`;
       }
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 9000);
+
+      let lastError = 'Aucun point de terminaison WebDAV valide trouvé.';
+      let detectedEndpoint = '';
+      let detectedStatus = 0;
+      let autoDetected = false;
+
       try {
-        const resp = await fetch(`${url.replace(/\/+$/, '')}/`, {
-          method: 'PROPFIND',
-          headers,
-          signal: controller.signal,
+        for (let i = 0; i < candidates.length; i++) {
+          const cand = candidates[i];
+          const probe = `${cand.replace(/\/+$/, '')}/`;
+          const resp = await webdavRequest(probe, 'PROPFIND', headers, verifySsl);
+          if (isValidWebDavResponse(resp.status, resp.contentType, resp.body)) {
+            detectedEndpoint = resp.finalUrl.replace(/\/+$/, '');
+            detectedStatus = resp.status;
+            autoDetected = i > 0;
+            break;
+          }
+          if (resp.status === 401 || resp.status === 403) {
+            res.status(400).json({
+              ok: false,
+              error: `Authentification WebDAV refusée (HTTP ${resp.status}). Sur Nextcloud, vérifiez votre identifiant exact et utilisez un mot de passe d’application si la 2FA est activée.`,
+            });
+            return;
+          }
+          if (resp.status === 405 && i === candidates.length - 1) {
+            const optResp = await webdavRequest(
+              probe,
+              'OPTIONS',
+              username || rawPw ? { Authorization: headers.Authorization } : {},
+              verifySsl
+            );
+            if (optResp.status >= 200 && optResp.status < 300) {
+              res.json({ ok: true, message: `Serveur WebDAV joignable (OPTIONS HTTP ${optResp.status}).` });
+              return;
+            }
+          }
+          lastError = `HTTP ${resp.status} sur ${probe}${resp.contentType.toLowerCase().includes('html') ? ' (page HTML détectée — endpoint WebDAV incorrect)' : ''}`;
+        }
+
+        if (!detectedEndpoint) {
+          res.status(400).json({ ok: false, error: lastError });
+          return;
+        }
+
+        let folderNote = '';
+        if (folderSegs.length > 0) {
+          const folderUrl = `${detectedEndpoint}/${folderSegs.map((s) => encodeURIComponent(s)).join('/')}/`;
+          const fResp = await webdavRequest(folderUrl, 'PROPFIND', headers, verifySsl);
+          if (isValidWebDavResponse(fResp.status, fResp.contentType, fResp.body)) {
+            folderNote = ` · dossier « /${folderSegs.join('/')} » accessible`;
+          } else if (fResp.status === 404) {
+            folderNote = ` · dossier « /${folderSegs.join('/')} » à créer lors du 1er envoi`;
+          } else if (fResp.status === 401 || fResp.status === 403) {
+            res.status(400).json({
+              ok: false,
+              error: `Accès refusé au dossier « /${folderSegs.join('/')} » (HTTP ${fResp.status}).`,
+            });
+            return;
+          }
+        }
+
+        res.json({
+          ok: true,
+          message: autoDetected
+            ? `Connexion Nextcloud WebDAV réussie (HTTP ${detectedStatus})${folderNote}. URL détectée : ${detectedEndpoint}/`
+            : `Connexion WebDAV réussie (HTTP ${detectedStatus})${folderNote}.`,
         });
-        if ((resp.status >= 200 && resp.status < 300) || resp.status === 207) {
-          res.json({ ok: true, message: `Connexion WebDAV réussie (HTTP ${resp.status}).` });
-          return;
-        }
-        if (resp.status === 401 || resp.status === 403) {
-          res.status(400).json({ ok: false, error: `Authentification WebDAV refusée (HTTP ${resp.status}).` });
-          return;
-        }
-        if (resp.status === 405) {
-          const optResp = await fetch(`${url.replace(/\/+$/, '')}/`, {
-            method: 'OPTIONS',
-            headers: username || rawPw ? { Authorization: headers.Authorization } : undefined,
-            signal: controller.signal,
-          });
-          res.json({ ok: true, message: `Serveur WebDAV joignable (HTTP ${optResp.status}).` });
-          return;
-        }
-        res.status(400).json({ ok: false, error: `Réponse WebDAV inattendue (HTTP ${resp.status}).` });
       } catch (err) {
         res.status(400).json({
           ok: false,
           error: `Impossible de joindre le serveur WebDAV : ${err instanceof Error ? err.message : String(err)}`,
         });
-      } finally {
-        clearTimeout(timer);
       }
       return;
     }
@@ -4919,6 +5159,55 @@ async function startServer() {
         res.json(ftpResult);
       } else {
         res.status(400).json(ftpResult);
+      }
+      return;
+    }
+
+    if (target === 'samba') {
+      const rawHost = String(cfg.host || state.storageConfig?.samba?.host || '').trim();
+      const host = rawHost.replace(/\\/g, '/').replace(/^(smb|cifs):\/\//i, '').replace(/^\/+/, '').split('/')[0];
+      if (!host || isBlockedMetadataHost(host)) {
+        res.status(400).json({ ok: false, error: 'Veuillez renseigner un hôte ou une adresse IP Samba valide.' });
+        return;
+      }
+      const rawShare = String(cfg.share || state.storageConfig?.samba?.share || '').trim();
+      const share = rawShare.replace(/\\/g, '/').replace(/^\/+/, '').split('/')[0];
+      if (!share || share === '..' || share === '.') {
+        res.status(400).json({ ok: false, error: 'Veuillez renseigner le nom du partage Samba.' });
+        return;
+      }
+      const folderSegs = cleanRemoteSegments(String(cfg.remoteFolder ?? state.storageConfig?.samba?.remoteFolder ?? '/sentinelle'));
+      if (folderSegs === null) {
+        res.status(400).json({ ok: false, error: 'Le chemin distant ne peut pas contenir « .. ».' });
+        return;
+      }
+      const portNum = Number(cfg.port || state.storageConfig?.samba?.port || 445);
+      const port = Number.isFinite(portNum) ? Math.max(1, Math.min(65535, Math.round(portNum))) : 445;
+
+      const tcpResult = await new Promise<{ ok: boolean; message?: string; error?: string }>((resolve) => {
+        const socket = new net.Socket();
+        let done = false;
+        const finish = (payload: { ok: boolean; message?: string; error?: string }) => {
+          if (done) return;
+          done = true;
+          socket.destroy();
+          resolve(payload);
+        };
+        socket.setTimeout(7000);
+        socket.on('timeout', () => finish({ ok: false, error: `Délai dépassé vers ${host}:${port}.` }));
+        socket.on('error', (err) => finish({ ok: false, error: `Impossible de joindre ${host}:${port} (${err.message}).` }));
+        socket.on('connect', () =>
+          finish({
+            ok: true,
+            message: `Serveur Samba joignable (//${host}:${port}/${share}${folderSegs.length ? '/' + folderSegs.join('/') : ''}). L’authentification SMB complète s’effectue dans Home Assistant.`,
+          })
+        );
+        socket.connect(port, host);
+      });
+      if (tcpResult.ok) {
+        res.json(tcpResult);
+      } else {
+        res.status(400).json(tcpResult);
       }
       return;
     }

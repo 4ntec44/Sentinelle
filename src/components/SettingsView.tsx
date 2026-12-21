@@ -196,7 +196,7 @@ interface SettingsViewProps {
   onUpdateLogics: (patch: Partial<LogicsConfig>) => Promise<void>;
   onUpdateStorage?: (patch: Partial<StorageConfig>) => Promise<void>;
   onTestStorage?: (
-    target: 'webdav' | 'ftp',
+    target: 'webdav' | 'ftp' | 'samba',
     config: Record<string, unknown>
   ) => Promise<{ ok: boolean; message?: string; error?: string }>;
   onSelectLanguage: (lang: LanguageCode) => Promise<void>;

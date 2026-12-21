@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.13`  
+**Version :** `1.4.14`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
@@ -63,7 +63,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - **Flux vidéo en direct fiable** dans *Paramètres → Caméras & Sirènes* : aperçu instantané toujours affiché sous le flux, streaming **MJPEG direct** (`/api/camera_proxy_stream/<entity_id>?token=…`) en HTTPS ou jusqu’à 4 caméras simultanées, rafraîchissement continu sans scintillement en repli (notamment en HTTP local au-delà de 4 caméras pour ne pas saturer les connexions du navigateur) et **bouton d’agrandissement plein écran** ouvrant le flux MJPEG continu dans une fenêtre dédiée.
   - Association d’un **capteur de mouvement dédié** à chaque caméra pour suivre la détection de mouvement en temps réel, avec liste déroulante affichée **au-dessus de la modale** (non tronquée).
   - Interrupteurs **Rec On/Off** indépendants par mode d’alarme (**Présent**, **Absent**, **Nuit**), strictement appliqués lors des déclenchements.
-  - Bouton **Tester l’enregistrement** sur chaque caméra pour capturer un snapshot et un court extrait (5 s) vers tous les stockages activés dans *Paramètres → Stockage* (**Local**, **WebDAV**, **FTP**).
+  - Bouton **Tester l’enregistrement** sur chaque caméra pour capturer un snapshot et un court extrait (5 s) vers tous les stockages activés dans *Paramètres → Stockage* (**Local**, **WebDAV / Nextcloud**, **FTP**, **Samba**).
   - Badge **`REC` / `VEILLE`** du tableau de bord indiquant uniquement les enregistrements déclenchés par **Sentinelle**.
   - **Interrupteur On/Off individuel sur chaque sirène** (intérieure et extérieure) libellé *Activé / Désactivé* permettant de lancer et d’arrêter manuellement la sirène, avec **arrêt automatique** à l’expiration de la durée configurée, arrêt sélectif au désarmement (uniquement si une sirène sonnait) et repli sécurisé `homeassistant.turn_off`.
   - Bouton **Couper toutes les sirènes** affiché dès qu’une sirène est active ou que l’alarme est déclenchée.
@@ -77,11 +77,13 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
       - Tout champ **Enceinte** propose automatiquement un menu déroulant des enceintes enregistrées dans **Hauts-parleurs Connectés** (enregistrant directement leur `entity_id`, avec résolution automatique d’éventuels anciens libellés via `custom_speakers` ou suppression du champ si introuvable afin de conserver la valeur par défaut du script).
     - **Notification de test fiable** : exécution bloquante avec délai d’attente et affichage direct du message réel de succès ou d’erreur retourné par Home Assistant (service ou script introuvable, aucune cible sélectionnée ou échec d’appel).
     - **Bascule de secours & respect du commutateur global** : bascule automatique entre script personnalisé et services `notify.*` en cas d’échec ; le serveur compagnon respecte également l’interrupteur push global (hors alertes forcées).
-- **Stockage des enregistrements (Local, WebDAV, FTP)** :
-  - Nouvel onglet **Paramètres → Stockage** permettant d’activer indépendamment une ou plusieurs destinations :
+- **Stockage des enregistrements (Local, WebDAV / Nextcloud, FTP, Samba)** :
+  - Onglet **Paramètres → Stockage** entièrement refondu en **liste compacte extensible** (lignes accordéon **réduites par défaut**, compteur global `X/4 actifs`, bouton **Enregistrer** unique) pilotée par un registre déclaratif permettant d’ajouter facilement d’autres fournisseurs par la suite (ex. S3, SFTP, Google Drive).
+  - Activez indépendamment une ou plusieurs destinations :
     - **Local** : enregistrement non bloquant (`async_add_executor_job`) dans un dossier Home Assistant sécurisé (`/media/sentinelle`, `/share/sentinelle` et sous-dossiers détectés) avec **quotas configurables** (`Max fichiers`, `Max stockage Mo`, `Durée max min`) et **purge FIFO automatique**. Le dossier `/config/www` (exposé sans authentification via `/local/`) est **strictement interdit** : tout chemin égal ou situé sous `/config/www` est automatiquement remplacé par `/media/sentinelle` avec journalisation d’avertissement (y compris pour la capture de secours), et au démarrage les anciens fichiers `sentinelle_*` présents dans `/config/www/media`, `/config/www/sentinelle` et `/config/www` (quel que soit le dossier configuré) sont déplacés automatiquement sans écraser l’existant (évènement *N fichiers déplacés hors d’un dossier public*).
-    - **WebDAV** : URL du serveur, identifiant, mot de passe (masqué), dossier distant et bouton **Tester la connexion**.
+    - **WebDAV (compatible Nextcloud)** : URL du serveur (auto-détection de `/remote.php/dav/files/<user>/` et `/remote.php/webdav/` à partir de l’URL racine Nextcloud), identifiant, mot de passe (masqué, mot de passe d’application recommandé en cas de 2FA), dossier distant, option **Vérifier SSL** (activée par défaut), suivi des redirections sur le même hôte avec `Content-Length: 0` sur `MKCOL`, rejet des pages HTML retournées en HTTP `200`, et bouton **Tester la connexion**.
     - **FTP** : hôte, port, identifiant, mot de passe (masqué), répertoire distant et bouton **Tester la connexion**.
+    - **Samba (SMB/CIFS)** : partage réseau via `smbprotocol>=1.14.0` (pure Python SMB2/3, sans privilèges de montage dans Home Assistant, avec repli sécurisé `smbclient` si disponible) — serveur/IP, port (défaut `445`), nom du partage, répertoire distant (défaut `/sentinelle`), domaine/workgroup (optionnel), identifiant, mot de passe (masqué) et bouton **Tester la connexion**.
   - Lors d’un déclenchement d’alarme, seules les caméras autorisées pour le mode actif enregistrent (dans la limite de la durée maximale configurée) et répliquent les vidéos et captures vers **toutes les destinations activées**.
 - **Utilisateurs, Sécurité PIN, Invités temporaires & Code sous contrainte** :
   - **Aucun code par défaut `1234`** : les champs PIN/contrainte en clair ont été retirés de l’assistant d’options Home Assistant (toute ancienne valeur d’option est ignorée). S’il n’existe aucun utilisateur PIN au démarrage, un code administrateur aléatoire de 6 chiffres est généré via `secrets` et affiché **une seule fois** dans une `persistent_notification`. Un avertissement s’affiche si un utilisateur actif utilise encore `1234`.

@@ -778,6 +778,7 @@ export function mapHaPayloadToAlarmState(
       const local = sc.local || {};
       const webdav = sc.webdav || {};
       const ftp = sc.ftp || {};
+      const samba = sc.samba || {};
       return {
         local: {
           enabled: Boolean(local.enabled),
@@ -793,6 +794,9 @@ export function mapHaPayloadToAlarmState(
           password: '',
           hasPassword: Boolean(webdav.has_password ?? webdav.hasPassword),
           remoteFolder: String(webdav.remote_folder || webdav.remoteFolder || '/sentinelle'),
+          verifySsl: webdav.verify_ssl === undefined && webdav.verifySsl === undefined
+            ? true
+            : Boolean(webdav.verify_ssl ?? webdav.verifySsl),
         },
         ftp: {
           enabled: Boolean(ftp.enabled),
@@ -802,6 +806,17 @@ export function mapHaPayloadToAlarmState(
           password: '',
           hasPassword: Boolean(ftp.has_password ?? ftp.hasPassword),
           remoteFolder: String(ftp.remote_folder || ftp.remoteFolder || '/sentinelle'),
+        },
+        samba: {
+          enabled: Boolean(samba.enabled),
+          host: String(samba.host || ''),
+          port: Number(samba.port || 445),
+          share: String(samba.share || ''),
+          domain: String(samba.domain || ''),
+          username: String(samba.username || ''),
+          password: '',
+          hasPassword: Boolean(samba.has_password ?? samba.hasPassword),
+          remoteFolder: String(samba.remote_folder || samba.remoteFolder || '/sentinelle'),
         },
       };
     })(),

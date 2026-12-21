@@ -267,6 +267,8 @@ export interface HaScriptOption {
   fields: HaScriptField[];
 }
 
+export type StorageProviderId = 'local' | 'webdav' | 'ftp' | 'samba';
+
 export interface StorageLocalConfig {
   enabled: boolean;
   folder: string;
@@ -282,6 +284,7 @@ export interface StorageWebDavConfig {
   password?: string;
   hasPassword?: boolean;
   remoteFolder: string;
+  verifySsl?: boolean;
 }
 
 export interface StorageFtpConfig {
@@ -294,10 +297,23 @@ export interface StorageFtpConfig {
   remoteFolder: string;
 }
 
+export interface StorageSambaConfig {
+  enabled: boolean;
+  host: string;
+  port: number;
+  share: string;
+  domain?: string;
+  username: string;
+  password?: string;
+  hasPassword?: boolean;
+  remoteFolder: string;
+}
+
 export interface StorageConfig {
   local: StorageLocalConfig;
   webdav: StorageWebDavConfig;
   ftp: StorageFtpConfig;
+  samba: StorageSambaConfig;
 }
 
 export type MediaType = 'video' | 'snapshot';
