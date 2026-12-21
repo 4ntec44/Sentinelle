@@ -2883,7 +2883,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   const low = msg.toLowerCase();
                   const isSuccess =
                     low.includes('armement automatique lancé') ||
+                    low.includes('armement automatique réorienté') ||
+                    low.includes('armement automatique en mode absent déjà en cours') ||
                     low.includes('alarme armée automatiquement') ||
+                    low.includes('déjà armée en mode absent') ||
+                    low.includes('bascule automatique') ||
                     low.includes('désarmement automatique effectué');
                   setSimFeedback({ tone: isSuccess ? 'ok' : 'warn', text: msg });
                 };

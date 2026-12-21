@@ -2139,8 +2139,13 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
   geoDisarmedByAuto = false;
   pendingIntrusionConfirmations = [];
   silenceSirens();
+  const wasArmed =
+    state.alarmState === 'armed_home' ||
+    state.alarmState === 'armed_away' ||
+    state.alarmState === 'armed_night';
   const modeCfg = state.armModeConfigs[mode];
-  const exitDelay = mode === 'armed_night' ? 0 : modeCfg?.exitDelaySec ?? state.exitDelaySec;
+  const exitDelay =
+    mode === 'armed_night' || wasArmed ? 0 : modeCfg?.exitDelaySec ?? state.exitDelaySec;
   state.targetMode = mode;
   state.lastAuthBy = actor;
   state.triggerReason = null;
@@ -2410,8 +2415,15 @@ function evaluateGeolocationLogic(): string {
     if (!state.logics?.geoAutoArmEnabled) {
       return 'Toutes les personnes suivies sont absentes, mais l’armement automatique géolocalisé est désactivé dans Paramètres → Logiques.';
     }
-    if (state.alarmState !== 'disarmed') {
-      return `Toutes les personnes suivies sont absentes, mais l’alarme est déjà en état « ${state.alarmState} » (l’armement auto ne s’active qu’à partir de Désarmé).`;
+    if (state.alarmState === 'pending' || state.alarmState === 'triggered') {
+      const label = state.alarmState === 'pending' ? 'Délai d’entrée' : 'Déclenchée';
+      return `Toutes les personnes suivies sont absentes, mais l’alarme est en état « ${label} » : la temporisation d’entrée ou l’alerte en cours n’est pas interrompue.`;
+    }
+    if (state.alarmState === 'armed_away') {
+      return 'L’alarme est déjà armée en mode Absent.';
+    }
+    if (state.alarmState === 'arming' && state.targetMode === 'armed_away') {
+      return `Armement automatique en mode Absent déjà en cours (temporisation ${state.countdownRemaining} s).`;
     }
     const awayCfg = state.armModeConfigs.armed_away;
     const allowBypass = Boolean(state.logics?.bypassOpenSensors || awayCfg?.autoBypassOpen);
@@ -2430,8 +2442,18 @@ function evaluateGeolocationLogic(): string {
       );
       return `Armement géolocalisé impossible : ${msg}`;
     }
+    const prevState = state.alarmState;
     beginArming('armed_away', 'Géolocalisation auto', { skipTts: true });
-    return 'Armement automatique lancé en mode Absent.';
+    if (state.alarmState === 'arming') {
+      if (prevState === 'arming') {
+        return `Armement automatique réorienté vers le mode Absent (temporisation ${state.countdownRemaining} s).`;
+      }
+      return `Armement automatique lancé en mode Absent (temporisation ${state.countdownRemaining} s).`;
+    }
+    if (prevState === 'armed_home' || prevState === 'armed_night') {
+      return 'Bascule automatique effectuée vers le mode Absent (toutes les personnes suivies sont absentes).';
+    }
+    return 'Alarme armée automatiquement en mode Absent.';
   }
 
   const stillHome = withDistances.filter((item) => item.isNearOrHome).map((item) => item.person.name);

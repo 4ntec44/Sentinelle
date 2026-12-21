@@ -11,15 +11,26 @@ import {
   Flame,
   Footprints,
   Lock,
+  Maximize2,
   Moon,
   ShieldAlert,
   ShieldCheck,
+  Users,
   Volume2,
   VolumeX,
   Wrench,
+  X,
 } from 'lucide-react';
-import type { AlarmSensor, AlarmState, AlarmSystemState, ArmMode, SensorCategory } from '../types/alarm';
+import type {
+  AlarmSensor,
+  AlarmState,
+  AlarmSystemState,
+  ArmMode,
+  CameraDevice,
+  SensorCategory,
+} from '../types/alarm';
 import { useI18n } from '../translations';
+import { CameraLiveFeed } from './CameraLiveFeed';
 import { KeypadPanel } from './KeypadPanel';
 import type { SettingsSection } from './SettingsView';
 
@@ -153,6 +164,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const techAlertCount = techSensors.filter((s) => s.triggered).length;
   const activeSirens = system.sirens.filter((s) => s.active).length;
 
+  const geoLimit = Math.max(10, system.logics?.geoReminderDistanceMeters ?? 250);
+  const selectedPersonIds = system.zonesAndPersons?.selectedPersons || [];
+  const trackedPersons = (system.haPersons || []).filter((p) =>
+    selectedPersonIds.includes(p.entityId)
+  );
+  const presentCount = trackedPersons.filter((person) =>
+    typeof person.atHome === 'boolean'
+      ? person.atHome
+      : String(person.state || '').trim().toLowerCase() === 'home' ||
+        (typeof person.distanceMeters === 'number' && person.distanceMeters <= geoLimit)
+  ).length;
+
   const quickTestSensors: AlarmSensor[] = [
     openingSensors[0],
     motionSensors[0],
@@ -163,10 +186,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // Camera carousel with automatic rotation & priority lock on motion detection
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [manualPauseUntil, setManualPauseUntil] = useState(0);
+  const [expandedCamera, setExpandedCamera] = useState<CameraDevice | null>(null);
   const motionCameras = useMemo(
     () => system.cameras.filter((c) => c.motionDetected),
     [system.cameras]
   );
+
+  useEffect(() => {
+    if (!expandedCamera) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpandedCamera(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [expandedCamera]);
 
   const isManuallyPaused = manualPauseUntil > Date.now();
 
@@ -252,7 +285,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {displayedCamera ? (
             <div className="space-y-2.5">
-              <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 aspect-video">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setExpandedCamera(displayedCamera)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setExpandedCamera(displayedCamera);
+                  }
+                }}
+                aria-label={displayedCamera.name}
+                className="group relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 aspect-video cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-900"
+              >
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 bg-slate-900">
                   <Camera className="w-6 h-6 mb-1" />
                   <span className="text-[11px]">{displayedCamera.name}</span>
@@ -262,7 +307,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   src={displayedCamera.snapshotUrl}
                   alt={displayedCamera.name}
                   referrerPolicy="no-referrer"
-                  className="relative z-10 w-full h-full object-cover"
+                  className="relative z-10 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
                 <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/85 via-black/20 to-black/30 p-3 flex flex-col justify-between">
                   <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
@@ -275,17 +320,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     >
                       {displayedCamera.recording ? t('dashboard.rec') : t('dashboard.standby')}
                     </span>
-                    <span
-                      className={`px-2 py-0.5 rounded font-semibold ${
-                        displayedCamera.motionDetected
-                          ? 'bg-red-600 text-white animate-pulse'
-                          : 'bg-black/50 text-emerald-300'
-                      }`}
-                    >
-                      {displayedCamera.motionDetected
-                        ? t('dashboard.motionBadge')
-                        : t('dashboard.calmBadge')}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`px-2 py-0.5 rounded font-semibold ${
+                          displayedCamera.motionDetected
+                            ? 'bg-red-600 text-white animate-pulse'
+                            : 'bg-black/50 text-emerald-300'
+                        }`}
+                      >
+                        {displayedCamera.motionDetected
+                          ? t('dashboard.motionBadge')
+                          : t('dashboard.calmBadge')}
+                      </span>
+                      <span className="p-1 rounded bg-black/50 text-white/80 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Maximize2 className="w-3 h-3" />
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex items-end justify-between gap-2">
@@ -611,21 +661,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* 4-Column Sensor Category Strip */}
-        <div className="w-full order-3 lg:order-none grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {/* 5-Column Summary Strip */}
+        <div className="w-full order-3 lg:order-none grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
           <button
             type="button"
             onClick={() => onNavigateTab('settings', 'sensors', 'opening')}
-            className="rounded-xl bg-white border border-slate-200 p-4 text-left hover:border-slate-300 transition-colors cursor-pointer"
+            className="rounded-xl bg-white border border-slate-200 p-3.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-w-0"
           >
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-xs font-medium">{t('dashboard.strip.openings')}</span>
-              <DoorOpen className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1 text-slate-500">
+              <span className="text-xs font-medium truncate">{t('dashboard.strip.openings')}</span>
+              <DoorOpen className="w-4 h-4 shrink-0" />
             </div>
             <div className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">
               {openCount}/{openingSensors.length}
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-1 text-xs text-slate-500 truncate">
               {openCount === 0
                 ? t('dashboard.strip.allClosed')
                 : t('dashboard.strip.openCount', { count: openCount })}
@@ -635,16 +685,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('settings', 'sensors', 'motion')}
-            className="rounded-xl bg-white border border-slate-200 p-4 text-left hover:border-slate-300 transition-colors cursor-pointer"
+            className="rounded-xl bg-white border border-slate-200 p-3.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-w-0"
           >
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-xs font-medium">{t('dashboard.strip.motions')}</span>
-              <Footprints className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1 text-slate-500">
+              <span className="text-xs font-medium truncate">{t('dashboard.strip.motions')}</span>
+              <Footprints className="w-4 h-4 shrink-0" />
             </div>
             <div className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">
               {motionCount}/{motionSensors.length}
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-1 text-xs text-slate-500 truncate">
               {motionCount === 0
                 ? t('dashboard.strip.zonesCalm')
                 : t('dashboard.strip.motionCount', { count: motionCount })}
@@ -654,20 +704,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('settings', 'sensors', 'tamper')}
-            className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+            className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer min-w-0 ${
               tamperCount > 0
                 ? 'bg-red-50 border-red-300'
                 : 'bg-white border-slate-200 hover:border-slate-300'
             }`}
           >
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-xs font-medium">{t('dashboard.strip.tamper24h')}</span>
-              <Wrench className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1 text-slate-500">
+              <span className="text-xs font-medium truncate">{t('dashboard.strip.tamper24h')}</span>
+              <Wrench className="w-4 h-4 shrink-0" />
             </div>
             <div className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">
               {tamperCount}/{tamperSensors.length}
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-1 text-xs text-slate-500 truncate">
               {tamperCount === 0
                 ? t('dashboard.strip.housingsIntact')
                 : t('dashboard.strip.tamperAlert')}
@@ -677,23 +727,46 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('settings', 'sensors', 'technical')}
-            className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+            className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer min-w-0 ${
               techAlertCount > 0
                 ? 'bg-red-50 border-red-300'
                 : 'bg-white border-slate-200 hover:border-slate-300'
             }`}
           >
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-xs font-medium">{t('dashboard.strip.tech24h')}</span>
-              <Flame className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-1 text-slate-500">
+              <span className="text-xs font-medium truncate">{t('dashboard.strip.tech24h')}</span>
+              <Flame className="w-4 h-4 shrink-0" />
             </div>
             <div className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">
               {techAlertCount}/{techSensors.length}
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-1 text-xs text-slate-500 truncate">
               {techAlertCount === 0
                 ? t('dashboard.strip.techTypes')
                 : t('dashboard.strip.dangerDetected')}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('settings', 'zones_persons')}
+            className="rounded-xl bg-white border border-slate-200 p-3.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-w-0"
+          >
+            <div className="flex items-center justify-between gap-1 text-slate-500">
+              <span className="text-xs font-medium truncate">{t('dashboard.strip.presence')}</span>
+              <Users className="w-4 h-4 shrink-0" />
+            </div>
+            <div className="mt-2 text-2xl font-semibold text-slate-900 tabular-nums">
+              {presentCount}/{trackedPersons.length}
+            </div>
+            <div className="mt-1 text-xs text-slate-500 truncate">
+              {trackedPersons.length === 0
+                ? t('dashboard.strip.noTrackedPersons')
+                : presentCount === 0
+                ? t('dashboard.strip.nonePresent')
+                : presentCount === 1
+                ? t('dashboard.strip.presentOne', { count: 1 })
+                : t('dashboard.strip.presentCount', { count: presentCount })}
             </div>
           </button>
         </div>
@@ -810,6 +883,54 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           errorMessage={keypadError}
         />
       </div>
+
+      {expandedCamera && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+          onClick={() => setExpandedCamera(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={expandedCamera.name}
+            className="inline-flex flex-col max-w-[95vw] max-h-[92vh] rounded-2xl bg-slate-950 border border-slate-700 overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="h-14 px-4 flex items-center justify-between gap-4 border-b border-slate-800 shrink-0">
+              <div className="min-w-0 flex items-center gap-2.5">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-white truncate">
+                    {expandedCamera.name}
+                  </div>
+                  <div className="text-[11px] text-slate-400 truncate">
+                    {expandedCamera.zone} · {expandedCamera.entityId}
+                  </div>
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold shrink-0 ${
+                    expandedCamera.recording
+                      ? 'bg-red-600 text-white'
+                      : 'bg-slate-800 text-slate-300'
+                  }`}
+                >
+                  {expandedCamera.recording ? t('dashboard.rec') : t('dashboard.standby')}
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Fermer"
+                onClick={() => setExpandedCamera(null)}
+                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex items-center justify-center bg-black overflow-hidden">
+              <CameraLiveFeed camera={expandedCamera} forceStream fitToStream />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

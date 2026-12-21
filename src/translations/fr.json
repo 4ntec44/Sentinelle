@@ -125,7 +125,12 @@
       "tamperAlert": "Alerte arrachement",
       "tech24h": "Techniques 24h",
       "techTypes": "Fumée · NO · Gaz · Eau",
-      "dangerDetected": "Danger détecté"
+      "dangerDetected": "Danger détecté",
+      "presence": "Présence",
+      "presentOne": "{count} présent",
+      "presentCount": "{count} présents",
+      "nonePresent": "Aucun présent",
+      "noTrackedPersons": "Aucune personne suivie"
     },
     "coverageTitle": "Couverture par mode d’armement",
     "coverageSubtitle": "Répartition des détecteurs paramétrés pour Présent, Absent et Nuit",

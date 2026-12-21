@@ -125,7 +125,12 @@
       "tamperAlert": "Alerta de sabotaje",
       "tech24h": "Técnicos 24h",
       "techTypes": "Humo · NO · Gas · Agua",
-      "dangerDetected": "Peligro detectado"
+      "dangerDetected": "Peligro detectado",
+      "presence": "Presencia",
+      "presentOne": "{count} presente",
+      "presentCount": "{count} presentes",
+      "nonePresent": "Nadie presente",
+      "noTrackedPersons": "Ninguna persona seguida"
     },
     "coverageTitle": "Cobertura por modo de armado",
     "coverageSubtitle": "Distribución de detectores configurados para En casa, Ausente y Noche",

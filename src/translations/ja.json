@@ -125,7 +125,12 @@
       "tamperAlert": "破壊・開封検知",
       "tech24h": "24時間防災",
       "techTypes": "煙 · NO · ガス · 漏水",
-      "dangerDetected": "危険検知"
+      "dangerDetected": "危険検知",
+      "presence": "在宅状況",
+      "presentOne": "{count} 人在宅",
+      "presentCount": "{count} 人在宅",
+      "nonePresent": "全員不在",
+      "noTrackedPersons": "追跡対象なし"
     },
     "coverageTitle": "警戒モード別カバー範囲",
     "coverageSubtitle": "在宅・外出・夜間モードにおける検知器の割り当て",

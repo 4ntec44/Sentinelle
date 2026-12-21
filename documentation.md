@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.12)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.13)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -57,7 +57,9 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
 - **Bascule directe entre modes** : si l’alarme est déjà armée (ex. **Présent**), taper le code puis cliquer sur **Nuit** ou **Absent** bascule immédiatement sans passer par un désarmement et sans délai de sortie.
 - **Bouton `Panic`** : affiché pleine largeur juste après les touches `Efface`, `0` et `X` (avant le lecteur Badge RFID / NFC), déclenche immédiatement l’alarme (`is_24h=True`, sirènes selon politique `all`, alertes push/TTS et journalisation).
 - **Affichage pleine largeur & vue Mobile** : l’interface s’étend sur toute la largeur disponible de la fenêtre sur tous les onglets. Sur **mobile** dans Home Assistant, le bouton **menu « burger »** s’affiche à gauche du titre **Sentinelle** (`hass-toggle-menu`) pour permettre d’ouvrir le menu latéral Home Assistant et d’accéder aux autres tableaux de bord. Le **clavier PIN / RFID** est automatiquement placé juste en dessous du **bloc d’état de l’alarme** (2e position sur l’écran) afin d’offrir un accès immédiat au clavier.
-- **Accès filtré aux capteurs depuis les 4 cadres** : cliquer sur **Ouvertures**, **Mouvements**, **Sabotage 24h** ou **Techniques 24h** (ainsi que sur un capteur affiché dans *État des capteurs*) ouvre *Paramètres → Capteurs* directement **filtré sur la catégorie sélectionnée**.
+- **Accès filtré aux capteurs depuis les cadres de synthèse** : cliquer sur **Ouvertures**, **Mouvements**, **Sabotage 24h** ou **Techniques 24h** (ainsi que sur un capteur affiché dans *État des capteurs*) ouvre *Paramètres → Capteurs* directement **filtré sur la catégorie sélectionnée**.
+- **Cadre « Présence »** : un 5e cadre affiche le nombre d’occupants suivis actuellement présents au domicile (ex. `1/2`, sous-titre `1 présent` / `2 présents` / `Aucun présent` / `Aucune personne suivie`) selon la même règle de zone/distance que le moteur de géolocalisation, et renvoie vers *Paramètres → Zones & Personnes*.
+- **Widget « Caméras en direct » cliquable** : cliquer sur l’aperçu vidéo ouvre le flux en direct (MJPEG avec repli rafraîchissement d’images) de la caméra affichée dans une **modale ajustée aux dimensions natives du flux** (bornée à la fenêtre, fermeture via bouton `X`, clic à l’extérieur ou touche `Échap`). Les flèches `<` / `>` et les points du carrousel changent de caméra sans ouvrir la modale.
 - **Widget « État des capteurs »** : affiche les capteurs actifs sous le terme **détection** (et non « erreur ») afin de distinguer clairement les déclenchements normaux ou alertes de capteur.
 
 ### Conséquences en cas d’erreur ou d’accès particulier
@@ -291,7 +293,7 @@ Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant
 ### Géolocalisation
 | Option | Conséquence concrète |
 | :--- | :--- |
-| **Armement Automatique Géolocalisé** | Arme automatiquement l’alarme lorsque **toutes** les personnes suivies ont quitté la zone domicile au-delà de la distance configurée. **Aucune annonce vocale n’est diffusée** lors de cet armement (inutile puisque le logement est vide). |
+| **Armement Automatique Géolocalisé** | Dès que **toutes** les personnes suivies ont quitté la zone domicile au-delà de la distance configurée, **arme ou bascule systématiquement l’alarme en mode Absent (`armed_away`)**, quel que soit son état précédent (`disarmed`, `armed_home`, `armed_night` ou `arming` vers un autre mode ; bascule immédiate sans délai de sortie si déjà armée dans un autre mode). **Aucune annonce vocale n’est diffusée** lors de cet armement. **Garde-fou de sécurité** : si une alarme est déjà déclenchée (`triggered`) ou qu’une temporisation d’entrée (`pending`) est en cours, elle n’est jamais interrompue. |
 | **Distance pour rappel (m)** | Seuil de distance autour du domicile (en mètres) utilisé pour considérer une personne comme éloignée. |
 | **Désarmement Automatique Géolocalisé** | Désarme automatiquement l’alarme lorsqu’une personne suivie revient dans la zone domicile, **uniquement si l’alarme est armée en mode Absent (`armed_away`)**. Si l’alarme a été armée en mode **Présent** ou **Nuit** par un utilisateur, elle **ne sera pas désarmée** automatiquement. **Règle de sécurité de 5 minutes** : si l’alarme a été désarmée par géolocalisation et qu’aucune action manuelle n’est effectuée dans les **5 minutes** de présence dans la zone, elle se **réarme automatiquement en mode Présent**. |
 | **Notification de sortie (alarme désarmée)** | Si activé, envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme est encore **désarmée** (rappel d’oubli d’armement). |

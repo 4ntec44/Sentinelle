@@ -125,7 +125,12 @@
       "tamperAlert": "Allarme manomissione",
       "tech24h": "Tecnici 24h",
       "techTypes": "Fumo · NO · Gas · Acqua",
-      "dangerDetected": "Pericolo rilevato"
+      "dangerDetected": "Pericolo rilevato",
+      "presence": "Presenza",
+      "presentOne": "{count} presente",
+      "presentCount": "{count} presenti",
+      "nonePresent": "Nessun presente",
+      "noTrackedPersons": "Nessuna persona monitorata"
     },
     "coverageTitle": "Copertura per modalità di inserimento",
     "coverageSubtitle": "Distribuzione dei rilevatori per le modalità Casa, Assente e Notte",

@@ -125,7 +125,12 @@
       "tamperAlert": "防拆警报",
       "tech24h": "24小时技术报警",
       "techTypes": "烟雾 · 一氧化氮 · 燃气 · 水浸",
-      "dangerDetected": "检测到危险"
+      "dangerDetected": "检测到危险",
+      "presence": "在家状态",
+      "presentOne": "{count} 人在家",
+      "presentCount": "{count} 人在家",
+      "nonePresent": "无人在家",
+      "noTrackedPersons": "未追踪人员"
     },
     "coverageTitle": "各布防模式覆盖范围",
     "coverageSubtitle": "在家、离家与夜间模式的探测器配置概览",

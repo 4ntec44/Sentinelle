@@ -9,6 +9,8 @@ interface CameraLiveFeedProps {
   concurrentCount?: number;
   /** Force continuous MJPEG stream regardless of concurrentCount (e.g. inside a single-camera modal). */
   forceStream?: boolean;
+  /** Size container to the stream's natural dimensions/aspect ratio (capped to viewport). */
+  fitToStream?: boolean;
   className?: string;
 }
 
@@ -31,6 +33,7 @@ export const CameraLiveFeed: React.FC<CameraLiveFeedProps> = ({
   camera,
   concurrentCount = 1,
   forceStream = false,
+  fitToStream = false,
   className = '',
 }) => {
   const haBridge = useHaBridge();
@@ -143,6 +146,57 @@ export const CameraLiveFeed: React.FC<CameraLiveFeedProps> = ({
   }, [shouldPollFrames, snapshotBaseUrl, forceStream]);
 
   const filterClass = camera.nightVision ? 'contrast-105' : '';
+
+  if (fitToStream) {
+    const hasSnap = Boolean(displayedSnap && !snapError);
+    const mjpegInFlow = Boolean(useMjpeg && mjpegLoaded);
+    const snapInFlow = hasSnap && !mjpegInFlow;
+    const hasAnyFrame = hasSnap || mjpegInFlow;
+
+    return (
+      <div
+        className={`relative inline-flex items-center justify-center bg-slate-950 overflow-hidden ${
+          hasAnyFrame ? '' : 'min-w-[320px] min-h-[200px]'
+        } ${className}`}
+      >
+        {!hasAnyFrame && (
+          <div className="flex flex-col items-center justify-center text-slate-400 p-8">
+            <Camera className="w-8 h-8 mb-2" />
+            <span className="text-xs">{camera.name}</span>
+          </div>
+        )}
+
+        {hasSnap && (
+          <img
+            src={displayedSnap}
+            alt={camera.name}
+            referrerPolicy="no-referrer"
+            onError={() => setSnapError(true)}
+            className={
+              snapInFlow
+                ? `relative z-10 block w-auto h-auto max-w-[95vw] max-h-[calc(92vh-56px)] object-contain ${filterClass}`
+                : `absolute inset-0 z-10 w-full h-full object-contain opacity-0 pointer-events-none ${filterClass}`
+            }
+          />
+        )}
+
+        {useMjpeg && (
+          <img
+            src={mjpegUrl}
+            alt={camera.name}
+            referrerPolicy="no-referrer"
+            onLoad={() => setMjpegLoaded(true)}
+            onError={() => setMjpegFailed(true)}
+            className={
+              mjpegInFlow
+                ? `relative z-[15] block w-auto h-auto max-w-[95vw] max-h-[calc(92vh-56px)] object-contain transition-opacity duration-200 opacity-100 ${filterClass}`
+                : `absolute inset-0 z-[15] w-full h-full object-contain transition-opacity duration-200 opacity-0 pointer-events-none ${filterClass}`
+            }
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`relative w-full h-full bg-slate-900 overflow-hidden ${className}`}>

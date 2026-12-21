@@ -1969,17 +1969,18 @@ class SentinelleCoordinator:
         if all_away:
             if not self.logics.get("geo_auto_arm_enabled"):
                 return "Toutes les personnes suivies sont absentes, mais l'armement automatique géolocalisé est désactivé dans Paramètres → Logiques."
-            if self.alarm_state != STATE_DISARMED:
+            if self.alarm_state in (STATE_PENDING, STATE_TRIGGERED):
                 state_labels = {
-                    STATE_ARMING: "Armement en cours",
-                    STATE_ARMED_HOME: "Armé Présent",
-                    STATE_ARMED_AWAY: "Armé Absent",
-                    STATE_ARMED_NIGHT: "Armé Nuit",
                     STATE_PENDING: "Délai d'entrée",
                     STATE_TRIGGERED: "Déclenchée",
                 }
                 cur = state_labels.get(self.alarm_state, self.alarm_state)
-                return f"Toutes les personnes suivies sont absentes, mais l'alarme est déjà en état « {cur} » (l'armement auto ne s'active qu'à partir de Désarmé)."
+                return f"Toutes les personnes suivies sont absentes, mais l'alarme est en état « {cur} » : la temporisation d'entrée ou l'alerte en cours n'est pas interrompue."
+            if self.alarm_state == STATE_ARMED_AWAY:
+                return "L'alarme est déjà armée en mode Absent."
+            if self.alarm_state == STATE_ARMING and self.target_mode == MODE_AWAY:
+                return f"Armement automatique en mode Absent déjà en cours (temporisation {self.countdown_remaining} s)."
+            prev_state = self.alarm_state
             ok, reason = await self.async_arm(MODE_AWAY, actor="Géolocalisation auto", skip_tts=True)
             if not ok:
                 msg = f"Toutes les personnes suivies sont absentes, mais l'armement automatique a échoué : {reason}"
@@ -1996,7 +1997,11 @@ class SentinelleCoordinator:
                 await self._async_save()
                 return msg
             if self.alarm_state == STATE_ARMING:
+                if prev_state == STATE_ARMING:
+                    return f"Armement automatique réorienté vers le mode Absent (temporisation {self.countdown_remaining} s)."
                 return f"Armement automatique lancé en mode Absent (temporisation {self.countdown_remaining} s)."
+            if prev_state in (STATE_ARMED_HOME, STATE_ARMED_NIGHT):
+                return "Bascule automatique effectuée vers le mode Absent (toutes les personnes suivies sont absentes)."
             return "Alarme armée automatiquement en mode Absent."
 
         if (

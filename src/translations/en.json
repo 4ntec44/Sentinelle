@@ -125,7 +125,12 @@
       "tamperAlert": "Tamper alert",
       "tech24h": "24h Technical",
       "techTypes": "Smoke · NO · Gas · Flood",
-      "dangerDetected": "Danger detected"
+      "dangerDetected": "Danger detected",
+      "presence": "Presence",
+      "presentOne": "{count} home",
+      "presentCount": "{count} home",
+      "nonePresent": "Nobody home",
+      "noTrackedPersons": "No tracked person"
     },
     "coverageTitle": "Arming mode coverage",
     "coverageSubtitle": "Detector distribution configured for Home, Away, and Night",
