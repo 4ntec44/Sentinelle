@@ -238,6 +238,16 @@ export interface GuestPinUser {
   lastUsedAt?: string;
 }
 
+export type TriggerActionType = 'automation' | 'script';
+
+export interface TriggerAction {
+  id: string;
+  entityId: string;
+  name: string;
+  type: TriggerActionType;
+  enabled: boolean;
+}
+
 export interface LogicsConfig {
   intrusionConfirmationEnabled: boolean;
   intrusionConfirmationDelaySec: number;
@@ -247,6 +257,7 @@ export interface LogicsConfig {
   geoAutoDisarmEnabled: boolean;
   geoLeaveNotifyEnabled?: boolean;
   schedules?: Record<ArmMode, ModeSchedule[]>;
+  triggerActions?: TriggerAction[];
 }
 
 export type PushNotificationMode = 'default' | 'custom_script';
@@ -345,6 +356,7 @@ export interface AlarmSystemState {
   pushCustomScriptEntityId?: string;
   pushCustomScriptParams?: Record<string, unknown>;
   availableScripts?: HaScriptOption[];
+  availableAutomations?: HaAvailableEntity[];
   notifyServices?: string[];
   availableNotifyServices?: HaAvailableEntity[];
   physicalKeypadsEnabled?: boolean;

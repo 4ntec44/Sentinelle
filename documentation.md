@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.14)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.15)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -132,8 +132,7 @@ Les capteurs sont classés en 4 catégories :
 - **`off`** : le capteur est totalement ignoré dans ce mode.
 - **`delayed`** : lance la temporisation d’entrée du mode actif ; si l’alarme n’est pas désarmée avant expiration, elle se déclenche.
 - **`instant`** : déclenche immédiatement l’alarme sans temporisation d’entrée.
-- **Particularité des capteurs de Sabotage** : disposent d’un sélecteur de comportement pour les modes **Présent**, **Absent**, **Nuit** **et Désarmé**. Passer le mode **Désarmé** (ou **Présent**) sur `off` permet de remplacer les piles d’un détecteur sans déclencher la sirène.
-- **Particularité des capteurs Techniques** : actifs **24h/24** quel que soit l’état de l’alarme (même désarmée).
+- **Particularité des capteurs de Sabotage et Techniques** : ils sont **figés en « Actif 24h/24 · Déclenchement immédiat »** (aucun sélecteur par mode ni contournement), quel que soit l’état de l’alarme (même désarmée). Toute tentative de modification des règles de mode est également refusée côté serveur. (La clé de traduction `states.disarmed` affiche désormais bien « Désarmé » dans les 6 langues.)
 
 ### Claviers physiques déportés
 | Paramètre | Conséquence concrète |
@@ -316,6 +315,12 @@ Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant
   - **Échec sur capteur ouvert** : si l’armement planifié est bloqué par un détecteur ouvert (sans auto-contournement), l’incident est immédiatement journalisé (*Échec armement planifié*) et envoyé en notification push mobile.
   - Le désarmement planifié n’agit que lorsque l’alarme est effectivement armée dans le mode de la règle, sous l’acteur *Planification*.
 
+### Actions sur déclenchement de l’alarme
+Intégré dans le même cadre que la **Planification**, ce panneau permet d’exécuter automatiquement **une ou plusieurs automatisations (`automation.*`) ou scripts (`script.*`) Home Assistant** dès que l’alarme passe à l’état **`triggered`** :
+- **Sélection & ajout** : menu déroulant recherchable listant toutes les automatisations et tous les scripts détectés dans Home Assistant (avec badge de type et prévention des doublons).
+- **Contrôles par action** : interrupteur **ON/OFF**, bouton **Tester** (exécution immédiate avec retour d’état inline) et bouton **Supprimer**.
+- **Exécution sécurisée & non bloquante** : les automatisations sont appelées via `automation.trigger` (`skip_condition: true`) et les scripts via `script.turn_on` sans bloquer les sirènes, caméras ni notifications push. Seuls les identifiants `automation.*` et `script.*` valides sont acceptés, et chaque exécution ou échec est journalisé.
+
 ---
 
 ## 14. Paramètres → Interface
@@ -328,7 +333,7 @@ Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant
 
 ## 15. Comportements de sécurité transversaux
 
-- **Persistance locale** : toute la configuration (capteurs, caméras, sirènes, enceintes, règles TTS, mode push/script personnalisé, stockage Local/WebDAV/FTP/Samba, utilisateurs, invités, zones, logiques, planifications, état du panneau latéral, langue) est enregistrée de façon persistante dans `.storage/sentinelle.state` sur Home Assistant.
+- **Persistance locale** : toute la configuration (capteurs, caméras, sirènes, enceintes, règles TTS, mode push/script personnalisé, stockage Local/WebDAV/FTP/Samba, utilisateurs, invités, zones, logiques, planifications, actions sur déclenchement, état du panneau latéral, langue) est enregistrée de façon persistante dans `.storage/sentinelle.state` sur Home Assistant.
 - **Écoute temps réel & revérification post-temporisation** : tous les capteurs surveillés et capteurs de mouvement liés aux caméras sont écoutés en direct via `async_track_state_change_event`. À la fin de la temporisation de sortie, Sentinelle revérifie tous les capteurs actifs non contournés : une porte restée ouverte déclenche l’entrée ou l’intrusion, et tout capteur devenu indisponible (`unavailable`/`unknown`) génère immédiatement un évènement dans le journal.
 - **Notifications groupées des capteurs hors ligne** : afin d’éviter une avalanche d’alertes lors d’une panne réseau, les capteurs indisponibles sont regroupés pendant **60 secondes**. Au moment de l’envoi, Sentinelle revérifie l’état réel de chaque capteur et ne conserve que ceux qui sont **encore** `unavailable` / `unknown` (aucune alerte si tous ont repris contact). Au-delà de **8 capteurs**, le message signale une perte de communication probable (ex. Zigbee). Le drapeau `critical=True` n’est conservé que si au moins un capteur encore hors ligne concerne le mode armé actif, un capteur technique ou de sabotage.
 - **Réinitialisation automatique des contournements** : la liste des capteurs contournés (`bypassed_sensors`) est systématiquement vidée à chaque désarmement afin qu’un contournement manuel ou automatique ne reste jamais ignoré sur le cycle suivant.

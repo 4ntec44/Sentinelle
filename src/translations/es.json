@@ -50,6 +50,9 @@
       "description": "Vigilancia perimetral reforzada y planta baja durante el descanso nocturno."
     }
   },
+  "states": {
+    "disarmed": "Desarmado"
+  },
   "dashboard": {
     "states": {
       "disarmedTitle": "Sistema desarmado",
@@ -580,7 +583,17 @@
         "sun": "Dom"
       },
       "geoLeaveNotifyTitle": "Notificación de salida de zona (alarma desarmada)",
-      "geoLeaveNotifyDesc": "Envía una notificación móvil cuando una persona seguida sale de la zona mientras la alarma no está armada."
+      "geoLeaveNotifyDesc": "Envía una notificación móvil cuando una persona seguida sale de la zona mientras la alarma no está armada.",
+      "triggerActionsTitle": "Acciones al disparar la alarma",
+      "triggerActionsSubtitle": "Ejecute automáticamente una o varias automatizaciones o scripts de Home Assistant cuando se active la alarma.",
+      "triggerActionsPlaceholder": "Seleccionar una automatización o script de Home Assistant…",
+      "triggerActionsNoOptions": "No hay automatizaciones ni scripts disponibles.",
+      "triggerActionsAddBtn": "Añadir",
+      "triggerActionsEmpty": "No hay acciones configuradas al disparar la alarma.",
+      "triggerActionsTypeAutomation": "Automatización",
+      "triggerActionsTypeScript": "Script",
+      "triggerActionsTestBtn": "Probar",
+      "triggerActionsDeleteAria": "Eliminar acción {name}"
     },
     "interfaceSection": {
       "title": "Preferencias de Interfaz e Idioma",

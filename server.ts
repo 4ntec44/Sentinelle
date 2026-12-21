@@ -382,6 +382,7 @@ function createDefaultLogics(): LogicsConfig {
     geoAutoDisarmEnabled: false,
     geoLeaveNotifyEnabled: false,
     schedules: createDefaultSchedules(),
+    triggerActions: [],
   };
 }
 
@@ -557,6 +558,66 @@ const SIMULATED_HA_SCRIPTS_CATALOG: HaScriptOption[] = [
     fields: [],
   },
 ];
+
+const SIMULATED_HA_AUTOMATIONS_CATALOG: HaAvailableEntity[] = [
+  {
+    entityId: 'automation.alarme_eclairage_exterieur',
+    name: 'Allumer éclairage extérieur sur alarme',
+    domain: 'automation',
+    state: 'on',
+    room: 'Extérieur',
+  },
+  {
+    entityId: 'automation.alarme_ouverture_volets',
+    name: 'Ouvrir tous les volets roulants',
+    domain: 'automation',
+    state: 'on',
+    room: 'Maison',
+  },
+  {
+    entityId: 'automation.alarme_coupure_prises',
+    name: 'Clignoter lumières du salon',
+    domain: 'automation',
+    state: 'on',
+    room: 'Salon',
+  },
+];
+
+function normalizeTriggerActions(raw: unknown): Array<{
+  id: string;
+  entityId: string;
+  name: string;
+  type: 'automation' | 'script';
+  enabled: boolean;
+}> {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: Array<{
+    id: string;
+    entityId: string;
+    name: string;
+    type: 'automation' | 'script';
+    enabled: boolean;
+  }> = [];
+  for (let idx = 0; idx < raw.length && out.length < 50; idx += 1) {
+    const item = raw[idx];
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const eid = String(obj.entityId || obj.entity_id || '').trim().toLowerCase();
+    if (!eid.startsWith('automation.') && !eid.startsWith('script.')) continue;
+    if (/[\s;"'\r\n\0]/.test(eid)) continue;
+    if (seen.has(eid)) continue;
+    seen.add(eid);
+    out.push({
+      id: typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : `act_${idx}_${Date.now()}`,
+      entityId: eid,
+      name: String(obj.name || eid).trim(),
+      type: eid.startsWith('automation.') ? 'automation' : 'script',
+      enabled: obj.enabled !== false,
+    });
+  }
+  return out;
+}
 
 function createDefaultArmModeConfigs(): Record<ArmMode, ArmModeConfig> {
   return {
@@ -1148,6 +1209,7 @@ function loadState(): AlarmSystemState {
         parsed.logics = createDefaultLogics();
       }
       parsed.logics.schedules = normalizeSchedules(parsed.logics.schedules);
+      parsed.logics.triggerActions = normalizeTriggerActions(parsed.logics.triggerActions);
       if (typeof parsed.logics.geoLeaveNotifyEnabled !== 'boolean') {
         parsed.logics.geoLeaveNotifyEnabled = false;
       }
@@ -1180,7 +1242,10 @@ function loadState(): AlarmSystemState {
             };
         return {
           ...s,
-          modeRules,
+          always24h: is24h,
+          modeRules: is24h
+            ? { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' }
+            : modeRules,
           online: typeof s.online === 'boolean' ? s.online : true,
           lastPolledAt: s.lastPolledAt || s.lastChanged || nowIso(),
         };
@@ -2140,6 +2205,18 @@ function triggerAlarmNow(
     delay: 0,
   });
 
+  const enabledTriggerActions = (state.logics?.triggerActions || []).filter((a) => a.enabled);
+  if (enabledTriggerActions.length > 0) {
+    appendEvent(
+      'info',
+      'state_change',
+      'Actions sur déclenchement exécutées',
+      `${enabledTriggerActions.map((a) => a.name).join(', ')} (motif : ${reason}).`,
+      'Logiques',
+      false
+    );
+  }
+
   if (state.haConfig.connected && state.haConfig.hasToken) {
     void callHomeAssistantService('alarm_control_panel', 'alarm_trigger', {
       entity_id: state.haConfig.alarmEntityId,
@@ -2545,24 +2622,8 @@ function handleSensorActivation(sensorId: string, active: boolean): AlarmSensor 
     return sensor;
   }
 
-  // Tamper / Sabotage alerts (configurable per mode including disarmed)
+  // Tamper / Sabotage alerts (always active 24/7 immediate)
   if (sensor.category === 'tamper') {
-    const activeRuleKey = state.alarmState === 'disarmed' ? 'disarmed' : state.targetMode || (state.alarmState === 'armed_home' || state.alarmState === 'armed_away' || state.alarmState === 'armed_night' ? state.alarmState : 'armed_away');
-    const rule: SensorModeBehavior =
-      activeRuleKey === 'disarmed'
-        ? sensor.modeRules?.disarmed ?? 'instant'
-        : sensor.modeRules?.[activeRuleKey] ?? 'instant';
-    if (rule === 'off') {
-      appendEvent(
-        'info',
-        'sensor_trigger',
-        `${sensor.name} (sabotage ignoré)`,
-        `Mode ${activeRuleKey === 'disarmed' ? 'Désarmé' : modeLabel(activeRuleKey)} configuré pour ignorer le sabotage (${sensor.room}).`,
-        sensor.entityId,
-        false
-      );
-      return sensor;
-    }
     triggerAlarmNow(`Sabotage détecté — ${sensor.name}`, sensor.entityId, 'tamper', sensor, 'all');
     return sensor;
   }
@@ -3091,20 +3152,17 @@ async function startServer() {
       res.status(404).json({ error: 'Capteur introuvable.' });
       return;
     }
-    if (sensor.category === 'technical' || (sensor.always24h && sensor.category !== 'tamper')) {
-      res.status(400).json({ error: 'Les capteurs techniques 24h/24 sont toujours actifs en mode immédiat.' });
+    if (sensor.category === 'technical' || sensor.category === 'tamper' || sensor.always24h) {
+      res.status(400).json({ error: 'Les capteurs techniques et de sabotage 24h/24 sont figés en mode immédiat.' });
       return;
     }
     const { modeRules } = req.body as {
-      modeRules: Partial<Record<ArmMode | 'disarmed', SensorModeBehavior>>;
+      modeRules: Partial<Record<ArmMode, SensorModeBehavior>>;
     };
     sensor.modeRules = {
       ...sensor.modeRules,
       ...modeRules,
     };
-    if (sensor.category === 'tamper') {
-      sensor.always24h = false;
-    }
     sensor.armedInHome = sensor.modeRules.armed_home !== 'off';
     sensor.armedInAway = sensor.modeRules.armed_away !== 'off';
     sensor.armedInNight = sensor.modeRules.armed_night !== 'off';
@@ -3356,17 +3414,10 @@ async function startServer() {
       res.status(400).json({ error: 'Nom et catégorie requis.' });
       return;
     }
-    const is24h = body.category === 'technical';
-    const defaultRules: Record<ArmMode, SensorModeBehavior> & { disarmed?: SensorModeBehavior } =
-      body.category === 'technical'
+    const is24h = body.category === 'technical' || body.category === 'tamper';
+    const defaultRules: Record<ArmMode, SensorModeBehavior> =
+      is24h
         ? { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' }
-        : body.category === 'tamper'
-        ? {
-            disarmed: (body.modeRules as { disarmed?: SensorModeBehavior } | undefined)?.disarmed || 'off',
-            armed_home: body.modeRules?.armed_home || 'instant',
-            armed_away: body.modeRules?.armed_away || 'instant',
-            armed_night: body.modeRules?.armed_night || 'instant',
-          }
         : {
             armed_home:
               body.modeRules?.armed_home ||
@@ -5356,12 +5407,15 @@ async function startServer() {
     if (body.schedules && typeof body.schedules === 'object') {
       state.logics.schedules = normalizeSchedules(body.schedules);
     }
+    if (Array.isArray(body.triggerActions)) {
+      state.logics.triggerActions = normalizeTriggerActions(body.triggerActions);
+    }
 
     appendEvent(
       'info',
       'ha_sync',
       'Logiques système mises à jour',
-      `Confirmation: ${state.logics.intrusionConfirmationEnabled ? `${state.logics.intrusionConfirmationDelaySec}s` : 'Off'} · Contournement: ${state.logics.bypassOpenSensors ? 'On' : 'Off'} · Géo-arm: ${state.logics.geoAutoArmEnabled ? 'On' : 'Off'} (${state.logics.geoReminderDistanceMeters}m) · Géo-désarm: ${state.logics.geoAutoDisarmEnabled ? 'On' : 'Off'}`,
+      `Confirmation: ${state.logics.intrusionConfirmationEnabled ? `${state.logics.intrusionConfirmationDelaySec}s` : 'Off'} · Contournement: ${state.logics.bypassOpenSensors ? 'On' : 'Off'} · Géo-arm: ${state.logics.geoAutoArmEnabled ? 'On' : 'Off'} (${state.logics.geoReminderDistanceMeters}m) · Géo-désarm: ${state.logics.geoAutoDisarmEnabled ? 'On' : 'Off'} · Actions: ${(state.logics.triggerActions || []).length}`,
       'Logiques',
       false,
       'user'
@@ -5370,6 +5424,24 @@ async function startServer() {
     saveState(state);
     broadcastSse('state_update', state);
     res.json({ ok: true, logics: state.logics, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/logics/trigger-actions/test', (req: Request, res: Response) => {
+    const body = req.body as { entityId?: string };
+    const eid = String(body.entityId || '').trim().toLowerCase();
+    if (!eid.startsWith('automation.') && !eid.startsWith('script.')) {
+      res.status(400).json({ ok: false, error: 'L’entité doit commencer par automation. ou script.' });
+      return;
+    }
+    const label =
+      SIMULATED_HA_AUTOMATIONS_CATALOG.find((a) => a.entityId === eid)?.name ||
+      SIMULATED_HA_SCRIPTS_CATALOG.find((s) => s.entityId === eid)?.name ||
+      eid;
+    const msg = `${eid.startsWith('automation.') ? 'Automatisation' : 'Script'} testé(e) : ${label}.`;
+    appendEvent('info', 'ha_sync', 'Test action sur déclenchement', msg, 'Logiques', false, 'user');
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, message: msg, state: sanitizeStateForClient(state) });
   });
 
   // Available Home Assistant entities (live HA or simulator catalog)
@@ -5663,6 +5735,7 @@ async function startServer() {
       notifyDevices: SIMULATED_HA_NOTIFY_CATALOG,
       keypads: SIMULATED_HA_KEYPADS_CATALOG,
       scripts: SIMULATED_HA_SCRIPTS_CATALOG,
+      automations: SIMULATED_HA_AUTOMATIONS_CATALOG,
     });
   });
 
@@ -5889,6 +5962,7 @@ async function startServer() {
       geo_auto_disarm_enabled: state.logics.geoAutoDisarmEnabled,
       geo_leave_notify_enabled: Boolean(state.logics.geoLeaveNotifyEnabled),
       schedules: state.logics.schedules || createDefaultSchedules(),
+      trigger_actions: state.logics.triggerActions || [],
     },
     mode_configs: {
       armed_home: {

@@ -50,6 +50,9 @@
       "description": "就寝中の外周および1階エリアの強化警戒モード。"
     }
   },
+  "states": {
+    "disarmed": "解除"
+  },
   "dashboard": {
     "states": {
       "disarmedTitle": "システム解除中",
@@ -580,7 +583,17 @@
         "sun": "日"
       },
       "geoLeaveNotifyTitle": "ゾーン退出通知（警備解除中）",
-      "geoLeaveNotifyDesc": "警備が解除された状態で対象者がゾーンを離れた場合にモバイル通知を送信します。"
+      "geoLeaveNotifyDesc": "警備が解除された状態で対象者がゾーンを離れた場合にモバイル通知を送信します。",
+      "triggerActionsTitle": "アラーム発報時のアクション",
+      "triggerActionsSubtitle": "アラームが発報した際に Home Assistant のオートメーションやスクリプトを自動実行します。",
+      "triggerActionsPlaceholder": "Home Assistant のオートメーションまたはスクリプトを選択…",
+      "triggerActionsNoOptions": "利用可能なオートメーションやスクリプトがありません。",
+      "triggerActionsAddBtn": "追加",
+      "triggerActionsEmpty": "発報時アクションは設定されていません。",
+      "triggerActionsTypeAutomation": "オートメーション",
+      "triggerActionsTypeScript": "スクリプト",
+      "triggerActionsTestBtn": "テスト",
+      "triggerActionsDeleteAria": "{name} を削除"
     },
     "interfaceSection": {
       "title": "インターフェース & 言語設定",

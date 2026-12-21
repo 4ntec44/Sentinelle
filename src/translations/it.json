@@ -50,6 +50,9 @@
       "description": "Sorveglianza perimetrale potenziata e piano terra durante il riposo notturno."
     }
   },
+  "states": {
+    "disarmed": "Disinserito"
+  },
   "dashboard": {
     "states": {
       "disarmedTitle": "Sistema disattivato",
@@ -580,7 +583,17 @@
         "sun": "Dom"
       },
       "geoLeaveNotifyTitle": "Notifica uscita zona (allarme disinserito)",
-      "geoLeaveNotifyDesc": "Invia una notifica mobile quando una persona tracciata lascia la zona mentre l’allarme non è inserito."
+      "geoLeaveNotifyDesc": "Invia una notifica mobile quando una persona tracciata lascia la zona mentre l’allarme non è inserito.",
+      "triggerActionsTitle": "Azioni all’attivazione dell’allarme",
+      "triggerActionsSubtitle": "Esegui automaticamente una o più automazioni o script di Home Assistant quando l’allarme scatta.",
+      "triggerActionsPlaceholder": "Seleziona un’automazione o uno script Home Assistant…",
+      "triggerActionsNoOptions": "Nessuna automazione o script disponibile.",
+      "triggerActionsAddBtn": "Aggiungi",
+      "triggerActionsEmpty": "Nessuna azione configurata allo scatto dell’allarme.",
+      "triggerActionsTypeAutomation": "Automazione",
+      "triggerActionsTypeScript": "Script",
+      "triggerActionsTestBtn": "Testa",
+      "triggerActionsDeleteAria": "Rimuovi azione {name}"
     },
     "interfaceSection": {
       "title": "Preferenze Interfaccia & Lingua",

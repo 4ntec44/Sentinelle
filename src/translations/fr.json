@@ -50,6 +50,9 @@
       "description": "Surveillance périmétrique renforcée et rez-de-chaussée pendant le sommeil."
     }
   },
+  "states": {
+    "disarmed": "Désarmé"
+  },
   "dashboard": {
     "states": {
       "disarmedTitle": "Système désarmé",
@@ -580,7 +583,17 @@
         "sun": "Dim"
       },
       "geoLeaveNotifyTitle": "Notification de sortie de zone (alarme désarmée)",
-      "geoLeaveNotifyDesc": "Envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme n’est pas armée."
+      "geoLeaveNotifyDesc": "Envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme n’est pas armée.",
+      "triggerActionsTitle": "Actions sur déclenchement de l’alarme",
+      "triggerActionsSubtitle": "Exécutez automatiquement une ou plusieurs automatisations ou scripts Home Assistant lorsque l’alarme se déclenche.",
+      "triggerActionsPlaceholder": "Choisir une automatisation ou un script Home Assistant…",
+      "triggerActionsNoOptions": "Aucune automatisation ni script disponible.",
+      "triggerActionsAddBtn": "Ajouter",
+      "triggerActionsEmpty": "Aucune action configurée en cas de déclenchement.",
+      "triggerActionsTypeAutomation": "Automatisation",
+      "triggerActionsTypeScript": "Script",
+      "triggerActionsTestBtn": "Tester",
+      "triggerActionsDeleteAria": "Supprimer l’action {name}"
     },
     "interfaceSection": {
       "title": "Préférences d’interface & Langue",

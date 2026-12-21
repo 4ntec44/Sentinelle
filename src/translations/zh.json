@@ -50,6 +50,9 @@
       "description": "睡眠期间增强周界及一楼区域的监控防护。"
     }
   },
+  "states": {
+    "disarmed": "已撤防"
+  },
   "dashboard": {
     "states": {
       "disarmedTitle": "系统已撤防",
@@ -580,7 +583,17 @@
         "sun": "日"
       },
       "geoLeaveNotifyTitle": "离开区域通知（未布防）",
-      "geoLeaveNotifyDesc": "当系统未布防且被追踪人员离开区域时发送手机通知。"
+      "geoLeaveNotifyDesc": "当系统未布防且被追踪人员离开区域时发送手机通知。",
+      "triggerActionsTitle": "报警触发时执行的操作",
+      "triggerActionsSubtitle": "报警触发时自动执行一个或多个 Home Assistant 自动化或脚本。",
+      "triggerActionsPlaceholder": "选择 Home Assistant 自动化或脚本…",
+      "triggerActionsNoOptions": "没有可用的自动化或脚本。",
+      "triggerActionsAddBtn": "添加",
+      "triggerActionsEmpty": "尚未配置报警触发操作。",
+      "triggerActionsTypeAutomation": "自动化",
+      "triggerActionsTypeScript": "脚本",
+      "triggerActionsTestBtn": "测试",
+      "triggerActionsDeleteAria": "删除操作 {name}"
     },
     "interfaceSection": {
       "title": "界面与语言设置",

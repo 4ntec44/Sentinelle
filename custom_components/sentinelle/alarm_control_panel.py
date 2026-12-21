@@ -54,7 +54,7 @@ class SentinelleAlarmControlPanel(AlarmControlPanelEntity):
             name=coordinator.name,
             manufacturer="Sentinelle",
             model="Centrale Domotique Multi-Modes",
-            sw_version="1.4.14",
+            sw_version="1.4.15",
         )
 
     async def async_added_to_hass(self) -> None:

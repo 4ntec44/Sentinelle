@@ -77,6 +77,7 @@ export interface HaBridgeValue {
     notifyDevices: HaAvailableEntity[];
     keypads: HaAvailableEntity[];
     scripts?: HaScriptOption[];
+    automations?: HaAvailableEntity[];
   };
   subscribeUpdates: (onState: (next: AlarmSystemState) => void) => () => void;
 }
@@ -187,9 +188,10 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
   notifyDevices: HaAvailableEntity[];
   keypads: HaAvailableEntity[];
   scripts: HaScriptOption[];
+  automations: HaAvailableEntity[];
 } {
   if (!hass?.states) {
-    return { sensors: [], speakers: [], cameras: [], sirens: [], notifyDevices: [], keypads: [], scripts: [] };
+    return { sensors: [], speakers: [], cameras: [], sirens: [], notifyDevices: [], keypads: [], scripts: [], automations: [] };
   }
   const sensors: HaAvailableEntity[] = [];
   const speakers: HaAvailableEntity[] = [];
@@ -197,6 +199,7 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
   const sirens: HaAvailableEntity[] = [];
   const notifyDevices: HaAvailableEntity[] = [];
   const keypads: HaAvailableEntity[] = [];
+  const automations: HaAvailableEntity[] = [];
   const scriptsMap = new Map<string, HaScriptOption>();
 
   for (const st of Object.values(hass.states)) {
@@ -341,9 +344,18 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
         name: String(st.attributes?.friendly_name || st.entity_id),
         fields: [],
       });
+    } else if (st.entity_id.startsWith('automation.')) {
+      automations.push({
+        entityId: st.entity_id,
+        name: String(st.attributes?.friendly_name || st.entity_id),
+        domain: 'automation',
+        state: st.state,
+        room: resolveHaAreaName(hass, st.entity_id, st.attributes) || 'Automatisation',
+      });
     }
   }
   const scripts = Array.from(scriptsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  automations.sort((a, b) => a.name.localeCompare(b.name));
 
   sensors.sort((a, b) => a.name.localeCompare(b.name));
   speakers.sort((a, b) => a.name.localeCompare(b.name));
@@ -351,7 +363,7 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
   sirens.sort((a, b) => a.name.localeCompare(b.name));
   notifyDevices.sort((a, b) => a.name.localeCompare(b.name));
   keypads.sort((a, b) => a.name.localeCompare(b.name));
-  return { sensors, speakers, cameras, sirens, notifyDevices, keypads, scripts };
+  return { sensors, speakers, cameras, sirens, notifyDevices, keypads, scripts, automations };
 }
 
 export function mapHaPayloadToAlarmState(
@@ -400,7 +412,7 @@ export function mapHaPayloadToAlarmState(
       armed_night: 'instant',
     };
     const cat = (s.category as SensorCategory) || 'opening';
-    const always24h = cat === 'technical' ? Boolean(s.always_24h ?? true) : false;
+    const always24h = cat === 'technical' || cat === 'tamper' ? true : Boolean(s.always_24h ?? false);
     const rawSub = s.technical_subtype ? String(s.technical_subtype) : '';
     const validSub =
       cat === 'technical' && VALID_TECH_SUBTYPES.has(rawSub)
@@ -424,12 +436,13 @@ export function mapHaPayloadToAlarmState(
       armedInHome: always24h || rules.armed_home !== 'off',
       armedInNight: always24h || rules.armed_night !== 'off',
       armedInAway: always24h || rules.armed_away !== 'off',
-      modeRules: {
-        armed_home: rules.armed_home || (cat === 'tamper' ? 'instant' : 'off'),
-        armed_away: rules.armed_away || 'instant',
-        armed_night: rules.armed_night || (cat === 'tamper' ? 'instant' : 'off'),
-        ...(cat === 'tamper' ? { disarmed: rules.disarmed || 'instant' } : {}),
-      },
+      modeRules: always24h
+        ? { armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' }
+        : {
+            armed_home: rules.armed_home || 'off',
+            armed_away: rules.armed_away || 'instant',
+            armed_night: rules.armed_night || 'off',
+          },
       always24h,
       battery:
         s.battery === null || s.battery === undefined || Number.isNaN(Number(s.battery))
@@ -748,6 +761,15 @@ export function mapHaPayloadToAlarmState(
             : [],
         }))
       : [],
+    availableAutomations: Array.isArray(raw.available_automations)
+      ? (raw.available_automations as Array<Record<string, unknown>>).map((au) => ({
+          entityId: String(au.entity_id || ''),
+          name: String(au.name || au.entity_id || ''),
+          domain: 'automation',
+          state: String(au.state || 'on'),
+          room: au.room ? String(au.room) : 'Automatisation',
+        }))
+      : [],
     notifyServices: Array.isArray(raw.notify_services)
       ? raw.notify_services.map((s) => String(s))
       : [],
@@ -876,6 +898,21 @@ export function mapHaPayloadToAlarmState(
           armed_night: parseSchedList('armed_night', '23:00', '06:30', [1, 2, 3, 4, 5]),
         };
       })(),
+      triggerActions: Array.isArray(logicsRaw.trigger_actions)
+        ? (logicsRaw.trigger_actions as Array<Record<string, unknown>>)
+            .map((a, idx) => {
+              const eid = String(a.entity_id || a.entityId || '').trim();
+              if (!eid.startsWith('automation.') && !eid.startsWith('script.')) return null;
+              return {
+                id: String(a.id || `act_${idx}`),
+                entityId: eid,
+                name: String(a.name || eid),
+                type: (eid.startsWith('automation.') ? 'automation' : 'script') as 'automation' | 'script',
+                enabled: a.enabled !== false,
+              };
+            })
+            .filter((x): x is NonNullable<typeof x> => x !== null)
+        : [],
     },
     haZones,
     haPersons,
@@ -1066,6 +1103,8 @@ export async function dispatchHaApiCall(
     action = 'update_zones_persons';
   } else if (url === '/api/logics') {
     action = 'update_logics';
+  } else if (url === '/api/logics/trigger-actions/test') {
+    action = 'test_trigger_action';
   } else if (url === '/api/keypads/config') {
     action = 'update_keypads_config';
   } else if (url === '/api/storage/config') {

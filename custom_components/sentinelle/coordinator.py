@@ -451,6 +451,26 @@ class SentinelleCoordinator:
         results.sort(key=lambda item: item["name"].lower())
         return results
 
+    def _get_available_automations(self) -> list[dict[str, str]]:
+        """Retourne les automatisations Home Assistant disponibles."""
+        results: list[dict[str, str]] = []
+        for st in self.hass.states.async_all("automation"):
+            eid = str(st.entity_id)
+            if not eid.startswith("automation."):
+                continue
+            fname = str((st.attributes or {}).get("friendly_name") or eid)
+            results.append(
+                {
+                    "entity_id": eid,
+                    "name": fname,
+                    "domain": "automation",
+                    "state": str(st.state),
+                    "room": self._resolve_area_name(eid) or "Automatisation",
+                }
+            )
+        results.sort(key=lambda item: item["name"].lower())
+        return results
+
     @property
     def cameras(self) -> list[str]:
         if self.custom_cameras is not None:
@@ -653,6 +673,11 @@ class SentinelleCoordinator:
                 saved["logics"]["schedules"]
                 if "logics" in saved and "schedules" in saved["logics"]
                 else base_logics.get("schedules", DEFAULT_LOGICS["schedules"])
+            ),
+            "trigger_actions": self._normalize_trigger_actions(
+                saved["logics"]["trigger_actions"]
+                if "logics" in saved and "trigger_actions" in saved["logics"]
+                else base_logics.get("trigger_actions", DEFAULT_LOGICS.get("trigger_actions", []))
             ),
         }
         needs_pin_save = False
@@ -1407,13 +1432,9 @@ class SentinelleCoordinator:
 
     def get_sensor_behavior(self, entity_id: str, mode: str) -> str:
         cat = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
-        if cat == CATEGORY_TECHNICAL:
+        if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
             return BEHAVIOR_INSTANT
         rules = self.sensor_rules.get(entity_id, {})
-        if cat == CATEGORY_TAMPER:
-            if mode in rules and rules[mode] in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
-                return rules[mode]
-            return BEHAVIOR_INSTANT
         if mode in rules and rules[mode] in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
             return rules[mode]
         return (
@@ -1718,6 +1739,7 @@ class SentinelleCoordinator:
         await self.async_announce_rule(rule_key, sensor=sensor_name or reason)
         push_msg = self._render_announcement_rule(rule_key, sensor=sensor_name or reason) or reason
         await self.async_send_push("ALERTE CRITIQUE SENTINELLE", push_msg, critical=True)
+        await self.async_execute_trigger_actions(reason)
         self._notify_entities()
         await self._async_save()
 
@@ -2062,19 +2084,6 @@ class SentinelleCoordinator:
             return
 
         if category == CATEGORY_TAMPER:
-            if entity_id in self.bypassed_sensors:
-                return
-            mode_key = STATE_DISARMED if self.alarm_state == STATE_DISARMED else (self.target_mode or self.alarm_state)
-            behavior = self.get_sensor_behavior(entity_id, mode_key)
-            if behavior == BEHAVIOR_OFF:
-                self._append_event(
-                    "info",
-                    "Sabotage ignoré",
-                    f"{sensor_name} ignoré en mode {mode_key}.",
-                    sensor_name,
-                )
-                self._notify_entities()
-                return
             await self.async_trigger(f"Sabotage : {sensor_name}", sensor_name=sensor_name, is_24h=True, category=category)
             return
 
@@ -2296,17 +2305,109 @@ class SentinelleCoordinator:
         if len(self._last_schedule_fired) > 200:
             self._last_schedule_fired = {k for k in self._last_schedule_fired if k.startswith(day_key)}
 
+    def _normalize_trigger_actions(self, raw_actions: Any) -> list[dict[str, Any]]:
+        if not isinstance(raw_actions, list):
+            return []
+        result: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for idx, item in enumerate(raw_actions[:50]):
+            if not isinstance(item, dict):
+                continue
+            eid = str(item.get("entity_id") or item.get("entityId") or "").strip().lower()
+            if not eid or (not eid.startswith("automation.") and not eid.startswith("script.")):
+                continue
+            if any(ch in eid for ch in (" ", ";", '"', "'", "\r", "\n", "\x00")):
+                continue
+            if eid in seen:
+                continue
+            seen.add(eid)
+            act_type = "automation" if eid.startswith("automation.") else "script"
+            name = str(item.get("name") or self._friendly_name(eid) or eid).strip()
+            aid = str(item.get("id") or f"act_{idx}_{uuid.uuid4().hex[:6]}").strip()
+            result.append(
+                {
+                    "id": aid,
+                    "entity_id": eid,
+                    "name": name,
+                    "type": act_type,
+                    "enabled": bool(item.get("enabled", True)),
+                }
+            )
+        return result
+
+    async def _async_call_single_trigger_action(self, eid: str, blocking: bool = False) -> tuple[bool, str]:
+        eid_clean = str(eid or "").strip().lower()
+        if eid_clean.startswith("automation."):
+            if not self.hass.states.get(eid_clean):
+                return False, f"Automatisation introuvable : {eid_clean}."
+            try:
+                await self.hass.services.async_call(
+                    "automation",
+                    "trigger",
+                    {"entity_id": eid_clean, "skip_condition": True},
+                    blocking=blocking,
+                )
+                return True, f"Automatisation exécutée : {self._friendly_name(eid_clean)}."
+            except Exception as err:  # noqa: BLE001
+                return False, f"Échec automatisation {eid_clean} : {err}"
+        if eid_clean.startswith("script."):
+            script_name = eid_clean.split(".", 1)[1]
+            try:
+                await self.hass.services.async_call(
+                    "script",
+                    "turn_on",
+                    {"entity_id": eid_clean},
+                    blocking=blocking,
+                )
+                return True, f"Script exécuté : {self._friendly_name(eid_clean)} ({script_name})."
+            except Exception as err:  # noqa: BLE001
+                return False, f"Échec script {eid_clean} : {err}"
+        return False, "L’entité doit commencer par automation. ou script."
+
+    async def async_execute_trigger_actions(self, reason: str) -> None:
+        actions = self.logics.get("trigger_actions") or []
+        enabled_actions = [a for a in actions if isinstance(a, dict) and a.get("enabled", True)]
+        if not enabled_actions:
+            return
+        executed: list[str] = []
+        failed: list[str] = []
+        for act in enabled_actions:
+            eid = str(act.get("entity_id") or "")
+            label = str(act.get("name") or eid)
+            ok, err_msg = await self._async_call_single_trigger_action(eid, blocking=False)
+            if ok:
+                executed.append(label)
+            else:
+                failed.append(err_msg)
+                _LOGGER.warning("Action de déclenchement Sentinelle échouée (%s) : %s", eid, err_msg)
+        if executed:
+            self._append_event(
+                "info",
+                "Actions sur déclenchement exécutées",
+                f"{', '.join(executed)} (motif : {reason}).",
+                "Logiques",
+            )
+        if failed:
+            self._append_event(
+                "warning",
+                "Échec action sur déclenchement",
+                " · ".join(failed),
+                "Logiques",
+            )
+
     async def async_set_logics(self, patch: dict[str, Any]) -> None:
         geo_changed = False
         for key in DEFAULT_LOGICS:
             if key in patch and patch[key] is not None:
                 if key == "schedules":
                     self.logics[key] = self._normalize_schedules(patch[key])
+                elif key == "trigger_actions":
+                    self.logics[key] = self._normalize_trigger_actions(patch[key])
                 else:
                     self.logics[key] = patch[key]
                     if key.startswith("geo_"):
                         geo_changed = True
-        self._append_event("info", "Logiques mises à jour", "Paramètres comportement/géolocalisation/planification enregistrés.", "Configuration")
+        self._append_event("info", "Logiques mises à jour", "Paramètres comportement/géolocalisation/planification/actions enregistrés.", "Configuration")
         if geo_changed:
             await self._async_evaluate_geolocation()
         self._notify_entities()
@@ -2637,7 +2738,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.14",
+            "User-Agent": "Sentinelle/1.4.15",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -4427,11 +4528,12 @@ class SentinelleCoordinator:
                 "category": cat,
                 "technical_subtype": payload.get("technicalSubtype") if cat == CATEGORY_TECHNICAL else None,
             }
-            if isinstance(payload.get("modeRules"), dict):
-                allowed_modes = (*ARM_MODES, STATE_DISARMED) if cat == CATEGORY_TAMPER else ARM_MODES
+            if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+                self.sensor_rules[eid] = {m: BEHAVIOR_INSTANT for m in ARM_MODES}
+            elif isinstance(payload.get("modeRules"), dict):
                 self.sensor_rules[eid] = {
                     m: str(payload["modeRules"].get(m, BEHAVIOR_INSTANT))
-                    for m in allowed_modes
+                    for m in ARM_MODES
                     if m in payload["modeRules"] or m in ARM_MODES
                 }
             self._build_sensor_catalog()
@@ -4454,11 +4556,13 @@ class SentinelleCoordinator:
 
         if action == "update_sensor_mode_rules":
             eid = str(payload.get("id") or "")
+            if self.sensor_categories.get(eid) in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+                return False, "Les capteurs techniques et de sabotage sont figés en mode 24h/24 immédiat."
             rules = payload.get("modeRules") or {}
             if eid and isinstance(rules, dict):
                 self.sensor_rules.setdefault(eid, {})
                 for m, beh in rules.items():
-                    if m in (*ARM_MODES, STATE_DISARMED) and beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
+                    if m in ARM_MODES and beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
                         self.sensor_rules[eid][m] = beh
                 self._notify_entities()
                 await self._async_save()
@@ -5128,12 +5232,27 @@ class SentinelleCoordinator:
                 "geoAutoDisarmEnabled": "geo_auto_disarm_enabled",
                 "geoLeaveNotifyEnabled": "geo_leave_notify_enabled",
                 "schedules": "schedules",
+                "triggerActions": "trigger_actions",
+                "trigger_actions": "trigger_actions",
             }
             for k, target_k in keymap.items():
                 if k in payload:
                     mapped[target_k] = payload[k]
             await self.async_set_logics(mapped)
             return True, "OK"
+
+        if action == "test_trigger_action":
+            eid = str(payload.get("entityId") or payload.get("entity_id") or "").strip().lower()
+            ok, msg = await self._async_call_single_trigger_action(eid, blocking=True)
+            self._append_event(
+                "info" if ok else "warning",
+                "Test action sur déclenchement" if ok else "Échec test action sur déclenchement",
+                msg,
+                "Logiques",
+            )
+            self._notify_entities()
+            await self._async_save()
+            return ok, msg
 
         if action == "update_keypads_config":
             if "physicalKeypadsEnabled" in payload:
@@ -5454,8 +5573,6 @@ class SentinelleCoordinator:
             mode_rules_payload = {
                 mode: self.get_sensor_behavior(eid, mode) for mode in ARM_MODES
             }
-            if cat == CATEGORY_TAMPER:
-                mode_rules_payload[STATE_DISARMED] = self.get_sensor_behavior(eid, STATE_DISARMED)
             sensors_payload.append(
                 {
                     "id": eid,
@@ -5467,7 +5584,7 @@ class SentinelleCoordinator:
                     "state": str(st.state) if st else "unknown",
                     "open": self.is_sensor_open(eid),
                     "bypassed": eid in self.bypassed_sensors,
-                    "always_24h": cat == CATEGORY_TECHNICAL,
+                    "always_24h": cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER),
                     "battery": batt,
                     "signal_strength": sig,
                     "signal_unit": sig_unit,
@@ -5607,6 +5724,7 @@ class SentinelleCoordinator:
             "push_custom_script_entity_id": self.push_custom_script_entity_id,
             "push_custom_script_params": self.push_custom_script_params,
             "available_scripts": self._available_scripts,
+            "available_automations": self._get_available_automations(),
             "sidebar_enabled": self.sidebar_enabled,
             "notify_services": self.notify_services,
             "available_notify_services": self._get_available_notify_services(),

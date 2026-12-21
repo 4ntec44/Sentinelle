@@ -50,6 +50,9 @@
       "description": "Enhanced perimeter and ground-floor protection while sleeping."
     }
   },
+  "states": {
+    "disarmed": "Disarmed"
+  },
   "dashboard": {
     "states": {
       "disarmedTitle": "System disarmed",
@@ -580,7 +583,17 @@
         "sun": "Sun"
       },
       "geoLeaveNotifyTitle": "Zone-exit notification (alarm disarmed)",
-      "geoLeaveNotifyDesc": "Sends a mobile notification when a tracked person leaves the zone while the alarm is not armed."
+      "geoLeaveNotifyDesc": "Sends a mobile notification when a tracked person leaves the zone while the alarm is not armed.",
+      "triggerActionsTitle": "Actions on alarm trigger",
+      "triggerActionsSubtitle": "Automatically run one or more Home Assistant automations or scripts when the alarm is triggered.",
+      "triggerActionsPlaceholder": "Select a Home Assistant automation or script…",
+      "triggerActionsNoOptions": "No automation or script available.",
+      "triggerActionsAddBtn": "Add",
+      "triggerActionsEmpty": "No action configured on alarm trigger.",
+      "triggerActionsTypeAutomation": "Automation",
+      "triggerActionsTypeScript": "Script",
+      "triggerActionsTestBtn": "Test",
+      "triggerActionsDeleteAria": "Remove action {name}"
     },
     "interfaceSection": {
       "title": "Interface & Language Preferences",

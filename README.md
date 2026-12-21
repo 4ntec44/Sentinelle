@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.14`  
+**Version :** `1.4.15`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
@@ -51,7 +51,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
     - Un 5e cadre **Présence** affiche le nombre d’occupants présents au domicile (ex. `1/2`, `1 présent` / `2 présents` / `Aucun présent`) et renvoie vers *Paramètres → Zones & Personnes*.
     - Le widget **Caméras en direct** est cliquable et ouvre le flux vidéo en direct de la caméra affichée dans une **modale ajustée aux dimensions natives du flux** (flèches `<` / `>` et points de navigation indépendants).
   - Onglet **Équipements** : toutes les catégories sont **réduites par défaut** à l’ouverture avec bouton **Réduire/Développer** global, affichage du nom réel de la pièce/zone Home Assistant (résolu via les registres entité/appareil/zone) et **dernière interrogation** fiable (horodatage de scrutation ou dernier changement d’état).
-  - **Capteurs de sabotage** : sélection du comportement par mode incluant le mode **Désarmé** (pratique pour le changement de piles sans déclenchement intempestif).
+  - **Capteurs de sabotage** : figés en **Actif 24h/24 · Déclenchement immédiat** (comme les capteurs techniques), sans paramétrage par mode ni contournement. (Le libellé de traduction `states.disarmed` / « Désarmé » est également corrigé.)
   - **Capteurs techniques** : filtrage strict selon le sous-type sélectionné (ex. détecteur de fumée = capteurs `smoke` uniquement).
   - **Claviers physiques déportés** : activation On/Off et sélection multi-périphériques parmi les claviers/panneaux déclarés dans Home Assistant.
   - Affichage en **pleine largeur** de la page sur l’ensemble des onglets.
@@ -100,7 +100,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - **Notification de sortie de zone** : option On/Off alertant par notification mobile lorsqu’une personne quitte la zone alors que l’alarme n’est pas armée.
   - **Zones & Personnes** : cadres **Zones** et **Personnes** avec bandeau d’état géolocalisation (état de l’alarme, armement auto `ON/OFF`, compteur d’absences), diagnostic immédiat après chaque simulation (lancement, bascule directe vers Absent, déjà armée, blocage par capteur ouvert/indisponible ou protection `pending`/`triggered`) et bouton **État réel** pour revenir au GPS Home Assistant. La simulation reste **strictement interne à Sentinelle** et persiste jusqu’à changement manuel.
   - **Alertes capteurs hors ligne groupées & reprise de communication** : chaque capteur `unavailable` génère immédiatement un évènement dans le journal, puis **une seule notification push groupée** est envoyée après 60 s en ne conservant que les capteurs **encore indisponibles** (alerte de perte de communication Zigbee au-delà de 8 capteurs ; priorité `critical` uniquement si un capteur concerné par le mode armé, technique ou sabotage est encore hors ligne). Un **délai de grâce de 90 s au démarrage** et une **détection de reprise de masse par capteur** (capteur marqué *perte de masse* lorsqu’au moins 3 autres capteurs passent hors ligne dans les ±30 s autour de sa perte, puis revenu en moins de 5 min) évitent les faux déclenchements d’ouverture/mouvement avec recontrôle groupé après 120 s (sans sirène ; les capteurs de sabotage et techniques déclenchent toujours immédiatement).
-  - **Planification horaire multiple** : cadre dédié permettant d’ajouter, activer/désactiver et supprimer **plusieurs plages horaires par mode** (ex. mode Nuit en semaine 23h00–06h00 et le week-end 00h00–08h00) avec gestion des plages traversant minuit, priorité des modes (`Désarmé < Présent < Nuit < Absent`) et notification en cas d’échec sur capteur ouvert.
+  - **Planification horaire multiple & Actions sur déclenchement** : cadre dédié permettant d’ajouter, activer/désactiver et supprimer **plusieurs plages horaires par mode** (ex. mode Nuit en semaine 23h00–06h00 et le week-end 00h00–08h00) avec gestion des plages traversant minuit, priorité des modes (`Désarmé < Présent < Nuit < Absent`) et notification en cas d’échec sur capteur ouvert. Le même cadre intègre la section **Actions sur déclenchement de l’alarme**, permettant d’associer une ou plusieurs **automatisations** (`automation.*`) ou **scripts** (`script.*`) Home Assistant exécutés automatiquement au déclenchement (interrupteur ON/OFF, bouton **Tester** et suppression).
 - **Onglet Médias** (placé après **Journal**) :
   - Liste uniquement les enregistrements **Sentinelle** (fichiers préfixés `sentinelle_`) stockés dans le dossier local configuré, classés par **date décroissante**. Les autres fichiers présents dans le dossier ne sont ni listés, ni servis, ni supprimables.
   - Filtres **Tous / Vidéos / Instantanés** avec compteurs, affichage du **nom**, de la **date d’enregistrement** et de la **taille**.

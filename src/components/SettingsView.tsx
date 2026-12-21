@@ -24,8 +24,10 @@ import {
   Megaphone,
   Moon,
   Pencil,
+  Play,
   Plus,
   RefreshCw,
+  ScrollText,
   Search,
   Shield,
   ShieldAlert,
@@ -39,8 +41,10 @@ import {
   Wifi,
   WifiOff,
   Wind,
+  Workflow,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react';
 import type {
   AlarmSensor,
@@ -62,6 +66,7 @@ import type {
   SirenPolicy,
   StorageConfig,
   TechnicalSubtype,
+  TriggerAction,
   TtsRule,
   TtsSpeaker,
   ZonesAndPersonsConfig,
@@ -194,6 +199,9 @@ interface SettingsViewProps {
     entityId: string
   ) => Promise<{ ok: boolean; message?: string; error?: string }>;
   onUpdateLogics: (patch: Partial<LogicsConfig>) => Promise<void>;
+  onTestTriggerAction?: (
+    entityId: string
+  ) => Promise<{ ok: boolean; message?: string; error?: string }>;
   onUpdateStorage?: (patch: Partial<StorageConfig>) => Promise<void>;
   onTestStorage?: (
     target: 'webdav' | 'ftp' | 'samba',
@@ -281,6 +289,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSimulatePerson,
   onResetPersonSimulation,
   onUpdateLogics,
+  onTestTriggerAction,
   onUpdateStorage,
   onTestStorage,
   onSelectLanguage,
@@ -314,6 +323,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [haNotifyCatalog, setHaNotifyCatalog] = useState<HaAvailableEntity[]>([]);
   const [haKeypadsCatalog, setHaKeypadsCatalog] = useState<HaAvailableEntity[]>([]);
   const [haScriptsCatalog, setHaScriptsCatalog] = useState<HaScriptOption[]>([]);
+  const [haAutomationsCatalog, setHaAutomationsCatalog] = useState<HaAvailableEntity[]>([]);
+  const [selectedTriggerActionId, setSelectedTriggerActionId] = useState('');
+  const [testingTriggerActionId, setTestingTriggerActionId] = useState<string | null>(null);
+  const [triggerActionFeedback, setTriggerActionFeedback] = useState<{
+    entityId: string;
+    ok: boolean;
+    text: string;
+  } | null>(null);
   const [loadingEntities, setLoadingEntities] = useState(false);
   const [customKeypadEntity, setCustomKeypadEntity] = useState('');
 
@@ -331,6 +348,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         if (Array.isArray(data.scripts)) {
           setHaScriptsCatalog(data.scripts);
         }
+        if (Array.isArray(data.automations)) {
+          setHaAutomationsCatalog(data.automations);
+        }
         return;
       }
       const resp = await fetch('/api/ha/entities');
@@ -343,6 +363,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           notifyDevices?: HaAvailableEntity[];
           keypads?: HaAvailableEntity[];
           scripts?: HaScriptOption[];
+          automations?: HaAvailableEntity[];
         };
         if (Array.isArray(data.sensors)) setHaSensorsCatalog(data.sensors);
         if (Array.isArray(data.speakers)) setHaSpeakersCatalog(data.speakers);
@@ -351,6 +372,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         if (Array.isArray(data.notifyDevices)) setHaNotifyCatalog(data.notifyDevices);
         if (Array.isArray(data.keypads)) setHaKeypadsCatalog(data.keypads);
         if (Array.isArray(data.scripts)) setHaScriptsCatalog(data.scripts);
+        if (Array.isArray(data.automations)) setHaAutomationsCatalog(data.automations);
       }
     } catch {
       // Ignore network error
@@ -408,6 +430,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [system.availableScripts, haScriptsCatalog]);
+
+  const availableTriggerActionEntities = useMemo(() => {
+    const map = new Map<string, { entityId: string; name: string; type: 'automation' | 'script' }>();
+    for (const au of system.availableAutomations || []) {
+      if (au.entityId.startsWith('automation.')) {
+        map.set(au.entityId, { entityId: au.entityId, name: au.name, type: 'automation' });
+      }
+    }
+    for (const au of haAutomationsCatalog) {
+      if (au.entityId.startsWith('automation.') && !map.has(au.entityId)) {
+        map.set(au.entityId, { entityId: au.entityId, name: au.name, type: 'automation' });
+      }
+    }
+    for (const sc of availableScripts) {
+      if (sc.entityId.startsWith('script.') && !map.has(sc.entityId)) {
+        map.set(sc.entityId, { entityId: sc.entityId, name: sc.name, type: 'script' });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.type !== b.type) return a.type === 'automation' ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+  }, [system.availableAutomations, haAutomationsCatalog, availableScripts]);
 
   const normalizeScriptFieldKey = (value: string) =>
     value
@@ -689,15 +734,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleCategoryChange = (cat: SensorCategory) => {
     setNewCat(cat);
     setSelectedSensorEntityId('');
-    if (cat === 'technical') {
+    if (cat === 'technical' || cat === 'tamper') {
       setNewModeRules({ armed_home: 'instant', armed_away: 'instant', armed_night: 'instant' });
-    } else if (cat === 'tamper') {
-      setNewModeRules({
-        disarmed: 'off',
-        armed_home: 'instant',
-        armed_away: 'instant',
-        armed_night: 'instant',
-      });
     } else {
       setNewModeRules({
         armed_home: system.armModeConfigs.armed_home.categoryDefaults[cat],
@@ -1254,37 +1292,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               </div>
 
-              {newCat !== 'technical' && (
-                <div
-                  className={`grid grid-cols-1 gap-3 pt-1 ${
-                    newCat === 'tamper' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
-                  }`}
-                >
-                  {newCat === 'tamper' && (
-                    <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">
-                      <span className="text-xs font-medium text-slate-700">
-                        {t('states.disarmed')}
-                      </span>
-                      <div className="min-w-[110px]">
-                        <SearchableSelect
-                          value={newModeRules.disarmed || 'off'}
-                          onChange={(val) =>
-                            setNewModeRules((prev) => ({
-                              ...prev,
-                              disarmed: val as SensorModeBehavior,
-                            }))
-                          }
-                          searchPlaceholder={t('common.searchPlaceholder')}
-                          emptyText={t('common.noResults')}
-                          options={[
-                            { value: 'off', label: t('settings.sensorsSection.behaviors.off') },
-                            { value: 'instant', label: t('settings.sensorsSection.behaviors.instant') },
-                          ]}
-                          className="w-full rounded border border-slate-300 px-2 py-1 text-xs text-slate-900 bg-white"
-                        />
-                      </div>
-                    </div>
-                  )}
+              {newCat === 'technical' || newCat === 'tamper' ? (
+                <div className="pt-1">
+                  <div className="inline-flex items-center px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
+                    {t('settings.sensorsSection.active24hInstant')}
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
                   {MODE_ORDER.map((m) => (
                     <div
                       key={m}
@@ -1476,58 +1491,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                     {/* Per-Detector Mode Behavior Controls */}
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {sensor.category === 'technical' || sensor.always24h ? (
+                      {sensor.category === 'technical' ||
+                      sensor.category === 'tamper' ||
+                      sensor.always24h ? (
                         <div className="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 flex items-center">
                           {t('settings.sensorsSection.active24hInstant')}
                         </div>
                       ) : (
-                        <div
-                          className={`grid gap-1.5 ${
-                            sensor.category === 'tamper' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
-                          }`}
-                        >
-                          {sensor.category === 'tamper' && (() => {
-                            const disVal: SensorModeBehavior = sensor.modeRules?.disarmed || 'instant';
-                            const disLabel = t('states.disarmed');
-                            return (
-                              <div className="flex flex-col gap-0.5">
-                                <span className="text-[10px] font-medium text-slate-500 px-1">
-                                  {disLabel}
-                                </span>
-                                <SearchableSelect
-                                  ariaLabel={t('settings.sensorsSection.sensorModeAria', {
-                                    name: sensor.name,
-                                    label: disLabel,
-                                  })}
-                                  value={disVal}
-                                  onChange={(nextVal) =>
-                                    void onUpdateSensorModeRules(sensor.id, {
-                                      disarmed: nextVal as SensorModeBehavior,
-                                    })
-                                  }
-                                  searchPlaceholder={t('common.searchPlaceholder')}
-                                  emptyText={t('common.noResults')}
-                                  options={[
-                                    {
-                                      value: 'off',
-                                      label: t('settings.sensorsSection.behaviors.off'),
-                                      className: 'bg-white text-slate-900',
-                                    },
-                                    {
-                                      value: 'instant',
-                                      label: t('settings.sensorsSection.behaviors.instant'),
-                                      className: 'bg-white text-slate-900',
-                                    },
-                                  ]}
-                                  className={`w-full min-h-[36px] rounded-lg border px-2 py-1 text-xs font-medium cursor-pointer ${BEHAVIOR_STYLES[disVal]}`}
-                                />
-                              </div>
-                            );
-                          })()}
+                        <div className="grid gap-1.5 grid-cols-3">
                           {MODE_ORDER.map((m) => {
-                            const val =
-                              sensor.modeRules?.[m] ||
-                              (sensor.category === 'tamper' ? 'instant' : 'off');
+                            const val = sensor.modeRules?.[m] || 'off';
                             const label = t(`modes.${m}.label`);
                             return (
                               <div key={m} className="flex flex-col gap-0.5">
@@ -1588,7 +1561,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           ? t('settings.sensorsSection.closeNormal')
                           : t('settings.sensorsSection.simulate')}
                       </button>
-                      {!sensor.always24h && (
+                      {!sensor.always24h &&
+                        sensor.category !== 'tamper' &&
+                        sensor.category !== 'technical' && (
                         <button
                           type="button"
                           onClick={() => void onBypassSensor(sensor.id)}
@@ -3480,6 +3455,230 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 );
               })}
             </div>
+
+            {/* Actions sur déclenchement de l'alarme (Automatisations & Scripts HA) */}
+            {(() => {
+              const currentActions: TriggerAction[] = Array.isArray(system.logics?.triggerActions)
+                ? system.logics.triggerActions
+                : [];
+              const configuredIds = new Set(currentActions.map((a) => a.entityId));
+              const selectableOptions = availableTriggerActionEntities
+                .filter((opt) => !configuredIds.has(opt.entityId))
+                .map((opt) => ({
+                  value: opt.entityId,
+                  label: `[${
+                    opt.type === 'automation'
+                      ? t('settings.logicsSection.triggerActionsTypeAutomation')
+                      : t('settings.logicsSection.triggerActionsTypeScript')
+                  }] ${opt.name} (${opt.entityId})`,
+                }));
+
+              const saveActions = (nextActions: TriggerAction[]) => {
+                void onUpdateLogics({ triggerActions: nextActions });
+              };
+
+              const handleAddAction = () => {
+                const picked = availableTriggerActionEntities.find(
+                  (opt) => opt.entityId === selectedTriggerActionId
+                );
+                if (!picked || configuredIds.has(picked.entityId)) return;
+                saveActions([
+                  ...currentActions,
+                  {
+                    id: `act_${Date.now()}`,
+                    entityId: picked.entityId,
+                    name: picked.name,
+                    type: picked.type,
+                    enabled: true,
+                  },
+                ]);
+                setSelectedTriggerActionId('');
+              };
+
+              const handleTestAction = async (entityId: string) => {
+                if (!onTestTriggerAction) return;
+                setTestingTriggerActionId(entityId);
+                setTriggerActionFeedback(null);
+                try {
+                  const res = await onTestTriggerAction(entityId);
+                  setTriggerActionFeedback({
+                    entityId,
+                    ok: res.ok,
+                    text: res.ok
+                      ? res.message || 'OK'
+                      : res.error || t('nav.actionImpossible'),
+                  });
+                } finally {
+                  setTestingTriggerActionId(null);
+                }
+              };
+
+              return (
+                <div className="pt-5 border-t border-slate-200 space-y-4">
+                  <SettingsCardHeader
+                    title={t('settings.logicsSection.triggerActionsTitle')}
+                    subtitle={t('settings.logicsSection.triggerActionsSubtitle')}
+                    icon={<Zap className="w-4 h-4" />}
+                  />
+
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <div className="flex-1 min-w-0">
+                      <SearchableSelect
+                        value={selectedTriggerActionId}
+                        onChange={setSelectedTriggerActionId}
+                        placeholder={
+                          selectableOptions.length === 0
+                            ? t('settings.logicsSection.triggerActionsNoOptions')
+                            : t('settings.logicsSection.triggerActionsPlaceholder')
+                        }
+                        searchPlaceholder={t('common.searchPlaceholder')}
+                        emptyText={t('common.noResults')}
+                        options={selectableOptions}
+                        disabled={selectableOptions.length === 0}
+                        className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!selectedTriggerActionId}
+                      onClick={handleAddAction}
+                      className="min-h-[38px] px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{t('settings.logicsSection.triggerActionsAddBtn')}</span>
+                    </button>
+                  </div>
+
+                  {currentActions.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4 text-center text-xs text-slate-500">
+                      {t('settings.logicsSection.triggerActionsEmpty')}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {currentActions.map((act) => {
+                        const isAuto = act.type === 'automation';
+                        const fb =
+                          triggerActionFeedback?.entityId === act.entityId
+                            ? triggerActionFeedback
+                            : null;
+                        return (
+                          <div
+                            key={act.id || act.entityId}
+                            className={`rounded-xl border px-3.5 py-2.5 transition-colors ${
+                              act.enabled
+                                ? 'bg-white border-slate-200'
+                                : 'bg-slate-50/70 border-slate-200 opacity-80'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2.5">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div
+                                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                    isAuto
+                                      ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  }`}
+                                >
+                                  {isAuto ? (
+                                    <Workflow className="w-4 h-4" />
+                                  ) : (
+                                    <ScrollText className="w-4 h-4" />
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-xs font-semibold text-slate-900 truncate">
+                                      {act.name}
+                                    </span>
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                                        isAuto
+                                          ? 'bg-sky-100 text-sky-800'
+                                          : 'bg-amber-100 text-amber-800'
+                                      }`}
+                                    >
+                                      {isAuto
+                                        ? t('settings.logicsSection.triggerActionsTypeAutomation')
+                                        : t('settings.logicsSection.triggerActionsTypeScript')}
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] font-mono text-slate-500 truncate">
+                                    {act.entityId}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {onTestTriggerAction && (
+                                  <button
+                                    type="button"
+                                    disabled={testingTriggerActionId === act.entityId}
+                                    onClick={() => void handleTestAction(act.entityId)}
+                                    className="min-h-[30px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
+                                  >
+                                    <Play className="w-3 h-3" />
+                                    <span>{t('settings.logicsSection.triggerActionsTestBtn')}</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={act.enabled}
+                                  onClick={() =>
+                                    saveActions(
+                                      currentActions.map((it) =>
+                                        it.entityId === act.entityId
+                                          ? { ...it, enabled: !it.enabled }
+                                          : it
+                                      )
+                                    )
+                                  }
+                                  className={`min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                                    act.enabled
+                                      ? 'bg-emerald-600 border-emerald-700 text-white'
+                                      : 'bg-white border-slate-300 text-slate-600'
+                                  }`}
+                                >
+                                  {act.enabled ? 'ON' : 'OFF'}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={t('settings.logicsSection.triggerActionsDeleteAria', {
+                                    name: act.name,
+                                  })}
+                                  title={t('settings.logicsSection.triggerActionsDeleteAria', {
+                                    name: act.name,
+                                  })}
+                                  onClick={() =>
+                                    saveActions(
+                                      currentActions.filter((it) => it.entityId !== act.entityId)
+                                    )
+                                  }
+                                  className="min-h-[30px] min-w-[30px] rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                            {fb && (
+                              <div
+                                className={`mt-2 rounded-lg px-2.5 py-1.5 text-[11px] ${
+                                  fb.ok
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                }`}
+                              >
+                                {fb.text}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </section>
           </div>
         </div>

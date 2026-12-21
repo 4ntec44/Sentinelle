@@ -343,6 +343,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             vol.Optional("geo_reminder_distance_meters"): int,
             vol.Optional("geo_auto_disarm_enabled"): bool,
             vol.Optional("geo_leave_notify_enabled"): bool,
+            vol.Optional("trigger_actions"): list,
         }
     )
     @websocket_api.require_admin

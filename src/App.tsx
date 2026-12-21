@@ -705,6 +705,24 @@ export default function App() {
                 onUpdateLogics={(patch: Partial<LogicsConfig>) =>
                   wrapAction(() => apiCall('/api/logics', patch))
                 }
+                onTestTriggerAction={async (entityId: string) => {
+                  try {
+                    const res = (await apiCall('/api/logics/trigger-actions/test', {
+                      entityId,
+                    })) as { ok?: boolean; message?: string; error?: string; state?: AlarmSystemState };
+                    if (res.state) setSystem(res.state);
+                    return {
+                      ok: Boolean(res.ok),
+                      message: res.message,
+                      error: res.error,
+                    };
+                  } catch (err) {
+                    return {
+                      ok: false,
+                      error: err instanceof Error ? err.message : t('nav.actionImpossible'),
+                    };
+                  }
+                }}
                 onUpdateStorage={(patch: Partial<StorageConfig>) =>
                   wrapAction(() => apiCall('/api/storage/config', patch))
                 }
