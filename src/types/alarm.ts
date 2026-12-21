@@ -65,6 +65,7 @@ export interface CameraDevice {
   entityId: string;
   zone: string;
   snapshotUrl: string;
+  streamUrl?: string;
   online: boolean;
   motionDetected: boolean;
   recording: boolean;
@@ -199,6 +200,8 @@ export interface HaAvailableEntity {
   longitude?: number;
   radiusMeters?: number;
   distanceMeters?: number;
+  simulated?: boolean;
+  atHome?: boolean;
 }
 
 export interface ZonesAndPersonsConfig {

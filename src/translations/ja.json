@@ -18,7 +18,8 @@
     "rfidDenied": "RFIDバッジが拒否されました",
     "actionImpossible": "操作を実行できません",
     "medias": "メディア",
-    "mediasShort": "メディア"
+    "mediasShort": "メディア",
+    "openMenu": "Home Assistant メニューを開く"
   },
   "pwa": {
     "installApp": "アプリをインストール",

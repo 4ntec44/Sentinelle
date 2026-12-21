@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Film,
   LayoutDashboard,
+  Menu,
   ScrollText,
   Server,
   ShieldAlert,
@@ -293,13 +294,32 @@ export default function App() {
           isHaCard ? 'relative' : 'sticky top-0 z-30'
         } h-13 md:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-8 flex items-center justify-between gap-4 md:gap-8`}
       >
-        <button
-          type="button"
-          onClick={() => handleNavigateTab('dashboard')}
-          className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          Sentinelle
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {haBridge?.isHaEmbedded && haBridge.mode === 'panel' && haBridge.toggleMenu && (
+            <button
+              type="button"
+              onClick={() => haBridge.toggleMenu?.()}
+              aria-label={t('nav.openMenu')}
+              title={t('nav.openMenu')}
+              className={`-ml-2 p-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer shrink-0 items-center justify-center ${
+                haBridge.narrow === true
+                  ? 'inline-flex'
+                  : haBridge.narrow === false
+                  ? 'hidden'
+                  : 'inline-flex lg:hidden'
+              }`}
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('dashboard')}
+            className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Sentinelle
+          </button>
+        </div>
 
         <nav
           aria-label={t('nav.ariaMain')}

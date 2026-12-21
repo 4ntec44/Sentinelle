@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.10`  
+**Version :** `1.4.11`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
@@ -45,6 +45,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Modes **Présent**, **Absent** et **Nuit** avec temporisations de sortie/entrée, politique de sirènes conditionnelle et auto-contournement par mode.
   - **Batterie et signal réels** : lecture directe des attributs du capteur et des entités sœurs du même appareil Home Assistant (aucune valeur fictive à `100%` lorsqu’un capteur ne remonte pas de batterie ou de signal).
   - **Tableau de bord ergonomique** :
+    - Sur **mobile** dans Home Assistant, le bouton **menu « burger »** reste affiché à gauche du titre **Sentinelle** afin d’ouvrir la barre latérale et de changer de tableau de bord à tout moment (via `hass-toggle-menu`).
     - Sur **mobile**, le **clavier PIN / RFID** s’affiche automatiquement en 2e position juste sous le **bloc d’état de l’alarme**.
     - Les 4 cadres cliquables (**Ouvertures**, **Mouvements**, **Sabotage 24h**, **Techniques 24h**) ainsi que les capteurs en alerte ouvrent directement *Paramètres → Capteurs* **pré-filtrés sur la catégorie correspondante**.
   - Onglet **Équipements** : toutes les catégories sont **réduites par défaut** à l’ouverture avec bouton **Réduire/Développer** global, affichage du nom réel de la pièce/zone Home Assistant (résolu via les registres entité/appareil/zone) et **dernière interrogation** fiable (horodatage de scrutation ou dernier changement d’état).
@@ -57,6 +58,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Onglet **Caméras & Sirènes** placé juste après **Capteurs**.
   - Création, modification et suppression directe (sans fenêtre de confirmation superflue) des caméras et des sirènes.
   - Sélection de la **Zone / Pièce** depuis un menu déroulant synchronisé avec les zones/pièces Home Assistant.
+  - **Flux vidéo en direct** dans *Paramètres → Caméras & Sirènes* (lecteur natif Home Assistant `<ha-camera-stream>` WebRTC/HLS/MJPEG avec repli automatique vers le flux MJPEG `/api/camera_proxy_stream/` puis l’instantané).
   - Association d’un **capteur de mouvement dédié** à chaque caméra pour suivre la détection de mouvement en temps réel, avec liste déroulante affichée **au-dessus de la modale** (non tronquée).
   - Interrupteurs **Rec On/Off** indépendants par mode d’alarme (**Présent**, **Absent**, **Nuit**), strictement appliqués lors des déclenchements.
   - Bouton **Tester l’enregistrement** sur chaque caméra pour capturer un snapshot et un court extrait (5 s) vers tous les stockages activés dans *Paramètres → Stockage* (**Local**, **WebDAV**, **FTP**).
@@ -92,7 +94,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - **Armement automatique géolocalisé** (sans annonce vocale inutile lorsque le logement est vide).
   - **Désarmement automatique géolocalisé** : s’exécute **uniquement lorsque l’alarme est armée en mode Absent** (aucun désarmement si armée en mode **Présent** ou **Nuit**). Si l’alarme a été désarmée par géolocalisation, elle se **réactive automatiquement en mode Présent après 5 minutes de présence** dans la zone définie.
   - **Notification de sortie de zone** : option On/Off alertant par notification mobile lorsqu’une personne quitte la zone alors que l’alarme n’est pas armée.
-  - **Zones & Personnes** : cadres **Zones** et **Personnes** avec boutons de simulation intelligents (*Simuler Présent* désactivé si déjà présent, *Simuler Absent* désactivé si déjà absent) ; la simulation reste **strictement interne à Sentinelle** et ne modifie jamais l’état réel des entités `person.*` dans Home Assistant.
+  - **Zones & Personnes** : cadres **Zones** et **Personnes** avec boutons de simulation intelligents alignés sur le seuil de distance configuré (ex. `250 m`) : *Simuler Présent* désactivé si déjà considéré présent, *Simuler Absent* désactivé si déjà considéré absent (badge `simulé` affiché lorsqu’une simulation est active). La simulation reste **strictement interne à Sentinelle** et ne modifie jamais l’état réel des entités `person.*` dans Home Assistant ; la géolocalisation est réévaluée immédiatement après chaque simulation, modification de zone/personne ou réglage de logique (avec journalisation et notification explicites si l’armement automatique est bloqué par un capteur ouvert ou indisponible).
   - **Alertes capteurs hors ligne groupées & reprise de communication** : chaque capteur `unavailable` génère immédiatement un évènement dans le journal, puis **une seule notification push groupée** est envoyée après 60 s en ne conservant que les capteurs **encore indisponibles** (alerte de perte de communication Zigbee au-delà de 8 capteurs ; priorité `critical` uniquement si un capteur concerné par le mode armé, technique ou sabotage est encore hors ligne). Un **délai de grâce de 90 s au démarrage** et une **détection de reprise de masse par capteur** (capteur marqué *perte de masse* lorsqu’au moins 3 autres capteurs passent hors ligne dans les ±30 s autour de sa perte, puis revenu en moins de 5 min) évitent les faux déclenchements d’ouverture/mouvement avec recontrôle groupé après 120 s (sans sirène ; les capteurs de sabotage et techniques déclenchent toujours immédiatement).
   - **Planification horaire multiple** : cadre dédié permettant d’ajouter, activer/désactiver et supprimer **plusieurs plages horaires par mode** (ex. mode Nuit en semaine 23h00–06h00 et le week-end 00h00–08h00) avec gestion des plages traversant minuit, priorité des modes (`Désarmé < Présent < Nuit < Absent`) et notification en cas d’échec sur capteur ouvert.
 - **Onglet Médias** (placé après **Journal**) :

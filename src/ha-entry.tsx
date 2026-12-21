@@ -48,6 +48,7 @@ class SentinelleCustomElementBase extends HTMLElement {
   private _mountNode: HTMLDivElement;
   private _root: Root | null = null;
   private _hass: HassLike | null = null;
+  private _narrow: boolean | undefined = undefined;
   private _config: Record<string, unknown> = { entity: 'alarm_control_panel.sentinelle' };
   private _subscribers = new Set<(next: AlarmSystemState) => void>();
   private _lastState: AlarmSystemState | null = null;
@@ -152,6 +153,18 @@ class SentinelleCustomElementBase extends HTMLElement {
 
   get hass(): HassLike | null {
     return this._hass;
+  }
+
+  set narrow(value: boolean | undefined) {
+    const next = typeof value === 'boolean' ? value : undefined;
+    if (this._narrow !== next) {
+      this._narrow = next;
+      this._renderReact();
+    }
+  }
+
+  get narrow(): boolean | undefined {
+    return this._narrow;
   }
 
   private _teardownEventSubscriptions(): void {
@@ -264,6 +277,18 @@ class SentinelleCustomElementBase extends HTMLElement {
       isHaEmbedded: true,
       mode: this._mode,
       hass: this._hass,
+      narrow: this._narrow,
+      toggleMenu:
+        this._mode === 'panel'
+          ? () => {
+              this.dispatchEvent(
+                new CustomEvent('hass-toggle-menu', {
+                  bubbles: true,
+                  composed: true,
+                })
+              );
+            }
+          : undefined,
       haError: this._lastError,
       fetchState: () => this._fetchMappedState(),
       callApi: async (url: string, body?: unknown, method = 'POST') => {

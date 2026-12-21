@@ -1891,15 +1891,46 @@ class SentinelleCoordinator:
         if entity_id:
             if time.monotonic() < self._sim_person_ignore_until.get(entity_id, 0.0):
                 return
+            old_val = str(old_state.state).lower() if old_state is not None else ""
+            new_val = str(new_state.state).lower() if new_state is not None else ""
             if (
                 old_state is not None
                 and new_state is not None
-                and old_state.state != new_state.state
+                and old_val not in ("", "unknown", "unavailable")
+                and new_val not in ("", "unknown", "unavailable")
+                and old_val != new_val
             ):
                 self.simulated_persons.pop(entity_id, None)
             elif entity_id in self.simulated_persons:
                 return
         self.hass.async_create_task(self._async_evaluate_geolocation())
+
+    def _person_distance_meters(self, st: Any) -> int | None:
+        if not st:
+            return None
+        eid = st.entity_id
+        sim = self.simulated_persons.get(eid)
+        if sim is not None:
+            if sim == "home":
+                return 10
+            try:
+                limit = int(self.logics.get("geo_reminder_distance_meters", 250))
+            except (TypeError, ValueError):
+                limit = 250
+            return max(500, limit + 150)
+        home_st = self.hass.states.get(self.home_zone)
+        if not home_st:
+            return None
+        p_lat = (st.attributes or {}).get("latitude")
+        p_lon = (st.attributes or {}).get("longitude")
+        h_lat = (home_st.attributes or {}).get("latitude")
+        h_lon = (home_st.attributes or {}).get("longitude")
+        if None in (p_lat, p_lon, h_lat, h_lon):
+            return None
+        try:
+            return int(round(_haversine_meters(float(p_lat), float(p_lon), float(h_lat), float(h_lon))))
+        except (TypeError, ValueError):
+            return None
 
     def _is_person_at_home(self, entity_id: str) -> bool:
         sim = self.simulated_persons.get(entity_id)
@@ -1910,16 +1941,13 @@ class SentinelleCoordinator:
             return False
         if st.state.lower() == "home":
             return True
-        home_st = self.hass.states.get(self.home_zone)
-        if home_st:
-            p_lat = st.attributes.get("latitude")
-            p_lon = st.attributes.get("longitude")
-            h_lat = home_st.attributes.get("latitude")
-            h_lon = home_st.attributes.get("longitude")
-            if None not in (p_lat, p_lon, h_lat, h_lon):
-                dist = _haversine_meters(float(p_lat), float(p_lon), float(h_lat), float(h_lon))
+        dist = self._person_distance_meters(st)
+        if dist is not None:
+            try:
                 limit = int(self.logics.get("geo_reminder_distance_meters", 250))
-                return dist <= limit
+            except (TypeError, ValueError):
+                limit = 250
+            return dist <= limit
         return False
 
     async def _async_evaluate_geolocation(self) -> None:
@@ -1952,7 +1980,20 @@ class SentinelleCoordinator:
             self._disarmed_by_geo = False
 
         if self.logics.get("geo_auto_arm_enabled") and self.alarm_state == STATE_DISARMED and all_away:
-            await self.async_arm(MODE_AWAY, actor="Géolocalisation auto", skip_tts=True)
+            ok, reason = await self.async_arm(MODE_AWAY, actor="Géolocalisation auto", skip_tts=True)
+            if not ok:
+                msg = f"Toutes les personnes suivies sont absentes, mais l'armement automatique a échoué : {reason}"
+                _LOGGER.warning("Sentinelle: %s", msg)
+                self._append_event(
+                    "warning",
+                    "Armement géolocalisé impossible",
+                    msg,
+                    "Logique Géolocalisation",
+                    "state_change",
+                )
+                await self.async_send_push("Armement géolocalisé impossible", msg, critical=False)
+                self._notify_entities()
+                await self._async_save()
         elif (
             self.logics.get("geo_auto_disarm_enabled")
             and self.alarm_state == STATE_ARMED_AWAY
@@ -2206,13 +2247,18 @@ class SentinelleCoordinator:
             self._last_schedule_fired = {k for k in self._last_schedule_fired if k.startswith(day_key)}
 
     async def async_set_logics(self, patch: dict[str, Any]) -> None:
+        geo_changed = False
         for key in DEFAULT_LOGICS:
             if key in patch and patch[key] is not None:
                 if key == "schedules":
                     self.logics[key] = self._normalize_schedules(patch[key])
                 else:
                     self.logics[key] = patch[key]
+                    if key.startswith("geo_"):
+                        geo_changed = True
         self._append_event("info", "Logiques mises à jour", "Paramètres comportement/géolocalisation/planification enregistrés.", "Configuration")
+        if geo_changed:
+            await self._async_evaluate_geolocation()
         self._notify_entities()
         await self._async_save()
 
@@ -4430,6 +4476,7 @@ class SentinelleCoordinator:
             if isinstance(payload.get("selectedPersons"), list):
                 self.custom_persons = [str(p) for p in payload["selectedPersons"]]
             self._register_ha_listeners()
+            await self._async_evaluate_geolocation()
             self._notify_entities()
             await self._async_save()
             return True, "OK"
@@ -4446,7 +4493,7 @@ class SentinelleCoordinator:
             self._person_away_state[eid] = prev_away
 
             self.simulated_persons[eid] = target_state
-            self._sim_person_ignore_until[eid] = time.monotonic() + 2.5
+            self._sim_person_ignore_until[eid] = time.monotonic() + 5.0
 
             pname = self._friendly_name(eid)
             self._append_event(
@@ -4456,6 +4503,23 @@ class SentinelleCoordinator:
                 eid,
                 "ha_sync",
             )
+            tracked = self.persons
+            if not tracked:
+                self._append_event(
+                    "warning",
+                    "Géolocalisation : aucune personne suivie",
+                    "Cochez au moins une personne dans Paramètres → Zones & Personnes pour activer l'armement automatique.",
+                    "Logique Géolocalisation",
+                    "state_change",
+                )
+            elif eid not in tracked:
+                self._append_event(
+                    "warning",
+                    f"Géolocalisation : {pname} non suivie",
+                    "Cette personne n'est pas cochée dans Paramètres → Zones & Personnes et n'est pas prise en compte pour l'armement automatique.",
+                    "Logique Géolocalisation",
+                    "state_change",
+                )
             await self._async_evaluate_geolocation()
             self._notify_entities()
             await self._async_save()
@@ -4800,6 +4864,7 @@ class SentinelleCoordinator:
                     "motion_sensor_entity_id": motion_sensor_eid or None,
                     "state": str(st.state) if st else "idle",
                     "entity_picture": str(attrs.get("entity_picture") or ""),
+                    "access_token": str(attrs.get("access_token") or ""),
                     "online": (st.state != "unavailable") if st else True,
                     "motion_detected": (
                         motion_from_sensor
@@ -4969,15 +5034,8 @@ class SentinelleCoordinator:
                     "name": str((st.attributes or {}).get("friendly_name") or st.entity_id),
                     "state": self.simulated_persons.get(st.entity_id, st.state),
                     "simulated": st.entity_id in self.simulated_persons,
-                    "distance_meters": (
-                        (
-                            10
-                            if self.simulated_persons[st.entity_id] == "home"
-                            else max(500, int(self.logics.get("geo_reminder_distance_meters", 250)) + 150)
-                        )
-                        if st.entity_id in self.simulated_persons
-                        else None
-                    ),
+                    "at_home": self._is_person_at_home(st.entity_id),
+                    "distance_meters": self._person_distance_meters(st),
                 }
                 for st in self.hass.states.async_all("person")
             ],

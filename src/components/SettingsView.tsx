@@ -2795,7 +2795,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 const checked = (system.zonesAndPersons?.selectedPersons || []).includes(
                   person.entityId
                 );
-                const isHome = String(person.state || '').trim().toLowerCase() === 'home';
+                const geoLimit = Math.max(10, system.logics?.geoReminderDistanceMeters ?? 250);
+                const isHome =
+                  typeof person.atHome === 'boolean'
+                    ? person.atHome
+                    : String(person.state || '').trim().toLowerCase() === 'home' ||
+                      (typeof person.distanceMeters === 'number' &&
+                        person.distanceMeters <= geoLimit);
                 return (
                   <div
                     key={person.entityId}
@@ -2820,6 +2826,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           {typeof person.distanceMeters === 'number'
                             ? ` (${person.distanceMeters} m)`
                             : ''}
+                          {person.simulated ? ' · simulé' : ''}
                         </div>
                       </div>
                       <input

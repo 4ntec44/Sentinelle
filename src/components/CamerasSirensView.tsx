@@ -25,6 +25,7 @@ import type {
 import { useI18n } from '../translations';
 import { SearchableSelect } from './SearchableSelect';
 import { SettingsCardHeader, SettingsTabHeader } from './SettingsSectionHeader';
+import { CameraLiveFeed } from './CameraLiveFeed';
 
 interface CamerasSirensViewProps {
   system: AlarmSystemState;
@@ -412,19 +413,8 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                 className="rounded-2xl bg-white border border-slate-200 overflow-hidden flex flex-col group relative"
               >
                 <div className="relative aspect-video bg-slate-900">
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500">
-                    <Camera className="w-7 h-7 mb-1" />
-                    <span className="text-xs">{cam.name}</span>
-                  </div>
-                  <img
-                    src={cam.snapshotUrl}
-                    alt={cam.name}
-                    referrerPolicy="no-referrer"
-                    className={`relative z-10 w-full h-full object-cover ${
-                      cam.nightVision ? 'contrast-105' : ''
-                    }`}
-                  />
-                  <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3.5 flex flex-col justify-between">
+                  <CameraLiveFeed camera={cam} />
+                  <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3.5 flex flex-col justify-between">
                     <div className="flex items-center justify-between text-[11px] font-mono text-white">
                       <span>
                         {cam.online ? t('camerasSirens.online') : t('camerasSirens.offline')}
@@ -438,7 +428,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                             : t('camerasSirens.standby')}
                         </span>
                         {/* Edit / Delete quick buttons */}
-                        <div className="flex items-center gap-1 ml-2 bg-black/40 backdrop-blur-xs p-1 rounded-md">
+                        <div className="pointer-events-auto flex items-center gap-1 ml-2 bg-black/40 backdrop-blur-xs p-1 rounded-md">
                           {onUpdateCamera && (
                             <button
                               type="button"

@@ -18,7 +18,8 @@
     "rfidDenied": "RFID 卡被拒绝",
     "actionImpossible": "无法执行操作",
     "medias": "媒体",
-    "mediasShort": "媒体"
+    "mediasShort": "媒体",
+    "openMenu": "打开 Home Assistant 菜单"
   },
   "pwa": {
     "installApp": "安装应用",

@@ -18,7 +18,8 @@
     "rfidDenied": "Tarjeta RFID rechazada",
     "actionImpossible": "Acción imposible",
     "medias": "Medios",
-    "mediasShort": "Medios"
+    "mediasShort": "Medios",
+    "openMenu": "Abrir menú de Home Assistant"
   },
   "pwa": {
     "installApp": "Instalar app",

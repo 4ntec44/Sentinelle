@@ -4935,7 +4935,11 @@ async function startServer() {
       typeof distanceMeters === 'number'
         ? Math.max(0, distanceMeters)
         : away
-        ? Math.max(500, (state.logics?.geoReminderDistanceMeters || 250) + 150)
+        ? Math.max(
+            500,
+            (state.logics?.geoReminderDistanceMeters || 250) + 150,
+            (homeZone?.radiusMeters ?? 100) + 150
+          )
         : 10;
 
     person.state = away || dist > (homeZone?.radiusMeters ?? 100) ? 'not_home' : 'home';

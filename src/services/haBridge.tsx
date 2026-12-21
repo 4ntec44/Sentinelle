@@ -60,6 +60,8 @@ export interface HaBridgeValue {
   isHaEmbedded: boolean;
   mode: 'panel' | 'card';
   hass: HassLike | null;
+  narrow?: boolean;
+  toggleMenu?: () => void;
   haError?: string | null;
   fetchState: () => Promise<AlarmSystemState | null>;
   callApi: (
@@ -453,6 +455,14 @@ export function mapHaPayloadToAlarmState(
     const liveState = hass?.states?.[entityId];
     const entityPicture =
       String(liveState?.attributes?.entity_picture || c.entity_picture || '');
+    const accessToken = String(
+      liveState?.attributes?.access_token || c.access_token || ''
+    ).trim();
+    const streamUrl = accessToken
+      ? `/api/camera_proxy_stream/${entityId}?token=${encodeURIComponent(accessToken)}`
+      : entityPicture.startsWith('/api/camera_proxy/')
+      ? entityPicture.replace('/api/camera_proxy/', '/api/camera_proxy_stream/')
+      : undefined;
     const recModesRaw = (c.recording_modes as Record<string, unknown>) || {};
     return {
       id: String(c.id || entityId),
@@ -460,6 +470,7 @@ export function mapHaPayloadToAlarmState(
       entityId,
       zone: String(c.zone || 'Domicile'),
       snapshotUrl: entityPicture,
+      streamUrl,
       online: c.online !== false,
       motionDetected: Boolean(c.motion_detected),
       recording: Boolean(c.recording),
@@ -641,6 +652,7 @@ export function mapHaPayloadToAlarmState(
           latitude: pLat,
           longitude: pLon,
           distanceMeters,
+          simulated: Boolean(simState),
         });
       }
     }
@@ -658,9 +670,15 @@ export function mapHaPayloadToAlarmState(
       const effectiveState = String(item.state || existing?.state || 'not_home');
       const simDist =
         typeof item.distance_meters === 'number' ? item.distance_meters : existing?.distanceMeters;
+      const simulated =
+        item.simulated !== undefined ? Boolean(item.simulated) : existing?.simulated;
+      const atHome =
+        typeof item.at_home === 'boolean' ? item.at_home : existing?.atHome;
       if (existing) {
         existing.state = effectiveState;
         existing.distanceMeters = simDist;
+        existing.simulated = simulated;
+        existing.atHome = atHome;
       } else {
         haPersons.push({
           entityId,
@@ -668,6 +686,8 @@ export function mapHaPayloadToAlarmState(
           domain: 'person',
           state: effectiveState,
           distanceMeters: simDist,
+          simulated,
+          atHome,
         });
       }
     }

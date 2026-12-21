@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.10)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.11)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -56,7 +56,7 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
 - **Bouton `X`** : efface instantanément le code en cours de saisie (remplace l’ancien bouton « Armer »).
 - **Bascule directe entre modes** : si l’alarme est déjà armée (ex. **Présent**), taper le code puis cliquer sur **Nuit** ou **Absent** bascule immédiatement sans passer par un désarmement et sans délai de sortie.
 - **Bouton `Panic`** : affiché pleine largeur juste après les touches `Efface`, `0` et `X` (avant le lecteur Badge RFID / NFC), déclenche immédiatement l’alarme (`is_24h=True`, sirènes selon politique `all`, alertes push/TTS et journalisation).
-- **Affichage pleine largeur & vue Mobile** : l’interface s’étend sur toute la largeur disponible de la fenêtre sur tous les onglets. Sur **mobile**, le **clavier PIN / RFID** est automatiquement placé juste en dessous du **bloc d’état de l’alarme** (2e position sur l’écran) afin d’offrir un accès immédiat au clavier.
+- **Affichage pleine largeur & vue Mobile** : l’interface s’étend sur toute la largeur disponible de la fenêtre sur tous les onglets. Sur **mobile** dans Home Assistant, le bouton **menu « burger »** s’affiche à gauche du titre **Sentinelle** (`hass-toggle-menu`) pour permettre d’ouvrir le menu latéral Home Assistant et d’accéder aux autres tableaux de bord. Le **clavier PIN / RFID** est automatiquement placé juste en dessous du **bloc d’état de l’alarme** (2e position sur l’écran) afin d’offrir un accès immédiat au clavier.
 - **Accès filtré aux capteurs depuis les 4 cadres** : cliquer sur **Ouvertures**, **Mouvements**, **Sabotage 24h** ou **Techniques 24h** (ainsi que sur un capteur affiché dans *État des capteurs*) ouvre *Paramètres → Capteurs* directement **filtré sur la catégorie sélectionnée**.
 - **Widget « État des capteurs »** : affiche les capteurs actifs sous le terme **détection** (et non « erreur ») afin de distinguer clairement les déclenchements normaux ou alertes de capteur.
 
@@ -159,6 +159,7 @@ Cet onglet est placé immédiatement après **Capteurs**.
   - **Caméra Home Assistant** : présélectionne automatiquement les autres informations disponibles lors de la création.
   - **Zone / Pièce** : menu déroulant alimenté par les zones et pièces enregistrées dans Home Assistant (plus de saisie texte libre).
   - **Capteur de mouvement associé (optionnel)** : permet d’indiquer quel `binary_sensor` détermine l’état de mouvement affiché sur cette caméra. Lorsque ce capteur passe à actif, la caméra passe en détection de mouvement en temps réel. La liste déroulante est affichée au-dessus de la modale (`portal`) pour rester entièrement lisible et recherchable.
+- **Aperçu vidéo en direct** : chaque carte caméra affiche le **flux vidéo en direct** via le composant natif Home Assistant (`<ha-camera-stream>` : WebRTC, HLS ou MJPEG), avec repli automatique vers le flux MJPEG (`/api/camera_proxy_stream/<entity_id>?token=...`) puis vers l’instantané statique (`entity_picture`) en cas d’indisponibilité ou en mode simulateur.
 - **Suppression** : directe en un clic sur l’icône corbeille (sans boîte de dialogue de confirmation).
 - **Enregistrement par mode (switches On/Off)** :
   - **Présent** : active ou désactive l’enregistrement de la caméra lorsque l’alarme est en mode **Présent**.
@@ -273,8 +274,8 @@ Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant
 
 - **Zones** : sélection de la zone domicile de référence (utilisée pour calculer la distance des personnes) et des zones surveillées (utilisées pour l’automatisation et la présélection des pièces/zones de caméras).
 - **Personnes** : sélection des entités `person.*` prises en compte par les logiques d’armement, de désarmement et d’alerte de sortie de zone.
-  - **Boutons de simulation intelligents** : si une personne est déjà présente dans la zone, **Simuler Présent** est désactivé et **Simuler Absent** reste cliquable ; inversement, si elle est absente, **Simuler Absent** est désactivé et **Simuler Présent** reste cliquable. La simulation est **strictement interne à Sentinelle** (`simulated_persons`) et ne modifie jamais l’état réel des entités `person.*` dans Home Assistant.
-  - **Conséquence** : si aucune personne n’est sélectionnée, les automatisations géolocalisées ne se déclenchent pas.
+  - **Boutons de simulation intelligents & cohérence de distance** : l’état affiché (*Présent* / *Absent*) et l’activation des boutons reposent sur la même règle de distance que le moteur de géolocalisation (ex. une personne hors `zone.home` mais située à moins de `250 m` reste considérée *Présente*, afin que **Simuler Absent** reste utilisable). La simulation est **strictement interne à Sentinelle** (`simulated_persons`, signalée par `· simulé`), ignore les transitions transitoires `unknown`/`unavailable` et ne modifie jamais l’état réel des entités `person.*` dans Home Assistant. Si vous simulez une personne non cochée (ou si aucune personne n’est suivie), un avertissement explicite est inscrit dans le journal.
+  - **Conséquence** : dès que toutes les personnes suivies sont absentes (par déplacement réel ou via **Simuler Absent**), ou après une modification des logiques/zones/personnes, la géolocalisation est réévaluée immédiatement. Si l’armement automatique échoue (ex. capteur ouvert ou indisponible sans auto-contournement), un évènement `warning` (*Armement géolocalisé impossible*) et une notification push précisent immédiatement le motif bloquant. Si aucune personne n’est sélectionnée, les automatisations géolocalisées ne se déclenchent pas.
 
 ---
 

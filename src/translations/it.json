@@ -18,7 +18,8 @@
     "rfidDenied": "Badge RFID rifiutato",
     "actionImpossible": "Azione impossibile",
     "medias": "Media",
-    "mediasShort": "Media"
+    "mediasShort": "Media",
+    "openMenu": "Apri menu Home Assistant"
   },
   "pwa": {
     "installApp": "Installa l’app",
