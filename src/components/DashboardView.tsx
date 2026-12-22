@@ -41,13 +41,21 @@ interface DashboardViewProps {
   onToggleAudio: () => void;
   pushPermission: NotificationPermission;
   onRequestPush: () => void;
+  onTogglePushMobile?: (enabled: boolean) => Promise<void>;
   onPinAction: (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => Promise<void>;
   onRfidScan: (uid: string, targetMode?: ArmMode, action?: 'arm' | 'disarm') => Promise<void>;
   onSilenceSirens: () => Promise<void>;
   onPanic: () => Promise<void>;
   onTriggerSensor: (id: string, active: boolean) => Promise<void>;
-  onArmZone?: (zoneId: string, mode: ArmMode) => Promise<void>;
-  onDisarmZone?: (zoneId: string) => Promise<void>;
+  onArmZone?: (
+    zoneId: string,
+    mode: ArmMode,
+    auth?: { code?: string; rfidUid?: string }
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onDisarmZone?: (
+    zoneId: string,
+    auth?: { code?: string; rfidUid?: string }
+  ) => Promise<{ ok: boolean; error?: string }>;
   onNavigateTab: (
     tab: 'dashboard' | 'equipments' | 'journal' | 'settings' | 'ha',
     section?: SettingsSection,
@@ -63,6 +71,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onToggleAudio,
   pushPermission,
   onRequestPush,
+  onTogglePushMobile,
   onPinAction,
   onRfidScan,
   onSilenceSirens,
@@ -76,6 +85,59 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const { t, formatTime } = useI18n();
   const [zoneTargetModes, setZoneTargetModes] = useState<Record<string, ArmMode>>({});
+  const [zoneAuthModal, setZoneAuthModal] = useState<{
+    action: 'arm' | 'disarm';
+    zoneId: string;
+    zoneName: string;
+    mode?: ArmMode;
+  } | null>(null);
+  const [zoneAuthMethod, setZoneAuthMethod] = useState<'pin' | 'rfid'>('pin');
+  const [zoneAuthPin, setZoneAuthPin] = useState('');
+  const [zoneAuthRfid, setZoneAuthRfid] = useState('');
+  const [zoneAuthError, setZoneAuthError] = useState<string | null>(null);
+  const [zoneAuthBusy, setZoneAuthBusy] = useState(false);
+
+  const openZoneAuthModal = (
+    action: 'arm' | 'disarm',
+    zoneId: string,
+    zoneName: string,
+    mode?: ArmMode
+  ) => {
+    setZoneAuthError(null);
+    setZoneAuthPin('');
+    setZoneAuthRfid('');
+    setZoneAuthMethod('pin');
+    setZoneAuthModal({ action, zoneId, zoneName, mode });
+  };
+
+  const handleSubmitZoneAuth = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!zoneAuthModal) return;
+    const code = zoneAuthMethod === 'pin' ? zoneAuthPin.trim() : '';
+    const rfidUid = zoneAuthMethod === 'rfid' ? zoneAuthRfid.trim() : '';
+    if (!code && !rfidUid) {
+      setZoneAuthError(t('dashboard.zoneAuthRequired'));
+      return;
+    }
+    setZoneAuthBusy(true);
+    setZoneAuthError(null);
+    try {
+      const auth = code ? { code } : { rfidUid };
+      const res =
+        zoneAuthModal.action === 'arm' && zoneAuthModal.mode
+          ? await onArmZone?.(zoneAuthModal.zoneId, zoneAuthModal.mode, auth)
+          : await onDisarmZone?.(zoneAuthModal.zoneId, auth);
+      if (res && !res.ok) {
+        setZoneAuthError(res.error || t('nav.actionImpossible'));
+        return;
+      }
+      setZoneAuthModal(null);
+      setZoneAuthPin('');
+      setZoneAuthRfid('');
+    } finally {
+      setZoneAuthBusy(false);
+    }
+  };
 
   const stateVisuals = (
     state: AlarmState
@@ -658,10 +720,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onRequestPush}
-                className="min-h-[40px] px-3 py-2 rounded-lg bg-black/10 hover:bg-black/20 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                onClick={() => {
+                  if (onTogglePushMobile) {
+                    const nextEnabled = !system.pushMobileEnabled;
+                    if (nextEnabled && pushPermission === 'default') {
+                      onRequestPush();
+                    }
+                    void onTogglePushMobile(nextEnabled);
+                  } else {
+                    onRequestPush();
+                  }
+                }}
+                aria-pressed={Boolean(system.pushMobileEnabled)}
+                className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  system.pushMobileEnabled
+                    ? 'bg-black/15 hover:bg-black/25'
+                    : 'bg-black/10 hover:bg-black/20 opacity-80'
+                }`}
               >
-                {pushPermission === 'granted' ? (
+                {system.pushMobileEnabled ? (
                   <>
                     <Bell className="w-3.5 h-3.5" />
                     <span>{t('dashboard.pushEnabled')}</span>
@@ -669,7 +746,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ) : (
                   <>
                     <BellOff className="w-3.5 h-3.5" />
-                    <span>{t('dashboard.enablePush')}</span>
+                    <span>{t('dashboard.pushDisabled')}</span>
                   </>
                 )}
               </button>
@@ -799,7 +876,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               <button
                                 type="button"
                                 disabled={busy}
-                                onClick={() => void onArmZone?.(zone.id, selectedMode)}
+                                onClick={() =>
+                                  openZoneAuthModal('arm', zone.id, zone.name, selectedMode)
+                                }
                                 className="px-2.5 py-1 rounded-md bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-medium cursor-pointer disabled:opacity-50 shrink-0 transition-colors"
                               >
                                 {t('settings.logicsSection.armZoneBtn')}
@@ -809,7 +888,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={() => void onDisarmZone?.(zone.id)}
+                              onClick={() => openZoneAuthModal('disarm', zone.id, zone.name)}
                               className={`w-full px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer disabled:opacity-50 transition-colors ${
                                 zState === 'triggered'
                                   ? 'bg-red-600 text-white hover:bg-red-700'
@@ -992,7 +1071,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       isCurrent ? 'text-slate-400' : 'text-slate-500'
                     }`}
                   >
-                    {m === 'armed_night'
+                    {cfg.exitDelaySec === 0 && cfg.entryDelaySec === 0
                       ? t('dashboard.immediateArming')
                       : t('dashboard.delaysShort', {
                           exit: cfg.exitDelaySec,
@@ -1053,6 +1132,144 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           errorMessage={keypadError}
         />
       </div>
+
+      {zoneAuthModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => {
+            if (!zoneAuthBusy) setZoneAuthModal(null);
+          }}
+        >
+          <form
+            onSubmit={handleSubmitZoneAuth}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-5 space-y-4 text-white"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold truncate">
+                  {zoneAuthModal.action === 'arm'
+                    ? t('dashboard.zoneAuthModalTitleArm', { zone: zoneAuthModal.zoneName })
+                    : t('dashboard.zoneAuthModalTitleDisarm', { zone: zoneAuthModal.zoneName })}
+                </h3>
+                {zoneAuthModal.action === 'arm' && zoneAuthModal.mode && (
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    {t(`modes.${zoneAuthModal.mode}.label`)}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={zoneAuthBusy}
+                onClick={() => setZoneAuthModal(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                aria-label="Fermer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-800 border border-slate-700/70">
+              <button
+                type="button"
+                onClick={() => {
+                  setZoneAuthMethod('pin');
+                  setZoneAuthError(null);
+                }}
+                className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  zoneAuthMethod === 'pin'
+                    ? 'bg-white text-slate-900'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Code PIN
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setZoneAuthMethod('rfid');
+                  setZoneAuthError(null);
+                }}
+                className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  zoneAuthMethod === 'rfid'
+                    ? 'bg-white text-slate-900'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Badge RFID
+              </button>
+            </div>
+
+            {zoneAuthMethod === 'pin' ? (
+              <div className="space-y-2.5">
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoFocus
+                  maxLength={8}
+                  value={zoneAuthPin}
+                  onChange={(e) => {
+                    setZoneAuthPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 8));
+                    setZoneAuthError(null);
+                  }}
+                  placeholder={t('dashboard.zoneAuthPinPlaceholder')}
+                  className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-center font-mono text-base tracking-[0.25em] text-white placeholder:text-slate-500 placeholder:tracking-normal placeholder:text-xs focus:outline-none focus:border-emerald-500"
+                />
+                <div className="grid grid-cols-3 gap-1.5">
+                  {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '←'].map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      disabled={zoneAuthBusy}
+                      onClick={() => {
+                        setZoneAuthError(null);
+                        if (k === 'C') setZoneAuthPin('');
+                        else if (k === '←') setZoneAuthPin((p) => p.slice(0, -1));
+                        else setZoneAuthPin((p) => (p.length < 8 ? p + k : p));
+                      }}
+                      className="min-h-[42px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-sm font-semibold tabular-nums transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <input
+                  type="text"
+                  autoFocus
+                  value={zoneAuthRfid}
+                  onChange={(e) => {
+                    setZoneAuthRfid(e.target.value.toUpperCase());
+                    setZoneAuthError(null);
+                  }}
+                  placeholder={t('dashboard.zoneAuthRfidPlaceholder')}
+                  className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 font-mono text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+            )}
+
+            {zoneAuthError && (
+              <div className="rounded-lg bg-red-500/15 border border-red-500/40 px-3 py-2 text-[11px] text-red-200">
+                {zoneAuthError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={zoneAuthBusy}
+              className={`w-full min-h-[40px] rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                zoneAuthModal.action === 'arm'
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  : 'bg-white hover:bg-slate-100 text-slate-900'
+              }`}
+            >
+              {t('dashboard.zoneAuthSubmit')}
+            </button>
+          </form>
+        </div>
+      )}
 
       {expandedCamera && (
         <div

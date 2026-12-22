@@ -445,6 +445,9 @@ export default function App() {
                 onToggleAudio={() => setAudioEnabled((prev) => !prev)}
                 pushPermission={permission}
                 onRequestPush={() => void requestPushPermission()}
+                onTogglePushMobile={(enabled) =>
+                  wrapAction(() => apiCall('/api/push/config', { pushMobileEnabled: enabled }))
+                }
                 onPinAction={handlePinAction}
                 onRfidScan={handleRfidScan}
                 onSilenceSirens={() => wrapAction(() => apiCall('/api/sirens/silence-all', {}))}
@@ -452,12 +455,35 @@ export default function App() {
                 onTriggerSensor={(id, active) =>
                   wrapAction(() => apiCall(`/api/sensors/${id}/trigger`, { active }))
                 }
-                onArmZone={(zoneId, mode) =>
-                  wrapAction(() => apiCall(`/api/zones/${encodeURIComponent(zoneId)}/arm`, { mode }))
-                }
-                onDisarmZone={(zoneId) =>
-                  wrapAction(() => apiCall(`/api/zones/${encodeURIComponent(zoneId)}/disarm`, {}))
-                }
+                onArmZone={async (zoneId, mode, auth) => {
+                  try {
+                    await apiCall(`/api/zones/${encodeURIComponent(zoneId)}/arm`, {
+                      mode,
+                      ...(auth?.code ? { code: auth.code } : {}),
+                      ...(auth?.rfidUid ? { rfidUid: auth.rfidUid } : {}),
+                    });
+                    return { ok: true };
+                  } catch (err) {
+                    return {
+                      ok: false,
+                      error: err instanceof Error ? err.message : t('nav.actionImpossible'),
+                    };
+                  }
+                }}
+                onDisarmZone={async (zoneId, auth) => {
+                  try {
+                    await apiCall(`/api/zones/${encodeURIComponent(zoneId)}/disarm`, {
+                      ...(auth?.code ? { code: auth.code } : {}),
+                      ...(auth?.rfidUid ? { rfidUid: auth.rfidUid } : {}),
+                    });
+                    return { ok: true };
+                  } catch (err) {
+                    return {
+                      ok: false,
+                      error: err instanceof Error ? err.message : t('nav.actionImpossible'),
+                    };
+                  }
+                }}
                 onNavigateTab={handleNavigateTab}
                 busy={busy}
                 keypadError={keypadError}

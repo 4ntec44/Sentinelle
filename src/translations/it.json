@@ -146,7 +146,14 @@
     "always24h": "24/24",
     "modeConfigured": "Configurato per modalità",
     "reset": "Ripristina",
-    "trigger": "Attiva"
+    "trigger": "Attiva",
+    "pushDisabled": "Push disattivato",
+    "zoneAuthModalTitleArm": "Attiva zona « {zone} »",
+    "zoneAuthModalTitleDisarm": "Disattiva zona « {zone} »",
+    "zoneAuthPinPlaceholder": "Codice PIN (4-8 cifre)",
+    "zoneAuthRfidPlaceholder": "UID badge RFID (es. 04:A3:...)",
+    "zoneAuthSubmit": "Conferma",
+    "zoneAuthRequired": "Inserisci un codice PIN o un UID RFID."
   },
   "keypad": {
     "title": "Tastiera PIN & RFID",
@@ -530,7 +537,10 @@
       "notConfigured": "Non configurato",
       "testSuccess": "Connessione riuscita!",
       "testError": "Connessione non riuscita.",
-      "multiDestNote": "Se più destinazioni sono attive, le registrazioni e le immagini dell’allarme vengono inviate automaticamente a ciascuna fino al disinserimento."
+      "multiDestNote": "Se più destinazioni sono attive, le registrazioni e le immagini dell’allarme vengono inviate automaticamente a ciascuna fino al disinserimento.",
+      "maxRetentionDaysLabel": "Conservazione max (giorni)",
+      "retentionDaysUnlimited": "Illimitata",
+      "retentionHint": "0 giorni = conservazione illimitata. I file Sentinelle che superano i giorni di conservazione, il numero massimo o lo spazio massimo vengono eliminati automaticamente."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zone",

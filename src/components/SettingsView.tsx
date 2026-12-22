@@ -967,51 +967,49 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                     <p className="text-xs text-slate-600 leading-relaxed">{modeDesc}</p>
 
-                    {/* Delays (Présent & Absent uniquement) */}
-                    {modeKey !== 'armed_night' && (
-                      <div className="grid grid-cols-2 gap-3 pt-1">
-                        <div>
-                          <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                            {t('settings.modesSection.exitDelaySec')}
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={120}
-                            value={cfg.exitDelaySec}
-                            onChange={(e) =>
-                              void onUpdateModeConfig(modeKey, {
-                                exitDelaySec: Math.max(
-                                  0,
-                                  Math.min(120, Number(e.target.value) || 0)
-                                ),
-                              })
-                            }
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                            {t('settings.modesSection.entryDelaySec')}
-                          </label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={120}
-                            value={cfg.entryDelaySec}
-                            onChange={(e) =>
-                              void onUpdateModeConfig(modeKey, {
-                                entryDelaySec: Math.max(
-                                  0,
-                                  Math.min(120, Number(e.target.value) || 0)
-                                ),
-                              })
-                            }
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900"
-                          />
-                        </div>
+                    {/* Delays (Présent, Absent & Nuit) */}
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          {t('settings.modesSection.exitDelaySec')}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={120}
+                          value={cfg.exitDelaySec}
+                          onChange={(e) =>
+                            void onUpdateModeConfig(modeKey, {
+                              exitDelaySec: Math.max(
+                                0,
+                                Math.min(120, Number(e.target.value) || 0)
+                              ),
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900"
+                        />
                       </div>
-                    )}
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          {t('settings.modesSection.entryDelaySec')}
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={120}
+                          value={cfg.entryDelaySec}
+                          onChange={(e) =>
+                            void onUpdateModeConfig(modeKey, {
+                              entryDelaySec: Math.max(
+                                0,
+                                Math.min(120, Number(e.target.value) || 0)
+                              ),
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono tabular-nums text-slate-900"
+                        />
+                      </div>
+                    </div>
 
                     {/* Siren Policy (visible ONLY if sirens exist) & Auto-Bypass */}
                     <div className="grid grid-cols-1 gap-2.5">
@@ -3613,8 +3611,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 );
               })}
             </div>
+          </section>
 
-            {/* Actions automatiques (Évènement + Zones + Modes -> Automatisation/Script HA) */}
+          {/* Actions automatiques (Évènement + Zones + Modes -> Automatisation/Script HA) */}
+          <section className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
             {(() => {
               const ALL_EVENTS: TriggerActionEvent[] = [
                 'armed',
@@ -3698,7 +3698,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               };
 
               return (
-                <div className="pt-5 border-t border-slate-200 space-y-4">
+                <div className="space-y-4">
                   <SettingsCardHeader
                     title={t('settings.logicsSection.triggerActionsTitle')}
                     subtitle={t('settings.logicsSection.triggerActionsSubtitle')}

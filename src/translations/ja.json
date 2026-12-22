@@ -146,7 +146,14 @@
     "always24h": "24時間",
     "modeConfigured": "モード別設定",
     "reset": "リセット",
-    "trigger": "発報テスト"
+    "trigger": "発報テスト",
+    "pushDisabled": "プッシュ無効",
+    "zoneAuthModalTitleArm": "ゾーン「{zone}」を警戒",
+    "zoneAuthModalTitleDisarm": "ゾーン「{zone}」を解除",
+    "zoneAuthPinPlaceholder": "PINコード（4〜8桁）",
+    "zoneAuthRfidPlaceholder": "RFIDバッジUID（例: 04:A3:...）",
+    "zoneAuthSubmit": "確認",
+    "zoneAuthRequired": "PINコードまたはRFID UIDを入力してください。"
   },
   "keypad": {
     "title": "PIN & RFID キーパッド",
@@ -530,7 +537,10 @@
       "notConfigured": "未設定",
       "testSuccess": "接続に成功しました！",
       "testError": "接続に失敗しました。",
-      "multiDestNote": "複数の保存先が有効な場合、警報中の録画および画像は解除されるまで有効なすべての保存先へ自動送信されます。"
+      "multiDestNote": "複数の保存先が有効な場合、警報中の録画および画像は解除されるまで有効なすべての保存先へ自動送信されます。",
+      "maxRetentionDaysLabel": "最大保持日数（日）",
+      "retentionDaysUnlimited": "無制限",
+      "retentionHint": "0日 = 無制限保持。保持日数・最大ファイル数・最大容量を超えたSentinelleファイルは自動的に削除されます。"
     },
     "zonesPersonsSection": {
       "zonesTitle": "ゾーン",

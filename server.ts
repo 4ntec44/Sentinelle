@@ -755,10 +755,10 @@ function createInitialState(): AlarmSystemState {
     selectedKeypads: [],
     availableKeypads: SIMULATED_HA_KEYPADS_CATALOG,
     storageConfig: {
-      local: { enabled: false, folder: '/media/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10 },
-      webdav: { enabled: false, url: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', verifySsl: true },
-      ftp: { enabled: false, host: '', port: 21, username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle' },
-      samba: { enabled: false, host: '', port: 445, share: '', domain: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle' },
+      local: { enabled: false, folder: '/media/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30 },
+      webdav: { enabled: false, url: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', verifySsl: true, maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30 },
+      ftp: { enabled: false, host: '', port: 21, username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30 },
+      samba: { enabled: false, host: '', port: 445, share: '', domain: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30 },
     },
     availableStorageFolders: [
       '/media/sentinelle',
@@ -1423,44 +1423,53 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
       ...src.duressConfig,
       code: src.duressConfig?.code ? '******' : '',
     },
-    storageConfig: {
-      local: {
-        enabled: Boolean(src.storageConfig?.local?.enabled),
-        folder: src.storageConfig?.local?.folder || '/media/sentinelle',
-        maxFiles: Math.max(20, Math.min(5000, Number(src.storageConfig?.local?.maxFiles ?? 200))),
-        maxSizeMb: Math.max(50, Math.min(51200, Number(src.storageConfig?.local?.maxSizeMb ?? 1024))),
-        maxTriggerMinutes: Math.max(1, Math.min(120, Number(src.storageConfig?.local?.maxTriggerMinutes ?? 10))),
-      },
-      webdav: {
-        enabled: Boolean(src.storageConfig?.webdav?.enabled),
-        url: src.storageConfig?.webdav?.url || '',
-        username: src.storageConfig?.webdav?.username || '',
-        password: '',
-        hasPassword: Boolean(src.storageConfig?.webdav?.password),
-        remoteFolder: src.storageConfig?.webdav?.remoteFolder || '/sentinelle',
-        verifySsl: src.storageConfig?.webdav?.verifySsl !== false,
-      },
-      ftp: {
-        enabled: Boolean(src.storageConfig?.ftp?.enabled),
-        host: src.storageConfig?.ftp?.host || '',
-        port: Number(src.storageConfig?.ftp?.port || 21),
-        username: src.storageConfig?.ftp?.username || '',
-        password: '',
-        hasPassword: Boolean(src.storageConfig?.ftp?.password),
-        remoteFolder: src.storageConfig?.ftp?.remoteFolder || '/sentinelle',
-      },
-      samba: {
-        enabled: Boolean(src.storageConfig?.samba?.enabled),
-        host: src.storageConfig?.samba?.host || '',
-        port: Number(src.storageConfig?.samba?.port || 445),
-        share: src.storageConfig?.samba?.share || '',
-        domain: src.storageConfig?.samba?.domain || '',
-        username: src.storageConfig?.samba?.username || '',
-        password: '',
-        hasPassword: Boolean(src.storageConfig?.samba?.password),
-        remoteFolder: src.storageConfig?.samba?.remoteFolder || '/sentinelle',
-      },
-    },
+    storageConfig: (() => {
+      const clampRet = (cfg?: { maxFiles?: number; maxSizeMb?: number; maxTriggerMinutes?: number; maxRetentionDays?: number }) => ({
+        maxFiles: Math.max(20, Math.min(5000, Number(cfg?.maxFiles ?? 200))),
+        maxSizeMb: Math.max(50, Math.min(51200, Number(cfg?.maxSizeMb ?? 1024))),
+        maxTriggerMinutes: Math.max(1, Math.min(120, Number(cfg?.maxTriggerMinutes ?? 10))),
+        maxRetentionDays: Math.max(0, Math.min(3650, Number(cfg?.maxRetentionDays ?? 30))),
+      });
+      return {
+        local: {
+          enabled: Boolean(src.storageConfig?.local?.enabled),
+          folder: src.storageConfig?.local?.folder || '/media/sentinelle',
+          ...clampRet(src.storageConfig?.local),
+        },
+        webdav: {
+          enabled: Boolean(src.storageConfig?.webdav?.enabled),
+          url: src.storageConfig?.webdav?.url || '',
+          username: src.storageConfig?.webdav?.username || '',
+          password: '',
+          hasPassword: Boolean(src.storageConfig?.webdav?.password),
+          remoteFolder: src.storageConfig?.webdav?.remoteFolder || '/sentinelle',
+          verifySsl: src.storageConfig?.webdav?.verifySsl !== false,
+          ...clampRet(src.storageConfig?.webdav),
+        },
+        ftp: {
+          enabled: Boolean(src.storageConfig?.ftp?.enabled),
+          host: src.storageConfig?.ftp?.host || '',
+          port: Number(src.storageConfig?.ftp?.port || 21),
+          username: src.storageConfig?.ftp?.username || '',
+          password: '',
+          hasPassword: Boolean(src.storageConfig?.ftp?.password),
+          remoteFolder: src.storageConfig?.ftp?.remoteFolder || '/sentinelle',
+          ...clampRet(src.storageConfig?.ftp),
+        },
+        samba: {
+          enabled: Boolean(src.storageConfig?.samba?.enabled),
+          host: src.storageConfig?.samba?.host || '',
+          port: Number(src.storageConfig?.samba?.port || 445),
+          share: src.storageConfig?.samba?.share || '',
+          domain: src.storageConfig?.samba?.domain || '',
+          username: src.storageConfig?.samba?.username || '',
+          password: '',
+          hasPassword: Boolean(src.storageConfig?.samba?.password),
+          remoteFolder: src.storageConfig?.samba?.remoteFolder || '/sentinelle',
+          ...clampRet(src.storageConfig?.samba),
+        },
+      };
+    })(),
   };
 }
 
@@ -2448,8 +2457,7 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
     state.alarmState === 'armed_away' ||
     state.alarmState === 'armed_night';
   const modeCfg = state.armModeConfigs[mode];
-  const exitDelay =
-    mode === 'armed_night' || wasArmed ? 0 : modeCfg?.exitDelaySec ?? state.exitDelaySec;
+  const exitDelay = wasArmed ? 0 : modeCfg?.exitDelaySec ?? state.exitDelaySec;
   state.targetMode = mode;
   state.lastAuthBy = actor;
   state.triggerReason = null;
@@ -2909,7 +2917,7 @@ function handleSensorActivation(sensorId: string, active: boolean): AlarmSensor 
     }
 
     const modeCfg = state.armModeConfigs[currentMode];
-    const entryDelay = currentMode === 'armed_night' ? 0 : modeCfg?.entryDelaySec ?? state.entryDelaySec;
+    const entryDelay = modeCfg?.entryDelaySec ?? state.entryDelaySec;
     const sirenPolicy = modeCfg?.sirenPolicy ?? 'all';
 
     // Intrusion confirmation logic: require at least 2 distinct sensors within X seconds
@@ -3795,6 +3803,124 @@ async function startServer() {
     res.json({ ok: true, sensor, state: sanitizeStateForClient(state) });
   });
 
+  const verifyZoneCredentials = (
+    body: { code?: string; pin?: string; rfidUid?: string; rfid_uid?: string },
+    actionLabel: string,
+    allowDuress: boolean
+  ):
+    | { ok: true; actor: string; isDuress: boolean; matchedGuest?: GuestPinUser }
+    | { ok: false; status: number; error: string } => {
+    const rawUid = String(body.rfidUid ?? body.rfid_uid ?? '').trim().toUpperCase();
+    if (rawUid) {
+      const badge = state.rfidBadges.find((b) => b.uid.toUpperCase() === rawUid);
+      if (!badge || !badge.active) {
+        appendEvent(
+          'warning',
+          'rfid_scan',
+          'Badge RFID non autorisé',
+          `Lecture du badge UID ${rawUid} refusée (${actionLabel}).`,
+          'Lecteur RFID',
+          true,
+          'user'
+        );
+        return { ok: false, status: 403, error: `Badge RFID (${rawUid}) inconnu ou révoqué.` };
+      }
+      badge.scanCount += 1;
+      badge.lastScannedAt = nowIso();
+      return { ok: true, actor: `${badge.userName} (Badge ${badge.label})`, isDuress: false };
+    }
+
+    const cleanedPin = String(body.code ?? body.pin ?? '').trim();
+    if (!cleanedPin) {
+      return {
+        ok: false,
+        status: 401,
+        error: 'Un code PIN ou un badge RFID est requis pour piloter cette zone.',
+      };
+    }
+
+    if (
+      allowDuress &&
+      state.duressConfig?.enabled &&
+      state.duressConfig.code &&
+      verifyPinValue(cleanedPin, state.duressConfig.code)
+    ) {
+      resetPinFailures();
+      return { ok: true, actor: 'Code utilisateur (PIN)', isDuress: true };
+    }
+
+    const lockStatus = isPinLocked();
+    if (lockStatus.locked) {
+      return {
+        ok: false,
+        status: 429,
+        error: `Clavier PIN verrouillé temporairement (${lockStatus.remainingSec} s restantes).`,
+      };
+    }
+
+    const user = state.pinUsers.find((u) => u.active && verifyPinValue(cleanedPin, u.code));
+    if (user) {
+      resetPinFailures();
+      user.lastUsedAt = nowIso();
+      return { ok: true, actor: `${user.name} (PIN)`, isDuress: false };
+    }
+
+    const guest = (state.guestUsers || []).find((g) => verifyPinValue(cleanedPin, g.code));
+    if (guest) {
+      if (!isGuestWithinWindow(guest, new Date())) {
+        const catLabel = guestCategoryLabel(guest.category);
+        dispatchMobilePushToTargets(
+          'Code invité utilisé hors période',
+          `${guest.name} (${catLabel}) a tenté : ${actionLabel} hors de sa plage autorisée.`,
+          state.guestAlertRecipients || [],
+          'Clavier PIN (Invité)',
+          'warning',
+          true,
+          true
+        );
+        purgeExpiredGuests();
+        return {
+          ok: false,
+          status: 403,
+          error: `Code invité non autorisé en dehors de la période définie (${guest.name}).`,
+        };
+      }
+      purgeExpiredGuests();
+      resetPinFailures();
+      guest.lastUsedAt = nowIso();
+      return {
+        ok: true,
+        actor: `${guest.name} (Invité · ${guestCategoryLabel(guest.category)})`,
+        isDuress: false,
+        matchedGuest: guest,
+      };
+    }
+
+    purgeExpiredGuests();
+    const nowMs = Date.now();
+    pinFailedAttempts = pinFailedAttempts.filter((t) => t >= nowMs - PIN_FAILURE_WINDOW_MS);
+    pinFailedAttempts.push(nowMs);
+    const attempts = pinFailedAttempts.length;
+    appendEvent(
+      'warning',
+      'pin_auth',
+      'Code PIN refusé',
+      `Tentative invalide (${actionLabel}) — ${attempts}/${PIN_MAX_FAILED_ATTEMPTS}.`,
+      'Clavier PIN',
+      false,
+      'user'
+    );
+    if (attempts >= PIN_MAX_FAILED_ATTEMPTS) {
+      pinLockedUntil = nowMs + PIN_LOCKOUT_DURATION_MS;
+      pinFailedAttempts = [];
+      const lockMsg = `Clavier PIN verrouillé pendant ${PIN_LOCKOUT_DURATION_MS / 60000} minutes après ${PIN_MAX_FAILED_ATTEMPTS} tentatives invalides.`;
+      appendEvent('critical', 'pin_auth', 'Clavier PIN verrouillé', lockMsg, 'Sécurité & Accès', true, 'system');
+      dispatchMobilePushToTargets('ALERTE — Clavier PIN verrouillé', lockMsg, state.notifyServices || [], 'Sécurité & Accès', 'critical', false, true);
+      return { ok: false, status: 429, error: lockMsg };
+    }
+    return { ok: false, status: 401, error: 'Code PIN invalide ou utilisateur désactivé.' };
+  };
+
   app.post('/api/zones/:zoneId/arm', (req: Request, res: Response) => {
     const zones = ensureZoneStates();
     const zid = req.params.zoneId;
@@ -3803,10 +3929,17 @@ async function startServer() {
       res.status(404).json({ error: 'Zone introuvable.' });
       return;
     }
-    const { mode = 'armed_away' } = req.body as { mode?: ArmMode };
-    const chosenMode: ArmMode = ['armed_home', 'armed_away', 'armed_night'].includes(mode)
-      ? mode
+    const body = (req.body || {}) as { mode?: ArmMode; code?: string; pin?: string; rfidUid?: string; rfid_uid?: string };
+    const chosenMode: ArmMode = body.mode && ['armed_home', 'armed_away', 'armed_night'].includes(body.mode)
+      ? body.mode
       : 'armed_away';
+    const auth = verifyZoneCredentials(body, `armement zone ${zObj.name} (${chosenMode})`, false);
+    if (!auth.ok) {
+      saveState(state);
+      broadcastSse('state_update', state);
+      res.status(auth.status).json({ error: auth.error });
+      return;
+    }
     const modeCfg = state.armModeConfigs[chosenMode];
     const allowBypass = Boolean(state.logics?.bypassOpenSensors || modeCfg?.autoBypassOpen);
     const blocking = state.sensors.filter(
@@ -3822,7 +3955,7 @@ async function startServer() {
       zObj.alarmState === 'armed_home' ||
       zObj.alarmState === 'armed_away' ||
       zObj.alarmState === 'armed_night';
-    const exitDelay = chosenMode === 'armed_night' || wasArmed ? 0 : modeCfg?.exitDelaySec ?? state.exitDelaySec;
+    const exitDelay = wasArmed ? 0 : modeCfg?.exitDelaySec ?? state.exitDelaySec;
     clearZoneTimer(zid);
     zonePendingConfirmations.delete(zid);
     zObj.targetMode = chosenMode;
@@ -3854,7 +3987,7 @@ async function startServer() {
       }, 1000);
       zoneTimers.set(zid, t);
     }
-    appendEvent('info', 'state_change', `Zone ${zObj.name} armée (${modeLabel(chosenMode)})`, `Armement indépendant de la zone ${zObj.name}.`, 'Tableau de bord', false, 'user');
+    appendEvent('info', 'state_change', `Zone ${zObj.name} armée (${modeLabel(chosenMode)})`, `Armement indépendant de la zone ${zObj.name} par ${auth.actor}.`, auth.actor, false, 'user');
     saveState(state);
     broadcastSse('state_update', state);
     res.json({ ok: true, zone: zObj, state: sanitizeStateForClient(state) });
@@ -3866,6 +3999,14 @@ async function startServer() {
     const zObj = zones[zid];
     if (!zObj) {
       res.status(404).json({ error: 'Zone introuvable.' });
+      return;
+    }
+    const body = (req.body || {}) as { code?: string; pin?: string; rfidUid?: string; rfid_uid?: string };
+    const auth = verifyZoneCredentials(body, `désarmement zone ${zObj.name}`, true);
+    if (!auth.ok) {
+      saveState(state);
+      broadcastSse('state_update', state);
+      res.status(auth.status).json({ error: auth.error });
       return;
     }
     const wasTriggered = zObj.alarmState === 'triggered';
@@ -3887,10 +4028,46 @@ async function startServer() {
         s.bypassed = false;
       }
     }
-    if (wasTriggered) {
-      executeAlarmActions('trigger_cleared', `Zone ${zObj.name} désarmée`, zid, prevMode);
+    if (auth.isDuress) {
+      appendEvent(
+        'critical',
+        'pin_auth',
+        `ALERTE : Désactivation sous contrainte (${zObj.name})`,
+        `Zone ${zObj.name} désarmée silencieusement avec le code de contrainte.`,
+        'Clavier PIN (Contrainte)',
+        Boolean(state.duressConfig?.alertChannels?.push),
+        'user'
+      );
+      if (state.duressConfig?.alertChannels?.push) {
+        dispatchMobilePushToTargets(
+          `ALERTE SILENCIEUSE — CONTRAINTE (${zObj.name})`,
+          `Désactivation de la zone ${zObj.name} effectuée avec le code sous contrainte.`,
+          state.notifyServices || [],
+          'Clavier PIN (Contrainte)',
+          'critical',
+          false,
+          true,
+          true
+        );
+      }
+    } else {
+      if (wasTriggered) {
+        executeAlarmActions('trigger_cleared', `Zone ${zObj.name} désarmée`, zid, prevMode);
+      }
+      executeAlarmActions('disarmed', `Zone ${zObj.name} désarmée par ${auth.actor}`, zid, prevMode);
+      if (auth.matchedGuest?.deleteAfterFirstDisarm) {
+        state.guestUsers = (state.guestUsers || []).filter((g) => g.id !== auth.matchedGuest!.id);
+        appendEvent(
+          'info',
+          'pin_auth',
+          `Code invité détruit après usage : ${auth.matchedGuest.name}`,
+          'Code PIN à usage unique supprimé après le premier désarmement.',
+          'Sécurité & Accès',
+          false,
+          'system'
+        );
+      }
     }
-    executeAlarmActions('disarmed', `Zone ${zObj.name} désarmée`, zid, prevMode);
     if (state.alarmState === 'triggered' && state.triggerZoneId === zid) {
       const other = Object.values(zones).find((z) => z.alarmState === 'triggered');
       if (other) {
@@ -3906,7 +4083,9 @@ async function startServer() {
         executeAlarmActions('trigger_cleared', `Fin d'alerte globale (${zObj.name} désarmée)`, 'global', state.targetMode);
       }
     }
-    appendEvent('info', 'state_change', `Zone ${zObj.name} désarmée`, `Désarmement indépendant de la zone ${zObj.name}.`, 'Tableau de bord', false, 'user');
+    if (!auth.isDuress) {
+      appendEvent('info', 'state_change', `Zone ${zObj.name} désarmée`, `Désarmement indépendant de la zone ${zObj.name} par ${auth.actor}.`, auth.actor, false, 'user');
+    }
     saveState(state);
     broadcastSse('state_update', state);
     res.json({ ok: true, zone: zObj, state: sanitizeStateForClient(state) });
@@ -5329,6 +5508,28 @@ async function startServer() {
       state.storageConfig.samba = { enabled: false, host: '', port: 445, share: '', domain: '', username: '', password: '', remoteFolder: '/sentinelle' };
     }
 
+    const applyRetention = (
+      srcIn: { maxFiles?: number; maxSizeMb?: number; maxTriggerMinutes?: number; maxRetentionDays?: number },
+      dst: { maxFiles?: number; maxSizeMb?: number; maxTriggerMinutes?: number; maxRetentionDays?: number }
+    ) => {
+      if (srcIn.maxFiles !== undefined) {
+        const n = Number(srcIn.maxFiles);
+        if (Number.isFinite(n)) dst.maxFiles = Math.max(20, Math.min(5000, Math.round(n)));
+      }
+      if (srcIn.maxSizeMb !== undefined) {
+        const n = Number(srcIn.maxSizeMb);
+        if (Number.isFinite(n)) dst.maxSizeMb = Math.max(50, Math.min(51200, Math.round(n)));
+      }
+      if (srcIn.maxTriggerMinutes !== undefined) {
+        const n = Number(srcIn.maxTriggerMinutes);
+        if (Number.isFinite(n)) dst.maxTriggerMinutes = Math.max(1, Math.min(120, Math.round(n)));
+      }
+      if (srcIn.maxRetentionDays !== undefined) {
+        const n = Number(srcIn.maxRetentionDays);
+        if (Number.isFinite(n)) dst.maxRetentionDays = Math.max(0, Math.min(3650, Math.round(n)));
+      }
+    };
+
     if (body.local) {
       state.storageConfig.local.enabled = Boolean(body.local.enabled);
       if (typeof body.local.folder === 'string' && body.local.folder.trim()) {
@@ -5352,18 +5553,7 @@ async function startServer() {
           state.storageConfig.local.folder = normalized;
         }
       }
-      if (body.local.maxFiles !== undefined) {
-        const n = Number(body.local.maxFiles);
-        if (Number.isFinite(n)) state.storageConfig.local.maxFiles = Math.max(20, Math.min(5000, Math.round(n)));
-      }
-      if (body.local.maxSizeMb !== undefined) {
-        const n = Number(body.local.maxSizeMb);
-        if (Number.isFinite(n)) state.storageConfig.local.maxSizeMb = Math.max(50, Math.min(51200, Math.round(n)));
-      }
-      if (body.local.maxTriggerMinutes !== undefined) {
-        const n = Number(body.local.maxTriggerMinutes);
-        if (Number.isFinite(n)) state.storageConfig.local.maxTriggerMinutes = Math.max(1, Math.min(120, Math.round(n)));
-      }
+      applyRetention(body.local, state.storageConfig.local);
     }
 
     if (body.webdav) {
@@ -5381,6 +5571,7 @@ async function startServer() {
       if (typeof body.webdav.verifySsl === 'boolean') {
         state.storageConfig.webdav.verifySsl = body.webdav.verifySsl;
       }
+      applyRetention(body.webdav, state.storageConfig.webdav);
     }
 
     if (body.ftp) {
@@ -5397,6 +5588,7 @@ async function startServer() {
       if (typeof body.ftp.remoteFolder === 'string') {
         state.storageConfig.ftp.remoteFolder = body.ftp.remoteFolder.trim() || '/sentinelle';
       }
+      applyRetention(body.ftp, state.storageConfig.ftp);
     }
 
     if (body.samba) {
@@ -5418,6 +5610,67 @@ async function startServer() {
       }
       if (typeof body.samba.remoteFolder === 'string') {
         state.storageConfig.samba.remoteFolder = body.samba.remoteFolder.trim() || '/sentinelle';
+      }
+      applyRetention(body.samba, state.storageConfig.samba);
+    }
+
+    if (state.storageConfig.local.enabled) {
+      const folder = state.storageConfig.local.folder || '/media/sentinelle';
+      try {
+        if (fs.existsSync(folder) && fs.statSync(folder).isDirectory()) {
+          const exts = new Set(['.mp4', '.mkv', '.mov', '.webm', '.jpg', '.jpeg', '.png']);
+          const entries = fs
+            .readdirSync(folder, { withFileTypes: true })
+            .filter((d) => d.isFile() && d.name.toLowerCase().startsWith('sentinelle_') && exts.has(path.extname(d.name).toLowerCase()))
+            .map((d) => {
+              const full = path.join(folder, d.name);
+              const st = fs.statSync(full);
+              return { full, mtimeMs: st.mtimeMs, size: st.size };
+            })
+            .sort((a, b) => a.mtimeMs - b.mtimeMs);
+          const maxDays = Math.max(0, Math.min(3650, Number(state.storageConfig.local.maxRetentionDays ?? 30)));
+          const maxFiles = Math.max(20, Math.min(5000, Number(state.storageConfig.local.maxFiles ?? 200)));
+          const maxBytes = Math.max(50, Math.min(51200, Number(state.storageConfig.local.maxSizeMb ?? 1024))) * 1024 * 1024;
+          const cutoff = maxDays > 0 ? Date.now() - maxDays * 86400 * 1000 : null;
+          const remaining: typeof entries = [];
+          let purged = 0;
+          for (const e of entries) {
+            if (cutoff !== null && e.mtimeMs < cutoff) {
+              try {
+                fs.unlinkSync(e.full);
+                purged += 1;
+              } catch {
+                remaining.push(e);
+              }
+            } else {
+              remaining.push(e);
+            }
+          }
+          let totalBytes = remaining.reduce((acc, item) => acc + item.size, 0);
+          while (remaining.length > 1 && (remaining.length > maxFiles || totalBytes > maxBytes)) {
+            const victim = remaining.shift()!;
+            try {
+              fs.unlinkSync(victim.full);
+              totalBytes -= victim.size;
+              purged += 1;
+            } catch {
+              break;
+            }
+          }
+          if (purged > 0) {
+            appendEvent(
+              'info',
+              'ha_sync',
+              'Purge automatique du stockage local',
+              `${purged} ancien(s) fichier(s) supprimé(s) selon vos règles de rétention.`,
+              'Stockage',
+              false,
+              'system'
+            );
+          }
+        }
+      } catch {
+        // ignore fs errors when folder is not mounted in dev sandbox
       }
     }
 

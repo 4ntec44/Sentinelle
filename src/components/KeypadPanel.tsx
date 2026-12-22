@@ -203,7 +203,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
           <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums">
             <span>{t('keypad.sensorsCount', { count: activeSensorsForMode })}</span>
             <span>
-              {selectedMode === 'armed_night'
+              {activeModeCfg.exitDelaySec === 0 && activeModeCfg.entryDelaySec === 0
                 ? t('dashboard.immediateArming')
                 : t('keypad.delaysCompact', {
                     exit: activeModeCfg.exitDelaySec,

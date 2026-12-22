@@ -56,13 +56,31 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
 
   const [expandedId, setExpandedId] = useState<StorageProviderId | null>(null);
 
+  const defaultRetention = (src?: {
+    maxFiles?: number;
+    maxSizeMb?: number;
+    maxTriggerMinutes?: number;
+    maxRetentionDays?: number;
+  }) => ({
+    maxFiles: String(src?.maxFiles ?? 200),
+    maxSizeMb: String(src?.maxSizeMb ?? 1024),
+    maxTriggerMinutes: String(src?.maxTriggerMinutes ?? 10),
+    maxRetentionDays: String(src?.maxRetentionDays ?? 30),
+  });
+
   const [localEnabled, setLocalEnabled] = useState(Boolean(initial?.local?.enabled));
   const [localFolder, setLocalFolder] = useState(initial?.local?.folder || '/media/sentinelle');
-  const [maxFiles, setMaxFiles] = useState(String(initial?.local?.maxFiles ?? 200));
-  const [maxSizeMb, setMaxSizeMb] = useState(String(initial?.local?.maxSizeMb ?? 1024));
-  const [maxTriggerMinutes, setMaxTriggerMinutes] = useState(
-    String(initial?.local?.maxTriggerMinutes ?? 10)
-  );
+  const [retentionByProvider, setRetentionByProvider] = useState<
+    Record<
+      StorageProviderId,
+      { maxFiles: string; maxSizeMb: string; maxTriggerMinutes: string; maxRetentionDays: string }
+    >
+  >({
+    local: defaultRetention(initial?.local),
+    webdav: defaultRetention(initial?.webdav),
+    ftp: defaultRetention(initial?.ftp),
+    samba: defaultRetention(initial?.samba),
+  });
 
   const [webdavEnabled, setWebdavEnabled] = useState(Boolean(initial?.webdav?.enabled));
   const [webdavUrl, setWebdavUrl] = useState(initial?.webdav?.url || '');
@@ -110,9 +128,12 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
     if (!sc || dirtyRef.current) return;
     setLocalEnabled(Boolean(sc.local?.enabled));
     if (sc.local?.folder) setLocalFolder(sc.local.folder);
-    setMaxFiles(String(sc.local?.maxFiles ?? 200));
-    setMaxSizeMb(String(sc.local?.maxSizeMb ?? 1024));
-    setMaxTriggerMinutes(String(sc.local?.maxTriggerMinutes ?? 10));
+    setRetentionByProvider({
+      local: defaultRetention(sc.local),
+      webdav: defaultRetention(sc.webdav),
+      ftp: defaultRetention(sc.ftp),
+      samba: defaultRetention(sc.samba),
+    });
 
     setWebdavEnabled(Boolean(sc.webdav?.enabled));
     setWebdavUrl(sc.webdav?.url || '');
@@ -147,22 +168,40 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
     return Array.from(set).map((dir) => ({ value: dir, label: dir }));
   }, [system.availableStorageFolders, localFolder]);
 
+  const parseRetention = (id: StorageProviderId) => {
+    const r = retentionByProvider[id];
+    const parsedDays = Number(r.maxRetentionDays);
+    return {
+      maxFiles: Math.max(20, Math.min(5000, Math.round(Number(r.maxFiles) || 200))),
+      maxSizeMb: Math.max(50, Math.min(51200, Math.round(Number(r.maxSizeMb) || 1024))),
+      maxTriggerMinutes: Math.max(1, Math.min(120, Math.round(Number(r.maxTriggerMinutes) || 10))),
+      maxRetentionDays: Number.isFinite(parsedDays)
+        ? Math.max(0, Math.min(3650, Math.round(parsedDays)))
+        : 30,
+    };
+  };
+
+  const formatRetentionSummary = (id: StorageProviderId) => {
+    const r = parseRetention(id);
+    const daysTxt =
+      r.maxRetentionDays === 0
+        ? t('settings.storageSection.retentionDaysUnlimited')
+        : `${r.maxRetentionDays} j`;
+    return `${r.maxFiles} fich. · ${r.maxSizeMb} Mo · ${r.maxTriggerMinutes} min · ${daysTxt}`;
+  };
+
   const buildPayload = (overrides?: Partial<StorageConfig>): StorageConfig => {
     const parsedFtpPort = Math.max(1, Math.min(65535, Number(ftpPort) || 21));
     const parsedSambaPort = Math.max(1, Math.min(65535, Number(sambaPort) || 445));
-    const parsedMaxFiles = Math.max(20, Math.min(5000, Math.round(Number(maxFiles) || 200)));
-    const parsedMaxSizeMb = Math.max(50, Math.min(51200, Math.round(Number(maxSizeMb) || 1024)));
-    const parsedMaxTrigger = Math.max(
-      1,
-      Math.min(120, Math.round(Number(maxTriggerMinutes) || 10))
-    );
     return {
       local: {
         enabled: overrides?.local?.enabled ?? localEnabled,
         folder: (overrides?.local?.folder ?? localFolder).trim() || '/media/sentinelle',
-        maxFiles: overrides?.local?.maxFiles ?? parsedMaxFiles,
-        maxSizeMb: overrides?.local?.maxSizeMb ?? parsedMaxSizeMb,
-        maxTriggerMinutes: overrides?.local?.maxTriggerMinutes ?? parsedMaxTrigger,
+        ...parseRetention('local'),
+        ...(overrides?.local?.maxFiles !== undefined ? { maxFiles: overrides.local.maxFiles } : {}),
+        ...(overrides?.local?.maxSizeMb !== undefined ? { maxSizeMb: overrides.local.maxSizeMb } : {}),
+        ...(overrides?.local?.maxTriggerMinutes !== undefined ? { maxTriggerMinutes: overrides.local.maxTriggerMinutes } : {}),
+        ...(overrides?.local?.maxRetentionDays !== undefined ? { maxRetentionDays: overrides.local.maxRetentionDays } : {}),
       },
       webdav: {
         enabled: overrides?.webdav?.enabled ?? webdavEnabled,
@@ -171,6 +210,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
         ...(webdavPassword ? { password: webdavPassword } : {}),
         remoteFolder: (overrides?.webdav?.remoteFolder ?? webdavRemoteFolder).trim() || '/sentinelle',
         verifySsl: overrides?.webdav?.verifySsl ?? webdavVerifySsl,
+        ...parseRetention('webdav'),
       },
       ftp: {
         enabled: overrides?.ftp?.enabled ?? ftpEnabled,
@@ -179,6 +219,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
         username: (overrides?.ftp?.username ?? ftpUsername).trim(),
         ...(ftpPassword ? { password: ftpPassword } : {}),
         remoteFolder: (overrides?.ftp?.remoteFolder ?? ftpRemoteFolder).trim() || '/sentinelle',
+        ...parseRetention('ftp'),
       },
       samba: {
         enabled: overrides?.samba?.enabled ?? sambaEnabled,
@@ -189,6 +230,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
         username: (overrides?.samba?.username ?? sambaUsername).trim(),
         ...(sambaPassword ? { password: sambaPassword } : {}),
         remoteFolder: (overrides?.samba?.remoteFolder ?? sambaRemoteFolder).trim() || '/sentinelle',
+        ...parseRetention('samba'),
       },
     };
   };
@@ -351,6 +393,80 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
   const monoInputCls = `${inputCls} font-mono`;
   const labelCls = 'block text-[11px] font-medium text-slate-700 mb-1';
 
+  const updateRetention = (
+    id: StorageProviderId,
+    field: 'maxFiles' | 'maxSizeMb' | 'maxTriggerMinutes' | 'maxRetentionDays',
+    value: string
+  ) => {
+    dirtyRef.current = true;
+    setRetentionByProvider((prev) => ({
+      ...prev,
+      [id]: { ...prev[id], [field]: value },
+    }));
+  };
+
+  // Reusable retention & auto-cleanup block available for every current and future storage provider.
+  const renderRetentionControls = (id: StorageProviderId) => {
+    const r = retentionByProvider[id];
+    return (
+      <div className="pt-2.5 border-t border-slate-200/80 space-y-2">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className={labelCls}>{t('settings.storageSection.maxFilesLabel')}</label>
+            <input
+              type="number"
+              min={20}
+              max={5000}
+              value={r.maxFiles}
+              onChange={(e) => updateRetention(id, 'maxFiles', e.target.value)}
+              className={monoInputCls}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>{t('settings.storageSection.maxSizeMbLabel')}</label>
+            <input
+              type="number"
+              min={50}
+              max={51200}
+              value={r.maxSizeMb}
+              onChange={(e) => updateRetention(id, 'maxSizeMb', e.target.value)}
+              className={monoInputCls}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>
+              {t('settings.storageSection.maxTriggerMinutesLabel')}
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={120}
+              value={r.maxTriggerMinutes}
+              onChange={(e) => updateRetention(id, 'maxTriggerMinutes', e.target.value)}
+              className={monoInputCls}
+            />
+          </div>
+          <div>
+            <label className={labelCls}>
+              {t('settings.storageSection.maxRetentionDaysLabel')}
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={3650}
+              value={r.maxRetentionDays}
+              onChange={(e) => updateRetention(id, 'maxRetentionDays', e.target.value)}
+              className={monoInputCls}
+            />
+          </div>
+        </div>
+        <p className="text-[11px] text-slate-500">
+          {t('settings.storageSection.retentionHint')}
+        </p>
+      </div>
+    );
+  };
+
   // Declarative provider registry: adding S3, SFTP, Google Drive, NFS, etc. only requires appending an entry.
   const providers: StorageProviderDefinition[] = [
     {
@@ -359,82 +475,37 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
       description: t('settings.storageSection.localDesc'),
       icon: <HardDrive className="w-4 h-4" />,
       enabled: localEnabled,
-      summary: `${localFolder || '/media/sentinelle'} · ${maxFiles || 200} fich. · ${maxSizeMb || 1024} Mo · ${maxTriggerMinutes || 10} min`,
+      summary: `${localFolder || '/media/sentinelle'} · ${formatRetentionSummary('local')}`,
       renderContent: () => (
         <div className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
-            <div className="md:col-span-2">
-              <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700 mb-1">
-                <FolderOpen className="w-3.5 h-3.5 text-slate-500" />
-                <span>{t('settings.storageSection.localFolderLabel')}</span>
-              </label>
-              <SearchableSelect
-                ariaLabel={t('settings.storageSection.localFolderLabel')}
-                value={localFolder}
-                onChange={(val) => {
-                  const next = val.trim() || '/media/sentinelle';
-                  dirtyRef.current = true;
-                  setLocalFolder(next);
-                  void onSaveStorage(
-                    buildPayload({ local: { enabled: localEnabled, folder: next } })
-                  ).then(() => {
-                    dirtyRef.current = false;
-                  });
-                }}
-                options={folderOptions}
-                searchPlaceholder={t('common.searchPlaceholder')}
-                emptyText={t('common.noResults')}
-                className={monoInputCls}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>{t('settings.storageSection.maxFilesLabel')}</label>
-              <input
-                type="number"
-                min={20}
-                max={5000}
-                value={maxFiles}
-                onChange={(e) => {
-                  dirtyRef.current = true;
-                  setMaxFiles(e.target.value);
-                }}
-                className={monoInputCls}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>{t('settings.storageSection.maxSizeMbLabel')}</label>
-              <input
-                type="number"
-                min={50}
-                max={51200}
-                value={maxSizeMb}
-                onChange={(e) => {
-                  dirtyRef.current = true;
-                  setMaxSizeMb(e.target.value);
-                }}
-                className={monoInputCls}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>
-                {t('settings.storageSection.maxTriggerMinutesLabel')}
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={120}
-                value={maxTriggerMinutes}
-                onChange={(e) => {
-                  dirtyRef.current = true;
-                  setMaxTriggerMinutes(e.target.value);
-                }}
-                className={monoInputCls}
-              />
-            </div>
+          <div>
+            <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700 mb-1">
+              <FolderOpen className="w-3.5 h-3.5 text-slate-500" />
+              <span>{t('settings.storageSection.localFolderLabel')}</span>
+            </label>
+            <SearchableSelect
+              ariaLabel={t('settings.storageSection.localFolderLabel')}
+              value={localFolder}
+              onChange={(val) => {
+                const next = val.trim() || '/media/sentinelle';
+                dirtyRef.current = true;
+                setLocalFolder(next);
+                void onSaveStorage(
+                  buildPayload({ local: { enabled: localEnabled, folder: next } })
+                ).then(() => {
+                  dirtyRef.current = false;
+                });
+              }}
+              options={folderOptions}
+              searchPlaceholder={t('common.searchPlaceholder')}
+              emptyText={t('common.noResults')}
+              className={monoInputCls}
+            />
           </div>
           <p className="text-[11px] text-slate-500">
             {t('settings.storageSection.localFolderHint')}
           </p>
+          {renderRetentionControls('local')}
         </div>
       ),
     },
@@ -445,7 +516,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
       icon: <Cloud className="w-4 h-4" />,
       enabled: webdavEnabled,
       summary: webdavUrl.trim()
-        ? `${webdavUrl.trim()} → ${webdavRemoteFolder || '/sentinelle'}`
+        ? `${webdavUrl.trim()} → ${webdavRemoteFolder || '/sentinelle'} · ${formatRetentionSummary('webdav')}`
         : t('settings.storageSection.notConfigured'),
       renderContent: () => (
         <div className="space-y-3">
@@ -526,6 +597,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
           <p className="text-[11px] text-slate-500">
             {t('settings.storageSection.nextcloudHint')}
           </p>
+          {renderRetentionControls('webdav')}
           {renderTestFooter(
             'webdav',
             t('settings.storageSection.testWebdavBtn'),
@@ -549,7 +621,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
       icon: <Server className="w-4 h-4" />,
       enabled: ftpEnabled,
       summary: ftpHost.trim()
-        ? `${ftpHost.trim()}:${ftpPort || 21} → ${ftpRemoteFolder || '/sentinelle'}`
+        ? `${ftpHost.trim()}:${ftpPort || 21} → ${ftpRemoteFolder || '/sentinelle'} · ${formatRetentionSummary('ftp')}`
         : t('settings.storageSection.notConfigured'),
       renderContent: () => (
         <div className="space-y-3">
@@ -626,6 +698,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               />
             </div>
           </div>
+          {renderRetentionControls('ftp')}
           {renderTestFooter('ftp', t('settings.storageSection.testFtpBtn'), !ftpHost.trim(), () =>
             void runTest('ftp', {
               host: ftpHost.trim(),
@@ -650,7 +723,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               sambaRemoteFolder.trim()
                 ? `/${sambaRemoteFolder.trim().replace(/^\/+/, '')}`
                 : ''
-            }`
+            } · ${formatRetentionSummary('samba')}`
           : t('settings.storageSection.notConfigured'),
       renderContent: () => (
         <div className="space-y-3">
@@ -754,6 +827,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
               />
             </div>
           </div>
+          {renderRetentionControls('samba')}
           {renderTestFooter(
             'samba',
             t('settings.storageSection.testSambaBtn'),

@@ -296,6 +296,7 @@ class SentinelleCoordinator:
                 "max_files": 200,
                 "max_size_mb": 1024,
                 "max_trigger_minutes": 10,
+                "max_retention_days": 30,
             },
             "webdav": {
                 "enabled": False,
@@ -304,8 +305,23 @@ class SentinelleCoordinator:
                 "password": "",
                 "remote_folder": "/sentinelle",
                 "verify_ssl": True,
+                "max_files": 200,
+                "max_size_mb": 1024,
+                "max_trigger_minutes": 10,
+                "max_retention_days": 30,
             },
-            "ftp": {"enabled": False, "host": "", "port": 21, "username": "", "password": "", "remote_folder": "/sentinelle"},
+            "ftp": {
+                "enabled": False,
+                "host": "",
+                "port": 21,
+                "username": "",
+                "password": "",
+                "remote_folder": "/sentinelle",
+                "max_files": 200,
+                "max_size_mb": 1024,
+                "max_trigger_minutes": 10,
+                "max_retention_days": 30,
+            },
             "samba": {
                 "enabled": False,
                 "host": "",
@@ -315,8 +331,13 @@ class SentinelleCoordinator:
                 "username": "",
                 "password": "",
                 "remote_folder": "/sentinelle",
+                "max_files": 200,
+                "max_size_mb": 1024,
+                "max_trigger_minutes": 10,
+                "max_retention_days": 30,
             },
         }
+        self._last_storage_prune_monotonic: float = 0.0
         self._available_storage_folders: list[str] = [
             "/media/sentinelle",
             "/media",
@@ -621,13 +642,35 @@ class SentinelleCoordinator:
             safe_saved_folder = self._sanitize_local_folder(raw_saved_folder)
             if self._is_forbidden_www_path(raw_saved_folder):
                 forbidden_storage_folder = raw_saved_folder
+            def _load_ret(src: dict[str, Any]) -> dict[str, int]:
+                try:
+                    mf = max(20, min(5000, int(src.get("max_files") if src.get("max_files") is not None else 200)))
+                except (TypeError, ValueError):
+                    mf = 200
+                try:
+                    ms = max(50, min(51200, int(src.get("max_size_mb") if src.get("max_size_mb") is not None else 1024)))
+                except (TypeError, ValueError):
+                    ms = 1024
+                try:
+                    mt = max(1, min(120, int(src.get("max_trigger_minutes") if src.get("max_trigger_minutes") is not None else 10)))
+                except (TypeError, ValueError):
+                    mt = 10
+                try:
+                    mr = max(0, min(3650, int(src.get("max_retention_days") if src.get("max_retention_days") is not None else 30)))
+                except (TypeError, ValueError):
+                    mr = 30
+                return {
+                    "max_files": mf,
+                    "max_size_mb": ms,
+                    "max_trigger_minutes": mt,
+                    "max_retention_days": mr,
+                }
+
             self.storage_config = {
                 "local": {
                     "enabled": bool(loc.get("enabled", False)),
                     "folder": safe_saved_folder,
-                    "max_files": max(20, min(5000, int(loc.get("max_files") or 200))),
-                    "max_size_mb": max(50, min(51200, int(loc.get("max_size_mb") or 1024))),
-                    "max_trigger_minutes": max(1, min(120, int(loc.get("max_trigger_minutes") or 10))),
+                    **_load_ret(loc),
                 },
                 "webdav": {
                     "enabled": bool(wd.get("enabled", False)),
@@ -636,6 +679,7 @@ class SentinelleCoordinator:
                     "password": str(wd.get("password") or ""),
                     "remote_folder": str(wd.get("remote_folder") or "/sentinelle"),
                     "verify_ssl": bool(wd.get("verify_ssl", True)),
+                    **_load_ret(wd),
                 },
                 "ftp": {
                     "enabled": bool(fp.get("enabled", False)),
@@ -644,6 +688,7 @@ class SentinelleCoordinator:
                     "username": str(fp.get("username") or ""),
                     "password": str(fp.get("password") or ""),
                     "remote_folder": str(fp.get("remote_folder") or "/sentinelle"),
+                    **_load_ret(fp),
                 },
                 "samba": {
                     "enabled": bool(sb.get("enabled", False)),
@@ -654,6 +699,7 @@ class SentinelleCoordinator:
                     "username": str(sb.get("username") or ""),
                     "password": str(sb.get("password") or ""),
                     "remote_folder": str(sb.get("remote_folder") or "/sentinelle"),
+                    **_load_ret(sb),
                 },
             }
         self.events = list(saved.get("events", []))[:60]
@@ -920,6 +966,8 @@ class SentinelleCoordinator:
                 self._notify_entities()
                 await self._async_save()
             await self._async_evaluate_schedules(now)
+            if (time.monotonic() - self._last_storage_prune_monotonic) >= 3600:
+                await self._async_prune_all_storage(reason="Nettoyage périodique")
 
         self._purge_expired_guests()
         self._unsub_guest_purge = async_track_time_interval(
@@ -1706,7 +1754,7 @@ class SentinelleCoordinator:
         self._recent_sensor_triggers.clear()
         self._zone_recent_triggers.clear()
         was_armed = self.alarm_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT)
-        exit_delay = 0 if (mode == MODE_NIGHT or was_armed) else int(mode_cfg.get("exit_delay", 15))
+        exit_delay = 0 if was_armed else int(mode_cfg.get("exit_delay", 15))
         label = mode_cfg.get("label", mode)
         self.target_mode = mode
         self.trigger_reason = None
@@ -1793,14 +1841,99 @@ class SentinelleCoordinator:
         self._notify_entities()
         await self._async_save()
 
+    async def _async_verify_zone_auth(
+        self,
+        *,
+        action_label: str,
+        code: str | None = None,
+        rfid_uid: str | None = None,
+        user_id: str | None = None,
+        allow_duress: bool = False,
+    ) -> tuple[bool, str, str, bool, dict[str, Any] | None]:
+        """Vérifie le code PIN ou le badge RFID requis pour piloter une zone manuellement."""
+        cleaned_uid = str(rfid_uid or "").strip().upper()
+        if cleaned_uid:
+            badge = next(
+                (
+                    b
+                    for b in self.rfid_badges
+                    if b.get("active", True) and str(b.get("uid", "")).strip().upper() == cleaned_uid
+                ),
+                None,
+            )
+            if not badge:
+                self._append_event(
+                    "warning",
+                    "Badge RFID non autorisé",
+                    f"Lecture du badge UID {cleaned_uid} refusée ({action_label}).",
+                    "Lecteur RFID",
+                    "rfid_scan",
+                )
+                self._notify_entities()
+                await self._async_save()
+                return False, f"Badge RFID ({cleaned_uid}) inconnu ou révoqué.", "", False, None
+            badge["scan_count"] = int(badge.get("scan_count", 0)) + 1
+            badge["last_scanned_at"] = datetime.now().isoformat()
+            actor_name = f"{badge.get('user_name', 'Badge')} (Badge {badge.get('label', cleaned_uid)})"
+            return True, "OK", actor_name, False, None
+
+        cleaned_code = str(code or "").strip()
+        if not cleaned_code:
+            return False, "Un code PIN ou un badge RFID est requis pour piloter cette zone.", "", False, None
+
+        locked, remaining_sec = self._is_pin_locked(user_id)
+        if locked:
+            return False, f"Clavier PIN verrouillé temporairement ({remaining_sec} s restantes).", "", False, None
+
+        if allow_duress and self.is_duress_pin(cleaned_code):
+            self._reset_pin_failures(user_id)
+            return True, "OK", "Code PIN", True, None
+
+        user = self.verify_pin(cleaned_code)
+        if user:
+            self._reset_pin_failures(user_id)
+            user["last_used_at"] = datetime.now().isoformat()
+            return True, "OK", f"PIN {user['name']}", False, None
+
+        guest = self.find_guest_by_pin(cleaned_code, purge_expired=False)
+        if not guest:
+            self._purge_expired_guests()
+            _, fail_msg = await self._async_record_pin_failure(action_label, user_id=user_id)
+            return False, fail_msg, "", False, None
+
+        if not self._is_guest_within_window(guest):
+            cat_lbl = self._guest_category_label(str(guest.get("category", "friend")))
+            msg = f"{guest.get('name', 'Invité')} ({cat_lbl}) a tenté : {action_label} hors de la période autorisée."
+            self._append_event("warning", "Code invité utilisé hors période", msg, "Clavier PIN (Invité)", "pin_auth")
+            await self.async_send_push_to_targets(
+                "Code invité utilisé hors période",
+                msg,
+                self.guest_alert_recipients,
+                force=True,
+                prefer_targets=True,
+            )
+            self._purge_expired_guests()
+            self._notify_entities()
+            await self._async_save()
+            return False, f"Code invité non autorisé en dehors de la période définie ({guest.get('name', 'Invité')}).", "", False, None
+
+        self._purge_expired_guests()
+        self._reset_pin_failures(user_id)
+        guest["last_used_at"] = datetime.now().isoformat()
+        cat_lbl = self._guest_category_label(str(guest.get("category", "friend")))
+        return True, "OK", f"Invité {guest.get('name', 'Invité')} ({cat_lbl})", False, guest
+
     async def async_arm_zone(
         self,
         zone_id: str,
         mode: str,
-        actor: str = "Tableau de bord",
+        actor: str | None = None,
         bypass: bool = False,
+        code: str | None = None,
+        rfid_uid: str | None = None,
+        user_id: str | None = None,
     ) -> tuple[bool, str]:
-        """Arme une zone personnalisée indépendamment des autres zones."""
+        """Arme une zone personnalisée indépendamment des autres zones (PIN/RFID requis en manuel)."""
         self._ensure_zone_states()
         if zone_id not in self.zone_states:
             return False, f"Zone introuvable : {zone_id}"
@@ -1808,6 +1941,18 @@ class SentinelleCoordinator:
             return False, f"Mode d'armement invalide : {mode}"
 
         z_name = self._zone_name(zone_id)
+        if actor is None:
+            ok_auth, auth_msg, resolved_actor, _, _ = await self._async_verify_zone_auth(
+                action_label=f"armement zone {z_name} ({mode})",
+                code=code,
+                rfid_uid=rfid_uid,
+                user_id=user_id,
+                allow_duress=False,
+            )
+            if not ok_auth:
+                return False, auth_msg
+            actor = resolved_actor
+
         mode_cfg = self.mode_configs.get(mode, DEFAULT_MODE_CONFIGS[mode])
         auto_bypass = (
             bool(mode_cfg.get("auto_bypass_open", False))
@@ -1848,7 +1993,7 @@ class SentinelleCoordinator:
 
         zs = self.zone_states[zone_id]
         was_armed = zs.get("alarm_state") in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT)
-        exit_delay = 0 if (mode == MODE_NIGHT or was_armed) else int(mode_cfg.get("exit_delay", 15))
+        exit_delay = 0 if was_armed else int(mode_cfg.get("exit_delay", 15))
         label = mode_cfg.get("label", mode)
         self._cancel_zone_timer(zone_id)
         self._zone_recent_triggers.pop(zone_id, None)
@@ -1885,17 +2030,38 @@ class SentinelleCoordinator:
         await self._async_save()
         return True, "OK"
 
-    async def async_disarm_zone(self, zone_id: str, actor: str = "Tableau de bord") -> tuple[bool, str]:
-        """Désarme une zone personnalisée indépendamment des autres zones."""
+    async def async_disarm_zone(
+        self,
+        zone_id: str,
+        actor: str | None = None,
+        code: str | None = None,
+        rfid_uid: str | None = None,
+        user_id: str | None = None,
+    ) -> tuple[bool, str]:
+        """Désarme une zone personnalisée indépendamment des autres zones (PIN/RFID requis en manuel)."""
         self._ensure_zone_states()
         if zone_id not in self.zone_states:
             return False, f"Zone introuvable : {zone_id}"
+        z_name = self._zone_name(zone_id)
+        is_duress = False
+        matched_guest: dict[str, Any] | None = None
+        if actor is None:
+            ok_auth, auth_msg, resolved_actor, is_duress, matched_guest = await self._async_verify_zone_auth(
+                action_label=f"désarmement zone {z_name}",
+                code=code,
+                rfid_uid=rfid_uid,
+                user_id=user_id,
+                allow_duress=True,
+            )
+            if not ok_auth:
+                return False, auth_msg
+            actor = resolved_actor
+
         zs = self.zone_states[zone_id]
         prev_mode = zs.get("target_mode") or (
             zs.get("alarm_state") if zs.get("alarm_state") in ARM_MODES else None
         )
         was_triggered = zs.get("alarm_state") == STATE_TRIGGERED
-        z_name = self._zone_name(zone_id)
 
         self._cancel_zone_timer(zone_id)
         self._zone_recent_triggers.pop(zone_id, None)
@@ -1908,9 +2074,35 @@ class SentinelleCoordinator:
         zs["trigger_reason"] = None
         zs["last_updated_at"] = datetime.now().isoformat()
 
-        if was_triggered:
-            await self.async_execute_trigger_actions("trigger_cleared", f"Zone {z_name} désarmée", zone_id=zone_id, mode=prev_mode)
-        await self.async_execute_trigger_actions("disarmed", f"Zone {z_name} désarmée par {actor}", zone_id=zone_id, mode=prev_mode)
+        if is_duress:
+            self._append_event(
+                "critical",
+                f"Désactivation sous contrainte ({z_name})",
+                f"Alerte silencieuse déclenchée lors du désarmement de la zone {z_name}.",
+                "Sécurité",
+            )
+            await self.async_send_push(
+                f"ALERTE SILENCIEUSE — CONTRAINTE ({z_name})",
+                f"Désactivation de la zone {z_name} effectuée avec le code sous contrainte.",
+                critical=True,
+                force=True,
+                notification_uniquement=True,
+            )
+        else:
+            if was_triggered:
+                await self.async_execute_trigger_actions("trigger_cleared", f"Zone {z_name} désarmée", zone_id=zone_id, mode=prev_mode)
+            await self.async_execute_trigger_actions("disarmed", f"Zone {z_name} désarmée par {actor}", zone_id=zone_id, mode=prev_mode)
+            if matched_guest and bool(matched_guest.get("delete_after_first_disarm") or matched_guest.get("deleteAfterFirstDisarm")):
+                gid = matched_guest.get("id")
+                gname = matched_guest.get("name", "Invité")
+                self.guest_users = [g for g in self.guest_users if g.get("id") != gid]
+                self._append_event(
+                    "info",
+                    f"Code invité détruit après usage : {gname}",
+                    "Code PIN à usage unique supprimé après le premier désarmement.",
+                    "Sécurité & Accès",
+                    "pin_auth",
+                )
 
         # Si l'alarme Globale avait été déclenchée par cette zone, bascule vers une autre zone déclenchée ou efface le déclenchement
         if self.alarm_state == STATE_TRIGGERED and self.trigger_zone_id == zone_id:
@@ -1931,7 +2123,8 @@ class SentinelleCoordinator:
                 self.alarm_state = self.target_mode if self.target_mode in ARM_MODES else STATE_DISARMED
                 await self.async_execute_trigger_actions("trigger_cleared", f"Fin d'alerte globale ({z_name} désarmée)", zone_id="global", mode=self.target_mode)
 
-        self._append_event("info", f"Zone {z_name} désarmée", f"Zone {z_name} désarmée par {actor}.", actor)
+        if not is_duress:
+            self._append_event("info", f"Zone {z_name} désarmée", f"Zone {z_name} désarmée par {actor}.", actor)
         self._notify_entities()
         await self._async_save()
         return True, "OK"
@@ -3238,7 +3431,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.16",
+            "User-Agent": "Sentinelle/1.4.17",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -3836,8 +4029,69 @@ class SentinelleCoordinator:
             except OSError:
                 pass
 
-    def _enforce_local_storage_quota_sync(self, folder: str, max_files: int, max_size_mb: int) -> tuple[int, int]:
-        """Purge les plus anciens médias Sentinelle si le quota de fichiers ou d'espace disque est dépassé."""
+    @staticmethod
+    def _retention_limits(cfg: dict[str, Any]) -> tuple[int, int, int, int]:
+        """Retourne (max_files, max_size_mb, max_trigger_minutes, max_retention_days) bornés."""
+        try:
+            max_files = max(20, min(5000, int(cfg.get("max_files") if cfg.get("max_files") is not None else 200)))
+        except (TypeError, ValueError):
+            max_files = 200
+        try:
+            max_size_mb = max(50, min(51200, int(cfg.get("max_size_mb") if cfg.get("max_size_mb") is not None else 1024)))
+        except (TypeError, ValueError):
+            max_size_mb = 1024
+        try:
+            max_trigger_minutes = max(1, min(120, int(cfg.get("max_trigger_minutes") if cfg.get("max_trigger_minutes") is not None else 10)))
+        except (TypeError, ValueError):
+            max_trigger_minutes = 10
+        try:
+            max_retention_days = max(0, min(3650, int(cfg.get("max_retention_days") if cfg.get("max_retention_days") is not None else 30)))
+        except (TypeError, ValueError):
+            max_retention_days = 30
+        return max_files, max_size_mb, max_trigger_minutes, max_retention_days
+
+    @classmethod
+    def _select_files_to_prune(
+        cls,
+        items: list[tuple[float, int, Any]],
+        max_files: int,
+        max_size_mb: int,
+        max_retention_days: int,
+        now_ts: float | None = None,
+    ) -> list[tuple[float, int, Any]]:
+        """Sélectionne les fichiers Sentinelle à supprimer selon rétention en jours, nombre max et taille max."""
+        if not items:
+            return []
+        ordered = sorted(items, key=lambda x: x[0])  # Plus ancien en premier
+        to_delete: list[tuple[float, int, Any]] = []
+        remaining: list[tuple[float, int, Any]] = []
+        ref_now = time.time() if now_ts is None else now_ts
+        cutoff = (ref_now - max(0, int(max_retention_days)) * 86400) if max_retention_days > 0 else None
+
+        for entry in ordered:
+            mtime = float(entry[0])
+            if cutoff is not None and mtime > 0 and mtime < cutoff:
+                to_delete.append(entry)
+            else:
+                remaining.append(entry)
+
+        total_bytes = sum(int(x[1]) for x in remaining)
+        max_bytes = max(1, int(max_size_mb)) * 1024 * 1024
+        max_count = max(1, int(max_files))
+        while len(remaining) > 1 and (len(remaining) > max_count or total_bytes > max_bytes):
+            victim = remaining.pop(0)
+            total_bytes -= int(victim[1])
+            to_delete.append(victim)
+        return to_delete
+
+    def _enforce_local_storage_quota_sync(
+        self,
+        folder: str,
+        max_files: int,
+        max_size_mb: int,
+        max_retention_days: int = 30,
+    ) -> tuple[int, int]:
+        """Purge les plus anciens médias Sentinelle si rétention, nombre ou espace disque est dépassé."""
         if not os.path.isdir(folder):
             return 0, 0
         entries: list[tuple[float, int, str]] = []
@@ -3857,23 +4111,343 @@ class SentinelleCoordinator:
         except OSError:
             return 0, 0
 
-        entries.sort(key=lambda x: x[0])  # Plus ancien en premier
-        total_bytes = sum(x[1] for x in entries)
-        max_bytes = max(1, int(max_size_mb)) * 1024 * 1024
-        max_count = max(1, int(max_files))
+        victims = self._select_files_to_prune(entries, max_files, max_size_mb, max_retention_days)
         purged_count = 0
         purged_bytes = 0
-
-        while len(entries) > 1 and (len(entries) > max_count or total_bytes > max_bytes):
-            _mtime, size, path = entries.pop(0)
+        for _mtime, size, path in victims:
             try:
                 os.remove(path)
-                total_bytes -= size
                 purged_count += 1
                 purged_bytes += size
             except OSError:
-                break
+                continue
         return purged_count, purged_bytes
+
+    def _enforce_webdav_storage_quota_sync(self, cfg: dict[str, Any]) -> tuple[int, int]:
+        """Purge automatiquement les anciens médias Sentinelle sur WebDAV/Nextcloud."""
+        raw_url = str(cfg.get("url") or "").strip()
+        if not cfg.get("enabled") or not raw_url.startswith(("http://", "https://")):
+            return 0, 0
+        max_files, max_size_mb, _max_min, max_days = self._retention_limits(cfg)
+        endpoint = self._normalize_webdav_base_url(raw_url)
+        if "/remote.php/" not in endpoint.lower():
+            resolved, _, err_msg, _ = self._resolve_working_webdav_endpoint(cfg)
+            if resolved and err_msg != "auth":
+                endpoint = resolved
+        folder_segs = self._clean_remote_segments(str(cfg.get("remote_folder") or ""))
+        folder_url = self._build_webdav_url(endpoint, "/".join(folder_segs)) if folder_segs else endpoint.rstrip("/") + "/"
+        verify_ssl = bool(cfg.get("verify_ssl", True))
+        auth_hdr = self._webdav_auth_header(str(cfg.get("username") or ""), str(cfg.get("password") or ""))
+        status, _, ctype, body = self._webdav_request_sync(
+            folder_url,
+            "PROPFIND",
+            {**auth_hdr, "Depth": "1", "Content-Type": "application/xml"},
+            data=b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getlastmodified/><d:getcontentlength/><d:resourcetype/></d:prop></d:propfind>',
+            verify_ssl=verify_ssl,
+            timeout=20,
+        )
+        if not self._is_valid_webdav_response(status, ctype, body) or not body:
+            return 0, 0
+        import email.utils
+        import xml.etree.ElementTree as ET
+
+        valid_exts = self._MEDIA_VIDEO_EXTS + self._MEDIA_IMAGE_EXTS
+        items: list[tuple[float, int, str]] = []
+        try:
+            root = ET.fromstring(body)
+        except ET.ParseError:
+            return 0, 0
+        for resp in root.iter():
+            if not resp.tag.lower().endswith("response"):
+                continue
+            href = ""
+            size = 0
+            mtime = 0.0
+            is_col = False
+            for el in resp.iter():
+                tag = el.tag.lower().split("}")[-1]
+                if tag == "href" and el.text and not href:
+                    href = el.text.strip()
+                elif tag == "collection":
+                    is_col = True
+                elif tag == "getcontentlength" and el.text:
+                    try:
+                        size = int(el.text.strip())
+                    except ValueError:
+                        size = 0
+                elif tag == "getlastmodified" and el.text:
+                    try:
+                        mtime = float(email.utils.parsedate_to_datetime(el.text.strip()).timestamp())
+                    except Exception:  # noqa: BLE001
+                        mtime = 0.0
+            if is_col or not href:
+                continue
+            fname = urllib.parse.unquote(href.rstrip("/").split("/")[-1])
+            low = fname.lower()
+            if not low.startswith("sentinelle_") or not low.endswith(valid_exts):
+                continue
+            items.append((mtime, size, fname))
+
+        victims = self._select_files_to_prune(items, max_files, max_size_mb, max_days)
+        purged_count = 0
+        purged_bytes = 0
+        for _mt, sz, fname in victims:
+            del_url = self._build_webdav_url(endpoint, "/".join(folder_segs), fname)
+            try:
+                d_status, _, _, _ = self._webdav_request_sync(del_url, "DELETE", auth_hdr, verify_ssl=verify_ssl, timeout=15)
+                if d_status in (200, 204, 404):
+                    purged_count += 1
+                    purged_bytes += sz
+            except Exception:  # noqa: BLE001
+                continue
+        return purged_count, purged_bytes
+
+    def _enforce_ftp_storage_quota_sync(self, cfg: dict[str, Any]) -> tuple[int, int]:
+        """Purge automatiquement les anciens médias Sentinelle sur un serveur FTP."""
+        host = self._clean_ftp_host(str(cfg.get("host") or ""))
+        if not cfg.get("enabled") or not host:
+            return 0, 0
+        max_files, max_size_mb, _max_min, max_days = self._retention_limits(cfg)
+        port = max(1, min(65535, int(cfg.get("port") or 21)))
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        remote_folder = str(cfg.get("remote_folder") or "").strip()
+        valid_exts = self._MEDIA_VIDEO_EXTS + self._MEDIA_IMAGE_EXTS
+        ftp = ftplib.FTP()
+        purged_count = 0
+        purged_bytes = 0
+        try:
+            ftp.connect(host, port, timeout=15)
+            ftp.login(username or "anonymous", password)
+            if remote_folder:
+                try:
+                    ftp.cwd(remote_folder)
+                except ftplib.error_perm:
+                    ftp.quit()
+                    return 0, 0
+            items: list[tuple[float, int, str]] = []
+            try:
+                for fname, facts in ftp.mlsd():
+                    low = fname.lower()
+                    if facts.get("type") not in (None, "file") or not low.startswith("sentinelle_") or not low.endswith(valid_exts):
+                        continue
+                    size = int(facts.get("size") or 0)
+                    mod_s = str(facts.get("modify") or "")
+                    mtime = 0.0
+                    if len(mod_s) >= 14:
+                        try:
+                            mtime = datetime.strptime(mod_s[:14], "%Y%m%d%H%M%S").timestamp()
+                        except ValueError:
+                            mtime = 0.0
+                    items.append((mtime, size, fname))
+            except Exception:  # noqa: BLE001
+                for fname in ftp.nlst():
+                    base = os.path.basename(fname)
+                    low = base.lower()
+                    if not low.startswith("sentinelle_") or not low.endswith(valid_exts):
+                        continue
+                    size = 0
+                    mtime = 0.0
+                    try:
+                        size = int(ftp.size(base) or 0)
+                    except Exception:  # noqa: BLE001
+                        pass
+                    try:
+                        resp = ftp.sendcmd(f"MDTM {base}")
+                        if resp.startswith("213 ") and len(resp) >= 18:
+                            mtime = datetime.strptime(resp[4:18], "%Y%m%d%H%M%S").timestamp()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    items.append((mtime, size, base))
+
+            victims = self._select_files_to_prune(items, max_files, max_size_mb, max_days)
+            for _mt, sz, fname in victims:
+                try:
+                    ftp.delete(fname)
+                    purged_count += 1
+                    purged_bytes += sz
+                except Exception:  # noqa: BLE001
+                    continue
+            ftp.quit()
+        finally:
+            try:
+                ftp.close()
+            except Exception:  # noqa: BLE001
+                pass
+        return purged_count, purged_bytes
+
+    def _enforce_samba_storage_quota_sync(self, cfg: dict[str, Any]) -> tuple[int, int]:
+        """Purge automatiquement les anciens médias Sentinelle sur un partage Samba (SMB/CIFS)."""
+        host = self._clean_samba_host(str(cfg.get("host") or ""))
+        share = self._clean_samba_share(str(cfg.get("share") or ""))
+        if not cfg.get("enabled") or not host or not share:
+            return 0, 0
+        max_files, max_size_mb, _max_min, max_days = self._retention_limits(cfg)
+        try:
+            port = max(1, min(65535, int(cfg.get("port") or 445)))
+        except (TypeError, ValueError):
+            port = 445
+        folder_segs = self._clean_remote_segments(str(cfg.get("remote_folder") or ""))
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        domain = str(cfg.get("domain") or "").strip()
+        valid_exts = self._MEDIA_VIDEO_EXTS + self._MEDIA_IMAGE_EXTS
+        purged_count = 0
+        purged_bytes = 0
+        try:
+            from smbprotocol.connection import Connection
+            from smbprotocol.open import (
+                CreateDisposition,
+                CreateOptions,
+                DirectoryAccessMask,
+                FileAttributes,
+                FileInformationClass,
+                FilePipePrinterAccessMask,
+                ImpersonationLevel,
+                Open,
+                ShareAccess,
+            )
+            from smbprotocol.session import Session
+            from smbprotocol.tree import TreeConnect
+
+            conn = Connection(uuid.uuid4(), host, port)
+            try:
+                conn.connect(timeout=15)
+                session = Session(conn, username=self._samba_effective_username(username, domain) or "guest", password=password)
+                session.connect()
+                tree = TreeConnect(session, f"\\\\{host}\\{share}")
+                tree.connect()
+                rel_dir = "\\".join(folder_segs)
+                dir_open = Open(tree, rel_dir)
+                dir_open.create(
+                    ImpersonationLevel.Impersonation,
+                    DirectoryAccessMask.FILE_LIST_DIRECTORY | DirectoryAccessMask.FILE_READ_ATTRIBUTES,
+                    FileAttributes.FILE_ATTRIBUTE_DIRECTORY,
+                    ShareAccess.FILE_SHARE_READ | ShareAccess.FILE_SHARE_WRITE | ShareAccess.FILE_SHARE_DELETE,
+                    CreateDisposition.FILE_OPEN,
+                    CreateOptions.FILE_DIRECTORY_FILE,
+                )
+                items: list[tuple[float, int, str]] = []
+                try:
+                    for info in dir_open.query_directory("*", FileInformationClass.FILE_BOTH_DIRECTORY_INFORMATION):
+                        raw_name = info["file_name"].get_value()
+                        fname = raw_name.decode("utf-16-le") if isinstance(raw_name, (bytes, bytearray)) else str(raw_name)
+                        low = fname.lower()
+                        if not low.startswith("sentinelle_") or not low.endswith(valid_exts):
+                            continue
+                        attrs = int(info["file_attributes"].get_value() or 0)
+                        if attrs & int(FileAttributes.FILE_ATTRIBUTE_DIRECTORY):
+                            continue
+                        size = int(info["end_of_file"].get_value() or 0)
+                        lw = info["last_write_time"].get_value()
+                        mtime = lw.timestamp() if hasattr(lw, "timestamp") else 0.0
+                        items.append((float(mtime), size, fname))
+                finally:
+                    dir_open.close()
+
+                victims = self._select_files_to_prune(items, max_files, max_size_mb, max_days)
+                for _mt, sz, fname in victims:
+                    rel_file = "\\".join([*folder_segs, fname]) if folder_segs else fname
+                    f_open = Open(tree, rel_file)
+                    try:
+                        f_open.create(
+                            ImpersonationLevel.Impersonation,
+                            FilePipePrinterAccessMask.DELETE,
+                            FileAttributes.FILE_ATTRIBUTE_NORMAL,
+                            ShareAccess.FILE_SHARE_READ | ShareAccess.FILE_SHARE_WRITE | ShareAccess.FILE_SHARE_DELETE,
+                            CreateDisposition.FILE_OPEN,
+                            CreateOptions.FILE_NON_DIRECTORY_FILE | CreateOptions.FILE_DELETE_ON_CLOSE,
+                        )
+                        f_open.close()
+                        purged_count += 1
+                        purged_bytes += sz
+                    except Exception:  # noqa: BLE001
+                        continue
+                tree.disconnect()
+                session.disconnect()
+            finally:
+                try:
+                    conn.disconnect(close=True)
+                except Exception:  # noqa: BLE001
+                    pass
+        except ImportError:
+            return 0, 0
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Échec nettoyage automatique Samba : %s", err)
+        return purged_count, purged_bytes
+
+    async def _async_prune_all_storage(self, reason: str = "Nettoyage automatique") -> dict[str, int]:
+        """Exécute la purge automatique (rétention jours, max fichiers, max Mo) sur tous les stockages activés."""
+        self._last_storage_prune_monotonic = time.monotonic()
+        totals: dict[str, int] = {}
+        loc_cfg = self.storage_config.get("local", {})
+        if loc_cfg.get("enabled"):
+            base_dir = self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
+            mf, ms, _mt, md = self._retention_limits(loc_cfg)
+            cnt, _b = await self.hass.async_add_executor_job(
+                self._enforce_local_storage_quota_sync, base_dir, mf, ms, md
+            )
+            if cnt > 0:
+                totals["Local"] = cnt
+                self._append_event(
+                    "info",
+                    "Purge automatique du stockage local",
+                    f"{cnt} fichier(s) supprimé(s) ({reason} — {mf} fich. / {ms} Mo / {md or '∞'} j).",
+                    "Stockage",
+                )
+
+        wd_cfg = self.storage_config.get("webdav", {})
+        if wd_cfg.get("enabled") and wd_cfg.get("url"):
+            try:
+                cnt, _b = await self.hass.async_add_executor_job(self._enforce_webdav_storage_quota_sync, wd_cfg)
+                if cnt > 0:
+                    totals["WebDAV"] = cnt
+                    mf, ms, _mt, md = self._retention_limits(wd_cfg)
+                    self._append_event(
+                        "info",
+                        "Purge automatique WebDAV",
+                        f"{cnt} fichier(s) supprimé(s) ({reason} — {mf} fich. / {ms} Mo / {md or '∞'} j).",
+                        "Stockage WebDAV",
+                    )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Échec purge WebDAV : %s", err)
+
+        ftp_cfg = self.storage_config.get("ftp", {})
+        if ftp_cfg.get("enabled") and ftp_cfg.get("host"):
+            try:
+                cnt, _b = await self.hass.async_add_executor_job(self._enforce_ftp_storage_quota_sync, ftp_cfg)
+                if cnt > 0:
+                    totals["FTP"] = cnt
+                    mf, ms, _mt, md = self._retention_limits(ftp_cfg)
+                    self._append_event(
+                        "info",
+                        "Purge automatique FTP",
+                        f"{cnt} fichier(s) supprimé(s) ({reason} — {mf} fich. / {ms} Mo / {md or '∞'} j).",
+                        "Stockage FTP",
+                    )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Échec purge FTP : %s", err)
+
+        smb_cfg = self.storage_config.get("samba", {})
+        if smb_cfg.get("enabled") and smb_cfg.get("host") and smb_cfg.get("share"):
+            try:
+                cnt, _b = await self.hass.async_add_executor_job(self._enforce_samba_storage_quota_sync, smb_cfg)
+                if cnt > 0:
+                    totals["Samba"] = cnt
+                    mf, ms, _mt, md = self._retention_limits(smb_cfg)
+                    self._append_event(
+                        "info",
+                        "Purge automatique Samba",
+                        f"{cnt} fichier(s) supprimé(s) ({reason} — {mf} fich. / {ms} Mo / {md or '∞'} j).",
+                        "Stockage Samba",
+                    )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Échec purge Samba : %s", err)
+
+        if totals:
+            self._notify_entities()
+            await self._async_save()
+        return totals
 
     async def _async_upload_file_to_remotes(self, local_path: str, filename: str) -> None:
         wd_cfg = self.storage_config.get("webdav", {})
@@ -3923,9 +4497,12 @@ class SentinelleCoordinator:
         """Enregistre les flux des caméras autorisées pour le mode actif dans la limite du quota configuré."""
         loc_cfg = self.storage_config.get("local", {})
         use_local = bool(loc_cfg.get("enabled"))
-        max_files = max(20, min(5000, int(loc_cfg.get("max_files") or 200)))
-        max_size_mb = max(50, min(51200, int(loc_cfg.get("max_size_mb") or 1024)))
-        max_trigger_minutes = max(1, min(120, int(loc_cfg.get("max_trigger_minutes") or 10)))
+        enabled_trigger_mins = [
+            self._retention_limits(cfg)[2]
+            for cfg in self.storage_config.values()
+            if isinstance(cfg, dict) and cfg.get("enabled")
+        ]
+        max_trigger_minutes = max(enabled_trigger_mins) if enabled_trigger_mins else 10
         base_dir = (
             self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
             if use_local
@@ -3950,7 +4527,7 @@ class SentinelleCoordinator:
         self._append_event(
             "info",
             "Enregistrement vidéo d’alarme démarré",
-            f"{len(cameras_to_record)} caméra(s) · Destinations : {', '.join(active_dests) or 'aucune'} · Limite {max_trigger_minutes} min / {max_files} fichiers.",
+            f"{len(cameras_to_record)} caméra(s) · Destinations : {', '.join(active_dests) or 'aucune'} · Limite {max_trigger_minutes} min.",
             "Stockage",
         )
         self._notify_entities()
@@ -4011,17 +4588,7 @@ class SentinelleCoordinator:
                     await self.hass.async_add_executor_job(
                         self._remove_files_sync, [p for p, _ in written]
                     )
-                elif use_local:
-                    purged, _bytes = await self.hass.async_add_executor_job(
-                        self._enforce_local_storage_quota_sync, base_dir, max_files, max_size_mb
-                    )
-                    if purged > 0:
-                        self._append_event(
-                            "info",
-                            "Purge automatique du stockage local",
-                            f"{purged} ancien(s) fichier(s) supprimé(s) selon le quota ({max_files} fichiers / {max_size_mb} Mo).",
-                            "Stockage",
-                        )
+                await self._async_prune_all_storage(reason="Quota après capture")
         except asyncio.CancelledError:
             pass
         finally:
@@ -4164,11 +4731,6 @@ class SentinelleCoordinator:
 
         if use_local:
             ok_dests.append(f"Local ({base_dir})")
-            max_files = max(20, min(5000, int(loc_cfg.get("max_files") or 200)))
-            max_size_mb = max(50, min(51200, int(loc_cfg.get("max_size_mb") or 1024)))
-            await self.hass.async_add_executor_job(
-                self._enforce_local_storage_quota_sync, base_dir, max_files, max_size_mb
-            )
 
         if use_webdav:
             try:
@@ -4204,6 +4766,7 @@ class SentinelleCoordinator:
             await self.hass.async_add_executor_job(
                 self._remove_files_sync, [p for p, _ in created_files]
             )
+        await self._async_prune_all_storage(reason="Quota après test")
 
         if ok_dests and not err_dests:
             msg = f"Test réussi ({cam_name}) : {file_names} → {', '.join(ok_dests)}."
@@ -5086,11 +5649,29 @@ class SentinelleCoordinator:
             zid = str(payload.get("zoneId") or payload.get("zone_id") or payload.get("id") or "").strip()
             mode = str(payload.get("mode") or MODE_AWAY).strip()
             bypass = bool(payload.get("bypass", False))
-            return await self.async_arm_zone(zid, mode, actor="Tableau de bord", bypass=bypass)
+            code = payload.get("code") if payload.get("code") is not None else payload.get("pin")
+            rfid_uid = payload.get("rfidUid") if payload.get("rfidUid") is not None else payload.get("rfid_uid")
+            return await self.async_arm_zone(
+                zid,
+                mode,
+                actor=None,
+                bypass=bypass,
+                code=str(code) if code is not None else None,
+                rfid_uid=str(rfid_uid) if rfid_uid is not None else None,
+                user_id=user_id,
+            )
 
         if action == "disarm_zone":
             zid = str(payload.get("zoneId") or payload.get("zone_id") or payload.get("id") or "").strip()
-            return await self.async_disarm_zone(zid, actor="Tableau de bord")
+            code = payload.get("code") if payload.get("code") is not None else payload.get("pin")
+            rfid_uid = payload.get("rfidUid") if payload.get("rfidUid") is not None else payload.get("rfid_uid")
+            return await self.async_disarm_zone(
+                zid,
+                actor=None,
+                code=str(code) if code is not None else None,
+                rfid_uid=str(rfid_uid) if rfid_uid is not None else None,
+                user_id=user_id,
+            )
 
         if action == "update_sensor_mode_rules":
             eid = str(payload.get("id") or "")
@@ -5944,6 +6525,32 @@ class SentinelleCoordinator:
                 },
             )
 
+            def _apply_ret(src_in: dict[str, Any], dst: dict[str, Any]) -> None:
+                if "maxFiles" in src_in or "max_files" in src_in:
+                    try:
+                        val = src_in.get("maxFiles") if "maxFiles" in src_in else src_in.get("max_files")
+                        dst["max_files"] = max(20, min(5000, int(val if val is not None else 200)))
+                    except (TypeError, ValueError):
+                        pass
+                if "maxSizeMb" in src_in or "max_size_mb" in src_in:
+                    try:
+                        val = src_in.get("maxSizeMb") if "maxSizeMb" in src_in else src_in.get("max_size_mb")
+                        dst["max_size_mb"] = max(50, min(51200, int(val if val is not None else 1024)))
+                    except (TypeError, ValueError):
+                        pass
+                if "maxTriggerMinutes" in src_in or "max_trigger_minutes" in src_in:
+                    try:
+                        val = src_in.get("maxTriggerMinutes") if "maxTriggerMinutes" in src_in else src_in.get("max_trigger_minutes")
+                        dst["max_trigger_minutes"] = max(1, min(120, int(val if val is not None else 10)))
+                    except (TypeError, ValueError):
+                        pass
+                if "maxRetentionDays" in src_in or "max_retention_days" in src_in:
+                    try:
+                        val = src_in.get("maxRetentionDays") if "maxRetentionDays" in src_in else src_in.get("max_retention_days")
+                        dst["max_retention_days"] = max(0, min(3650, int(val if val is not None else 30)))
+                    except (TypeError, ValueError):
+                        pass
+
             if local_in:
                 cur_loc["enabled"] = bool(local_in.get("enabled", cur_loc["enabled"]))
                 if "folder" in local_in:
@@ -5959,21 +6566,7 @@ class SentinelleCoordinator:
                         )
                         await self._async_migrate_forbidden_www_files(raw_folder, sanitized)
                     cur_loc["folder"] = sanitized
-                if "maxFiles" in local_in or "max_files" in local_in:
-                    try:
-                        cur_loc["max_files"] = max(20, min(5000, int(local_in.get("maxFiles") or local_in.get("max_files") or 200)))
-                    except (TypeError, ValueError):
-                        pass
-                if "maxSizeMb" in local_in or "max_size_mb" in local_in:
-                    try:
-                        cur_loc["max_size_mb"] = max(50, min(51200, int(local_in.get("maxSizeMb") or local_in.get("max_size_mb") or 1024)))
-                    except (TypeError, ValueError):
-                        pass
-                if "maxTriggerMinutes" in local_in or "max_trigger_minutes" in local_in:
-                    try:
-                        cur_loc["max_trigger_minutes"] = max(1, min(120, int(local_in.get("maxTriggerMinutes") or local_in.get("max_trigger_minutes") or 10)))
-                    except (TypeError, ValueError):
-                        pass
+                _apply_ret(local_in, cur_loc)
 
             if webdav_in:
                 cur_wd["enabled"] = bool(webdav_in.get("enabled", cur_wd["enabled"]))
@@ -5992,6 +6585,7 @@ class SentinelleCoordinator:
                     cur_wd["verify_ssl"] = bool(
                         webdav_in.get("verifySsl") if "verifySsl" in webdav_in else webdav_in.get("verify_ssl")
                     )
+                _apply_ret(webdav_in, cur_wd)
 
             if ftp_in:
                 cur_ftp["enabled"] = bool(ftp_in.get("enabled", cur_ftp["enabled"]))
@@ -6011,6 +6605,7 @@ class SentinelleCoordinator:
                     cur_ftp["remote_folder"] = str(
                         ftp_in.get("remoteFolder") if "remoteFolder" in ftp_in else ftp_in.get("remote_folder") or "/sentinelle"
                     ).strip() or "/sentinelle"
+                _apply_ret(ftp_in, cur_ftp)
 
             if samba_in:
                 cur_smb["enabled"] = bool(samba_in.get("enabled", cur_smb["enabled"]))
@@ -6034,6 +6629,7 @@ class SentinelleCoordinator:
                     cur_smb["remote_folder"] = str(
                         samba_in.get("remoteFolder") if "remoteFolder" in samba_in else samba_in.get("remote_folder") or "/sentinelle"
                     ).strip() or "/sentinelle"
+                _apply_ret(samba_in, cur_smb)
 
             self._append_event(
                 "info",
@@ -6285,9 +6881,7 @@ class SentinelleCoordinator:
                 "local": {
                     "enabled": bool(self.storage_config["local"].get("enabled", False)),
                     "folder": str(self.storage_config["local"].get("folder") or "/media/sentinelle"),
-                    "max_files": max(20, min(5000, int(self.storage_config["local"].get("max_files") or 200))),
-                    "max_size_mb": max(50, min(51200, int(self.storage_config["local"].get("max_size_mb") or 1024))),
-                    "max_trigger_minutes": max(1, min(120, int(self.storage_config["local"].get("max_trigger_minutes") or 10))),
+                    **dict(zip(("max_files", "max_size_mb", "max_trigger_minutes", "max_retention_days"), self._retention_limits(self.storage_config["local"]))),
                 },
                 "webdav": {
                     "enabled": bool(self.storage_config["webdav"].get("enabled", False)),
@@ -6297,6 +6891,7 @@ class SentinelleCoordinator:
                     "has_password": bool(self.storage_config["webdav"].get("password")),
                     "remote_folder": str(self.storage_config["webdav"].get("remote_folder") or "/sentinelle"),
                     "verify_ssl": bool(self.storage_config["webdav"].get("verify_ssl", True)),
+                    **dict(zip(("max_files", "max_size_mb", "max_trigger_minutes", "max_retention_days"), self._retention_limits(self.storage_config["webdav"]))),
                 },
                 "ftp": {
                     "enabled": bool(self.storage_config["ftp"].get("enabled", False)),
@@ -6306,6 +6901,7 @@ class SentinelleCoordinator:
                     "password": "",
                     "has_password": bool(self.storage_config["ftp"].get("password")),
                     "remote_folder": str(self.storage_config["ftp"].get("remote_folder") or "/sentinelle"),
+                    **dict(zip(("max_files", "max_size_mb", "max_trigger_minutes", "max_retention_days"), self._retention_limits(self.storage_config["ftp"]))),
                 },
                 "samba": {
                     "enabled": bool(self.storage_config.get("samba", {}).get("enabled", False)),
@@ -6317,6 +6913,7 @@ class SentinelleCoordinator:
                     "password": "",
                     "has_password": bool(self.storage_config.get("samba", {}).get("password")),
                     "remote_folder": str(self.storage_config.get("samba", {}).get("remote_folder") or "/sentinelle"),
+                    **dict(zip(("max_files", "max_size_mb", "max_trigger_minutes", "max_retention_days"), self._retention_limits(self.storage_config.get("samba", {})))),
                 },
             },
             "available_storage_folders": list(self._available_storage_folders),

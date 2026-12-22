@@ -309,15 +309,19 @@ export interface HaScriptOption {
 
 export type StorageProviderId = 'local' | 'webdav' | 'ftp' | 'samba';
 
-export interface StorageLocalConfig {
-  enabled: boolean;
-  folder: string;
+export interface StorageRetentionFields {
   maxFiles?: number;
   maxSizeMb?: number;
   maxTriggerMinutes?: number;
+  maxRetentionDays?: number;
 }
 
-export interface StorageWebDavConfig {
+export interface StorageLocalConfig extends StorageRetentionFields {
+  enabled: boolean;
+  folder: string;
+}
+
+export interface StorageWebDavConfig extends StorageRetentionFields {
   enabled: boolean;
   url: string;
   username: string;
@@ -327,7 +331,7 @@ export interface StorageWebDavConfig {
   verifySsl?: boolean;
 }
 
-export interface StorageFtpConfig {
+export interface StorageFtpConfig extends StorageRetentionFields {
   enabled: boolean;
   host: string;
   port: number;
@@ -337,7 +341,7 @@ export interface StorageFtpConfig {
   remoteFolder: string;
 }
 
-export interface StorageSambaConfig {
+export interface StorageSambaConfig extends StorageRetentionFields {
   enabled: boolean;
   host: string;
   port: number;

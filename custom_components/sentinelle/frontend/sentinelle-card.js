@@ -822,10 +822,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function ie(e) {
 		return typeof e != "object" || !e ? null : typeof (e = V && e[V] || e["@@iterator"]) == "function" ? e : null;
 	}
-	var H = Symbol.for("react.client.reference");
-	function ae(e) {
+	var ae = Symbol.for("react.client.reference");
+	function oe(e) {
 		if (e == null) return null;
-		if (typeof e == "function") return e.$$typeof === H ? null : e.displayName || e.name || null;
+		if (typeof e == "function") return e.$$typeof === ae ? null : e.displayName || e.name || null;
 		if (typeof e == "string") return e;
 		switch (e) {
 			case A: return "Fragment";
@@ -843,33 +843,33 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			case F:
 				var t = e.render;
 				return e = e.displayName, e ||= (e = t.displayName || t.name || "") === "" ? "ForwardRef" : "ForwardRef(" + e + ")";
-			case ee: return (t = e.displayName || null) === null ? ae(e.type) || "Memo" : t;
+			case ee: return (t = e.displayName || null) === null ? oe(e.type) || "Memo" : t;
 			case R:
 				t = e._payload, e = e._init;
 				try {
-					return ae(e(t));
+					return oe(e(t));
 				} catch {}
 		}
 		return null;
 	}
-	var oe = Array.isArray, U = n.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, W = r.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, se = {
+	var se = Array.isArray, H = n.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, U = r.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE, ce = {
 		pending: !1,
 		data: null,
 		method: null,
 		action: null
-	}, ce = [], le = -1;
-	function G(e) {
+	}, le = [], ue = -1;
+	function W(e) {
 		return { current: e };
 	}
-	function K(e) {
-		0 > le || (e.current = ce[le], ce[le] = null, le--);
+	function G(e) {
+		0 > ue || (e.current = le[ue], le[ue] = null, ue--);
 	}
-	function q(e, t) {
-		le++, ce[le] = e.current, e.current = t;
+	function K(e, t) {
+		ue++, le[ue] = e.current, e.current = t;
 	}
-	var ue = G(null), de = G(null), fe = G(null), pe = G(null);
-	function me(e, t) {
-		switch (q(fe, t), q(de, e), q(ue, null), t.nodeType) {
+	var de = W(null), fe = W(null), pe = W(null), me = W(null);
+	function he(e, t) {
+		switch (K(pe, t), K(fe, e), K(de, null), t.nodeType) {
 			case 9:
 			case 11:
 				e = (e = t.documentElement) && (e = e.namespaceURI) ? ab(e) : 0;
@@ -885,34 +885,34 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				default: e = 0;
 			}
 		}
-		K(ue), q(ue, e);
+		G(de), K(de, e);
 	}
-	function he() {
-		K(ue), K(de), K(fe);
-	}
-	function ge(e) {
-		var t = e.memoizedState;
-		t !== null && (_5._currentValue = t.memoizedState, q(pe, e)), t = ue.current;
-		var n = ob(t, e.type);
-		t !== n && (q(de, e), q(ue, n));
+	function ge() {
+		G(de), G(fe), G(pe);
 	}
 	function _e(e) {
-		de.current === e && (K(ue), K(de)), pe.current === e && (K(pe), _5._currentValue = se);
+		var t = e.memoizedState;
+		t !== null && (_5._currentValue = t.memoizedState, K(me, e)), t = de.current;
+		var n = ob(t, e.type);
+		t !== n && (K(fe, e), K(de, n));
 	}
-	var ve, ye;
-	function be(e) {
-		if (ve === void 0) try {
+	function ve(e) {
+		fe.current === e && (G(de), G(fe)), me.current === e && (G(me), _5._currentValue = ce);
+	}
+	var ye, be;
+	function xe(e) {
+		if (ye === void 0) try {
 			throw Error();
 		} catch (e) {
 			var t = e.stack.trim().match(/\n( *(at )?)/);
-			ve = t && t[1] || "", ye = -1 < e.stack.indexOf("\n    at") ? " (<anonymous>)" : -1 < e.stack.indexOf("@") ? "@unknown:0:0" : "";
+			ye = t && t[1] || "", be = -1 < e.stack.indexOf("\n    at") ? " (<anonymous>)" : -1 < e.stack.indexOf("@") ? "@unknown:0:0" : "";
 		}
-		return "\n" + ve + e + ye;
+		return "\n" + ye + e + be;
 	}
-	var xe = !1;
-	function Se(e, t) {
-		if (!e || xe) return "";
-		xe = !0;
+	var Se = !1;
+	function Ce(e, t) {
+		if (!e || Se) return "";
+		Se = !0;
 		var n = Error.prepareStackTrace;
 		Error.prepareStackTrace = void 0;
 		try {
@@ -983,24 +983,24 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				}
 			}
 		} finally {
-			xe = !1, Error.prepareStackTrace = n;
+			Se = !1, Error.prepareStackTrace = n;
 		}
-		return (n = e ? e.displayName || e.name : "") ? be(n) : "";
+		return (n = e ? e.displayName || e.name : "") ? xe(n) : "";
 	}
-	function Ce(e, t) {
+	function q(e, t) {
 		switch (e.tag) {
 			case 26:
 			case 27:
-			case 5: return be(e.type);
-			case 16: return be("Lazy");
-			case 13: return e.child !== t && t !== null ? be("Suspense Fallback") : be("Suspense");
-			case 19: return be("SuspenseList");
+			case 5: return xe(e.type);
+			case 16: return xe("Lazy");
+			case 13: return e.child !== t && t !== null ? xe("Suspense Fallback") : xe("Suspense");
+			case 19: return xe("SuspenseList");
 			case 0:
-			case 15: return Se(e.type, !1);
-			case 11: return Se(e.type.render, !1);
-			case 1: return Se(e.type, !0);
-			case 31: return be("Activity");
-			case 30: return be("ViewTransition");
+			case 15: return Ce(e.type, !1);
+			case 11: return Ce(e.type.render, !1);
+			case 1: return Ce(e.type, !0);
+			case 31: return xe("Activity");
+			case 30: return xe("ViewTransition");
 			default: return "";
 		}
 	}
@@ -1008,7 +1008,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		try {
 			var t = "", n = null;
 			do
-				t += Ce(e, n), n = e, e = e.return;
+				t += q(e, n), n = e, e = e.return;
 			while (e);
 			return t;
 		} catch (e) {
@@ -1194,15 +1194,15 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return e &= -e, 2 < e ? 8 < e ? e & 0x7ffffff ? 32 : 268435456 : 8 : 2;
 	}
 	function sn() {
-		var e = W.p;
+		var e = U.p;
 		return e === 0 ? (e = window.event) === void 0 ? 32 : a7(e.type) : e;
 	}
 	function cn(e, t) {
-		var n = W.p;
+		var n = U.p;
 		try {
-			return W.p = e, t();
+			return U.p = e, t();
 		} finally {
-			W.p = n;
+			U.p = n;
 		}
 	}
 	var ln = Math.random().toString(36).slice(2), un = "__reactFiber$" + ln, dn = "__reactProps$" + ln, fn = "__reactContainer$" + ln, pn = "__reactEvents$" + ln, mn = "__reactListeners$" + ln, hn = "__reactHandles$" + ln, X = "__reactResources$" + ln, gn = "__reactMarker$" + ln, _n = "__reactLoad$" + ln;
@@ -1412,7 +1412,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		if (t == null) {
 			if (r != null) {
 				if (n != null) throw Error(i(92));
-				if (oe(r)) {
+				if (se(r)) {
 					if (1 < r.length) throw Error(i(93));
 					r = r[0];
 				}
@@ -2154,7 +2154,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function Cc(e, t, n, r, a, o) {
 		var s = 0;
 		if (typeof (r = e) == "function") bc(r) && (s = 1);
-		else if (typeof r == "string") s = r5(e, n, ue.current) ? 26 : e === "html" || e === "head" || e === "body" ? 27 : 5;
+		else if (typeof r == "string") s = r5(e, n, de.current) ? 26 : e === "html" || e === "head" || e === "body" ? 27 : 5;
 		else e: switch (r) {
 			case z: return e = yc(31, n, t, a), e.elementType = z, e.lanes = o, e;
 			case A: return wc(n.children, a, o, t);
@@ -2329,12 +2329,12 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function nu(e) {
 		bl === null ? bl = [e] : bl.push(e);
 	}
-	var ru = G(null), iu = null, au = null;
+	var ru = W(null), iu = null, au = null;
 	function ou(e, t, n) {
-		q(ru, t._currentValue), t._currentValue = n;
+		K(ru, t._currentValue), t._currentValue = n;
 	}
 	function su(e) {
-		e._currentValue = ru.current, K(ru);
+		e._currentValue = ru.current, G(ru);
 	}
 	function cu(e, t, n) {
 		for (; e !== null;) {
@@ -2392,7 +2392,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					var c = a.type;
 					ts(a.pendingProps.value, s.value) || (e === null ? e = [c] : e.push(c));
 				}
-			} else if (a === pe.current) {
+			} else if (a === me.current) {
 				if ((s = a.alternate) === null) throw Error(i(387));
 				s.memoizedState.memoizedState !== a.memoizedState.memoizedState && (e === null ? e = [_5] : e.push(_5));
 			}
@@ -2510,8 +2510,8 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			for (r.status = "rejected", r.reason = e, e = 0; e < n.length; e++) (0, n[e])(void 0);
 		}), r;
 	}
-	var rd = U.S;
-	U.S = function(e, t) {
+	var rd = H.S;
+	H.S = function(e, t) {
 		if (u2 = rt(), typeof t == "object" && t && typeof t.then == "function" && ed(e, t), Z !== null) for (var n = m3; n !== null;) Su(n, Z), n = n.next;
 		if ((n = e.types) !== null) {
 			for (var r = m3; r !== null;) Su(r, n), r = r.next;
@@ -2525,13 +2525,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		rd !== null && rd(e, t);
 	};
-	var id = G(null);
+	var id = W(null);
 	function ad() {
 		var e = id.current;
 		return e === null ? vy.pooledCache : e;
 	}
 	function od(e, t) {
-		t === null ? q(id, id.current) : q(id, t.pool);
+		t === null ? K(id, id.current) : K(id, t.pool);
 	}
 	function sd() {
 		var e = ad();
@@ -2644,7 +2644,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					case k: return t = el(t, e.mode, n), t.return = e, t;
 					case R: return t = md(t), f(e, t, n);
 				}
-				if (oe(t) || ie(t)) return t = wc(t, e.mode, n, null), t.return = e, t;
+				if (se(t) || ie(t)) return t = wc(t, e.mode, n, null), t.return = e, t;
 				if (typeof t.then == "function") return f(e, bd(t), n);
 				if (t.$$typeof === P) return f(e, mu(e, t), n);
 				Sd(e, t);
@@ -2660,7 +2660,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					case k: return n.key === i ? u(e, t, n, r) : null;
 					case R: return n = md(n), p(e, t, n, r);
 				}
-				if (oe(n) || ie(n)) return i === null ? d(e, t, n, r, null) : null;
+				if (se(n) || ie(n)) return i === null ? d(e, t, n, r, null) : null;
 				if (typeof n.then == "function") return p(e, t, bd(n), r);
 				if (n.$$typeof === P) return p(e, t, mu(e, n), r);
 				Sd(e, n);
@@ -2675,7 +2675,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					case k: return e = e.get(r.key === null ? n : r.key) || null, u(t, e, r, i);
 					case R: return r = md(r), m(e, t, n, r, i);
 				}
-				if (oe(r) || ie(r)) return e = e.get(n) || null, d(t, e, r, i, null);
+				if (se(r) || ie(r)) return e = e.get(n) || null, d(t, e, r, i, null);
 				if (typeof r.then == "function") return m(e, t, n, bd(r), i);
 				if (r.$$typeof === P) return m(e, t, n, mu(t, r), i);
 				Sd(t, r);
@@ -2765,7 +2765,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 						return s(e);
 					case R: return o = md(o), _(e, r, o, c);
 				}
-				if (oe(o)) return h(e, r, o, c);
+				if (se(o)) return h(e, r, o, c);
 				if (ie(o)) {
 					if (typeof (l = ie(o)) != "function") throw Error(i(150));
 					return o = l.call(o), g(e, r, o, c);
@@ -2937,39 +2937,39 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		var n = e.callbacks;
 		if (n !== null) for (e.callbacks = null, e = 0; e < n.length; e++) uf(n[e], t);
 	}
-	var ff = G(null), pf = G(0);
+	var ff = W(null), pf = W(0);
 	function mf(e, t) {
-		e = Ey, q(pf, e), q(ff, t), Ey = e | t.baseLanes;
+		e = Ey, K(pf, e), K(ff, t), Ey = e | t.baseLanes;
 	}
 	function hf() {
-		q(pf, Ey), q(ff, ff.current);
+		K(pf, Ey), K(ff, ff.current);
 	}
 	function gf() {
-		Ey = pf.current, K(ff), K(pf);
+		Ey = pf.current, G(ff), G(pf);
 	}
-	var _f = G(null), vf = null;
+	var _f = W(null), vf = null;
 	function yf(e) {
 		var t = e.alternate;
-		q(wf, wf.current & 1), q(_f, e), vf === null && (t === null || ff.current !== null || t.memoizedState !== null) && (vf = e);
+		K(wf, wf.current & 1), K(_f, e), vf === null && (t === null || ff.current !== null || t.memoizedState !== null) && (vf = e);
 	}
 	function bf(e) {
-		q(wf, wf.current), q(_f, e), vf === null && (vf = e);
+		K(wf, wf.current), K(_f, e), vf === null && (vf = e);
 	}
 	function xf(e) {
-		e.tag === 22 ? (q(wf, wf.current), q(_f, e), vf === null && (vf = e)) : Sf();
+		e.tag === 22 ? (K(wf, wf.current), K(_f, e), vf === null && (vf = e)) : Sf();
 	}
 	function Sf() {
-		q(wf, wf.current), q(_f, _f.current);
+		K(wf, wf.current), K(_f, _f.current);
 	}
 	function Cf(e) {
-		K(_f), vf === e && (vf = null), K(wf);
+		G(_f), vf === e && (vf = null), G(wf);
 	}
-	var wf = G(0);
+	var wf = W(0);
 	function Tf(e, t) {
-		q(_f, _f.current), q(wf, t);
+		K(_f, _f.current), K(wf, t);
 	}
 	function Ef(e) {
-		K(wf), K(_f), vf === e && (vf = null);
+		G(wf), G(_f), vf === e && (vf = null);
 	}
 	function ep(e) {
 		for (var t = e; t !== null;) {
@@ -3001,10 +3001,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return !0;
 	}
 	function mp(e, t, n, r, i, a) {
-		return tp = a, np = t, t.memoizedState = null, t.updateQueue = null, t.lanes = 0, U.H = e === null || e.memoizedState === null ? ig : ag, sp = !1, a = n(r, i), sp = !1, op && (a = gp(t, n, r, i)), hp(e), a;
+		return tp = a, np = t, t.memoizedState = null, t.updateQueue = null, t.lanes = 0, H.H = e === null || e.memoizedState === null ? ig : ag, sp = !1, a = n(r, i), sp = !1, op && (a = gp(t, n, r, i)), hp(e), a;
 	}
 	function hp(e) {
-		U.H = rg;
+		H.H = rg;
 		var t = rp !== null && rp.next !== null;
 		if (tp = 0, ip = rp = np = null, ap = !1, lp = 0, up = null, t) throw Error(i(300));
 		e === null || Sg || (e = e.dependencies) !== null && du(e) && (Sg = !0);
@@ -3018,12 +3018,12 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				var o = e.updateQueue;
 				o.lastEffect = null, o.events = null, o.stores = null, o.memoCache != null && (o.memoCache.index = 0);
 			}
-			U.H = og, o = t(n, r);
+			H.H = og, o = t(n, r);
 		} while (op);
 		return o;
 	}
 	function _p() {
-		var e = U.H, t = e.useState()[0];
+		var e = H.H, t = e.useState()[0];
 		return t = typeof t.then == "function" ? wp(t) : t, e = e.useState()[0], (rp === null ? null : rp.memoizedState) !== e && (np.flags |= 1024), t;
 	}
 	function vp() {
@@ -3082,7 +3082,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	}
 	function wp(e) {
 		var t = lp;
-		return lp += 1, up === null && (up = []), e = pd(up, e, t), t = np, (ip === null ? t.memoizedState : ip.next) === null && (t = t.alternate, U.H = t === null || t.memoizedState === null ? ig : ag), e;
+		return lp += 1, up === null && (up = []), e = pd(up, e, t), t = np, (ip === null ? t.memoizedState : ip.next) === null && (t = t.alternate, H.H = t === null || t.memoizedState === null ? ig : ag), e;
 	}
 	function Tp(e) {
 		if (typeof e == "object" && e) {
@@ -3269,21 +3269,21 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					o.listeners.push(e);
 				}
 			};
-			U.T === null ? o.isTransition = !1 : n(!0), r(o), (n = t.pending) === null ? (o.next = t.pending = o, pm(t, o)) : (o.next = n.next, t.pending = n.next = o);
+			H.T === null ? o.isTransition = !1 : n(!0), r(o), (n = t.pending) === null ? (o.next = t.pending = o, pm(t, o)) : (o.next = n.next, t.pending = n.next = o);
 		}
 	}
 	function pm(e, t) {
 		var n = t.action, r = t.payload, i = e.state;
 		if (t.isTransition) {
-			var a = U.T, o = {};
-			o.types = a === null ? null : a.types, U.T = o;
+			var a = H.T, o = {};
+			o.types = a === null ? null : a.types, H.T = o;
 			try {
-				var s = n(i, r), c = U.S;
+				var s = n(i, r), c = H.S;
 				c !== null && c(o, s), mm(e, t, s);
 			} catch (n) {
 				gm(e, t, n);
 			} finally {
-				a !== null && o.types !== null && (a.types = o.types), U.T = a;
+				a !== null && o.types !== null && (a.types = o.types), H.T = a;
 			}
 		} else try {
 			a = n(i, r), mm(e, t, a);
@@ -3491,12 +3491,12 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return ts(n, t) ? n : ff.current === null ? !(tp & 106) || tp & 0x40000000 && !(by & 261930) ? (Sg = !0, e.memoizedState = n) : (e = e4(), np.lanes |= e, t2 |= e, t) : (e = fh(e, n, r), ts(e, t) || (Sg = !0), e);
 	}
 	function mh(e, t, n, r, i) {
-		var a = W.p;
-		W.p = a !== 0 && 8 > a ? a : 8;
-		var o = U.T, s = {};
-		s.types = o === null ? null : o.types, U.T = s, Eh(e, !1, t, n);
+		var a = U.p;
+		U.p = a !== 0 && 8 > a ? a : 8;
+		var o = H.T, s = {};
+		s.types = o === null ? null : o.types, H.T = s, Eh(e, !1, t, n);
 		try {
-			var c = i(), l = U.S;
+			var c = i(), l = H.S;
 			l !== null && l(s, c), typeof c == "object" && c && typeof c.then == "function" ? Th(e, t, nd(c, r), E2(e)) : Th(e, t, r, E2(e));
 		} catch (n) {
 			Th(e, t, {
@@ -3505,13 +3505,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				reason: n
 			}, E2());
 		} finally {
-			W.p = a, o !== null && s.types !== null && (o.types = s.types), U.T = o;
+			U.p = a, o !== null && s.types !== null && (o.types = s.types), H.T = o;
 		}
 	}
 	function hh() {}
 	function gh(e, t, n, r) {
 		if (e.tag !== 5) throw Error(i(476));
-		mh(e, _h(e).queue, t, se, n === null ? hh : function() {
+		mh(e, _h(e).queue, t, ce, n === null ? hh : function() {
 			return vh(e), n(r);
 		});
 	}
@@ -3519,15 +3519,15 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		var t = e.memoizedState;
 		if (t !== null) return t;
 		t = {
-			memoizedState: se,
-			baseState: se,
+			memoizedState: ce,
+			baseState: ce,
 			baseQueue: null,
 			queue: {
 				pending: null,
 				lanes: 0,
 				dispatch: null,
 				lastRenderedReducer: em,
-				lastRenderedState: se
+				lastRenderedState: ce
 			},
 			next: null
 		};
@@ -4320,14 +4320,14 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function E_(e, t, n) {
 		switch (t.tag) {
 			case 3:
-				me(t, t.stateNode.containerInfo), ou(t, yu, e.memoizedState.cache), eu();
+				he(t, t.stateNode.containerInfo), ou(t, yu, e.memoizedState.cache), eu();
 				break;
 			case 27:
 			case 5:
-				ge(t);
+				_e(t);
 				break;
 			case 4:
-				me(t, t.stateNode.containerInfo);
+				he(t, t.stateNode.containerInfo);
 				break;
 			case 10:
 				ou(t, t.type, t.memoizedProps.value);
@@ -4387,7 +4387,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 								break e;
 							}
 						}
-						throw t = ae(e) || e, Error(i(306, t, ""));
+						throw t = oe(e) || e, Error(i(306, t, ""));
 					}
 				}
 				return t;
@@ -4395,7 +4395,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			case 1: return r = t.type, a = dg(r, t.pendingProps), c_(e, t, r, a, n);
 			case 3:
 				e: {
-					if (me(t, t.stateNode.containerInfo), e === null) throw Error(i(387));
+					if (he(t, t.stateNode.containerInfo), e === null) throw Error(i(387));
 					r = t.pendingProps;
 					var o = t.memoizedState;
 					a = o.element, tf(e, t), lf(t, r, null, n);
@@ -4424,12 +4424,12 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					t = t.child;
 				}
 				return t;
-			case 26: return a_(e, t), e === null ? (n = gx(t.type, null, t.pendingProps, null)) ? t.memoizedState = n : yl || (t.stateNode = sb(t.type, t.pendingProps, fe.current, t)) : t.memoizedState = gx(t.type, e.memoizedProps, t.pendingProps, e.memoizedState), null;
-			case 27: return ge(t), e === null && yl && (r = t.stateNode = sx(t.type, t.pendingProps, fe.current), _l = t, xl = !0, a = vl, gb(t.type) ? (rx = a, vl = nx(r.firstChild)) : vl = a), Cg(e, t, t.pendingProps.children, n), a_(e, t), e === null && (t.flags |= 4194304), t.child;
-			case 5: return e === null && yl && ((a = r = vl) && ((r = C8(r, t.type, t.pendingProps, xl)) === null ? a = !1 : (t.stateNode = r, _l = t, vl = nx(r.firstChild), xl = !1, a = !0)), a || Cl(t)), ge(t), a = t.type, o = t.pendingProps, s = e === null ? null : e.memoizedProps, r = o.children, cb(a, o) ? r = null : s !== null && cb(a, s) && (t.flags |= 32), t.memoizedState !== null && (a = mp(e, t, _p, null, null, n), _5._currentValue = a), a_(e, t), Cg(e, t, r, n), t.child;
+			case 26: return a_(e, t), e === null ? (n = gx(t.type, null, t.pendingProps, null)) ? t.memoizedState = n : yl || (t.stateNode = sb(t.type, t.pendingProps, pe.current, t)) : t.memoizedState = gx(t.type, e.memoizedProps, t.pendingProps, e.memoizedState), null;
+			case 27: return _e(t), e === null && yl && (r = t.stateNode = sx(t.type, t.pendingProps, pe.current), _l = t, xl = !0, a = vl, gb(t.type) ? (rx = a, vl = nx(r.firstChild)) : vl = a), Cg(e, t, t.pendingProps.children, n), a_(e, t), e === null && (t.flags |= 4194304), t.child;
+			case 5: return e === null && yl && ((a = r = vl) && ((r = C8(r, t.type, t.pendingProps, xl)) === null ? a = !1 : (t.stateNode = r, _l = t, vl = nx(r.firstChild), xl = !1, a = !0)), a || Cl(t)), _e(t), a = t.type, o = t.pendingProps, s = e === null ? null : e.memoizedProps, r = o.children, cb(a, o) ? r = null : s !== null && cb(a, s) && (t.flags |= 32), t.memoizedState !== null && (a = mp(e, t, _p, null, null, n), _5._currentValue = a), a_(e, t), Cg(e, t, r, n), t.child;
 			case 6: return e === null && yl && ((e = n = vl) && ((n = w8(n, t.pendingProps, xl)) === null ? e = !1 : (t.stateNode = n, _l = t, vl = null, e = !0)), e || Cl(t)), null;
 			case 13: return p_(e, t, n);
-			case 4: return me(t, t.stateNode.containerInfo), r = t.pendingProps, e === null ? t.child = wd(t, null, r, n) : Cg(e, t, r, n), t.child;
+			case 4: return he(t, t.stateNode.containerInfo), r = t.pendingProps, e === null ? t.child = wd(t, null, r, n) : Cg(e, t, r, n), t.child;
 			case 11: return wg(e, t, t.type, t.pendingProps, n);
 			case 7: return r = t.pendingProps, a_(e, t), Cg(e, t, r, n), t.child;
 			case 8:
@@ -4512,30 +4512,30 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			case 9:
 			case 14:
 			case 1: return o1(t), null;
-			case 3: return n = t.stateNode, r = null, e !== null && (r = e.memoizedState.cache), t.memoizedState.cache !== r && (t.flags |= 2048), su(yu), he(), n.pendingContext && (n.context = n.pendingContext, n.pendingContext = null), (e === null || e.child === null) && (El(t) ? t1(t) : e === null || e.memoizedState.isDehydrated && !(t.flags & 256) || (t.flags |= 1024, tu())), o1(t), null;
+			case 3: return n = t.stateNode, r = null, e !== null && (r = e.memoizedState.cache), t.memoizedState.cache !== r && (t.flags |= 2048), su(yu), ge(), n.pendingContext && (n.context = n.pendingContext, n.pendingContext = null), (e === null || e.child === null) && (El(t) ? t1(t) : e === null || e.memoizedState.isDehydrated && !(t.flags & 256) || (t.flags |= 1024, tu())), o1(t), null;
 			case 26:
 				var a = t.type, o = t.memoizedState;
 				return e === null ? (t1(t), o === null ? (o1(t), n1(t, a, null, r, n)) : (o1(t), r1(t, o))) : o ? o === e.memoizedState ? (o1(t), t.flags &= -16777217) : (t1(t), o1(t), r1(t, o)) : ((e = e.memoizedProps) !== r && t1(t), o1(t), n1(t, a, e, r, n)), null;
 			case 27:
-				if (_e(t), n = fe.current, a = t.type, e !== null && t.stateNode != null) e.memoizedProps !== r && t1(t);
+				if (ve(t), n = pe.current, a = t.type, e !== null && t.stateNode != null) e.memoizedProps !== r && t1(t);
 				else {
 					if (!r) {
 						if (t.stateNode === null) throw Error(i(166));
 						return o1(t), t.subtreeFlags &= -33554433, null;
 					}
-					e = ue.current, El(t) ? wl(t, e) : (e = sx(a, r, n), t.stateNode = e, t1(t));
+					e = de.current, El(t) ? wl(t, e) : (e = sx(a, r, n), t.stateNode = e, t1(t));
 				}
 				return o1(t), t.subtreeFlags &= -33554433, null;
 			case 5:
-				if (_e(t), a = t.type, e !== null && t.stateNode != null) e.memoizedProps !== r && t1(t);
+				if (ve(t), a = t.type, e !== null && t.stateNode != null) e.memoizedProps !== r && t1(t);
 				else {
 					if (!r) {
 						if (t.stateNode === null) throw Error(i(166));
 						return o1(t), t.subtreeFlags &= -33554433, null;
 					}
-					if (o = ue.current, El(t)) wl(t, o);
+					if (o = de.current, El(t)) wl(t, o);
 					else {
-						var s = ib(fe.current);
+						var s = ib(pe.current);
 						switch (o) {
 							case 1:
 								o = s.createElementNS("http://www.w3.org/2000/svg", a);
@@ -4593,7 +4593,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				if (e && t.stateNode != null) e.memoizedProps !== r && t1(t);
 				else {
 					if (typeof r != "string" && t.stateNode === null) throw Error(i(166));
-					if (e = fe.current, El(t)) {
+					if (e = pe.current, El(t)) {
 						if (e = t.stateNode, n = t.memoizedProps, r = null, (a = _l) !== null) switch (a.tag) {
 							case 27:
 							case 5: r = a.memoizedProps;
@@ -4629,7 +4629,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					if (!a) return t.flags & 256 ? (Cf(t), t) : (Cf(t), null);
 				}
 				return Cf(t), t.flags & 128 ? (t.lanes = n, t) : (n = r !== null, e = e !== null && e.memoizedState !== null, n && (r = t.child, a = null, r.alternate !== null && r.alternate.memoizedState !== null && r.alternate.memoizedState.cachePool !== null && (a = r.alternate.memoizedState.cachePool.pool), o = null, r.memoizedState !== null && r.memoizedState.cachePool !== null && (o = r.memoizedState.cachePool.pool), o !== a && (r.flags |= 2048)), n !== e && n && (t.child.flags |= 8192), i1(t, t.updateQueue), o1(t), null);
-			case 4: return he(), e === null && d6(t.stateNode.containerInfo), t.flags |= 67108864, o1(t), null;
+			case 4: return ge(), e === null && d6(t.stateNode.containerInfo), t.flags |= 67108864, o1(t), null;
 			case 10: return su(t.type), o1(t), null;
 			case 19:
 				if (Ef(t), (r = t.memoizedState) === null) return o1(t), null;
@@ -4665,11 +4665,11 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 						}
 						n = !0;
 					}
-					return r.rendering = e, r.tail = e.sibling, r.renderingStartTime = rt(), e.sibling = null, o = wf.current, o = a ? o & 1 | 2 : o & 1, r.tailMode === "visible" || r.tailMode === "collapsed" || !n || yl ? Tf(t, o) : (n = o, q(_f, t), q(wf, n), vf === null && (vf = t)), yl && fl(t, r.treeForkCount), e;
+					return r.rendering = e, r.tail = e.sibling, r.renderingStartTime = rt(), e.sibling = null, o = wf.current, o = a ? o & 1 | 2 : o & 1, r.tailMode === "visible" || r.tailMode === "collapsed" || !n || yl ? Tf(t, o) : (n = o, K(_f, t), K(wf, n), vf === null && (vf = t)), yl && fl(t, r.treeForkCount), e;
 				}
 				return o1(t), null;
 			case 22:
-			case 23: return Cf(t), gf(), r = t.memoizedState !== null, e === null ? r && (t.flags |= 8192) : e.memoizedState !== null !== r && (t.flags |= 8192), r ? n & 536870912 && !(t.flags & 128) && (o1(t), t.subtreeFlags & 6 && (t.flags |= 8192)) : o1(t), (n = t.updateQueue) !== null && i1(t, n.retryQueue), n = null, e !== null && e.memoizedState !== null && e.memoizedState.cachePool !== null && (n = e.memoizedState.cachePool.pool), r = null, t.memoizedState !== null && t.memoizedState.cachePool !== null && (r = t.memoizedState.cachePool.pool), r !== n && (t.flags |= 2048), e !== null && K(id), null;
+			case 23: return Cf(t), gf(), r = t.memoizedState !== null, e === null ? r && (t.flags |= 8192) : e.memoizedState !== null !== r && (t.flags |= 8192), r ? n & 536870912 && !(t.flags & 128) && (o1(t), t.subtreeFlags & 6 && (t.flags |= 8192)) : o1(t), (n = t.updateQueue) !== null && i1(t, n.retryQueue), n = null, e !== null && e.memoizedState !== null && e.memoizedState.cachePool !== null && (n = e.memoizedState.cachePool.pool), r = null, t.memoizedState !== null && t.memoizedState.cachePool !== null && (r = t.memoizedState.cachePool.pool), r !== n && (t.flags |= 2048), e !== null && G(id), null;
 			case 24: return n = null, e !== null && (n = e.memoizedState.cache), t.memoizedState.cache !== n && (t.flags |= 2048), su(yu), o1(t), null;
 			case 25: return null;
 			case 30: return t.flags |= 33554432, o1(t), null;
@@ -4679,10 +4679,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function c1(e, t) {
 		switch (hl(t), t.tag) {
 			case 1: return (e = t.flags) & 65536 ? (t.flags = e & -65537 | 128, t) : null;
-			case 3: return su(yu), he(), (e = t.flags) & 65536 && !(e & 128) ? (t.flags = e & -65537 | 128, t) : null;
+			case 3: return su(yu), ge(), (e = t.flags) & 65536 && !(e & 128) ? (t.flags = e & -65537 | 128, t) : null;
 			case 26:
 			case 27:
-			case 5: return _e(t), null;
+			case 5: return ve(t), null;
 			case 31:
 				if (t.memoizedState !== null) {
 					if (Cf(t), t.alternate === null) throw Error(i(340));
@@ -4696,10 +4696,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				}
 				return (e = t.flags) & 65536 ? (t.flags = e & -65537 | 128, t) : null;
 			case 19: return Ef(t), (e = t.flags) & 65536 ? (t.flags = e & -65537 | 128, (e = t.memoizedState) !== null && (e.rendering = null, e.tail = null), t.flags |= 4, t) : null;
-			case 4: return he(), null;
+			case 4: return ge(), null;
 			case 10: return su(t.type), null;
 			case 22:
-			case 23: return Cf(t), gf(), e !== null && K(id), (e = t.flags) & 65536 ? (t.flags = e & -65537 | 128, t) : null;
+			case 23: return Cf(t), gf(), e !== null && G(id), (e = t.flags) & 65536 ? (t.flags = e & -65537 | 128, t) : null;
 			case 24: return su(yu), null;
 			default: return null;
 		}
@@ -4707,15 +4707,15 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function l1(e, t) {
 		switch (hl(t), t.tag) {
 			case 3:
-				su(yu), he();
+				su(yu), ge();
 				break;
 			case 26:
 			case 27:
 			case 5:
-				_e(t);
+				ve(t);
 				break;
 			case 4:
-				he();
+				ge();
 				break;
 			case 31:
 				t.memoizedState !== null && Cf(t);
@@ -4731,7 +4731,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				break;
 			case 22:
 			case 23:
-				Cf(t), gf(), e !== null && K(id);
+				Cf(t), gf(), e !== null && G(id);
 				break;
 			case 24: su(yu);
 		}
@@ -5993,7 +5993,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 	}, gy = typeof WeakMap == "function" ? WeakMap : Map, _y = 0, vy = null, yy = null, by = 0, xy = 0, Sy = null, Cy = !1, wy = !1, Ty = !1, Ey = 0, e2 = 0, t2 = 0, n2 = 0, r2 = 0, i2 = 0, a2 = 0, o2 = null, s2 = null, c2 = !1, l2 = 0, u2 = 0, d2 = 1e400, f2 = null, p2 = null, m2 = 0, h2 = null, g2 = null, _2 = 0, v2 = 0, y2 = null, b2 = null, x2 = null, S2 = null, C2 = null, w2 = 0, T2 = null;
 	function E2() {
-		return _y & 2 && by !== 0 ? by & -by : U.T === null ? sn() : e6();
+		return _y & 2 && by !== 0 ? by & -by : H.T === null ? sn() : e6();
 	}
 	function e4() {
 		if (i2 === 0) {
@@ -6137,19 +6137,19 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return n !== -1 && (e.timeoutHandle = -1, db(n)), (n = e.cancelPendingCommit) !== null && (e.cancelPendingCommit = null, n()), _2 = 0, c4(), vy = e, yy = n = xc(e.current, null), by = t, xy = 0, Sy = null, Cy = !1, wy = xt(e, t), Ty = !1, a2 = i2 = r2 = n2 = t2 = e2 = 0, s2 = o2 = null, c2 = !1, Ey = St(e, t), dc(), n;
 	}
 	function u4(e, t) {
-		np = null, U.H = rg, t === cd || t === ud ? (t = gd(), xy = 3) : t === ld ? (t = gd(), xy = 4) : xy = t === xg ? 8 : typeof t == "object" && t && typeof t.then == "function" ? 6 : 1, Sy = t, yy === null && (e2 = 1, hg(e, nl(t, e.current)));
+		np = null, H.H = rg, t === cd || t === ud ? (t = gd(), xy = 3) : t === ld ? (t = gd(), xy = 4) : xy = t === xg ? 8 : typeof t == "object" && t && typeof t.then == "function" ? 6 : 1, Sy = t, yy === null && (e2 = 1, hg(e, nl(t, e.current)));
 	}
 	function d4() {
 		var e = _f.current;
 		return e === null ? !0 : (by & 4194048) === by ? vf === null : (by & 62914560) === by || by & 536870912 ? e === vf : !1;
 	}
 	function f4() {
-		var e = U.H;
-		return U.H = rg, e === null ? rg : e;
+		var e = H.H;
+		return H.H = rg, e === null ? rg : e;
 	}
 	function p4() {
-		var e = U.A;
-		return U.A = hy, e;
+		var e = H.A;
+		return H.A = hy, e;
 	}
 	function m4() {
 		e2 = 4, Cy || (by & 4194048) !== by && _f.current !== null || (wy = !0), !(t2 & 0x7ffffff) && !(n2 & 0x7ffffff) || vy === null || o4(vy, by, i2, !1);
@@ -6188,7 +6188,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				u4(e, t);
 			}
 		while (1);
-		return t && e.shellSuspendCounter++, au = iu = null, _y = r, U.H = i, U.A = a, yy === null && (vy = null, by = 0, dc()), o;
+		return t && e.shellSuspendCounter++, au = iu = null, _y = r, H.H = i, H.A = a, yy === null && (vy = null, by = 0, dc()), o;
 	}
 	function g4() {
 		for (; yy !== null;) y4(yy);
@@ -6261,7 +6261,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				u4(e, t);
 			}
 		while (1);
-		return au = iu = null, U.H = r, U.A = a, _y = n, yy === null ? (vy = null, by = 0, dc(), e2) : 0;
+		return au = iu = null, H.H = r, H.A = a, _y = n, yy === null ? (vy = null, by = 0, dc(), e2) : 0;
 	}
 	function v4() {
 		for (; yy !== null && !tt();) y4(yy);
@@ -6360,11 +6360,11 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}(Y, function() {
 			return o3(), null;
 		})) : (e.callbackNode = null, e.callbackPriority = 0), t0 = !1, r = !!(t.flags & 13878), t.subtreeFlags & 13878 || r) {
-			r = U.T, U.T = null, i = W.p, W.p = 2, a = _y, _y |= 4;
+			r = H.T, H.T = null, i = U.p, U.p = 2, a = _y, _y |= 4;
 			try {
 				rv(e, t, n);
 			} finally {
-				_y = a, W.p = i, U.T = r;
+				_y = a, U.p = i, H.T = r;
 			}
 		}
 		m2 = 1, t0 ? x2 = Eb(o, e.containerInfo, C2, t3, n3, e3, r3, o3, E4, null, null) : (t3(), n3(), r3());
@@ -6380,9 +6380,9 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			m2 = 0;
 			var e = h2, t = g2, n = _2, r = !!(t.flags & 13878);
 			if (t.subtreeFlags & 13878 || r) {
-				r = U.T, U.T = null;
-				var i = W.p;
-				W.p = 2;
+				r = H.T, H.T = null;
+				var i = U.p;
+				U.p = 2;
 				var a = _y;
 				_y |= 4;
 				try {
@@ -6417,7 +6417,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					}
 					T5 = !!nb, rb = nb = null;
 				} finally {
-					_y = a, W.p = i, U.T = r;
+					_y = a, U.p = i, H.T = r;
 				}
 			}
 			e.current = t, m2 = 2;
@@ -6428,15 +6428,15 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			m2 = 0;
 			var e = h2, t = g2, n = !!(t.flags & 8772);
 			if (t.subtreeFlags & 8772 || n) {
-				n = U.T, U.T = null;
-				var r = W.p;
-				W.p = 2;
+				n = H.T, H.T = null;
+				var r = U.p;
+				U.p = 2;
 				var i = _y;
 				_y |= 4;
 				try {
 					av(e, t.alternate, t);
 				} finally {
-					_y = i, W.p = r, U.T = n;
+					_y = i, U.p = r, H.T = n;
 				}
 			}
 			m2 = 3;
@@ -6452,14 +6452,14 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				dt.onCommitFiberRoot(ut, n, void 0, (n.current.flags & 128) == 128);
 			} catch {}
 			if (i !== null) {
-				n = U.T, a = W.p, W.p = 2, U.T = null;
+				n = H.T, a = U.p, U.p = 2, H.T = null;
 				try {
 					for (var o = t.onRecoverableError, s = 0; s < i.length; s++) {
 						var c = i[s];
 						o(c.value, { componentStack: c.stack });
 					}
 				} finally {
-					U.T = n, W.p = a;
+					H.T = n, U.p = a;
 				}
 			}
 			if (i = S2, o = C2, C2 = null, i !== null && (S2 = null, o === null && (o = []), e !== null)) for (c = 0; c < i.length; c++) (n = (0, i[c])(o)) !== void 0 && e.finished.finally(n);
@@ -6476,9 +6476,9 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		if (m2 !== 5) return !1;
 		var e = h2, t = v2;
 		v2 = 0;
-		var n = on(_2), r = U.T, a = W.p;
+		var n = on(_2), r = H.T, a = U.p;
 		try {
-			W.p = 32 > n ? 32 : n, U.T = null, n = y2, y2 = null;
+			U.p = 32 > n ? 32 : n, H.T = null, n = y2, y2 = null;
 			var o = h2, s = _2;
 			if (m2 = 0, g2 = h2 = null, _2 = 0, _y & 6) throw Error(i(331));
 			var c = _y;
@@ -6487,7 +6487,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			} catch {}
 			return !0;
 		} finally {
-			W.p = a, U.T = r, i3(e, t);
+			U.p = a, H.T = r, i3(e, t);
 		}
 	}
 	function s3(e, t, n) {
@@ -8131,8 +8131,8 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		return e.nodeType === 9 ? e : e.ownerDocument;
 	}
-	var px = W.d;
-	W.d = {
+	var px = U.d;
+	U.d = {
 		f: function() {
 			var e = px.f(), t = s4();
 			return e || t;
@@ -8285,7 +8285,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 	}
 	function gx(e, t, n, r) {
-		var a = (a = fe.current) ? fx(a) : null;
+		var a = (a = pe.current) ? fx(a) : null;
 		if (!a) throw Error(i(446));
 		switch (e) {
 			case "meta":
@@ -8538,8 +8538,8 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		$$typeof: P,
 		Provider: null,
 		Consumer: null,
-		_currentValue: se,
-		_currentValue2: se,
+		_currentValue: ce,
+		_currentValue2: ce,
 		_threadCount: 0
 	};
 	function v5(e, t, n, r, i, a, o, s, c) {
@@ -8582,23 +8582,23 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	}
 	var T5 = !0;
 	function E5(e, t, n, r) {
-		var i = U.T;
-		U.T = null;
-		var a = W.p;
+		var i = H.T;
+		H.T = null;
+		var a = U.p;
 		try {
-			W.p = 2, t7(e, t, n, r);
+			U.p = 2, t7(e, t, n, r);
 		} finally {
-			W.p = a, U.T = i;
+			U.p = a, H.T = i;
 		}
 	}
 	function e7(e, t, n, r) {
-		var i = U.T;
-		U.T = null;
-		var a = W.p;
+		var i = H.T;
+		H.T = null;
+		var a = U.p;
 		try {
-			W.p = 8, t7(e, t, n, r);
+			U.p = 8, t7(e, t, n, r);
 		} finally {
-			W.p = a, U.T = i;
+			U.p = a, H.T = i;
 		}
 	}
 	function t7(e, t, n, r) {
@@ -8942,7 +8942,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	};
 	var t9 = n.version;
 	if (t9 !== "19.3.1") throw Error(i(527, t9, "19.3.1"));
-	W.findDOMNode = function(e) {
+	U.findDOMNode = function(e) {
 		var t = e._reactInternals;
 		if (t === void 0) throw typeof e.render == "function" ? Error(i(188)) : (e = Object.keys(e).join(","), Error(i(268, e)));
 		return e = l(t), e = e === null ? null : u(e), e = e === null ? null : e.stateNode;
@@ -8951,7 +8951,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		bundleType: 0,
 		version: "19.3.1",
 		rendererPackageName: "react-dom",
-		currentDispatcherRef: U,
+		currentDispatcherRef: H,
 		reconcilerVersion: "19.3.1"
 	};
 	if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ < "u") {
@@ -9229,7 +9229,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 }], ["path", {
 	d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
 	key: "zix9uf"
-}]]), H = O("cpu", [
+}]]), ae = O("cpu", [
 	["path", {
 		d: "M12 20v2",
 		key: "1lh1kg"
@@ -9294,7 +9294,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		rx: "1",
 		key: "z9xiuo"
 	}]
-]), ae = O("credit-card", [["rect", {
+]), oe = O("credit-card", [["rect", {
 	width: "20",
 	height: "14",
 	x: "2",
@@ -9307,7 +9307,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	y1: "10",
 	y2: "10",
 	key: "1b3vmo"
-}]]), oe = O("delete", [
+}]]), se = O("delete", [
 	["path", {
 		d: "M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z",
 		key: "1yo7s0"
@@ -9320,7 +9320,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "m18 9-6 6",
 		key: "1fp51s"
 	}]
-]), U = O("download", [
+]), H = O("download", [
 	["path", {
 		d: "M12 15V3",
 		key: "m9g1x1"
@@ -9333,7 +9333,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "m7 10 5 5 5-5",
 		key: "brsn70"
 	}]
-]), W = O("door-open", [
+]), U = O("door-open", [
 	["path", {
 		d: "M11 20H2",
 		key: "nlcfvz"
@@ -9354,13 +9354,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "M22 20h-3",
 		key: "vhrsz"
 	}]
-]), se = O("droplets", [["path", {
+]), ce = O("droplets", [["path", {
 	d: "M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z",
 	key: "1ptgy4"
 }], ["path", {
 	d: "M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97",
 	key: "1sl1rz"
-}]]), ce = O("eye-off", [
+}]]), le = O("eye-off", [
 	["path", {
 		d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
 		key: "ct8e1f"
@@ -9377,7 +9377,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "m2 2 20 20",
 		key: "1ooewy"
 	}]
-]), le = O("eye", [["path", {
+]), ue = O("eye", [["path", {
 	d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
 	key: "1nclc0"
 }], ["circle", {
@@ -9385,7 +9385,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	cy: "12",
 	r: "3",
 	key: "1v7zrd"
-}]]), G = O("file-code-2", [
+}]]), W = O("file-code-2", [
 	["path", {
 		d: "M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4",
 		key: "1pf5j1"
@@ -9402,7 +9402,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "m9 18 3-3-3-3",
 		key: "112psh"
 	}]
-]), K = O("file-down", [
+]), G = O("file-down", [
 	["path", {
 		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
 		key: "1rqfz7"
@@ -9419,7 +9419,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "m9 15 3 3 3-3",
 		key: "1npd3o"
 	}]
-]), q = O("film", [
+]), K = O("film", [
 	["rect", {
 		width: "18",
 		height: "18",
@@ -9456,10 +9456,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "M17 16.5h4",
 		key: "go4c1d"
 	}]
-]), ue = O("flame", [["path", {
+]), de = O("flame", [["path", {
 	d: "M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4",
 	key: "1slcih"
-}]]), de = O("folder-archive", [
+}]]), fe = O("folder-archive", [
 	["circle", {
 		cx: "15",
 		cy: "19",
@@ -9478,10 +9478,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "M15 17v-2",
 		key: "1279jj"
 	}]
-]), fe = O("folder-open", [["path", {
+]), pe = O("folder-open", [["path", {
 	d: "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
 	key: "usdka0"
-}]]), pe = O("footprints", [
+}]]), me = O("footprints", [
 	["path", {
 		d: "M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z",
 		key: "1dudjm"
@@ -9498,7 +9498,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "M4 13h4",
 		key: "1bwh8b"
 	}]
-]), me = O("globe", [
+]), he = O("globe", [
 	["circle", {
 		cx: "12",
 		cy: "12",
@@ -9513,7 +9513,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "M2 12h20",
 		key: "9i4pu4"
 	}]
-]), he = O("hard-drive", [
+]), ge = O("hard-drive", [
 	["line", {
 		x1: "22",
 		x2: "2",
@@ -9539,7 +9539,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		y2: "16",
 		key: "1l4acy"
 	}]
-]), ge = O("image", [
+]), _e = O("image", [
 	["rect", {
 		width: "18",
 		height: "18",
@@ -9559,7 +9559,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",
 		key: "1xmnt7"
 	}]
-]), _e = O("key-round", [["path", {
+]), ve = O("key-round", [["path", {
 	d: "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
 	key: "1s6t7t"
 }], ["circle", {
@@ -9568,7 +9568,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	r: ".5",
 	fill: "currentColor",
 	key: "w0ekpg"
-}]]), ve = O("keyboard", [
+}]]), ye = O("keyboard", [
 	["path", {
 		d: "M10 8h.01",
 		key: "1r9ogq"
@@ -9609,7 +9609,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		rx: "2",
 		key: "18n3k1"
 	}]
-]), ye = O("layers", [
+]), be = O("layers", [
 	["path", {
 		d: "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
 		key: "zw3jo"
@@ -9622,7 +9622,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		d: "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
 		key: "kqbvx6"
 	}]
-]), be = O("layout-dashboard", [
+]), xe = O("layout-dashboard", [
 	["rect", {
 		width: "7",
 		height: "9",
@@ -9655,7 +9655,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		rx: "1",
 		key: "ldoo1y"
 	}]
-]), xe = O("link-2", [
+]), Se = O("link-2", [
 	["path", {
 		d: "M9 17H7A5 5 0 0 1 7 7h2",
 		key: "8i5ue5"
@@ -9671,10 +9671,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		y2: "12",
 		key: "1jonct"
 	}]
-]), Se = O("loader-circle", [["path", {
+]), Ce = O("loader-circle", [["path", {
 	d: "M21 12a9 9 0 1 1-6.219-8.56",
 	key: "13zald"
-}]]), Ce = O("lock", [["rect", {
+}]]), q = O("lock", [["rect", {
 	width: "18",
 	height: "11",
 	x: "3",
@@ -10493,7 +10493,14 @@ var ln = {
 		always24h: "24h/24",
 		modeConfigured: "Paramétré par mode",
 		reset: "Réinitialiser",
-		trigger: "Déclencher"
+		trigger: "Déclencher",
+		pushDisabled: "Push désactivé",
+		zoneAuthModalTitleArm: "Armer la zone « {zone} »",
+		zoneAuthModalTitleDisarm: "Désarmer la zone « {zone} »",
+		zoneAuthPinPlaceholder: "Code PIN (4-8 chiffres)",
+		zoneAuthRfidPlaceholder: "UID du badge RFID (ex: 04:A3:...)",
+		zoneAuthSubmit: "Valider",
+		zoneAuthRequired: "Veuillez saisir un code PIN ou un UID RFID."
 	},
 	keypad: {
 		title: "Clavier PIN & RFID",
@@ -10625,7 +10632,7 @@ var ln = {
 			push_sent: "Push Mobile"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Paramètres du système\",\"subtitle\":\"Centralisation des réglages : modes d’armement, capteurs, diffuseurs TTS & push, utilisateurs/RFID, caméras, sirènes et interface\",\"navAria\":\"Sections des paramètres\",\"tabs\":{\"modes\":\"Modes d’armement\",\"sensors\":\"Capteurs\",\"broadcasters\":\"Diffuseurs\",\"users\":\"Utilisateurs\",\"cameras\":\"Caméras & Sirènes\",\"storage\":\"Stockage\",\"zonesPersons\":\"Zones & Personnes\",\"logics\":\"Logiques\",\"interface\":\"Interface\"},\"modesSection\":{\"title\":\"Configuration des modes d’armement\",\"subtitle\":\"Définissez les temporisations, sirènes et règles d’activation par type de capteur pour les modes Présent, Absent et Nuit\",\"modeTitle\":\"Mode {label}\",\"activeIntrusion\":\"{active}/{total} capteurs intrus. actifs\",\"enabled\":\"Activé\",\"hidden\":\"Masqué\",\"exitDelaySec\":\"Délai sortie (s)\",\"entryDelaySec\":\"Délai entrée (s)\",\"sirenPolicy\":\"Politique des sirènes\",\"sirenAll\":\"Sirènes intérieure + extérieure\",\"sirenInterior\":\"Sirène intérieure uniquement\",\"sirenSilent\":\"Silencieux (Push & TTS uniquement)\",\"autoBypassOpen\":\"Contourner auto si fenêtre ouverte\",\"rulesByType\":\"Règles par type de capteur\",\"openings\":\"Ouvertures\",\"motions\":\"Mouvements\",\"tamperTech\":\"Sabotage & Technique\",\"instant24h\":\"Immédiat 24h/24\",\"ruleAriaOpening\":\"Règle ouvertures pour {label}\",\"ruleAriaMotion\":\"Règle mouvements pour {label}\",\"bulkOff\":\"Ignorer tous\",\"bulkDelayed\":\"Temporisé (tous)\",\"bulkInstant\":\"Immédiat (tous)\"},\"sensorsSection\":{\"title\":\"Paramétrage individuel par détecteur & Équipements\",\"subtitle\":\"Réglez le comportement exact de chaque capteur pour les modes Présent, Absent et Nuit (Ignoré, Temporisé ou Immédiat)\",\"polling\":\"Interrogation…\",\"pollNetwork\":\"Interroger le réseau\",\"addSensor\":\"Ajouter un capteur\",\"availableDetectors\":\"Détecteurs disponibles\",\"reachableCount\":\"{available}/{total} accessibles sur le réseau\",\"totalEquipments\":\"Équipements au total\",\"equipmentsBreakdown\":\"{sensors} capteurs · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batterie faible (< 10%)\",\"noLowBattery\":\"Aucun capteur sous 10%\",\"namePlaceholder\":\"Nom (ex: Fenêtre bureau)\",\"entityPlaceholder\":\"Entité HA (ex: binary_sensor...)\",\"roomPlaceholder\":\"Pièce (ex: Bureau)\",\"defaultRoom\":\"Maison\",\"catOpeningOption\":\"Capteur d’ouverture\",\"catMotionOption\":\"Capteur de mouvement\",\"catTamperOption\":\"Capteur de sabotage\",\"catTechnicalOption\":\"Capteur technique 24h/24\",\"techSmoke\":\"Détecteur de fumée\",\"techNoCo\":\"Monoxyde d’azote (NO/CO)\",\"techGas\":\"Détecteur de gaz\",\"techFlood\":\"Détecteur d’inondation\",\"configure3ModesHint\":\"Paramétrez les 3 modes ci-dessous\",\"selectTypeLabel\":\"Type de capteur\",\"selectHaSensorLabel\":\"Capteur disponible dans Home Assistant\",\"loadingHaSensors\":\"Chargement des capteurs Home Assistant…\",\"noHaSensorsForType\":\"Aucun capteur disponible dans Home Assistant pour ce type\",\"techSubtypeLabel\":\"Sous-type technique\",\"cancelAddSensor\":\"Annuler\",\"saveSensor\":\"Enregistrer le capteur\",\"categories\":{\"opening\":\"Ouverture\",\"motion\":\"Mouvement\",\"tamper\":\"Sabotage\",\"technical\":\"Technique 24h\"},\"searchPlaceholder\":\"Rechercher capteur, pièce ou entité…\",\"empty\":\"Aucun capteur ne correspond à votre recherche.\",\"triggered\":\"DÉCLENCHÉ\",\"bypassed\":\"Contourné\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Cliquer pour tester/basculer l’accessibilité réseau\",\"networkReachable\":\"Accessible réseau\",\"networkUnreachable\":\"Inaccessible réseau\",\"batteryPct\":\"Batterie {pct}%\",\"lastPolled\":\"Dernière interrogation :\",\"unknown\":\"Inconnue\",\"active24hInstant\":\"Actif 24h/24 · Déclenchement immédiat\",\"sensorModeAria\":\"{name} en mode {label}\",\"behaviors\":{\"off\":\"Ignoré\",\"delayed\":\"Temporisé\",\"instant\":\"Immédiat\"},\"closeNormal\":\"Fermer / Normal\",\"simulate\":\"Simuler\",\"reintegrate\":\"Réintégrer\",\"bypass\":\"Contourner\",\"deleteAria\":\"Supprimer {name}\",\"physicalKeypadsTitle\":\"Claviers Physiques\",\"physicalKeypadsSubtitle\":\"Activez et sélectionnez les claviers physiques déportés déclarés dans Home Assistant\",\"noKeypadsAvailable\":\"Aucun clavier physique détecté dans Home Assistant\",\"addKeypadOption\":\"Ajouter un clavier physique…\",\"keypadCustomPlaceholder\":\"Entité manuelle (ex : alarm_control_panel.clavier_entree)\",\"noKeypadsSelected\":\"Aucun clavier physique sélectionné\"},\"broadcastersSection\":{\"title\":\"Notifications Mobile App\",\"subtitle\":\"Alertes temps réel via notify.mobile_app ou script personnalisé Home Assistant\",\"pushAllowed\":\"Push autorisé\",\"pushBlocked\":\"Push bloqué\",\"pushInactive\":\"Push non activé\",\"globalExitDelay\":\"Délai de sortie (armement)\",\"globalEntryDelay\":\"Délai d’entrée (porte principale)\",\"browserStatusLabel\":\"Statut notifications navigateur / PWA\",\"statusGranted\":\"Autorisées\",\"statusDenied\":\"Bloquées\",\"statusDefault\":\"Non demandées\",\"pushActiveBtn\":\"Notifications Push actives\",\"allowPushBtn\":\"Autoriser Push Mobile\",\"pushMobileOn\":\"notify.mobile_app : Activé\",\"pushMobileOff\":\"notify.mobile_app : Désactivé\",\"permissionDeniedNote\":\"Permission navigateur refusée — autorisez les notifications dans les réglages du navigateur.\",\"permissionGrantedNote\":\"Notifications navigateur autorisées et actives.\",\"pushChannelActivatedNote\":\"Canal Push activé pour l’alerte sous contrainte.\",\"duressAlertHint\":\"Paramétrage des alertes en cas de désactivation sous contrainte\",\"testPushBtn\":\"Envoyer notification test\",\"voiceOnBtn\":\"Synthèse vocale navigateur activée\",\"voiceOffBtn\":\"Synthèse vocale navigateur coupée\",\"mobileAppLabel\":\"Périphériques « Application mobile » (notify.mobile_app)\",\"mobileAppHint\":\"Sélectionnez les appareils Home Assistant de l’intégration Application mobile qui recevront les alertes\",\"addMobileAppOption\":\"Ajouter un périphérique mobile…\",\"noMobileAppSelected\":\"Aucun périphérique sélectionné (aucun envoi ciblé)\",\"noMobileAppAvailable\":\"Aucun périphérique Application mobile (notify.mobile_app) détecté\",\"mobileAppCustomPlaceholder\":\"Service manuel (ex : notify.mobile_app_iphone)\",\"addCustomBtn\":\"Ajouter\",\"mobileAppInvalidService\":\"Format attendu : notify.mobile_app_nom_du_périphérique\",\"mobileAppTestSent\":\"Notification de test envoyée via notify.mobile_app.\",\"mobileAppTestError\":\"Impossible d’envoyer la notification de test.\",\"refreshDevices\":\"Actualiser\",\"pushModeLabel\":\"Mode de notification push mobile\",\"pushModeDefault\":\"Notification par défaut\",\"pushModeDefaultHint\":\"Envoie une notification standard via notify.mobile_app sans paramètres personnalisés.\",\"pushModeCustomScript\":\"Script personnalisé de notification\",\"pushModeCustomScriptHint\":\"Exécute un script Home Assistant choisi pour envoyer vos alertes.\",\"customScriptSelectLabel\":\"Script Home Assistant\",\"customScriptPlaceholder\":\"Sélectionnez un script…\",\"noScriptsAvailable\":\"Aucun script Home Assistant détecté\",\"customScriptNoParams\":\"Ce script ne demande aucun paramètre.\",\"customScriptConfigureBtn\":\"Configurer les paramètres\",\"customScriptParamsTitle\":\"Paramètres du script\",\"customScriptParamsSubtitle\":\"Renseignez les paramètres attendus par ce script.\",\"customScriptAutoMessageNote\":\"Le message d’alerte est rempli automatiquement à partir des règles d’annonces automatiques définies dans cet onglet.\",\"customScriptNoSpeakers\":\"Aucune enceinte configurée dans « Hauts-parleurs Connectés »\",\"customScriptSaveBtn\":\"Enregistrer\",\"customScriptCancelBtn\":\"Annuler\",\"customScriptTestSent\":\"Test envoyé via le script personnalisé.\"},\"usersSection\":{\"pinTitle\":\"Codes PIN utilisateurs\",\"pinSubtitle\":\"Codes personnels pour armer et désarmer depuis le clavier ou mobile\",\"namePlaceholder\":\"Nom\",\"pinPlaceholder\":\"PIN (4-8 ch.)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Résident\",\"invite\":\"Invité\"},\"addPin\":\"Ajouter PIN\",\"editPin\":\"Modifier le code PIN\",\"roleLabel\":\"Rôle\",\"codePrefix\":\"Code {code}\",\"active\":\"Actif\",\"disabled\":\"Désactivé\",\"suspend\":\"Suspendre\",\"activate\":\"Activer\",\"editAria\":\"Modifier {name}\",\"deleteAria\":\"Supprimer {name}\",\"rfidTitle\":\"Badges & Tags RFID / NFC\",\"rfidSubtitle\":\"Identifiants UID compatibles lecteur ESPHome PN532, Zigbee et NFC mobile\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Libellé badge\",\"holderPlaceholder\":\"Porteur\",\"rfidModeLabel\":\"Mode cible\",\"enrollBadge\":\"Enrôler badge\",\"scansCount\":\"{count} lectures\",\"authorized\":\"Autorisé\",\"revoked\":\"Révoqué\",\"revoke\":\"Révoquer\",\"authorize\":\"Autoriser\",\"duressTitle\":\"Code de désactivation sous contrainte\",\"duressSubtitle\":\"Permet de désarmer l’alarme normalement en apparence tout en déclenchant une alerte silencieuse\",\"duressEnabled\":\"Activé\",\"duressDisabled\":\"Désactivé\",\"duressCodeLabel\":\"Code PIN sous contrainte (4 à 8 chiffres, distinct des codes utilisateurs)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Enregistrer le code\",\"duressAlertMovedHint\":\"Le paramétrage des canaux d’alerte (Notification push, autres) est disponible dans l’onglet Diffuseurs.\",\"duressActionsTitle\":\"Actions exécutées lors de la saisie de ce code :\",\"duressActionDisarm\":\"Désactivation immédiate et silencieuse de l’alarme (sans annonce TTS)\",\"duressActionAlert\":\"Envoi d’une alerte selon les canaux configurés dans Diffuseurs\",\"alertConfigTitle\":\"Paramétrage de l’alerte\",\"alertPushTitle\":\"Notification push\",\"alertPushDesc\":\"Envoie immédiatement une notification critique via notify.mobile_app sur les périphériques sélectionnés\",\"alertOtherTitle\":\"Autres (non défini pour le moment)\",\"alertOtherDesc\":\"Canal complémentaire réservé (ex : télésurveillance, SMS ou webhook externe)\",\"alertOtherPlaceholder\":\"Précision optionnelle (ex : à définir ultérieurement)\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"Stockage des enregistrements\",\"subtitle\":\"Configurez les emplacements où les vidéos des caméras seront enregistrées et transférées en cas de déclenchement de l’alarme (jusqu’au désarmement).\",\"saveBtn\":\"Enregistrer\",\"saved\":\"Enregistré\",\"localTitle\":\"Local\",\"localDesc\":\"Enregistrement dans un dossier local de Home Assistant\",\"localFolderLabel\":\"Dossier local Home Assistant\",\"localFolderHint\":\"Les vidéos (.mp4) et captures (.jpg) sont écrites dans ce répertoire pendant toute la durée de l’alerte.\",\"maxFilesLabel\":\"Max fichiers\",\"maxSizeMbLabel\":\"Max stockage (Mo)\",\"maxTriggerMinutesLabel\":\"Durée max (min)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"Stockage réseau distant via le protocole WebDAV\",\"webdavUrlLabel\":\"URL du serveur WebDAV\",\"remoteFolderLabel\":\"Dossier distant de sauvegarde\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"Stockage réseau distant via le protocole FTP\",\"ftpHostLabel\":\"URL / Serveur FTP\",\"ftpPortLabel\":\"Port\",\"ftpFolderLabel\":\"Répertoire distant\",\"usernameLabel\":\"Identifiant\",\"passwordLabel\":\"Mot de passe\",\"passwordSavedPlaceholder\":\"•••••• (enregistré — laisser vide pour conserver)\",\"testWebdavBtn\":\"Tester la connexion WebDAV\",\"testFtpBtn\":\"Tester la connexion FTP\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Partage réseau Windows / NAS / Samba (SMB/CIFS)\",\"sambaHostLabel\":\"Serveur / IP Samba\",\"sambaPortLabel\":\"Port\",\"sambaShareLabel\":\"Nom du partage\",\"sambaDomainLabel\":\"Domaine / Workgroup (optionnel)\",\"testSambaBtn\":\"Tester la connexion Samba\",\"verifySslLabel\":\"Vérifier SSL\",\"nextcloudHint\":\"Nextcloud : saisissez l’URL racine (ex. https://cloud.exemple.fr) ou l’endpoint complet (/remote.php/dav/files/<identifiant>/). En cas de 2FA, utilisez un mot de passe d’application.\",\"activeSummary\":\"{active}/{total} actifs\",\"statusActive\":\"Actif\",\"statusInactive\":\"Inactif\",\"notConfigured\":\"Non configuré\",\"testSuccess\":\"Connexion réussie !\",\"testError\":\"Échec de la connexion.\",\"multiDestNote\":\"Si plusieurs emplacements de stockage sont activés, les enregistrements vidéo et captures effectués lors d’un déclenchement d’alarme sont envoyés automatiquement sur chacun d’eux jusqu’au désarmement.\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zones\",\"zonesSubtitle\":\"Sélectionnez la zone domicile et les zones surveillées par la géolocalisation\",\"homeZoneLabel\":\"Zone domicile de référence\",\"monitoredZonesLabel\":\"Zones sélectionnées pour le suivi\",\"addZoneOption\":\"Ajouter une zone…\",\"noZonesSelected\":\"Aucune zone sélectionnée\",\"personsTitle\":\"Personnes\",\"personsSubtitle\":\"Sélectionnez les personnes prises en compte pour l’armement et le désarmement géolocalisés\",\"personHome\":\"À la maison\",\"personAway\":\"Absent\",\"simHome\":\"Simuler Présent\",\"simAway\":\"Simuler Absent\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportements & détections\",\"behaviorsSubtitle\":\"Règles de confirmation multi-capteurs et gestion des détecteurs ouverts à l’armement\",\"intrusionConfirmTitle\":\"Confirmation d’intrusion\",\"intrusionConfirmDesc\":\"L’alarme se déclenche uniquement si au moins 2 capteurs distincts sont activés dans le délai configuré\",\"intrusionDelayLabel\":\"Délai de confirmation d’intrusion\",\"secondsUnit\":\"secondes\",\"applyBtn\":\"Appliquer\",\"bypassTitle\":\"Contournement\",\"bypassDesc\":\"Autoriser l’armement même si un capteur d’ouverture ou de mouvement est resté ouvert\",\"geoTitle\":\"Géolocalisation\",\"geoSubtitle\":\"Automatisation de l’armement et du désarmement selon la position des personnes sélectionnées\",\"geoAutoArmTitle\":\"Armement Automatique Géolocalisé\",\"geoAutoArmDesc\":\"Arme automatiquement l’alarme lorsque toutes les personnes sélectionnées ont quitté la zone de la maison\",\"geoDistanceLabel\":\"Distance pour rappel\",\"metersUnit\":\"mètres\",\"geoAutoDisarmTitle\":\"Désarmement Automatique Géolocalisé\",\"geoAutoDisarmDesc\":\"Désarme automatiquement l’alarme dès qu’une des personnes sélectionnées s’approche de la zone définie, uniquement lorsque l’alarme est armée en mode Absent (aucun désarmement si armée en mode Présent ou Nuit). Après 5 min de présence dans la zone, l’alarme s’active automatiquement en mode Présent.\",\"scheduleTitle\":\"Planification\",\"scheduleSubtitle\":\"Planifiez une ou plusieurs plages d’armement et de désarmement automatique pour chaque mode (ex. semaine et week-end)\",\"scheduleAddBtn\":\"Ajouter\",\"scheduleItemTitle\":\"Planification {index}\",\"scheduleDeleteAria\":\"Supprimer la planification {index}\",\"scheduleEmpty\":\"Aucune planification configurée pour ce mode.\",\"scheduleArmTime\":\"Heure d’armement\",\"scheduleDisarmTime\":\"Heure de désarmement\",\"scheduleDaysLabel\":\"Jours actifs\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mer\",\"thu\":\"Jeu\",\"fri\":\"Ven\",\"sat\":\"Sam\",\"sun\":\"Dim\"},\"geoLeaveNotifyTitle\":\"Notification de sortie de zone (alarme désarmée)\",\"geoLeaveNotifyDesc\":\"Envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme n’est pas armée.\",\"triggerActionsTitle\":\"Actions automatiques\",\"triggerActionsSubtitle\":\"Lancez une automatisation ou un script Home Assistant selon l’évènement, la zone et le mode d’armement.\",\"triggerActionsPlaceholder\":\"Choisir une automatisation ou un script Home Assistant…\",\"triggerActionsNoOptions\":\"Aucune automatisation ni script disponible.\",\"triggerActionsAddBtn\":\"Ajouter\",\"triggerActionsEmpty\":\"Aucune action configurée.\",\"triggerActionsTypeAutomation\":\"Automatisation\",\"triggerActionsTypeScript\":\"Script\",\"triggerActionsTestBtn\":\"Tester\",\"triggerActionsDeleteAria\":\"Supprimer l’action {name}\",\"triggerActionsEventLabel\":\"Évènement\",\"triggerActionsZonesLabel\":\"Zones\",\"triggerActionsModesLabel\":\"Modes\",\"triggerActionsAllZones\":\"Toutes les zones\",\"triggerActionsAllModes\":\"Tous les modes\",\"triggerActionsGlobalZone\":\"Global\",\"triggerActionsEvents\":{\"armed\":\"Alarme activée\",\"disarmed\":\"Alarme désactivée\",\"triggered\":\"Alarme déclenchée\",\"trigger_cleared\":\"Alarme n’est plus déclenchée\",\"arm_failed\":\"Armement impossible\",\"exit_delay\":\"Délai de sortie activé\",\"entry_delay\":\"Délai d’entrée activé\"},\"customZonesTitle\":\"Zones d’alarme personnalisées\",\"customZonesHint\":\"Créez librement vos zones d’alarme (indépendantes des zones Home Assistant). Assignez ensuite vos capteurs dans Paramètres → Capteurs.\",\"addZonePlaceholder\":\"Nom de la zone (ex. Maison, Garage, Jardin…)\",\"addZoneBtn\":\"Ajouter une zone\",\"renameZoneAria\":\"Renommer la zone\",\"deleteZoneAria\":\"Supprimer la zone {name}\",\"sensorZoneLabel\":\"Zone\",\"unassignedZone\":\"Aucune zone (Global)\",\"zonesPanelTitle\":\"Zones d’alarme\",\"originZoneBadge\":\"Zone d’origine : {zone}\",\"armZoneBtn\":\"Armer\",\"disarmZoneBtn\":\"Désarmer\",\"zoneSensorsCount\":\"{count} capteur(s)\"},\"interfaceSection\":{\"title\":\"Préférences d’interface & Langue\",\"subtitle\":\"Choisissez la langue d’affichage de l’application, des libellés système et du retour vocal navigateur\",\"activeLanguageLabel\":\"Langue active\",\"languagesHeading\":\"Langues disponibles\",\"currentBadge\":\"Sélectionnée\",\"selectButton\":\"Choisir\",\"ttsHint\":\"La synthèse vocale du navigateur s’adapte automatiquement à la langue sélectionnée.\",\"haHint\":\"Les fichiers de traduction multilingues sont disponibles dans le dossier translations du composant.\"},\"guestsSection\":{\"title\":\"Invités\",\"subtitle\":\"Créez des codes PIN temporaires limités à une plage de dates, d’horaires et de jours. Les codes expirés sont supprimés automatiquement.\",\"addGuest\":\"Ajouter un invité\",\"editGuest\":\"Modifier l’invité\",\"alertRecipientsLabel\":\"Personnes à notifier en cas d’utilisation hors période\",\"alertRecipientsHint\":\"Sélectionnez les appareils mobiles (notify.mobile_app) recevant une alerte si un code invité est utilisé en dehors de sa plage autorisée.\",\"addRecipientOption\":\"Ajouter un destinataire…\",\"noRecipientsAvailable\":\"Aucun périphérique mobile disponible\",\"noRecipientsSelected\":\"Aucun destinataire spécifique sélectionné (les notifications utiliseront les appareils configurés dans Diffuseurs).\",\"emptyList\":\"Aucun code invité configuré pour le moment.\",\"oneTimeBadge\":\"Usage unique\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Valide du {from} au {to}\",\"nameLabel\":\"Nom\",\"namePlaceholder\":\"Ex : Julie (Baby sitter)\",\"pinLabel\":\"Code PIN\",\"pinKeepPlaceholder\":\"Laisser vide pour conserver\",\"categoryLabel\":\"Catégorie\",\"categories\":{\"friend\":\"Ami\",\"cleaner\":\"Aide ménagère\",\"babysitter\":\"Baby sitter\",\"works\":\"Travaux\",\"family\":\"Famille\"},\"deleteAfterFirstDisarm\":\"Détruire le code après le 1er désarmement de l’alarme\",\"dateRangeLabel\":\"Plage de dates de validité\",\"validFromLabel\":\"Valide du\",\"validToLabel\":\"Au\",\"timeRangeLabel\":\"Plage horaire autorisée\",\"timeFromLabel\":\"De\",\"timeToLabel\":\"À\",\"timeRangeHint\":\"Laissez vide pour autoriser 24h/24.\",\"daysLabel\":\"Jours de la semaine\",\"errNameRequired\":\"Veuillez saisir le nom de l’invité.\",\"errPinInvalid\":\"Le code PIN doit contenir entre 4 et 8 chiffres.\",\"errDateRange\":\"La date de fin doit être postérieure ou égale à la date de début.\",\"errDaysRequired\":\"Veuillez sélectionner au moins un jour de la semaine.\"},\"broadcastersTab\":{\"title\":\"Diffuseurs & notifications\",\"subtitle\":\"Configurez vos enceintes connectées pour les annonces vocales TTS ainsi que vos canaux de notifications mobiles.\"},\"usersTab\":{\"title\":\"Utilisateurs & accès\",\"subtitle\":\"Gérez les codes PIN des résidents et invités, les badges RFID/NFC et le code de désarmement sous contrainte.\"},\"zonesTab\":{\"title\":\"Zones & personnes\",\"subtitle\":\"Définissez la zone du domicile et les personnes suivies par Home Assistant pour la détection de présence.\"},\"logicsTab\":{\"title\":\"Logiques & planification\",\"subtitle\":\"Ajustez les règles de détection, les automatismes de géolocalisation et les horaires d’armement/désarmement par mode.\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Paramètres du système\",\"subtitle\":\"Centralisation des réglages : modes d’armement, capteurs, diffuseurs TTS & push, utilisateurs/RFID, caméras, sirènes et interface\",\"navAria\":\"Sections des paramètres\",\"tabs\":{\"modes\":\"Modes d’armement\",\"sensors\":\"Capteurs\",\"broadcasters\":\"Diffuseurs\",\"users\":\"Utilisateurs\",\"cameras\":\"Caméras & Sirènes\",\"storage\":\"Stockage\",\"zonesPersons\":\"Zones & Personnes\",\"logics\":\"Logiques\",\"interface\":\"Interface\"},\"modesSection\":{\"title\":\"Configuration des modes d’armement\",\"subtitle\":\"Définissez les temporisations, sirènes et règles d’activation par type de capteur pour les modes Présent, Absent et Nuit\",\"modeTitle\":\"Mode {label}\",\"activeIntrusion\":\"{active}/{total} capteurs intrus. actifs\",\"enabled\":\"Activé\",\"hidden\":\"Masqué\",\"exitDelaySec\":\"Délai sortie (s)\",\"entryDelaySec\":\"Délai entrée (s)\",\"sirenPolicy\":\"Politique des sirènes\",\"sirenAll\":\"Sirènes intérieure + extérieure\",\"sirenInterior\":\"Sirène intérieure uniquement\",\"sirenSilent\":\"Silencieux (Push & TTS uniquement)\",\"autoBypassOpen\":\"Contourner auto si fenêtre ouverte\",\"rulesByType\":\"Règles par type de capteur\",\"openings\":\"Ouvertures\",\"motions\":\"Mouvements\",\"tamperTech\":\"Sabotage & Technique\",\"instant24h\":\"Immédiat 24h/24\",\"ruleAriaOpening\":\"Règle ouvertures pour {label}\",\"ruleAriaMotion\":\"Règle mouvements pour {label}\",\"bulkOff\":\"Ignorer tous\",\"bulkDelayed\":\"Temporisé (tous)\",\"bulkInstant\":\"Immédiat (tous)\"},\"sensorsSection\":{\"title\":\"Paramétrage individuel par détecteur & Équipements\",\"subtitle\":\"Réglez le comportement exact de chaque capteur pour les modes Présent, Absent et Nuit (Ignoré, Temporisé ou Immédiat)\",\"polling\":\"Interrogation…\",\"pollNetwork\":\"Interroger le réseau\",\"addSensor\":\"Ajouter un capteur\",\"availableDetectors\":\"Détecteurs disponibles\",\"reachableCount\":\"{available}/{total} accessibles sur le réseau\",\"totalEquipments\":\"Équipements au total\",\"equipmentsBreakdown\":\"{sensors} capteurs · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batterie faible (< 10%)\",\"noLowBattery\":\"Aucun capteur sous 10%\",\"namePlaceholder\":\"Nom (ex: Fenêtre bureau)\",\"entityPlaceholder\":\"Entité HA (ex: binary_sensor...)\",\"roomPlaceholder\":\"Pièce (ex: Bureau)\",\"defaultRoom\":\"Maison\",\"catOpeningOption\":\"Capteur d’ouverture\",\"catMotionOption\":\"Capteur de mouvement\",\"catTamperOption\":\"Capteur de sabotage\",\"catTechnicalOption\":\"Capteur technique 24h/24\",\"techSmoke\":\"Détecteur de fumée\",\"techNoCo\":\"Monoxyde d’azote (NO/CO)\",\"techGas\":\"Détecteur de gaz\",\"techFlood\":\"Détecteur d’inondation\",\"configure3ModesHint\":\"Paramétrez les 3 modes ci-dessous\",\"selectTypeLabel\":\"Type de capteur\",\"selectHaSensorLabel\":\"Capteur disponible dans Home Assistant\",\"loadingHaSensors\":\"Chargement des capteurs Home Assistant…\",\"noHaSensorsForType\":\"Aucun capteur disponible dans Home Assistant pour ce type\",\"techSubtypeLabel\":\"Sous-type technique\",\"cancelAddSensor\":\"Annuler\",\"saveSensor\":\"Enregistrer le capteur\",\"categories\":{\"opening\":\"Ouverture\",\"motion\":\"Mouvement\",\"tamper\":\"Sabotage\",\"technical\":\"Technique 24h\"},\"searchPlaceholder\":\"Rechercher capteur, pièce ou entité…\",\"empty\":\"Aucun capteur ne correspond à votre recherche.\",\"triggered\":\"DÉCLENCHÉ\",\"bypassed\":\"Contourné\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Cliquer pour tester/basculer l’accessibilité réseau\",\"networkReachable\":\"Accessible réseau\",\"networkUnreachable\":\"Inaccessible réseau\",\"batteryPct\":\"Batterie {pct}%\",\"lastPolled\":\"Dernière interrogation :\",\"unknown\":\"Inconnue\",\"active24hInstant\":\"Actif 24h/24 · Déclenchement immédiat\",\"sensorModeAria\":\"{name} en mode {label}\",\"behaviors\":{\"off\":\"Ignoré\",\"delayed\":\"Temporisé\",\"instant\":\"Immédiat\"},\"closeNormal\":\"Fermer / Normal\",\"simulate\":\"Simuler\",\"reintegrate\":\"Réintégrer\",\"bypass\":\"Contourner\",\"deleteAria\":\"Supprimer {name}\",\"physicalKeypadsTitle\":\"Claviers Physiques\",\"physicalKeypadsSubtitle\":\"Activez et sélectionnez les claviers physiques déportés déclarés dans Home Assistant\",\"noKeypadsAvailable\":\"Aucun clavier physique détecté dans Home Assistant\",\"addKeypadOption\":\"Ajouter un clavier physique…\",\"keypadCustomPlaceholder\":\"Entité manuelle (ex : alarm_control_panel.clavier_entree)\",\"noKeypadsSelected\":\"Aucun clavier physique sélectionné\"},\"broadcastersSection\":{\"title\":\"Notifications Mobile App\",\"subtitle\":\"Alertes temps réel via notify.mobile_app ou script personnalisé Home Assistant\",\"pushAllowed\":\"Push autorisé\",\"pushBlocked\":\"Push bloqué\",\"pushInactive\":\"Push non activé\",\"globalExitDelay\":\"Délai de sortie (armement)\",\"globalEntryDelay\":\"Délai d’entrée (porte principale)\",\"browserStatusLabel\":\"Statut notifications navigateur / PWA\",\"statusGranted\":\"Autorisées\",\"statusDenied\":\"Bloquées\",\"statusDefault\":\"Non demandées\",\"pushActiveBtn\":\"Notifications Push actives\",\"allowPushBtn\":\"Autoriser Push Mobile\",\"pushMobileOn\":\"notify.mobile_app : Activé\",\"pushMobileOff\":\"notify.mobile_app : Désactivé\",\"permissionDeniedNote\":\"Permission navigateur refusée — autorisez les notifications dans les réglages du navigateur.\",\"permissionGrantedNote\":\"Notifications navigateur autorisées et actives.\",\"pushChannelActivatedNote\":\"Canal Push activé pour l’alerte sous contrainte.\",\"duressAlertHint\":\"Paramétrage des alertes en cas de désactivation sous contrainte\",\"testPushBtn\":\"Envoyer notification test\",\"voiceOnBtn\":\"Synthèse vocale navigateur activée\",\"voiceOffBtn\":\"Synthèse vocale navigateur coupée\",\"mobileAppLabel\":\"Périphériques « Application mobile » (notify.mobile_app)\",\"mobileAppHint\":\"Sélectionnez les appareils Home Assistant de l’intégration Application mobile qui recevront les alertes\",\"addMobileAppOption\":\"Ajouter un périphérique mobile…\",\"noMobileAppSelected\":\"Aucun périphérique sélectionné (aucun envoi ciblé)\",\"noMobileAppAvailable\":\"Aucun périphérique Application mobile (notify.mobile_app) détecté\",\"mobileAppCustomPlaceholder\":\"Service manuel (ex : notify.mobile_app_iphone)\",\"addCustomBtn\":\"Ajouter\",\"mobileAppInvalidService\":\"Format attendu : notify.mobile_app_nom_du_périphérique\",\"mobileAppTestSent\":\"Notification de test envoyée via notify.mobile_app.\",\"mobileAppTestError\":\"Impossible d’envoyer la notification de test.\",\"refreshDevices\":\"Actualiser\",\"pushModeLabel\":\"Mode de notification push mobile\",\"pushModeDefault\":\"Notification par défaut\",\"pushModeDefaultHint\":\"Envoie une notification standard via notify.mobile_app sans paramètres personnalisés.\",\"pushModeCustomScript\":\"Script personnalisé de notification\",\"pushModeCustomScriptHint\":\"Exécute un script Home Assistant choisi pour envoyer vos alertes.\",\"customScriptSelectLabel\":\"Script Home Assistant\",\"customScriptPlaceholder\":\"Sélectionnez un script…\",\"noScriptsAvailable\":\"Aucun script Home Assistant détecté\",\"customScriptNoParams\":\"Ce script ne demande aucun paramètre.\",\"customScriptConfigureBtn\":\"Configurer les paramètres\",\"customScriptParamsTitle\":\"Paramètres du script\",\"customScriptParamsSubtitle\":\"Renseignez les paramètres attendus par ce script.\",\"customScriptAutoMessageNote\":\"Le message d’alerte est rempli automatiquement à partir des règles d’annonces automatiques définies dans cet onglet.\",\"customScriptNoSpeakers\":\"Aucune enceinte configurée dans « Hauts-parleurs Connectés »\",\"customScriptSaveBtn\":\"Enregistrer\",\"customScriptCancelBtn\":\"Annuler\",\"customScriptTestSent\":\"Test envoyé via le script personnalisé.\"},\"usersSection\":{\"pinTitle\":\"Codes PIN utilisateurs\",\"pinSubtitle\":\"Codes personnels pour armer et désarmer depuis le clavier ou mobile\",\"namePlaceholder\":\"Nom\",\"pinPlaceholder\":\"PIN (4-8 ch.)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Résident\",\"invite\":\"Invité\"},\"addPin\":\"Ajouter PIN\",\"editPin\":\"Modifier le code PIN\",\"roleLabel\":\"Rôle\",\"codePrefix\":\"Code {code}\",\"active\":\"Actif\",\"disabled\":\"Désactivé\",\"suspend\":\"Suspendre\",\"activate\":\"Activer\",\"editAria\":\"Modifier {name}\",\"deleteAria\":\"Supprimer {name}\",\"rfidTitle\":\"Badges & Tags RFID / NFC\",\"rfidSubtitle\":\"Identifiants UID compatibles lecteur ESPHome PN532, Zigbee et NFC mobile\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Libellé badge\",\"holderPlaceholder\":\"Porteur\",\"rfidModeLabel\":\"Mode cible\",\"enrollBadge\":\"Enrôler badge\",\"scansCount\":\"{count} lectures\",\"authorized\":\"Autorisé\",\"revoked\":\"Révoqué\",\"revoke\":\"Révoquer\",\"authorize\":\"Autoriser\",\"duressTitle\":\"Code de désactivation sous contrainte\",\"duressSubtitle\":\"Permet de désarmer l’alarme normalement en apparence tout en déclenchant une alerte silencieuse\",\"duressEnabled\":\"Activé\",\"duressDisabled\":\"Désactivé\",\"duressCodeLabel\":\"Code PIN sous contrainte (4 à 8 chiffres, distinct des codes utilisateurs)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Enregistrer le code\",\"duressAlertMovedHint\":\"Le paramétrage des canaux d’alerte (Notification push, autres) est disponible dans l’onglet Diffuseurs.\",\"duressActionsTitle\":\"Actions exécutées lors de la saisie de ce code :\",\"duressActionDisarm\":\"Désactivation immédiate et silencieuse de l’alarme (sans annonce TTS)\",\"duressActionAlert\":\"Envoi d’une alerte selon les canaux configurés dans Diffuseurs\",\"alertConfigTitle\":\"Paramétrage de l’alerte\",\"alertPushTitle\":\"Notification push\",\"alertPushDesc\":\"Envoie immédiatement une notification critique via notify.mobile_app sur les périphériques sélectionnés\",\"alertOtherTitle\":\"Autres (non défini pour le moment)\",\"alertOtherDesc\":\"Canal complémentaire réservé (ex : télésurveillance, SMS ou webhook externe)\",\"alertOtherPlaceholder\":\"Précision optionnelle (ex : à définir ultérieurement)\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"Stockage des enregistrements\",\"subtitle\":\"Configurez les emplacements où les vidéos des caméras seront enregistrées et transférées en cas de déclenchement de l’alarme (jusqu’au désarmement).\",\"saveBtn\":\"Enregistrer\",\"saved\":\"Enregistré\",\"localTitle\":\"Local\",\"localDesc\":\"Enregistrement dans un dossier local de Home Assistant\",\"localFolderLabel\":\"Dossier local Home Assistant\",\"localFolderHint\":\"Les vidéos (.mp4) et captures (.jpg) sont écrites dans ce répertoire pendant toute la durée de l’alerte.\",\"maxFilesLabel\":\"Max fichiers\",\"maxSizeMbLabel\":\"Max stockage (Mo)\",\"maxTriggerMinutesLabel\":\"Durée max (min)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"Stockage réseau distant via le protocole WebDAV\",\"webdavUrlLabel\":\"URL du serveur WebDAV\",\"remoteFolderLabel\":\"Dossier distant de sauvegarde\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"Stockage réseau distant via le protocole FTP\",\"ftpHostLabel\":\"URL / Serveur FTP\",\"ftpPortLabel\":\"Port\",\"ftpFolderLabel\":\"Répertoire distant\",\"usernameLabel\":\"Identifiant\",\"passwordLabel\":\"Mot de passe\",\"passwordSavedPlaceholder\":\"•••••• (enregistré — laisser vide pour conserver)\",\"testWebdavBtn\":\"Tester la connexion WebDAV\",\"testFtpBtn\":\"Tester la connexion FTP\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Partage réseau Windows / NAS / Samba (SMB/CIFS)\",\"sambaHostLabel\":\"Serveur / IP Samba\",\"sambaPortLabel\":\"Port\",\"sambaShareLabel\":\"Nom du partage\",\"sambaDomainLabel\":\"Domaine / Workgroup (optionnel)\",\"testSambaBtn\":\"Tester la connexion Samba\",\"verifySslLabel\":\"Vérifier SSL\",\"nextcloudHint\":\"Nextcloud : saisissez l’URL racine (ex. https://cloud.exemple.fr) ou l’endpoint complet (/remote.php/dav/files/<identifiant>/). En cas de 2FA, utilisez un mot de passe d’application.\",\"activeSummary\":\"{active}/{total} actifs\",\"statusActive\":\"Actif\",\"statusInactive\":\"Inactif\",\"notConfigured\":\"Non configuré\",\"testSuccess\":\"Connexion réussie !\",\"testError\":\"Échec de la connexion.\",\"multiDestNote\":\"Si plusieurs emplacements de stockage sont activés, les enregistrements vidéo et captures effectués lors d’un déclenchement d’alarme sont envoyés automatiquement sur chacun d’eux jusqu’au désarmement.\",\"maxRetentionDaysLabel\":\"Rétention max (jours)\",\"retentionDaysUnlimited\":\"Illimité\",\"retentionHint\":\"0 jour = conservation illimitée. Les fichiers Sentinelle dépassant la rétention, le nombre maximal ou le volume maximal sont supprimés automatiquement.\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zones\",\"zonesSubtitle\":\"Sélectionnez la zone domicile et les zones surveillées par la géolocalisation\",\"homeZoneLabel\":\"Zone domicile de référence\",\"monitoredZonesLabel\":\"Zones sélectionnées pour le suivi\",\"addZoneOption\":\"Ajouter une zone…\",\"noZonesSelected\":\"Aucune zone sélectionnée\",\"personsTitle\":\"Personnes\",\"personsSubtitle\":\"Sélectionnez les personnes prises en compte pour l’armement et le désarmement géolocalisés\",\"personHome\":\"À la maison\",\"personAway\":\"Absent\",\"simHome\":\"Simuler Présent\",\"simAway\":\"Simuler Absent\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportements & détections\",\"behaviorsSubtitle\":\"Règles de confirmation multi-capteurs et gestion des détecteurs ouverts à l’armement\",\"intrusionConfirmTitle\":\"Confirmation d’intrusion\",\"intrusionConfirmDesc\":\"L’alarme se déclenche uniquement si au moins 2 capteurs distincts sont activés dans le délai configuré\",\"intrusionDelayLabel\":\"Délai de confirmation d’intrusion\",\"secondsUnit\":\"secondes\",\"applyBtn\":\"Appliquer\",\"bypassTitle\":\"Contournement\",\"bypassDesc\":\"Autoriser l’armement même si un capteur d’ouverture ou de mouvement est resté ouvert\",\"geoTitle\":\"Géolocalisation\",\"geoSubtitle\":\"Automatisation de l’armement et du désarmement selon la position des personnes sélectionnées\",\"geoAutoArmTitle\":\"Armement Automatique Géolocalisé\",\"geoAutoArmDesc\":\"Arme automatiquement l’alarme lorsque toutes les personnes sélectionnées ont quitté la zone de la maison\",\"geoDistanceLabel\":\"Distance pour rappel\",\"metersUnit\":\"mètres\",\"geoAutoDisarmTitle\":\"Désarmement Automatique Géolocalisé\",\"geoAutoDisarmDesc\":\"Désarme automatiquement l’alarme dès qu’une des personnes sélectionnées s’approche de la zone définie, uniquement lorsque l’alarme est armée en mode Absent (aucun désarmement si armée en mode Présent ou Nuit). Après 5 min de présence dans la zone, l’alarme s’active automatiquement en mode Présent.\",\"scheduleTitle\":\"Planification\",\"scheduleSubtitle\":\"Planifiez une ou plusieurs plages d’armement et de désarmement automatique pour chaque mode (ex. semaine et week-end)\",\"scheduleAddBtn\":\"Ajouter\",\"scheduleItemTitle\":\"Planification {index}\",\"scheduleDeleteAria\":\"Supprimer la planification {index}\",\"scheduleEmpty\":\"Aucune planification configurée pour ce mode.\",\"scheduleArmTime\":\"Heure d’armement\",\"scheduleDisarmTime\":\"Heure de désarmement\",\"scheduleDaysLabel\":\"Jours actifs\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mer\",\"thu\":\"Jeu\",\"fri\":\"Ven\",\"sat\":\"Sam\",\"sun\":\"Dim\"},\"geoLeaveNotifyTitle\":\"Notification de sortie de zone (alarme désarmée)\",\"geoLeaveNotifyDesc\":\"Envoie une notification mobile lorsqu’une personne suivie quitte la zone alors que l’alarme n’est pas armée.\",\"triggerActionsTitle\":\"Actions automatiques\",\"triggerActionsSubtitle\":\"Lancez une automatisation ou un script Home Assistant selon l’évènement, la zone et le mode d’armement.\",\"triggerActionsPlaceholder\":\"Choisir une automatisation ou un script Home Assistant…\",\"triggerActionsNoOptions\":\"Aucune automatisation ni script disponible.\",\"triggerActionsAddBtn\":\"Ajouter\",\"triggerActionsEmpty\":\"Aucune action configurée.\",\"triggerActionsTypeAutomation\":\"Automatisation\",\"triggerActionsTypeScript\":\"Script\",\"triggerActionsTestBtn\":\"Tester\",\"triggerActionsDeleteAria\":\"Supprimer l’action {name}\",\"triggerActionsEventLabel\":\"Évènement\",\"triggerActionsZonesLabel\":\"Zones\",\"triggerActionsModesLabel\":\"Modes\",\"triggerActionsAllZones\":\"Toutes les zones\",\"triggerActionsAllModes\":\"Tous les modes\",\"triggerActionsGlobalZone\":\"Global\",\"triggerActionsEvents\":{\"armed\":\"Alarme activée\",\"disarmed\":\"Alarme désactivée\",\"triggered\":\"Alarme déclenchée\",\"trigger_cleared\":\"Alarme n’est plus déclenchée\",\"arm_failed\":\"Armement impossible\",\"exit_delay\":\"Délai de sortie activé\",\"entry_delay\":\"Délai d’entrée activé\"},\"customZonesTitle\":\"Zones d’alarme personnalisées\",\"customZonesHint\":\"Créez librement vos zones d’alarme (indépendantes des zones Home Assistant). Assignez ensuite vos capteurs dans Paramètres → Capteurs.\",\"addZonePlaceholder\":\"Nom de la zone (ex. Maison, Garage, Jardin…)\",\"addZoneBtn\":\"Ajouter une zone\",\"renameZoneAria\":\"Renommer la zone\",\"deleteZoneAria\":\"Supprimer la zone {name}\",\"sensorZoneLabel\":\"Zone\",\"unassignedZone\":\"Aucune zone (Global)\",\"zonesPanelTitle\":\"Zones d’alarme\",\"originZoneBadge\":\"Zone d’origine : {zone}\",\"armZoneBtn\":\"Armer\",\"disarmZoneBtn\":\"Désarmer\",\"zoneSensorsCount\":\"{count} capteur(s)\"},\"interfaceSection\":{\"title\":\"Préférences d’interface & Langue\",\"subtitle\":\"Choisissez la langue d’affichage de l’application, des libellés système et du retour vocal navigateur\",\"activeLanguageLabel\":\"Langue active\",\"languagesHeading\":\"Langues disponibles\",\"currentBadge\":\"Sélectionnée\",\"selectButton\":\"Choisir\",\"ttsHint\":\"La synthèse vocale du navigateur s’adapte automatiquement à la langue sélectionnée.\",\"haHint\":\"Les fichiers de traduction multilingues sont disponibles dans le dossier translations du composant.\"},\"guestsSection\":{\"title\":\"Invités\",\"subtitle\":\"Créez des codes PIN temporaires limités à une plage de dates, d’horaires et de jours. Les codes expirés sont supprimés automatiquement.\",\"addGuest\":\"Ajouter un invité\",\"editGuest\":\"Modifier l’invité\",\"alertRecipientsLabel\":\"Personnes à notifier en cas d’utilisation hors période\",\"alertRecipientsHint\":\"Sélectionnez les appareils mobiles (notify.mobile_app) recevant une alerte si un code invité est utilisé en dehors de sa plage autorisée.\",\"addRecipientOption\":\"Ajouter un destinataire…\",\"noRecipientsAvailable\":\"Aucun périphérique mobile disponible\",\"noRecipientsSelected\":\"Aucun destinataire spécifique sélectionné (les notifications utiliseront les appareils configurés dans Diffuseurs).\",\"emptyList\":\"Aucun code invité configuré pour le moment.\",\"oneTimeBadge\":\"Usage unique\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Valide du {from} au {to}\",\"nameLabel\":\"Nom\",\"namePlaceholder\":\"Ex : Julie (Baby sitter)\",\"pinLabel\":\"Code PIN\",\"pinKeepPlaceholder\":\"Laisser vide pour conserver\",\"categoryLabel\":\"Catégorie\",\"categories\":{\"friend\":\"Ami\",\"cleaner\":\"Aide ménagère\",\"babysitter\":\"Baby sitter\",\"works\":\"Travaux\",\"family\":\"Famille\"},\"deleteAfterFirstDisarm\":\"Détruire le code après le 1er désarmement de l’alarme\",\"dateRangeLabel\":\"Plage de dates de validité\",\"validFromLabel\":\"Valide du\",\"validToLabel\":\"Au\",\"timeRangeLabel\":\"Plage horaire autorisée\",\"timeFromLabel\":\"De\",\"timeToLabel\":\"À\",\"timeRangeHint\":\"Laissez vide pour autoriser 24h/24.\",\"daysLabel\":\"Jours de la semaine\",\"errNameRequired\":\"Veuillez saisir le nom de l’invité.\",\"errPinInvalid\":\"Le code PIN doit contenir entre 4 et 8 chiffres.\",\"errDateRange\":\"La date de fin doit être postérieure ou égale à la date de début.\",\"errDaysRequired\":\"Veuillez sélectionner au moins un jour de la semaine.\"},\"broadcastersTab\":{\"title\":\"Diffuseurs & notifications\",\"subtitle\":\"Configurez vos enceintes connectées pour les annonces vocales TTS ainsi que vos canaux de notifications mobiles.\"},\"usersTab\":{\"title\":\"Utilisateurs & accès\",\"subtitle\":\"Gérez les codes PIN des résidents et invités, les badges RFID/NFC et le code de désarmement sous contrainte.\"},\"zonesTab\":{\"title\":\"Zones & personnes\",\"subtitle\":\"Définissez la zone du domicile et les personnes suivies par Home Assistant pour la détection de présence.\"},\"logicsTab\":{\"title\":\"Logiques & planification\",\"subtitle\":\"Ajustez les règles de détection, les automatismes de géolocalisation et les horaires d’armement/désarmement par mode.\"}}"),
 	tts: {
 		title: "Annonces vocales TTS — Google Home & Alexa",
 		subtitle: "Diffusez les états de l’alarme, ouvertures de portes et alertes critiques sur vos enceintes connectées",
@@ -10936,7 +10943,14 @@ var ln = {
 		always24h: "24/7",
 		modeConfigured: "Configured per mode",
 		reset: "Reset",
-		trigger: "Trigger"
+		trigger: "Trigger",
+		pushDisabled: "Push disabled",
+		zoneAuthModalTitleArm: "Arm zone \"{zone}\"",
+		zoneAuthModalTitleDisarm: "Disarm zone \"{zone}\"",
+		zoneAuthPinPlaceholder: "PIN code (4-8 digits)",
+		zoneAuthRfidPlaceholder: "RFID badge UID (e.g. 04:A3:...)",
+		zoneAuthSubmit: "Confirm",
+		zoneAuthRequired: "Please enter a PIN code or an RFID UID."
 	},
 	keypad: {
 		title: "PIN & RFID Keypad",
@@ -11068,7 +11082,7 @@ var ln = {
 			push_sent: "Mobile Push"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"System settings\",\"subtitle\":\"Centralized settings: arming modes, sensors, TTS & push broadcasters, users/RFID, cameras, sirens and interface\",\"navAria\":\"Settings sections\",\"tabs\":{\"modes\":\"Arming modes\",\"sensors\":\"Sensors\",\"broadcasters\":\"Broadcasters\",\"users\":\"Users\",\"cameras\":\"Cameras & Sirens\",\"storage\":\"Storage\",\"zonesPersons\":\"Zones & Persons\",\"logics\":\"Logics\",\"interface\":\"Interface\"},\"modesSection\":{\"title\":\"Arming modes configuration\",\"subtitle\":\"Configure delays, sirens and sensor activation rules for Home, Away and Night modes\",\"modeTitle\":\"{label} Mode\",\"activeIntrusion\":\"{active}/{total} intrusion sensors active\",\"enabled\":\"Enabled\",\"hidden\":\"Hidden\",\"exitDelaySec\":\"Exit delay (s)\",\"entryDelaySec\":\"Entry delay (s)\",\"sirenPolicy\":\"Siren policy\",\"sirenAll\":\"Indoor + outdoor sirens\",\"sirenInterior\":\"Indoor siren only\",\"sirenSilent\":\"Silent (Push & TTS only)\",\"autoBypassOpen\":\"Auto-bypass if window open\",\"rulesByType\":\"Rules by sensor type\",\"openings\":\"Openings\",\"motions\":\"Motion\",\"tamperTech\":\"Tamper & Technical\",\"instant24h\":\"24/7 Instant\",\"ruleAriaOpening\":\"Openings rule for {label}\",\"ruleAriaMotion\":\"Motion rule for {label}\",\"bulkOff\":\"Ignore all\",\"bulkDelayed\":\"Delayed (all)\",\"bulkInstant\":\"Instant (all)\"},\"sensorsSection\":{\"title\":\"Per-detector & Equipment Settings\",\"subtitle\":\"Set the exact behavior of each sensor for Home, Away and Night modes (Ignored, Delayed or Instant)\",\"polling\":\"Polling…\",\"pollNetwork\":\"Poll network\",\"addSensor\":\"Add sensor\",\"availableDetectors\":\"Available detectors\",\"reachableCount\":\"{available}/{total} reachable on network\",\"totalEquipments\":\"Total devices\",\"equipmentsBreakdown\":\"{sensors} sensors · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Low battery (< 10%)\",\"noLowBattery\":\"No sensor below 10%\",\"namePlaceholder\":\"Name (e.g. Office window)\",\"entityPlaceholder\":\"HA Entity (e.g. binary_sensor...)\",\"roomPlaceholder\":\"Room (e.g. Office)\",\"defaultRoom\":\"Home\",\"catOpeningOption\":\"Opening sensor\",\"catMotionOption\":\"Motion sensor\",\"catTamperOption\":\"Tamper sensor\",\"catTechnicalOption\":\"24/7 Technical sensor\",\"techSmoke\":\"Smoke detector\",\"techNoCo\":\"Nitrogen Monoxide (NO/CO)\",\"techGas\":\"Gas detector\",\"techFlood\":\"Flood detector\",\"configure3ModesHint\":\"Configure the 3 modes below\",\"selectTypeLabel\":\"Sensor type\",\"selectHaSensorLabel\":\"Available Home Assistant sensor\",\"loadingHaSensors\":\"Loading Home Assistant sensors…\",\"noHaSensorsForType\":\"No Home Assistant sensors available for this type\",\"techSubtypeLabel\":\"Technical subtype\",\"cancelAddSensor\":\"Cancel\",\"saveSensor\":\"Save sensor\",\"categories\":{\"opening\":\"Openings\",\"motion\":\"Motion\",\"tamper\":\"Tamper\",\"technical\":\"24h Technical\"},\"searchPlaceholder\":\"Search sensor, room or entity…\",\"empty\":\"No sensors match your search.\",\"triggered\":\"TRIGGERED\",\"bypassed\":\"Bypassed\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Click to test/toggle network reachability\",\"networkReachable\":\"Network reachable\",\"networkUnreachable\":\"Network unreachable\",\"batteryPct\":\"Battery {pct}%\",\"lastPolled\":\"Last polled:\",\"unknown\":\"Unknown\",\"active24hInstant\":\"Active 24/7 · Instant trigger\",\"sensorModeAria\":\"{name} in {label} mode\",\"behaviors\":{\"off\":\"Ignored\",\"delayed\":\"Delayed\",\"instant\":\"Instant\"},\"closeNormal\":\"Close / Normal\",\"simulate\":\"Simulate\",\"reintegrate\":\"Re-enable\",\"bypass\":\"Bypass\",\"deleteAria\":\"Delete {name}\",\"physicalKeypadsTitle\":\"Physical Keypads\",\"physicalKeypadsSubtitle\":\"Enable and select remote physical keypads registered in Home Assistant\",\"noKeypadsAvailable\":\"No physical keypad detected in Home Assistant\",\"addKeypadOption\":\"Add a physical keypad…\",\"keypadCustomPlaceholder\":\"Manual entity (e.g. alarm_control_panel.entry_keypad)\",\"noKeypadsSelected\":\"No physical keypad selected\"},\"broadcastersSection\":{\"title\":\"Mobile App Notifications\",\"subtitle\":\"Real-time alerts via notify.mobile_app or a custom Home Assistant script\",\"pushAllowed\":\"Push allowed\",\"pushBlocked\":\"Push blocked\",\"pushInactive\":\"Push not enabled\",\"globalExitDelay\":\"Exit delay (arming)\",\"globalEntryDelay\":\"Entry delay (main door)\",\"browserStatusLabel\":\"Browser / PWA notification status\",\"statusGranted\":\"Allowed\",\"statusDenied\":\"Blocked\",\"statusDefault\":\"Not requested\",\"pushActiveBtn\":\"Push notifications active\",\"allowPushBtn\":\"Allow Mobile Push\",\"pushMobileOn\":\"notify.mobile_app: Enabled\",\"pushMobileOff\":\"notify.mobile_app: Disabled\",\"permissionDeniedNote\":\"Browser permission denied — allow notifications in browser settings.\",\"permissionGrantedNote\":\"Browser notifications allowed and active.\",\"pushChannelActivatedNote\":\"Push channel enabled for duress alerts.\",\"duressAlertHint\":\"Alert configuration for duress disarming\",\"testPushBtn\":\"Send test notification\",\"voiceOnBtn\":\"Browser speech synthesis enabled\",\"voiceOffBtn\":\"Browser speech synthesis muted\",\"mobileAppLabel\":\"Mobile App devices (notify.mobile_app)\",\"mobileAppHint\":\"Select the Home Assistant Mobile App integration devices that will receive alerts\",\"addMobileAppOption\":\"Add a mobile device…\",\"noMobileAppSelected\":\"No device selected\",\"noMobileAppAvailable\":\"No Mobile App device (notify.mobile_app) detected\",\"mobileAppCustomPlaceholder\":\"Manual service (e.g. notify.mobile_app_iphone)\",\"addCustomBtn\":\"Add\",\"mobileAppInvalidService\":\"Expected format: notify.mobile_app_device_name\",\"mobileAppTestSent\":\"Test notification sent via notify.mobile_app.\",\"mobileAppTestError\":\"Unable to send test notification.\",\"refreshDevices\":\"Refresh\",\"pushModeLabel\":\"Mobile push notification mode\",\"pushModeDefault\":\"Default notification\",\"pushModeDefaultHint\":\"Sends a standard notification via notify.mobile_app with no custom parameters.\",\"pushModeCustomScript\":\"Custom notification script\",\"pushModeCustomScriptHint\":\"Runs a selected Home Assistant script to deliver your alerts.\",\"customScriptSelectLabel\":\"Home Assistant script\",\"customScriptPlaceholder\":\"Select a script…\",\"noScriptsAvailable\":\"No Home Assistant scripts detected\",\"customScriptNoParams\":\"This script requires no input parameters.\",\"customScriptConfigureBtn\":\"Configure parameters\",\"customScriptParamsTitle\":\"Script parameters\",\"customScriptParamsSubtitle\":\"Fill in the input parameters required by this script.\",\"customScriptAutoMessageNote\":\"The alert message is populated automatically from the automatic announcement rules configured in this tab.\",\"customScriptNoSpeakers\":\"No speaker configured in \\\"Connected Speakers\\\"\",\"customScriptSaveBtn\":\"Save\",\"customScriptCancelBtn\":\"Cancel\",\"customScriptTestSent\":\"Test sent via the custom script.\"},\"usersSection\":{\"pinTitle\":\"User PIN codes\",\"pinSubtitle\":\"Personal codes to arm and disarm from the keypad or mobile\",\"namePlaceholder\":\"Name\",\"pinPlaceholder\":\"PIN (4-8 digits)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Resident\",\"invite\":\"Guest\"},\"addPin\":\"Add PIN\",\"editPin\":\"Edit PIN code\",\"roleLabel\":\"Role\",\"codePrefix\":\"Code {code}\",\"active\":\"Active\",\"disabled\":\"Disabled\",\"suspend\":\"Suspend\",\"activate\":\"Activate\",\"editAria\":\"Edit {name}\",\"deleteAria\":\"Delete {name}\",\"rfidTitle\":\"RFID / NFC Badges & Tags\",\"rfidSubtitle\":\"UID identifiers compatible with ESPHome PN532, Zigbee and mobile NFC\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Badge label\",\"holderPlaceholder\":\"Holder\",\"rfidModeLabel\":\"Target mode\",\"enrollBadge\":\"Enroll badge\",\"scansCount\":\"{count} scans\",\"authorized\":\"Authorized\",\"revoked\":\"Revoked\",\"revoke\":\"Revoke\",\"authorize\":\"Authorize\",\"duressTitle\":\"Duress disarm code\",\"duressSubtitle\":\"Disarms the alarm normally on screen while silently triggering an emergency alert\",\"duressEnabled\":\"Enabled\",\"duressDisabled\":\"Disabled\",\"duressCodeLabel\":\"Duress PIN code (4 to 8 digits, distinct from user codes)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Save code\",\"duressAlertMovedHint\":\"Alert channel settings (Push notification, other) are available in the Broadcasters tab.\",\"duressActionsTitle\":\"Actions executed when this code is entered:\",\"duressActionDisarm\":\"Immediate and silent alarm disarm (no TTS announcement)\",\"duressActionAlert\":\"Dispatches an alert using the channels configured in Broadcasters\",\"alertConfigTitle\":\"Alert configuration\",\"alertPushTitle\":\"Push notification\",\"alertPushDesc\":\"Immediately sends a critical alert via notify.mobile_app to the selected devices\",\"alertOtherTitle\":\"Other (not defined yet)\",\"alertOtherDesc\":\"Reserved secondary channel (e.g. monitoring center, SMS or external webhook)\",\"alertOtherPlaceholder\":\"Optional note (e.g. to be defined later)\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"Recording Storage\",\"subtitle\":\"Configure where camera videos are recorded and uploaded when the alarm is triggered (until disarmed).\",\"saveBtn\":\"Save\",\"saved\":\"Saved\",\"localTitle\":\"Local\",\"localDesc\":\"Save recordings in a local Home Assistant folder\",\"localFolderLabel\":\"Local Home Assistant folder\",\"localFolderHint\":\"Videos (.mp4) and snapshots (.jpg) are written into this folder for the duration of the alarm.\",\"maxFilesLabel\":\"Max files\",\"maxSizeMbLabel\":\"Max storage (MB)\",\"maxTriggerMinutesLabel\":\"Max duration (min)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"Remote network storage via WebDAV protocol\",\"webdavUrlLabel\":\"WebDAV server URL\",\"remoteFolderLabel\":\"Remote backup folder\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"Remote network storage via FTP protocol\",\"ftpHostLabel\":\"FTP server URL / host\",\"ftpPortLabel\":\"Port\",\"ftpFolderLabel\":\"Remote directory\",\"usernameLabel\":\"Username\",\"passwordLabel\":\"Password\",\"passwordSavedPlaceholder\":\"•••••• (saved — leave blank to keep)\",\"testWebdavBtn\":\"Test WebDAV connection\",\"testFtpBtn\":\"Test FTP connection\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Windows / NAS / Samba network share (SMB/CIFS)\",\"sambaHostLabel\":\"Samba host / IP\",\"sambaPortLabel\":\"Port\",\"sambaShareLabel\":\"Share name\",\"sambaDomainLabel\":\"Domain / Workgroup (optional)\",\"testSambaBtn\":\"Test Samba connection\",\"verifySslLabel\":\"Verify SSL\",\"nextcloudHint\":\"Nextcloud: enter your base URL (e.g. https://cloud.example.com) or the full endpoint (/remote.php/dav/files/<user>/). With 2FA enabled, use an app password.\",\"activeSummary\":\"{active}/{total} active\",\"statusActive\":\"Active\",\"statusInactive\":\"Inactive\",\"notConfigured\":\"Not configured\",\"testSuccess\":\"Connection successful!\",\"testError\":\"Connection failed.\",\"multiDestNote\":\"If multiple storage destinations are enabled, camera recordings and snapshots captured during an alarm are automatically sent to every enabled location until disarmed.\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zones\",\"zonesSubtitle\":\"Select your home zone and monitored zones for geolocation rules\",\"homeZoneLabel\":\"Reference home zone\",\"monitoredZonesLabel\":\"Selected zones for tracking\",\"addZoneOption\":\"Add zone...\",\"noZonesSelected\":\"No zones selected\",\"personsTitle\":\"Persons\",\"personsSubtitle\":\"Select persons tracked for geolocation auto-arm and auto-disarm\",\"personHome\":\"Home\",\"personAway\":\"Away\",\"simHome\":\"Simulate Home\",\"simAway\":\"Simulate Away\"},\"logicsSection\":{\"behaviorsTitle\":\"Behaviors & Detections\",\"behaviorsSubtitle\":\"Multi-sensor intrusion confirmation rules and handling of open sensors during arming\",\"intrusionConfirmTitle\":\"Intrusion confirmation\",\"intrusionConfirmDesc\":\"Alarm triggers only if at least 2 distinct sensors activate within the configured time window\",\"intrusionDelayLabel\":\"Intrusion confirmation delay\",\"secondsUnit\":\"seconds\",\"applyBtn\":\"Apply\",\"bypassTitle\":\"Bypass\",\"bypassDesc\":\"Allow arming even if an opening or motion sensor remains open\",\"geoTitle\":\"Geolocation\",\"geoSubtitle\":\"Automate arming and disarming based on the location of selected persons\",\"geoAutoArmTitle\":\"Geolocation Auto-Arm\",\"geoAutoArmDesc\":\"Automatically arms the alarm when all selected persons have left the home zone\",\"geoDistanceLabel\":\"Distance for reminder / trigger\",\"metersUnit\":\"meters\",\"geoAutoDisarmTitle\":\"Geolocation Auto-Disarm\",\"geoAutoDisarmDesc\":\"Automatically disarms the alarm as soon as one of the selected persons approaches the defined zone, only when armed in Away mode (never disarms Home or Night mode). After 5 minutes of presence in the zone, the alarm automatically arms in Home mode.\",\"scheduleTitle\":\"Scheduling\",\"scheduleSubtitle\":\"Schedule one or more automatic arming and disarming time windows for each mode (e.g. weekdays and weekends)\",\"scheduleAddBtn\":\"Add\",\"scheduleItemTitle\":\"Schedule {index}\",\"scheduleDeleteAria\":\"Delete schedule {index}\",\"scheduleEmpty\":\"No schedule configured for this mode.\",\"scheduleArmTime\":\"Arm time\",\"scheduleDisarmTime\":\"Disarm time\",\"scheduleDaysLabel\":\"Active days\",\"days\":{\"mon\":\"Mon\",\"tue\":\"Tue\",\"wed\":\"Wed\",\"thu\":\"Thu\",\"fri\":\"Fri\",\"sat\":\"Sat\",\"sun\":\"Sun\"},\"geoLeaveNotifyTitle\":\"Zone-exit notification (alarm disarmed)\",\"geoLeaveNotifyDesc\":\"Sends a mobile notification when a tracked person leaves the zone while the alarm is not armed.\",\"triggerActionsTitle\":\"Automated actions\",\"triggerActionsSubtitle\":\"Run a Home Assistant automation or script based on the event, zone, and arming mode.\",\"triggerActionsPlaceholder\":\"Select a Home Assistant automation or script…\",\"triggerActionsNoOptions\":\"No automation or script available.\",\"triggerActionsAddBtn\":\"Add\",\"triggerActionsEmpty\":\"No action configured.\",\"triggerActionsTypeAutomation\":\"Automation\",\"triggerActionsTypeScript\":\"Script\",\"triggerActionsTestBtn\":\"Test\",\"triggerActionsDeleteAria\":\"Remove action {name}\",\"triggerActionsEventLabel\":\"Event\",\"triggerActionsZonesLabel\":\"Zones\",\"triggerActionsModesLabel\":\"Modes\",\"triggerActionsAllZones\":\"All zones\",\"triggerActionsAllModes\":\"All modes\",\"triggerActionsGlobalZone\":\"Global\",\"triggerActionsEvents\":{\"armed\":\"Alarm armed\",\"disarmed\":\"Alarm disarmed\",\"triggered\":\"Alarm triggered\",\"trigger_cleared\":\"Alarm no longer triggered\",\"arm_failed\":\"Arming failed\",\"exit_delay\":\"Exit delay started\",\"entry_delay\":\"Entry delay started\"},\"customZonesTitle\":\"Custom alarm zones\",\"customZonesHint\":\"Freely create alarm zones (independent from Home Assistant zones). Then assign sensors in Settings → Sensors.\",\"addZonePlaceholder\":\"Zone name (e.g. House, Garage, Garden…)\",\"addZoneBtn\":\"Add zone\",\"renameZoneAria\":\"Rename zone\",\"deleteZoneAria\":\"Delete zone {name}\",\"sensorZoneLabel\":\"Zone\",\"unassignedZone\":\"No zone (Global)\",\"zonesPanelTitle\":\"Alarm zones\",\"originZoneBadge\":\"Origin zone: {zone}\",\"armZoneBtn\":\"Arm\",\"disarmZoneBtn\":\"Disarm\",\"zoneSensorsCount\":\"{count} sensor(s)\"},\"interfaceSection\":{\"title\":\"Interface & Language Preferences\",\"subtitle\":\"Select the display language for the interface, system labels and browser voice feedback\",\"activeLanguageLabel\":\"Active language\",\"languagesHeading\":\"Available languages\",\"currentBadge\":\"Selected\",\"selectButton\":\"Select\",\"ttsHint\":\"Browser speech synthesis automatically adapts to the selected language.\",\"haHint\":\"Multilingual translation files are stored in the component's translations folder.\"},\"guestsSection\":{\"title\":\"Guests\",\"subtitle\":\"Create temporary PIN codes restricted to specific dates, hours, and weekdays. Expired codes are automatically deleted.\",\"addGuest\":\"Add guest\",\"editGuest\":\"Edit guest\",\"alertRecipientsLabel\":\"People to notify for out-of-period usage\",\"alertRecipientsHint\":\"Select the mobile devices (notify.mobile_app) alerted if a guest code is used outside its allowed window.\",\"addRecipientOption\":\"Add a recipient…\",\"noRecipientsAvailable\":\"No mobile device available\",\"noRecipientsSelected\":\"No specific recipient selected (alerts will use devices configured in Broadcasters).\",\"emptyList\":\"No guest code configured yet.\",\"oneTimeBadge\":\"One-time use\",\"allDay\":\"24/7\",\"validRangeDisplay\":\"Valid from {from} to {to}\",\"nameLabel\":\"Name\",\"namePlaceholder\":\"e.g. Sarah (Babysitter)\",\"pinLabel\":\"PIN code\",\"pinKeepPlaceholder\":\"Leave blank to keep\",\"categoryLabel\":\"Category\",\"categories\":{\"friend\":\"Friend\",\"cleaner\":\"Cleaner\",\"babysitter\":\"Babysitter\",\"works\":\"Maintenance / Works\",\"family\":\"Family\"},\"deleteAfterFirstDisarm\":\"Delete code after the 1st alarm disarm\",\"dateRangeLabel\":\"Validity date range\",\"validFromLabel\":\"Valid from\",\"validToLabel\":\"To\",\"timeRangeLabel\":\"Allowed time range\",\"timeFromLabel\":\"From\",\"timeToLabel\":\"To\",\"timeRangeHint\":\"Leave empty to allow 24/7.\",\"daysLabel\":\"Days of the week\",\"errNameRequired\":\"Please enter the guest name.\",\"errPinInvalid\":\"PIN code must be 4 to 8 digits.\",\"errDateRange\":\"End date must be on or after the start date.\",\"errDaysRequired\":\"Please select at least one day of the week.\"},\"broadcastersTab\":{\"title\":\"Broadcasters & notifications\",\"subtitle\":\"Configure your smart speakers for TTS voice announcements and your mobile push notification channels.\"},\"usersTab\":{\"title\":\"Users & access\",\"subtitle\":\"Manage resident and guest PIN codes, RFID/NFC badges, and the duress disarm code.\"},\"zonesTab\":{\"title\":\"Zones & persons\",\"subtitle\":\"Select the home zone and the Home Assistant persons tracked for presence detection.\"},\"logicsTab\":{\"title\":\"Logics & scheduling\",\"subtitle\":\"Tune detection behaviors, geolocation automations, and per-mode arming/disarming schedules.\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"System settings\",\"subtitle\":\"Centralized settings: arming modes, sensors, TTS & push broadcasters, users/RFID, cameras, sirens and interface\",\"navAria\":\"Settings sections\",\"tabs\":{\"modes\":\"Arming modes\",\"sensors\":\"Sensors\",\"broadcasters\":\"Broadcasters\",\"users\":\"Users\",\"cameras\":\"Cameras & Sirens\",\"storage\":\"Storage\",\"zonesPersons\":\"Zones & Persons\",\"logics\":\"Logics\",\"interface\":\"Interface\"},\"modesSection\":{\"title\":\"Arming modes configuration\",\"subtitle\":\"Configure delays, sirens and sensor activation rules for Home, Away and Night modes\",\"modeTitle\":\"{label} Mode\",\"activeIntrusion\":\"{active}/{total} intrusion sensors active\",\"enabled\":\"Enabled\",\"hidden\":\"Hidden\",\"exitDelaySec\":\"Exit delay (s)\",\"entryDelaySec\":\"Entry delay (s)\",\"sirenPolicy\":\"Siren policy\",\"sirenAll\":\"Indoor + outdoor sirens\",\"sirenInterior\":\"Indoor siren only\",\"sirenSilent\":\"Silent (Push & TTS only)\",\"autoBypassOpen\":\"Auto-bypass if window open\",\"rulesByType\":\"Rules by sensor type\",\"openings\":\"Openings\",\"motions\":\"Motion\",\"tamperTech\":\"Tamper & Technical\",\"instant24h\":\"24/7 Instant\",\"ruleAriaOpening\":\"Openings rule for {label}\",\"ruleAriaMotion\":\"Motion rule for {label}\",\"bulkOff\":\"Ignore all\",\"bulkDelayed\":\"Delayed (all)\",\"bulkInstant\":\"Instant (all)\"},\"sensorsSection\":{\"title\":\"Per-detector & Equipment Settings\",\"subtitle\":\"Set the exact behavior of each sensor for Home, Away and Night modes (Ignored, Delayed or Instant)\",\"polling\":\"Polling…\",\"pollNetwork\":\"Poll network\",\"addSensor\":\"Add sensor\",\"availableDetectors\":\"Available detectors\",\"reachableCount\":\"{available}/{total} reachable on network\",\"totalEquipments\":\"Total devices\",\"equipmentsBreakdown\":\"{sensors} sensors · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Low battery (< 10%)\",\"noLowBattery\":\"No sensor below 10%\",\"namePlaceholder\":\"Name (e.g. Office window)\",\"entityPlaceholder\":\"HA Entity (e.g. binary_sensor...)\",\"roomPlaceholder\":\"Room (e.g. Office)\",\"defaultRoom\":\"Home\",\"catOpeningOption\":\"Opening sensor\",\"catMotionOption\":\"Motion sensor\",\"catTamperOption\":\"Tamper sensor\",\"catTechnicalOption\":\"24/7 Technical sensor\",\"techSmoke\":\"Smoke detector\",\"techNoCo\":\"Nitrogen Monoxide (NO/CO)\",\"techGas\":\"Gas detector\",\"techFlood\":\"Flood detector\",\"configure3ModesHint\":\"Configure the 3 modes below\",\"selectTypeLabel\":\"Sensor type\",\"selectHaSensorLabel\":\"Available Home Assistant sensor\",\"loadingHaSensors\":\"Loading Home Assistant sensors…\",\"noHaSensorsForType\":\"No Home Assistant sensors available for this type\",\"techSubtypeLabel\":\"Technical subtype\",\"cancelAddSensor\":\"Cancel\",\"saveSensor\":\"Save sensor\",\"categories\":{\"opening\":\"Openings\",\"motion\":\"Motion\",\"tamper\":\"Tamper\",\"technical\":\"24h Technical\"},\"searchPlaceholder\":\"Search sensor, room or entity…\",\"empty\":\"No sensors match your search.\",\"triggered\":\"TRIGGERED\",\"bypassed\":\"Bypassed\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Click to test/toggle network reachability\",\"networkReachable\":\"Network reachable\",\"networkUnreachable\":\"Network unreachable\",\"batteryPct\":\"Battery {pct}%\",\"lastPolled\":\"Last polled:\",\"unknown\":\"Unknown\",\"active24hInstant\":\"Active 24/7 · Instant trigger\",\"sensorModeAria\":\"{name} in {label} mode\",\"behaviors\":{\"off\":\"Ignored\",\"delayed\":\"Delayed\",\"instant\":\"Instant\"},\"closeNormal\":\"Close / Normal\",\"simulate\":\"Simulate\",\"reintegrate\":\"Re-enable\",\"bypass\":\"Bypass\",\"deleteAria\":\"Delete {name}\",\"physicalKeypadsTitle\":\"Physical Keypads\",\"physicalKeypadsSubtitle\":\"Enable and select remote physical keypads registered in Home Assistant\",\"noKeypadsAvailable\":\"No physical keypad detected in Home Assistant\",\"addKeypadOption\":\"Add a physical keypad…\",\"keypadCustomPlaceholder\":\"Manual entity (e.g. alarm_control_panel.entry_keypad)\",\"noKeypadsSelected\":\"No physical keypad selected\"},\"broadcastersSection\":{\"title\":\"Mobile App Notifications\",\"subtitle\":\"Real-time alerts via notify.mobile_app or a custom Home Assistant script\",\"pushAllowed\":\"Push allowed\",\"pushBlocked\":\"Push blocked\",\"pushInactive\":\"Push not enabled\",\"globalExitDelay\":\"Exit delay (arming)\",\"globalEntryDelay\":\"Entry delay (main door)\",\"browserStatusLabel\":\"Browser / PWA notification status\",\"statusGranted\":\"Allowed\",\"statusDenied\":\"Blocked\",\"statusDefault\":\"Not requested\",\"pushActiveBtn\":\"Push notifications active\",\"allowPushBtn\":\"Allow Mobile Push\",\"pushMobileOn\":\"notify.mobile_app: Enabled\",\"pushMobileOff\":\"notify.mobile_app: Disabled\",\"permissionDeniedNote\":\"Browser permission denied — allow notifications in browser settings.\",\"permissionGrantedNote\":\"Browser notifications allowed and active.\",\"pushChannelActivatedNote\":\"Push channel enabled for duress alerts.\",\"duressAlertHint\":\"Alert configuration for duress disarming\",\"testPushBtn\":\"Send test notification\",\"voiceOnBtn\":\"Browser speech synthesis enabled\",\"voiceOffBtn\":\"Browser speech synthesis muted\",\"mobileAppLabel\":\"Mobile App devices (notify.mobile_app)\",\"mobileAppHint\":\"Select the Home Assistant Mobile App integration devices that will receive alerts\",\"addMobileAppOption\":\"Add a mobile device…\",\"noMobileAppSelected\":\"No device selected\",\"noMobileAppAvailable\":\"No Mobile App device (notify.mobile_app) detected\",\"mobileAppCustomPlaceholder\":\"Manual service (e.g. notify.mobile_app_iphone)\",\"addCustomBtn\":\"Add\",\"mobileAppInvalidService\":\"Expected format: notify.mobile_app_device_name\",\"mobileAppTestSent\":\"Test notification sent via notify.mobile_app.\",\"mobileAppTestError\":\"Unable to send test notification.\",\"refreshDevices\":\"Refresh\",\"pushModeLabel\":\"Mobile push notification mode\",\"pushModeDefault\":\"Default notification\",\"pushModeDefaultHint\":\"Sends a standard notification via notify.mobile_app with no custom parameters.\",\"pushModeCustomScript\":\"Custom notification script\",\"pushModeCustomScriptHint\":\"Runs a selected Home Assistant script to deliver your alerts.\",\"customScriptSelectLabel\":\"Home Assistant script\",\"customScriptPlaceholder\":\"Select a script…\",\"noScriptsAvailable\":\"No Home Assistant scripts detected\",\"customScriptNoParams\":\"This script requires no input parameters.\",\"customScriptConfigureBtn\":\"Configure parameters\",\"customScriptParamsTitle\":\"Script parameters\",\"customScriptParamsSubtitle\":\"Fill in the input parameters required by this script.\",\"customScriptAutoMessageNote\":\"The alert message is populated automatically from the automatic announcement rules configured in this tab.\",\"customScriptNoSpeakers\":\"No speaker configured in \\\"Connected Speakers\\\"\",\"customScriptSaveBtn\":\"Save\",\"customScriptCancelBtn\":\"Cancel\",\"customScriptTestSent\":\"Test sent via the custom script.\"},\"usersSection\":{\"pinTitle\":\"User PIN codes\",\"pinSubtitle\":\"Personal codes to arm and disarm from the keypad or mobile\",\"namePlaceholder\":\"Name\",\"pinPlaceholder\":\"PIN (4-8 digits)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Resident\",\"invite\":\"Guest\"},\"addPin\":\"Add PIN\",\"editPin\":\"Edit PIN code\",\"roleLabel\":\"Role\",\"codePrefix\":\"Code {code}\",\"active\":\"Active\",\"disabled\":\"Disabled\",\"suspend\":\"Suspend\",\"activate\":\"Activate\",\"editAria\":\"Edit {name}\",\"deleteAria\":\"Delete {name}\",\"rfidTitle\":\"RFID / NFC Badges & Tags\",\"rfidSubtitle\":\"UID identifiers compatible with ESPHome PN532, Zigbee and mobile NFC\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Badge label\",\"holderPlaceholder\":\"Holder\",\"rfidModeLabel\":\"Target mode\",\"enrollBadge\":\"Enroll badge\",\"scansCount\":\"{count} scans\",\"authorized\":\"Authorized\",\"revoked\":\"Revoked\",\"revoke\":\"Revoke\",\"authorize\":\"Authorize\",\"duressTitle\":\"Duress disarm code\",\"duressSubtitle\":\"Disarms the alarm normally on screen while silently triggering an emergency alert\",\"duressEnabled\":\"Enabled\",\"duressDisabled\":\"Disabled\",\"duressCodeLabel\":\"Duress PIN code (4 to 8 digits, distinct from user codes)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Save code\",\"duressAlertMovedHint\":\"Alert channel settings (Push notification, other) are available in the Broadcasters tab.\",\"duressActionsTitle\":\"Actions executed when this code is entered:\",\"duressActionDisarm\":\"Immediate and silent alarm disarm (no TTS announcement)\",\"duressActionAlert\":\"Dispatches an alert using the channels configured in Broadcasters\",\"alertConfigTitle\":\"Alert configuration\",\"alertPushTitle\":\"Push notification\",\"alertPushDesc\":\"Immediately sends a critical alert via notify.mobile_app to the selected devices\",\"alertOtherTitle\":\"Other (not defined yet)\",\"alertOtherDesc\":\"Reserved secondary channel (e.g. monitoring center, SMS or external webhook)\",\"alertOtherPlaceholder\":\"Optional note (e.g. to be defined later)\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"Recording Storage\",\"subtitle\":\"Configure where camera videos are recorded and uploaded when the alarm is triggered (until disarmed).\",\"saveBtn\":\"Save\",\"saved\":\"Saved\",\"localTitle\":\"Local\",\"localDesc\":\"Save recordings in a local Home Assistant folder\",\"localFolderLabel\":\"Local Home Assistant folder\",\"localFolderHint\":\"Videos (.mp4) and snapshots (.jpg) are written into this folder for the duration of the alarm.\",\"maxFilesLabel\":\"Max files\",\"maxSizeMbLabel\":\"Max storage (MB)\",\"maxTriggerMinutesLabel\":\"Max duration (min)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"Remote network storage via WebDAV protocol\",\"webdavUrlLabel\":\"WebDAV server URL\",\"remoteFolderLabel\":\"Remote backup folder\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"Remote network storage via FTP protocol\",\"ftpHostLabel\":\"FTP server URL / host\",\"ftpPortLabel\":\"Port\",\"ftpFolderLabel\":\"Remote directory\",\"usernameLabel\":\"Username\",\"passwordLabel\":\"Password\",\"passwordSavedPlaceholder\":\"•••••• (saved — leave blank to keep)\",\"testWebdavBtn\":\"Test WebDAV connection\",\"testFtpBtn\":\"Test FTP connection\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Windows / NAS / Samba network share (SMB/CIFS)\",\"sambaHostLabel\":\"Samba host / IP\",\"sambaPortLabel\":\"Port\",\"sambaShareLabel\":\"Share name\",\"sambaDomainLabel\":\"Domain / Workgroup (optional)\",\"testSambaBtn\":\"Test Samba connection\",\"verifySslLabel\":\"Verify SSL\",\"nextcloudHint\":\"Nextcloud: enter your base URL (e.g. https://cloud.example.com) or the full endpoint (/remote.php/dav/files/<user>/). With 2FA enabled, use an app password.\",\"activeSummary\":\"{active}/{total} active\",\"statusActive\":\"Active\",\"statusInactive\":\"Inactive\",\"notConfigured\":\"Not configured\",\"testSuccess\":\"Connection successful!\",\"testError\":\"Connection failed.\",\"multiDestNote\":\"If multiple storage destinations are enabled, camera recordings and snapshots captured during an alarm are automatically sent to every enabled location until disarmed.\",\"maxRetentionDaysLabel\":\"Max retention (days)\",\"retentionDaysUnlimited\":\"Unlimited\",\"retentionHint\":\"0 days = unlimited retention. Sentinelle files exceeding retention days, max files, or max storage are deleted automatically.\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zones\",\"zonesSubtitle\":\"Select your home zone and monitored zones for geolocation rules\",\"homeZoneLabel\":\"Reference home zone\",\"monitoredZonesLabel\":\"Selected zones for tracking\",\"addZoneOption\":\"Add zone...\",\"noZonesSelected\":\"No zones selected\",\"personsTitle\":\"Persons\",\"personsSubtitle\":\"Select persons tracked for geolocation auto-arm and auto-disarm\",\"personHome\":\"Home\",\"personAway\":\"Away\",\"simHome\":\"Simulate Home\",\"simAway\":\"Simulate Away\"},\"logicsSection\":{\"behaviorsTitle\":\"Behaviors & Detections\",\"behaviorsSubtitle\":\"Multi-sensor intrusion confirmation rules and handling of open sensors during arming\",\"intrusionConfirmTitle\":\"Intrusion confirmation\",\"intrusionConfirmDesc\":\"Alarm triggers only if at least 2 distinct sensors activate within the configured time window\",\"intrusionDelayLabel\":\"Intrusion confirmation delay\",\"secondsUnit\":\"seconds\",\"applyBtn\":\"Apply\",\"bypassTitle\":\"Bypass\",\"bypassDesc\":\"Allow arming even if an opening or motion sensor remains open\",\"geoTitle\":\"Geolocation\",\"geoSubtitle\":\"Automate arming and disarming based on the location of selected persons\",\"geoAutoArmTitle\":\"Geolocation Auto-Arm\",\"geoAutoArmDesc\":\"Automatically arms the alarm when all selected persons have left the home zone\",\"geoDistanceLabel\":\"Distance for reminder / trigger\",\"metersUnit\":\"meters\",\"geoAutoDisarmTitle\":\"Geolocation Auto-Disarm\",\"geoAutoDisarmDesc\":\"Automatically disarms the alarm as soon as one of the selected persons approaches the defined zone, only when armed in Away mode (never disarms Home or Night mode). After 5 minutes of presence in the zone, the alarm automatically arms in Home mode.\",\"scheduleTitle\":\"Scheduling\",\"scheduleSubtitle\":\"Schedule one or more automatic arming and disarming time windows for each mode (e.g. weekdays and weekends)\",\"scheduleAddBtn\":\"Add\",\"scheduleItemTitle\":\"Schedule {index}\",\"scheduleDeleteAria\":\"Delete schedule {index}\",\"scheduleEmpty\":\"No schedule configured for this mode.\",\"scheduleArmTime\":\"Arm time\",\"scheduleDisarmTime\":\"Disarm time\",\"scheduleDaysLabel\":\"Active days\",\"days\":{\"mon\":\"Mon\",\"tue\":\"Tue\",\"wed\":\"Wed\",\"thu\":\"Thu\",\"fri\":\"Fri\",\"sat\":\"Sat\",\"sun\":\"Sun\"},\"geoLeaveNotifyTitle\":\"Zone-exit notification (alarm disarmed)\",\"geoLeaveNotifyDesc\":\"Sends a mobile notification when a tracked person leaves the zone while the alarm is not armed.\",\"triggerActionsTitle\":\"Automated actions\",\"triggerActionsSubtitle\":\"Run a Home Assistant automation or script based on the event, zone, and arming mode.\",\"triggerActionsPlaceholder\":\"Select a Home Assistant automation or script…\",\"triggerActionsNoOptions\":\"No automation or script available.\",\"triggerActionsAddBtn\":\"Add\",\"triggerActionsEmpty\":\"No action configured.\",\"triggerActionsTypeAutomation\":\"Automation\",\"triggerActionsTypeScript\":\"Script\",\"triggerActionsTestBtn\":\"Test\",\"triggerActionsDeleteAria\":\"Remove action {name}\",\"triggerActionsEventLabel\":\"Event\",\"triggerActionsZonesLabel\":\"Zones\",\"triggerActionsModesLabel\":\"Modes\",\"triggerActionsAllZones\":\"All zones\",\"triggerActionsAllModes\":\"All modes\",\"triggerActionsGlobalZone\":\"Global\",\"triggerActionsEvents\":{\"armed\":\"Alarm armed\",\"disarmed\":\"Alarm disarmed\",\"triggered\":\"Alarm triggered\",\"trigger_cleared\":\"Alarm no longer triggered\",\"arm_failed\":\"Arming failed\",\"exit_delay\":\"Exit delay started\",\"entry_delay\":\"Entry delay started\"},\"customZonesTitle\":\"Custom alarm zones\",\"customZonesHint\":\"Freely create alarm zones (independent from Home Assistant zones). Then assign sensors in Settings → Sensors.\",\"addZonePlaceholder\":\"Zone name (e.g. House, Garage, Garden…)\",\"addZoneBtn\":\"Add zone\",\"renameZoneAria\":\"Rename zone\",\"deleteZoneAria\":\"Delete zone {name}\",\"sensorZoneLabel\":\"Zone\",\"unassignedZone\":\"No zone (Global)\",\"zonesPanelTitle\":\"Alarm zones\",\"originZoneBadge\":\"Origin zone: {zone}\",\"armZoneBtn\":\"Arm\",\"disarmZoneBtn\":\"Disarm\",\"zoneSensorsCount\":\"{count} sensor(s)\"},\"interfaceSection\":{\"title\":\"Interface & Language Preferences\",\"subtitle\":\"Select the display language for the interface, system labels and browser voice feedback\",\"activeLanguageLabel\":\"Active language\",\"languagesHeading\":\"Available languages\",\"currentBadge\":\"Selected\",\"selectButton\":\"Select\",\"ttsHint\":\"Browser speech synthesis automatically adapts to the selected language.\",\"haHint\":\"Multilingual translation files are stored in the component's translations folder.\"},\"guestsSection\":{\"title\":\"Guests\",\"subtitle\":\"Create temporary PIN codes restricted to specific dates, hours, and weekdays. Expired codes are automatically deleted.\",\"addGuest\":\"Add guest\",\"editGuest\":\"Edit guest\",\"alertRecipientsLabel\":\"People to notify for out-of-period usage\",\"alertRecipientsHint\":\"Select the mobile devices (notify.mobile_app) alerted if a guest code is used outside its allowed window.\",\"addRecipientOption\":\"Add a recipient…\",\"noRecipientsAvailable\":\"No mobile device available\",\"noRecipientsSelected\":\"No specific recipient selected (alerts will use devices configured in Broadcasters).\",\"emptyList\":\"No guest code configured yet.\",\"oneTimeBadge\":\"One-time use\",\"allDay\":\"24/7\",\"validRangeDisplay\":\"Valid from {from} to {to}\",\"nameLabel\":\"Name\",\"namePlaceholder\":\"e.g. Sarah (Babysitter)\",\"pinLabel\":\"PIN code\",\"pinKeepPlaceholder\":\"Leave blank to keep\",\"categoryLabel\":\"Category\",\"categories\":{\"friend\":\"Friend\",\"cleaner\":\"Cleaner\",\"babysitter\":\"Babysitter\",\"works\":\"Maintenance / Works\",\"family\":\"Family\"},\"deleteAfterFirstDisarm\":\"Delete code after the 1st alarm disarm\",\"dateRangeLabel\":\"Validity date range\",\"validFromLabel\":\"Valid from\",\"validToLabel\":\"To\",\"timeRangeLabel\":\"Allowed time range\",\"timeFromLabel\":\"From\",\"timeToLabel\":\"To\",\"timeRangeHint\":\"Leave empty to allow 24/7.\",\"daysLabel\":\"Days of the week\",\"errNameRequired\":\"Please enter the guest name.\",\"errPinInvalid\":\"PIN code must be 4 to 8 digits.\",\"errDateRange\":\"End date must be on or after the start date.\",\"errDaysRequired\":\"Please select at least one day of the week.\"},\"broadcastersTab\":{\"title\":\"Broadcasters & notifications\",\"subtitle\":\"Configure your smart speakers for TTS voice announcements and your mobile push notification channels.\"},\"usersTab\":{\"title\":\"Users & access\",\"subtitle\":\"Manage resident and guest PIN codes, RFID/NFC badges, and the duress disarm code.\"},\"zonesTab\":{\"title\":\"Zones & persons\",\"subtitle\":\"Select the home zone and the Home Assistant persons tracked for presence detection.\"},\"logicsTab\":{\"title\":\"Logics & scheduling\",\"subtitle\":\"Tune detection behaviors, geolocation automations, and per-mode arming/disarming schedules.\"}}"),
 	tts: {
 		title: "TTS Voice Announcements — Google Home & Alexa",
 		subtitle: "Broadcast alarm states, door openings and critical alerts on your smart speakers",
@@ -11379,7 +11393,14 @@ var ln = {
 		always24h: "24/24",
 		modeConfigured: "Configurato per modalità",
 		reset: "Ripristina",
-		trigger: "Attiva"
+		trigger: "Attiva",
+		pushDisabled: "Push disattivato",
+		zoneAuthModalTitleArm: "Attiva zona « {zone} »",
+		zoneAuthModalTitleDisarm: "Disattiva zona « {zone} »",
+		zoneAuthPinPlaceholder: "Codice PIN (4-8 cifre)",
+		zoneAuthRfidPlaceholder: "UID badge RFID (es. 04:A3:...)",
+		zoneAuthSubmit: "Conferma",
+		zoneAuthRequired: "Inserisci un codice PIN o un UID RFID."
 	},
 	keypad: {
 		title: "Tastiera PIN & RFID",
@@ -11511,7 +11532,7 @@ var ln = {
 			push_sent: "Push Mobile"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Impostazioni di sistema\",\"subtitle\":\"Impostazioni centralizzate: modalità di inserimento, sensori, diffusori TTS & push, utenti/RFID, telecamere, sirene e interfaccia\",\"navAria\":\"Sezioni impostazioni\",\"tabs\":{\"modes\":\"Modalità di inserimento\",\"sensors\":\"Sensori\",\"broadcasters\":\"Diffusori\",\"users\":\"Utenti\",\"cameras\":\"Telecamere & Sirene\",\"storage\":\"Archiviazione\",\"zonesPersons\":\"Zone & Persone\",\"logics\":\"Logiche\",\"interface\":\"Interfaccia\"},\"modesSection\":{\"title\":\"Configurazione delle modalità di inserimento\",\"subtitle\":\"Definisci ritardi, sirene e regole di attivazione per tipo di sensore per Casa, Assente e Notte\",\"modeTitle\":\"Modalità {label}\",\"activeIntrusion\":\"{active}/{total} sensori intrus. attivi\",\"enabled\":\"Attivata\",\"hidden\":\"Nascosta\",\"exitDelaySec\":\"Ritardo uscita (s)\",\"entryDelaySec\":\"Ritardo ingresso (s)\",\"sirenPolicy\":\"Politica sirene\",\"sirenAll\":\"Sirene interna + esterna\",\"sirenInterior\":\"Solo sirena interna\",\"sirenSilent\":\"Silenzioso (solo Push & TTS)\",\"autoBypassOpen\":\"Escludi auto se finestra aperta\",\"rulesByType\":\"Regole per tipo di sensore\",\"openings\":\"Aperture\",\"motions\":\"Movimento\",\"tamperTech\":\"Manomissione & Tecnici\",\"instant24h\":\"Immediato 24/24\",\"ruleAriaOpening\":\"Regola aperture per {label}\",\"ruleAriaMotion\":\"Regola movimento per {label}\",\"bulkOff\":\"Ignora tutti\",\"bulkDelayed\":\"Ritardato (tutti)\",\"bulkInstant\":\"Immediato (tutti)\"},\"sensorsSection\":{\"title\":\"Configurazione individuale per rilevatore & Dispositivi\",\"subtitle\":\"Imposta il comportamento esatto di ciascun sensore per Casa, Assente e Notte (Ignorato, Ritardato o Immediato)\",\"polling\":\"Interrogazione…\",\"pollNetwork\":\"Interroga la rete\",\"addSensor\":\"Aggiungi sensore\",\"availableDetectors\":\"Rilevatori disponibili\",\"reachableCount\":\"{available}/{total} raggiungibili in rete\",\"totalEquipments\":\"Totale dispositivi\",\"equipmentsBreakdown\":\"{sensors} sensori · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batteria scarica (< 10%)\",\"noLowBattery\":\"Nessun sensore sotto il 10%\",\"namePlaceholder\":\"Nome (es: Finestra studio)\",\"entityPlaceholder\":\"Entità HA (es: binary_sensor...)\",\"roomPlaceholder\":\"Stanza (es: Studio)\",\"defaultRoom\":\"Casa\",\"catOpeningOption\":\"Sensore di apertura\",\"catMotionOption\":\"Sensore di movimento\",\"catTamperOption\":\"Sensore di manomissione\",\"catTechnicalOption\":\"Sensore tecnico 24/24\",\"techSmoke\":\"Rilevatore di fumo\",\"techNoCo\":\"Monossido di azoto (NO/CO)\",\"techGas\":\"Rilevatore di gas\",\"techFlood\":\"Rilevatore allagamento\",\"configure3ModesHint\":\"Configura le 3 modalità qui sotto\",\"selectTypeLabel\":\"Tipo di sensore\",\"selectHaSensorLabel\":\"Sensore disponibile in Home Assistant\",\"loadingHaSensors\":\"Caricamento sensori Home Assistant…\",\"noHaSensorsForType\":\"Nessun sensore Home Assistant disponibile per questo tipo\",\"techSubtypeLabel\":\"Sottotipo tecnico\",\"cancelAddSensor\":\"Annulla\",\"saveSensor\":\"Salva sensore\",\"categories\":{\"opening\":\"Aperture\",\"motion\":\"Movimento\",\"tamper\":\"Manomissione\",\"technical\":\"Tecnico 24h\"},\"searchPlaceholder\":\"Cerca sensore, stanza o entità…\",\"empty\":\"Nessun sensore corrisponde alla ricerca.\",\"triggered\":\"ATTIVATO\",\"bypassed\":\"Escluso\",\"normal\":\"Normale\",\"toggleOnlineTitle\":\"Clicca per testare/commutare la raggiungibilità di rete\",\"networkReachable\":\"Raggiungibile in rete\",\"networkUnreachable\":\"Irraggiungibile in rete\",\"batteryPct\":\"Batteria {pct}%\",\"lastPolled\":\"Ultima interrogazione:\",\"unknown\":\"Sconosciuta\",\"active24hInstant\":\"Attivo 24/24 · Attivazione immediata\",\"sensorModeAria\":\"{name} in modalità {label}\",\"behaviors\":{\"off\":\"Ignorato\",\"delayed\":\"Ritardato\",\"instant\":\"Immediato\"},\"closeNormal\":\"Chiudi / Normale\",\"simulate\":\"Simula\",\"reintegrate\":\"Reintegra\",\"bypass\":\"Escludi\",\"deleteAria\":\"Elimina {name}\",\"physicalKeypadsTitle\":\"Tastiere Fisiche\",\"physicalKeypadsSubtitle\":\"Attiva e seleziona le tastiere fisiche remote registrate in Home Assistant\",\"noKeypadsAvailable\":\"Nessuna tastiera fisica rilevata in Home Assistant\",\"addKeypadOption\":\"Aggiungi una tastiera fisica…\",\"keypadCustomPlaceholder\":\"Entità manuale (es.: alarm_control_panel.tastiera_ingresso)\",\"noKeypadsSelected\":\"Nessuna tastiera fisica selezionata\"},\"broadcastersSection\":{\"title\":\"Notifiche Mobile App\",\"subtitle\":\"Avvisi in tempo reale tramite notify.mobile_app o uno script personalizzato di Home Assistant\",\"pushAllowed\":\"Push consentite\",\"pushBlocked\":\"Push bloccate\",\"pushInactive\":\"Push non attive\",\"globalExitDelay\":\"Ritardo di uscita (inserimento)\",\"globalEntryDelay\":\"Ritardo di ingresso (porta principale)\",\"browserStatusLabel\":\"Stato notifiche browser / PWA\",\"statusGranted\":\"Consentite\",\"statusDenied\":\"Bloccate\",\"statusDefault\":\"Non richieste\",\"pushActiveBtn\":\"Notifiche Push attive\",\"allowPushBtn\":\"Consenti Push Mobile\",\"pushMobileOn\":\"notify.mobile_app: Attivo\",\"pushMobileOff\":\"notify.mobile_app: Disattivato\",\"permissionDeniedNote\":\"Autorizzazione browser negata — consenti le notifiche nelle impostazioni del browser.\",\"permissionGrantedNote\":\"Notifiche browser consentite e attive.\",\"pushChannelActivatedNote\":\"Canale Push attivato per allerte sotto costrizione.\",\"duressAlertHint\":\"Configurazione allerte per disattivazione sotto costrizione\",\"testPushBtn\":\"Invia notifica di test\",\"voiceOnBtn\":\"Sintesi vocale browser attivata\",\"voiceOffBtn\":\"Sintesi vocale browser disattivata\",\"mobileAppLabel\":\"Dispositivi «App mobile» (notify.mobile_app)\",\"mobileAppHint\":\"Seleziona i dispositivi Home Assistant dell’integrazione App mobile che riceveranno gli avvisi\",\"addMobileAppOption\":\"Aggiungi un dispositivo mobile…\",\"noMobileAppSelected\":\"Nessun dispositivo selezionato\",\"noMobileAppAvailable\":\"Nessun dispositivo App mobile (notify.mobile_app) rilevato\",\"mobileAppCustomPlaceholder\":\"Servizio manuale (es: notify.mobile_app_iphone)\",\"addCustomBtn\":\"Aggiungi\",\"mobileAppInvalidService\":\"Formato atteso: notify.mobile_app_dispositivo\",\"mobileAppTestSent\":\"Notifica di test inviata tramite notify.mobile_app.\",\"mobileAppTestError\":\"Impossibile inviare la notifica di test.\",\"refreshDevices\":\"Aggiorna\",\"pushModeLabel\":\"Modalità notifica push mobile\",\"pushModeDefault\":\"Notifica predefinita\",\"pushModeDefaultHint\":\"Invia una notifica standard tramite notify.mobile_app senza parametri personalizzati.\",\"pushModeCustomScript\":\"Script personalizzato di notifica\",\"pushModeCustomScriptHint\":\"Esegue uno script di Home Assistant selezionato per inviare gli avvisi.\",\"customScriptSelectLabel\":\"Script di Home Assistant\",\"customScriptPlaceholder\":\"Seleziona uno script…\",\"noScriptsAvailable\":\"Nessuno script di Home Assistant rilevato\",\"customScriptNoParams\":\"Questo script non richiede parametri.\",\"customScriptConfigureBtn\":\"Configura parametri\",\"customScriptParamsTitle\":\"Parametri dello script\",\"customScriptParamsSubtitle\":\"Compila i parametri richiesti da questo script.\",\"customScriptAutoMessageNote\":\"Il messaggio di avviso viene compilato automaticamente dalle regole di annuncio automatico di questa scheda.\",\"customScriptNoSpeakers\":\"Nessun altoparlante configurato in «Altoparlanti connessi»\",\"customScriptSaveBtn\":\"Salva\",\"customScriptCancelBtn\":\"Annulla\",\"customScriptTestSent\":\"Test inviato tramite lo script personalizzato.\"},\"usersSection\":{\"pinTitle\":\"Codici PIN utenti\",\"pinSubtitle\":\"Codici personali per inserire e disinserire da tastiera o dispositivo mobile\",\"namePlaceholder\":\"Nome\",\"pinPlaceholder\":\"PIN (4-8 cifre)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Residente\",\"invite\":\"Ospite\"},\"addPin\":\"Aggiungi PIN\",\"editPin\":\"Modifica codice PIN\",\"roleLabel\":\"Ruolo\",\"codePrefix\":\"Codice {code}\",\"active\":\"Attivo\",\"disabled\":\"Disattivato\",\"suspend\":\"Sospendi\",\"activate\":\"Attiva\",\"editAria\":\"Modifica {name}\",\"deleteAria\":\"Elimina {name}\",\"rfidTitle\":\"Badge & Tag RFID / NFC\",\"rfidSubtitle\":\"Identificativi UID compatibili con lettori ESPHome PN532, Zigbee e NFC mobile\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Etichetta badge\",\"holderPlaceholder\":\"Titolare\",\"rfidModeLabel\":\"Modalità target\",\"enrollBadge\":\"Registra badge\",\"scansCount\":\"{count} letture\",\"authorized\":\"Autorizzato\",\"revoked\":\"Revocato\",\"revoke\":\"Revoca\",\"authorize\":\"Autorizza\",\"duressTitle\":\"Codice di disattivazione sotto costrizione\",\"duressSubtitle\":\"Disinserisce l’allarme normalmente in apparenza inviando silenziosamente un’allerta di emergenza\",\"duressEnabled\":\"Attivato\",\"duressDisabled\":\"Disattivato\",\"duressCodeLabel\":\"Codice PIN sotto costrizione (4-8 cifre, distinto dai codici utente)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Salva codice\",\"duressAlertMovedHint\":\"La configurazione dei canali di allerta (Notifica push, altro) è disponibile nella scheda Diffusori.\",\"duressActionsTitle\":\"Azioni eseguite all’inserimento di questo codice:\",\"duressActionDisarm\":\"Disattivazione immediata e silenziosa dell’allarme (nessun annuncio TTS)\",\"duressActionAlert\":\"Invio di un’allerta tramite i canali configurati in Diffusori\",\"alertConfigTitle\":\"Configurazione dell’allerta\",\"alertPushTitle\":\"Notifica push\",\"alertPushDesc\":\"Invia immediatamente una notifica critica tramite notify.mobile_app ai dispositivi selezionati\",\"alertOtherTitle\":\"Altro (non ancora definito)\",\"alertOtherDesc\":\"Canale secondario riservato (es: vigilanza, SMS o webhook esterno)\",\"alertOtherPlaceholder\":\"Nota opzionale (es: da definire in seguito)\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"Archiviazione registrazioni\",\"subtitle\":\"Configura dove salvare e inviare i video delle telecamere quando scatta l’allarme (fino al disinserimento).\",\"saveBtn\":\"Salva\",\"saved\":\"Salvato\",\"localTitle\":\"Locale\",\"localDesc\":\"Salvataggio in una cartella locale di Home Assistant\",\"localFolderLabel\":\"Cartella locale Home Assistant\",\"localFolderHint\":\"I video (.mp4) e gli scatti (.jpg) vengono salvati in questa cartella durante l’allarme.\",\"maxFilesLabel\":\"Max file\",\"maxSizeMbLabel\":\"Max spazio (MB)\",\"maxTriggerMinutesLabel\":\"Durata max (min)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"Archiviazione remota tramite protocollo WebDAV\",\"webdavUrlLabel\":\"URL server WebDAV\",\"remoteFolderLabel\":\"Cartella remota di backup\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"Archiviazione remota tramite protocollo FTP\",\"ftpHostLabel\":\"URL / Server FTP\",\"ftpPortLabel\":\"Porta\",\"ftpFolderLabel\":\"Directory remota\",\"usernameLabel\":\"Nome utente\",\"passwordLabel\":\"Password\",\"passwordSavedPlaceholder\":\"•••••• (salvata — lasciare vuoto per mantenere)\",\"testWebdavBtn\":\"Testa connessione WebDAV\",\"testFtpBtn\":\"Testa connessione FTP\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Condivisione di rete Windows / NAS / Samba (SMB/CIFS)\",\"sambaHostLabel\":\"Server / IP Samba\",\"sambaPortLabel\":\"Porta\",\"sambaShareLabel\":\"Nome condivisione\",\"sambaDomainLabel\":\"Dominio / Workgroup (opzionale)\",\"testSambaBtn\":\"Testa connessione Samba\",\"verifySslLabel\":\"Verifica SSL\",\"nextcloudHint\":\"Nextcloud: inserisci l’URL base (es. https://cloud.esempio.it) o l’endpoint completo (/remote.php/dav/files/<utente>/). Con 2FA attiva, usa una password per app.\",\"activeSummary\":\"{active}/{total} attivi\",\"statusActive\":\"Attivo\",\"statusInactive\":\"Inattivo\",\"notConfigured\":\"Non configurato\",\"testSuccess\":\"Connessione riuscita!\",\"testError\":\"Connessione non riuscita.\",\"multiDestNote\":\"Se più destinazioni sono attive, le registrazioni e le immagini dell’allarme vengono inviate automaticamente a ciascuna fino al disinserimento.\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zone\",\"zonesSubtitle\":\"Seleziona la zona casa e le zone monitorate dalla geolocalizzazione\",\"homeZoneLabel\":\"Zona casa di riferimento\",\"monitoredZonesLabel\":\"Zone selezionate per il tracciamento\",\"addZoneOption\":\"Aggiungi zona...\",\"noZonesSelected\":\"Nessuna zona selezionata\",\"personsTitle\":\"Persone\",\"personsSubtitle\":\"Seleziona le persone incluse nell’inserimento e disinserimento geolocalizzati\",\"personHome\":\"In casa\",\"personAway\":\"Assente\",\"simHome\":\"Simula In casa\",\"simAway\":\"Simula Assente\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportamenti e Rilevamenti\",\"behaviorsSubtitle\":\"Regole di conferma multi-sensore e gestione dei rilevatori aperti all’inserimento\",\"intrusionConfirmTitle\":\"Conferma intrusione\",\"intrusionConfirmDesc\":\"L’allarme scatta solo se almeno 2 sensori distinti si attivano entro la finestra temporale impostata\",\"intrusionDelayLabel\":\"Ritardo conferma intrusione\",\"secondsUnit\":\"secondi\",\"applyBtn\":\"Applica\",\"bypassTitle\":\"Esclusione (Bypass)\",\"bypassDesc\":\"Consenti l’inserimento anche se un sensore di apertura o movimento è rimasto aperto\",\"geoTitle\":\"Geolocalizzazione\",\"geoSubtitle\":\"Automazione di inserimento e disinserimento in base alla posizione delle persone selezionate\",\"geoAutoArmTitle\":\"Inserimento Automatico Geolocalizzato\",\"geoAutoArmDesc\":\"Inserisce automaticamente l’allarme quando tutte le persone selezionate hanno lasciato la zona casa\",\"geoDistanceLabel\":\"Distanza per promemoria\",\"metersUnit\":\"metri\",\"geoAutoDisarmTitle\":\"Disinserimento Automatico Geolocalizzato\",\"geoAutoDisarmDesc\":\"Disinserisce automaticamente l’allarme appena una delle persone selezionate si avvicina alla zona definita, solo se inserito in modalità Assente (non disinserisce in modalità Presente o Notte). Dopo 5 min di presenza nella zona, l’allarme si attiva automaticamente in modalità Presente.\",\"scheduleTitle\":\"Pianificazione\",\"scheduleSubtitle\":\"Pianifica una o più fasce di inserimento e disinserimento automatico per ogni modalità (es. feriali e fine settimana)\",\"scheduleAddBtn\":\"Aggiungi\",\"scheduleItemTitle\":\"Pianificazione {index}\",\"scheduleDeleteAria\":\"Elimina pianificazione {index}\",\"scheduleEmpty\":\"Nessuna pianificazione configurata per questa modalità.\",\"scheduleArmTime\":\"Ora di inserimento\",\"scheduleDisarmTime\":\"Ora di disinserimento\",\"scheduleDaysLabel\":\"Giorni attivi\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mer\",\"thu\":\"Gio\",\"fri\":\"Ven\",\"sat\":\"Sab\",\"sun\":\"Dom\"},\"geoLeaveNotifyTitle\":\"Notifica uscita zona (allarme disinserito)\",\"geoLeaveNotifyDesc\":\"Invia una notifica mobile quando una persona tracciata lascia la zona mentre l’allarme non è inserito.\",\"triggerActionsTitle\":\"Azioni automatiche\",\"triggerActionsSubtitle\":\"Esegui un’automazione o uno script Home Assistant in base all’evento, alla zona e alla modalità di inserimento.\",\"triggerActionsPlaceholder\":\"Seleziona un’automazione o uno script Home Assistant…\",\"triggerActionsNoOptions\":\"Nessuna automazione o script disponibile.\",\"triggerActionsAddBtn\":\"Aggiungi\",\"triggerActionsEmpty\":\"Nessuna azione configurata.\",\"triggerActionsTypeAutomation\":\"Automazione\",\"triggerActionsTypeScript\":\"Script\",\"triggerActionsTestBtn\":\"Testa\",\"triggerActionsDeleteAria\":\"Rimuovi azione {name}\",\"triggerActionsEventLabel\":\"Evento\",\"triggerActionsZonesLabel\":\"Zone\",\"triggerActionsModesLabel\":\"Modalità\",\"triggerActionsAllZones\":\"Tutte le zone\",\"triggerActionsAllModes\":\"Tutte le modalità\",\"triggerActionsGlobalZone\":\"Globale\",\"triggerActionsEvents\":{\"armed\":\"Allarme attivato\",\"disarmed\":\"Allarme disattivato\",\"triggered\":\"Allarme scattato\",\"trigger_cleared\":\"Allarme non più attivo\",\"arm_failed\":\"Inserimento impossibile\",\"exit_delay\":\"Ritardo di uscita attivato\",\"entry_delay\":\"Ritardo di ingresso attivato\"},\"customZonesTitle\":\"Zone di allarme personalizzate\",\"customZonesHint\":\"Crea liberamente le tue zone di allarme (indipendenti da Home Assistant). Poi assegna i sensori in Impostazioni → Sensori.\",\"addZonePlaceholder\":\"Nome zona (es. Casa, Garage, Giardino…)\",\"addZoneBtn\":\"Aggiungi zona\",\"renameZoneAria\":\"Rinomina zona\",\"deleteZoneAria\":\"Elimina zona {name}\",\"sensorZoneLabel\":\"Zona\",\"unassignedZone\":\"Nessuna zona (Globale)\",\"zonesPanelTitle\":\"Zone di allarme\",\"originZoneBadge\":\"Zona di origine: {zone}\",\"armZoneBtn\":\"Inserisci\",\"disarmZoneBtn\":\"Disinserisci\",\"zoneSensorsCount\":\"{count} sensore/i\"},\"interfaceSection\":{\"title\":\"Preferenze Interfaccia & Lingua\",\"subtitle\":\"Seleziona la lingua di visualizzazione dell’applicazione, delle etichette e della sintesi vocale\",\"activeLanguageLabel\":\"Lingua attiva\",\"languagesHeading\":\"Lingue disponibili\",\"currentBadge\":\"Selezionata\",\"selectButton\":\"Seleziona\",\"ttsHint\":\"La sintesi vocale del browser si adatta automaticamente alla lingua selezionata.\",\"haHint\":\"I file di traduzione multilingua sono presenti nella cartella translations del componente.\"},\"guestsSection\":{\"title\":\"Ospiti\",\"subtitle\":\"Crea codici PIN temporanei limitati a date, orari e giorni. I codici scaduti vengono eliminati automaticamente.\",\"addGuest\":\"Aggiungi ospite\",\"editGuest\":\"Modifica ospite\",\"alertRecipientsLabel\":\"Persone da notificare per utilizzo fuori periodo\",\"alertRecipientsHint\":\"Seleziona i dispositivi mobili (notify.mobile_app) che riceveranno un avviso se un codice ospite viene usato fuori fascia.\",\"addRecipientOption\":\"Aggiungi un destinatario…\",\"noRecipientsAvailable\":\"Nessun dispositivo mobile disponibile\",\"noRecipientsSelected\":\"Nessun destinatario specifico selezionato (verranno usati i dispositivi di Diffusori).\",\"emptyList\":\"Nessun codice ospite configurato.\",\"oneTimeBadge\":\"Uso singolo\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Valido dal {from} al {to}\",\"nameLabel\":\"Nome\",\"namePlaceholder\":\"Es.: Giulia (Babysitter)\",\"pinLabel\":\"Codice PIN\",\"pinKeepPlaceholder\":\"Lascia vuoto per mantenere\",\"categoryLabel\":\"Categoria\",\"categories\":{\"friend\":\"Amico\",\"cleaner\":\"Collaboratrice domestica\",\"babysitter\":\"Babysitter\",\"works\":\"Lavori\",\"family\":\"Famiglia\"},\"deleteAfterFirstDisarm\":\"Elimina il codice dopo il 1° disinserimento\",\"dateRangeLabel\":\"Periodo di validità\",\"validFromLabel\":\"Valido dal\",\"validToLabel\":\"Al\",\"timeRangeLabel\":\"Fascia oraria consentita\",\"timeFromLabel\":\"Dalle\",\"timeToLabel\":\"Alle\",\"timeRangeHint\":\"Lascia vuoto per consentire 24h/24.\",\"daysLabel\":\"Giorni della settimana\",\"errNameRequired\":\"Inserisci il nome dell’ospite.\",\"errPinInvalid\":\"Il PIN deve contenere da 4 a 8 cifre.\",\"errDateRange\":\"La data finale deve essere successiva o uguale a quella iniziale.\",\"errDaysRequired\":\"Seleziona almeno un giorno della settimana.\"},\"broadcastersTab\":{\"title\":\"Diffusori e notifiche\",\"subtitle\":\"Configura gli altoparlanti smart per gli annunci vocali TTS e i canali di notifica mobile.\"},\"usersTab\":{\"title\":\"Utenti e accessi\",\"subtitle\":\"Gestisci i codici PIN di residenti e ospiti, i badge RFID/NFC e il codice sotto coercizione.\"},\"zonesTab\":{\"title\":\"Zone e persone\",\"subtitle\":\"Seleziona la zona casa e le persone monitorate da Home Assistant per la presenza.\"},\"logicsTab\":{\"title\":\"Logiche e pianificazione\",\"subtitle\":\"Regola i comportamenti di rilevamento, le automazioni di geolocalizzazione e gli orari per modalità.\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Impostazioni di sistema\",\"subtitle\":\"Impostazioni centralizzate: modalità di inserimento, sensori, diffusori TTS & push, utenti/RFID, telecamere, sirene e interfaccia\",\"navAria\":\"Sezioni impostazioni\",\"tabs\":{\"modes\":\"Modalità di inserimento\",\"sensors\":\"Sensori\",\"broadcasters\":\"Diffusori\",\"users\":\"Utenti\",\"cameras\":\"Telecamere & Sirene\",\"storage\":\"Archiviazione\",\"zonesPersons\":\"Zone & Persone\",\"logics\":\"Logiche\",\"interface\":\"Interfaccia\"},\"modesSection\":{\"title\":\"Configurazione delle modalità di inserimento\",\"subtitle\":\"Definisci ritardi, sirene e regole di attivazione per tipo di sensore per Casa, Assente e Notte\",\"modeTitle\":\"Modalità {label}\",\"activeIntrusion\":\"{active}/{total} sensori intrus. attivi\",\"enabled\":\"Attivata\",\"hidden\":\"Nascosta\",\"exitDelaySec\":\"Ritardo uscita (s)\",\"entryDelaySec\":\"Ritardo ingresso (s)\",\"sirenPolicy\":\"Politica sirene\",\"sirenAll\":\"Sirene interna + esterna\",\"sirenInterior\":\"Solo sirena interna\",\"sirenSilent\":\"Silenzioso (solo Push & TTS)\",\"autoBypassOpen\":\"Escludi auto se finestra aperta\",\"rulesByType\":\"Regole per tipo di sensore\",\"openings\":\"Aperture\",\"motions\":\"Movimento\",\"tamperTech\":\"Manomissione & Tecnici\",\"instant24h\":\"Immediato 24/24\",\"ruleAriaOpening\":\"Regola aperture per {label}\",\"ruleAriaMotion\":\"Regola movimento per {label}\",\"bulkOff\":\"Ignora tutti\",\"bulkDelayed\":\"Ritardato (tutti)\",\"bulkInstant\":\"Immediato (tutti)\"},\"sensorsSection\":{\"title\":\"Configurazione individuale per rilevatore & Dispositivi\",\"subtitle\":\"Imposta il comportamento esatto di ciascun sensore per Casa, Assente e Notte (Ignorato, Ritardato o Immediato)\",\"polling\":\"Interrogazione…\",\"pollNetwork\":\"Interroga la rete\",\"addSensor\":\"Aggiungi sensore\",\"availableDetectors\":\"Rilevatori disponibili\",\"reachableCount\":\"{available}/{total} raggiungibili in rete\",\"totalEquipments\":\"Totale dispositivi\",\"equipmentsBreakdown\":\"{sensors} sensori · {cameras} cam. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batteria scarica (< 10%)\",\"noLowBattery\":\"Nessun sensore sotto il 10%\",\"namePlaceholder\":\"Nome (es: Finestra studio)\",\"entityPlaceholder\":\"Entità HA (es: binary_sensor...)\",\"roomPlaceholder\":\"Stanza (es: Studio)\",\"defaultRoom\":\"Casa\",\"catOpeningOption\":\"Sensore di apertura\",\"catMotionOption\":\"Sensore di movimento\",\"catTamperOption\":\"Sensore di manomissione\",\"catTechnicalOption\":\"Sensore tecnico 24/24\",\"techSmoke\":\"Rilevatore di fumo\",\"techNoCo\":\"Monossido di azoto (NO/CO)\",\"techGas\":\"Rilevatore di gas\",\"techFlood\":\"Rilevatore allagamento\",\"configure3ModesHint\":\"Configura le 3 modalità qui sotto\",\"selectTypeLabel\":\"Tipo di sensore\",\"selectHaSensorLabel\":\"Sensore disponibile in Home Assistant\",\"loadingHaSensors\":\"Caricamento sensori Home Assistant…\",\"noHaSensorsForType\":\"Nessun sensore Home Assistant disponibile per questo tipo\",\"techSubtypeLabel\":\"Sottotipo tecnico\",\"cancelAddSensor\":\"Annulla\",\"saveSensor\":\"Salva sensore\",\"categories\":{\"opening\":\"Aperture\",\"motion\":\"Movimento\",\"tamper\":\"Manomissione\",\"technical\":\"Tecnico 24h\"},\"searchPlaceholder\":\"Cerca sensore, stanza o entità…\",\"empty\":\"Nessun sensore corrisponde alla ricerca.\",\"triggered\":\"ATTIVATO\",\"bypassed\":\"Escluso\",\"normal\":\"Normale\",\"toggleOnlineTitle\":\"Clicca per testare/commutare la raggiungibilità di rete\",\"networkReachable\":\"Raggiungibile in rete\",\"networkUnreachable\":\"Irraggiungibile in rete\",\"batteryPct\":\"Batteria {pct}%\",\"lastPolled\":\"Ultima interrogazione:\",\"unknown\":\"Sconosciuta\",\"active24hInstant\":\"Attivo 24/24 · Attivazione immediata\",\"sensorModeAria\":\"{name} in modalità {label}\",\"behaviors\":{\"off\":\"Ignorato\",\"delayed\":\"Ritardato\",\"instant\":\"Immediato\"},\"closeNormal\":\"Chiudi / Normale\",\"simulate\":\"Simula\",\"reintegrate\":\"Reintegra\",\"bypass\":\"Escludi\",\"deleteAria\":\"Elimina {name}\",\"physicalKeypadsTitle\":\"Tastiere Fisiche\",\"physicalKeypadsSubtitle\":\"Attiva e seleziona le tastiere fisiche remote registrate in Home Assistant\",\"noKeypadsAvailable\":\"Nessuna tastiera fisica rilevata in Home Assistant\",\"addKeypadOption\":\"Aggiungi una tastiera fisica…\",\"keypadCustomPlaceholder\":\"Entità manuale (es.: alarm_control_panel.tastiera_ingresso)\",\"noKeypadsSelected\":\"Nessuna tastiera fisica selezionata\"},\"broadcastersSection\":{\"title\":\"Notifiche Mobile App\",\"subtitle\":\"Avvisi in tempo reale tramite notify.mobile_app o uno script personalizzato di Home Assistant\",\"pushAllowed\":\"Push consentite\",\"pushBlocked\":\"Push bloccate\",\"pushInactive\":\"Push non attive\",\"globalExitDelay\":\"Ritardo di uscita (inserimento)\",\"globalEntryDelay\":\"Ritardo di ingresso (porta principale)\",\"browserStatusLabel\":\"Stato notifiche browser / PWA\",\"statusGranted\":\"Consentite\",\"statusDenied\":\"Bloccate\",\"statusDefault\":\"Non richieste\",\"pushActiveBtn\":\"Notifiche Push attive\",\"allowPushBtn\":\"Consenti Push Mobile\",\"pushMobileOn\":\"notify.mobile_app: Attivo\",\"pushMobileOff\":\"notify.mobile_app: Disattivato\",\"permissionDeniedNote\":\"Autorizzazione browser negata — consenti le notifiche nelle impostazioni del browser.\",\"permissionGrantedNote\":\"Notifiche browser consentite e attive.\",\"pushChannelActivatedNote\":\"Canale Push attivato per allerte sotto costrizione.\",\"duressAlertHint\":\"Configurazione allerte per disattivazione sotto costrizione\",\"testPushBtn\":\"Invia notifica di test\",\"voiceOnBtn\":\"Sintesi vocale browser attivata\",\"voiceOffBtn\":\"Sintesi vocale browser disattivata\",\"mobileAppLabel\":\"Dispositivi «App mobile» (notify.mobile_app)\",\"mobileAppHint\":\"Seleziona i dispositivi Home Assistant dell’integrazione App mobile che riceveranno gli avvisi\",\"addMobileAppOption\":\"Aggiungi un dispositivo mobile…\",\"noMobileAppSelected\":\"Nessun dispositivo selezionato\",\"noMobileAppAvailable\":\"Nessun dispositivo App mobile (notify.mobile_app) rilevato\",\"mobileAppCustomPlaceholder\":\"Servizio manuale (es: notify.mobile_app_iphone)\",\"addCustomBtn\":\"Aggiungi\",\"mobileAppInvalidService\":\"Formato atteso: notify.mobile_app_dispositivo\",\"mobileAppTestSent\":\"Notifica di test inviata tramite notify.mobile_app.\",\"mobileAppTestError\":\"Impossibile inviare la notifica di test.\",\"refreshDevices\":\"Aggiorna\",\"pushModeLabel\":\"Modalità notifica push mobile\",\"pushModeDefault\":\"Notifica predefinita\",\"pushModeDefaultHint\":\"Invia una notifica standard tramite notify.mobile_app senza parametri personalizzati.\",\"pushModeCustomScript\":\"Script personalizzato di notifica\",\"pushModeCustomScriptHint\":\"Esegue uno script di Home Assistant selezionato per inviare gli avvisi.\",\"customScriptSelectLabel\":\"Script di Home Assistant\",\"customScriptPlaceholder\":\"Seleziona uno script…\",\"noScriptsAvailable\":\"Nessuno script di Home Assistant rilevato\",\"customScriptNoParams\":\"Questo script non richiede parametri.\",\"customScriptConfigureBtn\":\"Configura parametri\",\"customScriptParamsTitle\":\"Parametri dello script\",\"customScriptParamsSubtitle\":\"Compila i parametri richiesti da questo script.\",\"customScriptAutoMessageNote\":\"Il messaggio di avviso viene compilato automaticamente dalle regole di annuncio automatico di questa scheda.\",\"customScriptNoSpeakers\":\"Nessun altoparlante configurato in «Altoparlanti connessi»\",\"customScriptSaveBtn\":\"Salva\",\"customScriptCancelBtn\":\"Annulla\",\"customScriptTestSent\":\"Test inviato tramite lo script personalizzato.\"},\"usersSection\":{\"pinTitle\":\"Codici PIN utenti\",\"pinSubtitle\":\"Codici personali per inserire e disinserire da tastiera o dispositivo mobile\",\"namePlaceholder\":\"Nome\",\"pinPlaceholder\":\"PIN (4-8 cifre)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Residente\",\"invite\":\"Ospite\"},\"addPin\":\"Aggiungi PIN\",\"editPin\":\"Modifica codice PIN\",\"roleLabel\":\"Ruolo\",\"codePrefix\":\"Codice {code}\",\"active\":\"Attivo\",\"disabled\":\"Disattivato\",\"suspend\":\"Sospendi\",\"activate\":\"Attiva\",\"editAria\":\"Modifica {name}\",\"deleteAria\":\"Elimina {name}\",\"rfidTitle\":\"Badge & Tag RFID / NFC\",\"rfidSubtitle\":\"Identificativi UID compatibili con lettori ESPHome PN532, Zigbee e NFC mobile\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Etichetta badge\",\"holderPlaceholder\":\"Titolare\",\"rfidModeLabel\":\"Modalità target\",\"enrollBadge\":\"Registra badge\",\"scansCount\":\"{count} letture\",\"authorized\":\"Autorizzato\",\"revoked\":\"Revocato\",\"revoke\":\"Revoca\",\"authorize\":\"Autorizza\",\"duressTitle\":\"Codice di disattivazione sotto costrizione\",\"duressSubtitle\":\"Disinserisce l’allarme normalmente in apparenza inviando silenziosamente un’allerta di emergenza\",\"duressEnabled\":\"Attivato\",\"duressDisabled\":\"Disattivato\",\"duressCodeLabel\":\"Codice PIN sotto costrizione (4-8 cifre, distinto dai codici utente)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Salva codice\",\"duressAlertMovedHint\":\"La configurazione dei canali di allerta (Notifica push, altro) è disponibile nella scheda Diffusori.\",\"duressActionsTitle\":\"Azioni eseguite all’inserimento di questo codice:\",\"duressActionDisarm\":\"Disattivazione immediata e silenziosa dell’allarme (nessun annuncio TTS)\",\"duressActionAlert\":\"Invio di un’allerta tramite i canali configurati in Diffusori\",\"alertConfigTitle\":\"Configurazione dell’allerta\",\"alertPushTitle\":\"Notifica push\",\"alertPushDesc\":\"Invia immediatamente una notifica critica tramite notify.mobile_app ai dispositivi selezionati\",\"alertOtherTitle\":\"Altro (non ancora definito)\",\"alertOtherDesc\":\"Canale secondario riservato (es: vigilanza, SMS o webhook esterno)\",\"alertOtherPlaceholder\":\"Nota opzionale (es: da definire in seguito)\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"Archiviazione registrazioni\",\"subtitle\":\"Configura dove salvare e inviare i video delle telecamere quando scatta l’allarme (fino al disinserimento).\",\"saveBtn\":\"Salva\",\"saved\":\"Salvato\",\"localTitle\":\"Locale\",\"localDesc\":\"Salvataggio in una cartella locale di Home Assistant\",\"localFolderLabel\":\"Cartella locale Home Assistant\",\"localFolderHint\":\"I video (.mp4) e gli scatti (.jpg) vengono salvati in questa cartella durante l’allarme.\",\"maxFilesLabel\":\"Max file\",\"maxSizeMbLabel\":\"Max spazio (MB)\",\"maxTriggerMinutesLabel\":\"Durata max (min)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"Archiviazione remota tramite protocollo WebDAV\",\"webdavUrlLabel\":\"URL server WebDAV\",\"remoteFolderLabel\":\"Cartella remota di backup\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"Archiviazione remota tramite protocollo FTP\",\"ftpHostLabel\":\"URL / Server FTP\",\"ftpPortLabel\":\"Porta\",\"ftpFolderLabel\":\"Directory remota\",\"usernameLabel\":\"Nome utente\",\"passwordLabel\":\"Password\",\"passwordSavedPlaceholder\":\"•••••• (salvata — lasciare vuoto per mantenere)\",\"testWebdavBtn\":\"Testa connessione WebDAV\",\"testFtpBtn\":\"Testa connessione FTP\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Condivisione di rete Windows / NAS / Samba (SMB/CIFS)\",\"sambaHostLabel\":\"Server / IP Samba\",\"sambaPortLabel\":\"Porta\",\"sambaShareLabel\":\"Nome condivisione\",\"sambaDomainLabel\":\"Dominio / Workgroup (opzionale)\",\"testSambaBtn\":\"Testa connessione Samba\",\"verifySslLabel\":\"Verifica SSL\",\"nextcloudHint\":\"Nextcloud: inserisci l’URL base (es. https://cloud.esempio.it) o l’endpoint completo (/remote.php/dav/files/<utente>/). Con 2FA attiva, usa una password per app.\",\"activeSummary\":\"{active}/{total} attivi\",\"statusActive\":\"Attivo\",\"statusInactive\":\"Inattivo\",\"notConfigured\":\"Non configurato\",\"testSuccess\":\"Connessione riuscita!\",\"testError\":\"Connessione non riuscita.\",\"multiDestNote\":\"Se più destinazioni sono attive, le registrazioni e le immagini dell’allarme vengono inviate automaticamente a ciascuna fino al disinserimento.\",\"maxRetentionDaysLabel\":\"Conservazione max (giorni)\",\"retentionDaysUnlimited\":\"Illimitata\",\"retentionHint\":\"0 giorni = conservazione illimitata. I file Sentinelle che superano i giorni di conservazione, il numero massimo o lo spazio massimo vengono eliminati automaticamente.\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zone\",\"zonesSubtitle\":\"Seleziona la zona casa e le zone monitorate dalla geolocalizzazione\",\"homeZoneLabel\":\"Zona casa di riferimento\",\"monitoredZonesLabel\":\"Zone selezionate per il tracciamento\",\"addZoneOption\":\"Aggiungi zona...\",\"noZonesSelected\":\"Nessuna zona selezionata\",\"personsTitle\":\"Persone\",\"personsSubtitle\":\"Seleziona le persone incluse nell’inserimento e disinserimento geolocalizzati\",\"personHome\":\"In casa\",\"personAway\":\"Assente\",\"simHome\":\"Simula In casa\",\"simAway\":\"Simula Assente\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportamenti e Rilevamenti\",\"behaviorsSubtitle\":\"Regole di conferma multi-sensore e gestione dei rilevatori aperti all’inserimento\",\"intrusionConfirmTitle\":\"Conferma intrusione\",\"intrusionConfirmDesc\":\"L’allarme scatta solo se almeno 2 sensori distinti si attivano entro la finestra temporale impostata\",\"intrusionDelayLabel\":\"Ritardo conferma intrusione\",\"secondsUnit\":\"secondi\",\"applyBtn\":\"Applica\",\"bypassTitle\":\"Esclusione (Bypass)\",\"bypassDesc\":\"Consenti l’inserimento anche se un sensore di apertura o movimento è rimasto aperto\",\"geoTitle\":\"Geolocalizzazione\",\"geoSubtitle\":\"Automazione di inserimento e disinserimento in base alla posizione delle persone selezionate\",\"geoAutoArmTitle\":\"Inserimento Automatico Geolocalizzato\",\"geoAutoArmDesc\":\"Inserisce automaticamente l’allarme quando tutte le persone selezionate hanno lasciato la zona casa\",\"geoDistanceLabel\":\"Distanza per promemoria\",\"metersUnit\":\"metri\",\"geoAutoDisarmTitle\":\"Disinserimento Automatico Geolocalizzato\",\"geoAutoDisarmDesc\":\"Disinserisce automaticamente l’allarme appena una delle persone selezionate si avvicina alla zona definita, solo se inserito in modalità Assente (non disinserisce in modalità Presente o Notte). Dopo 5 min di presenza nella zona, l’allarme si attiva automaticamente in modalità Presente.\",\"scheduleTitle\":\"Pianificazione\",\"scheduleSubtitle\":\"Pianifica una o più fasce di inserimento e disinserimento automatico per ogni modalità (es. feriali e fine settimana)\",\"scheduleAddBtn\":\"Aggiungi\",\"scheduleItemTitle\":\"Pianificazione {index}\",\"scheduleDeleteAria\":\"Elimina pianificazione {index}\",\"scheduleEmpty\":\"Nessuna pianificazione configurata per questa modalità.\",\"scheduleArmTime\":\"Ora di inserimento\",\"scheduleDisarmTime\":\"Ora di disinserimento\",\"scheduleDaysLabel\":\"Giorni attivi\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mer\",\"thu\":\"Gio\",\"fri\":\"Ven\",\"sat\":\"Sab\",\"sun\":\"Dom\"},\"geoLeaveNotifyTitle\":\"Notifica uscita zona (allarme disinserito)\",\"geoLeaveNotifyDesc\":\"Invia una notifica mobile quando una persona tracciata lascia la zona mentre l’allarme non è inserito.\",\"triggerActionsTitle\":\"Azioni automatiche\",\"triggerActionsSubtitle\":\"Esegui un’automazione o uno script Home Assistant in base all’evento, alla zona e alla modalità di inserimento.\",\"triggerActionsPlaceholder\":\"Seleziona un’automazione o uno script Home Assistant…\",\"triggerActionsNoOptions\":\"Nessuna automazione o script disponibile.\",\"triggerActionsAddBtn\":\"Aggiungi\",\"triggerActionsEmpty\":\"Nessuna azione configurata.\",\"triggerActionsTypeAutomation\":\"Automazione\",\"triggerActionsTypeScript\":\"Script\",\"triggerActionsTestBtn\":\"Testa\",\"triggerActionsDeleteAria\":\"Rimuovi azione {name}\",\"triggerActionsEventLabel\":\"Evento\",\"triggerActionsZonesLabel\":\"Zone\",\"triggerActionsModesLabel\":\"Modalità\",\"triggerActionsAllZones\":\"Tutte le zone\",\"triggerActionsAllModes\":\"Tutte le modalità\",\"triggerActionsGlobalZone\":\"Globale\",\"triggerActionsEvents\":{\"armed\":\"Allarme attivato\",\"disarmed\":\"Allarme disattivato\",\"triggered\":\"Allarme scattato\",\"trigger_cleared\":\"Allarme non più attivo\",\"arm_failed\":\"Inserimento impossibile\",\"exit_delay\":\"Ritardo di uscita attivato\",\"entry_delay\":\"Ritardo di ingresso attivato\"},\"customZonesTitle\":\"Zone di allarme personalizzate\",\"customZonesHint\":\"Crea liberamente le tue zone di allarme (indipendenti da Home Assistant). Poi assegna i sensori in Impostazioni → Sensori.\",\"addZonePlaceholder\":\"Nome zona (es. Casa, Garage, Giardino…)\",\"addZoneBtn\":\"Aggiungi zona\",\"renameZoneAria\":\"Rinomina zona\",\"deleteZoneAria\":\"Elimina zona {name}\",\"sensorZoneLabel\":\"Zona\",\"unassignedZone\":\"Nessuna zona (Globale)\",\"zonesPanelTitle\":\"Zone di allarme\",\"originZoneBadge\":\"Zona di origine: {zone}\",\"armZoneBtn\":\"Inserisci\",\"disarmZoneBtn\":\"Disinserisci\",\"zoneSensorsCount\":\"{count} sensore/i\"},\"interfaceSection\":{\"title\":\"Preferenze Interfaccia & Lingua\",\"subtitle\":\"Seleziona la lingua di visualizzazione dell’applicazione, delle etichette e della sintesi vocale\",\"activeLanguageLabel\":\"Lingua attiva\",\"languagesHeading\":\"Lingue disponibili\",\"currentBadge\":\"Selezionata\",\"selectButton\":\"Seleziona\",\"ttsHint\":\"La sintesi vocale del browser si adatta automaticamente alla lingua selezionata.\",\"haHint\":\"I file di traduzione multilingua sono presenti nella cartella translations del componente.\"},\"guestsSection\":{\"title\":\"Ospiti\",\"subtitle\":\"Crea codici PIN temporanei limitati a date, orari e giorni. I codici scaduti vengono eliminati automaticamente.\",\"addGuest\":\"Aggiungi ospite\",\"editGuest\":\"Modifica ospite\",\"alertRecipientsLabel\":\"Persone da notificare per utilizzo fuori periodo\",\"alertRecipientsHint\":\"Seleziona i dispositivi mobili (notify.mobile_app) che riceveranno un avviso se un codice ospite viene usato fuori fascia.\",\"addRecipientOption\":\"Aggiungi un destinatario…\",\"noRecipientsAvailable\":\"Nessun dispositivo mobile disponibile\",\"noRecipientsSelected\":\"Nessun destinatario specifico selezionato (verranno usati i dispositivi di Diffusori).\",\"emptyList\":\"Nessun codice ospite configurato.\",\"oneTimeBadge\":\"Uso singolo\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Valido dal {from} al {to}\",\"nameLabel\":\"Nome\",\"namePlaceholder\":\"Es.: Giulia (Babysitter)\",\"pinLabel\":\"Codice PIN\",\"pinKeepPlaceholder\":\"Lascia vuoto per mantenere\",\"categoryLabel\":\"Categoria\",\"categories\":{\"friend\":\"Amico\",\"cleaner\":\"Collaboratrice domestica\",\"babysitter\":\"Babysitter\",\"works\":\"Lavori\",\"family\":\"Famiglia\"},\"deleteAfterFirstDisarm\":\"Elimina il codice dopo il 1° disinserimento\",\"dateRangeLabel\":\"Periodo di validità\",\"validFromLabel\":\"Valido dal\",\"validToLabel\":\"Al\",\"timeRangeLabel\":\"Fascia oraria consentita\",\"timeFromLabel\":\"Dalle\",\"timeToLabel\":\"Alle\",\"timeRangeHint\":\"Lascia vuoto per consentire 24h/24.\",\"daysLabel\":\"Giorni della settimana\",\"errNameRequired\":\"Inserisci il nome dell’ospite.\",\"errPinInvalid\":\"Il PIN deve contenere da 4 a 8 cifre.\",\"errDateRange\":\"La data finale deve essere successiva o uguale a quella iniziale.\",\"errDaysRequired\":\"Seleziona almeno un giorno della settimana.\"},\"broadcastersTab\":{\"title\":\"Diffusori e notifiche\",\"subtitle\":\"Configura gli altoparlanti smart per gli annunci vocali TTS e i canali di notifica mobile.\"},\"usersTab\":{\"title\":\"Utenti e accessi\",\"subtitle\":\"Gestisci i codici PIN di residenti e ospiti, i badge RFID/NFC e il codice sotto coercizione.\"},\"zonesTab\":{\"title\":\"Zone e persone\",\"subtitle\":\"Seleziona la zona casa e le persone monitorate da Home Assistant per la presenza.\"},\"logicsTab\":{\"title\":\"Logiche e pianificazione\",\"subtitle\":\"Regola i comportamenti di rilevamento, le automazioni di geolocalizzazione e gli orari per modalità.\"}}"),
 	tts: {
 		title: "Annunci vocali TTS — Google Home & Alexa",
 		subtitle: "Trasmetti stati dell’allarme, aperture porte e allerte critiche sugli altoparlanti smart",
@@ -11822,7 +11843,14 @@ var ln = {
 		always24h: "24/7",
 		modeConfigured: "Configurado por modo",
 		reset: "Restablecer",
-		trigger: "Activar"
+		trigger: "Activar",
+		pushDisabled: "Push desactivado",
+		zoneAuthModalTitleArm: "Armar zona « {zone} »",
+		zoneAuthModalTitleDisarm: "Desarmar zona « {zone} »",
+		zoneAuthPinPlaceholder: "Código PIN (4-8 dígitos)",
+		zoneAuthRfidPlaceholder: "UID de tarjeta RFID (ej. 04:A3:...)",
+		zoneAuthSubmit: "Confirmar",
+		zoneAuthRequired: "Introduzca un código PIN o un UID RFID."
 	},
 	keypad: {
 		title: "Teclado PIN & RFID",
@@ -11954,7 +11982,7 @@ var ln = {
 			push_sent: "Push Móvil"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Ajustes del sistema\",\"subtitle\":\"Configuración centralizada: modos de armado, sensores, difusores TTS y push, usuarios/RFID, cámaras, sirenas e interfaz\",\"navAria\":\"Secciones de ajustes\",\"tabs\":{\"modes\":\"Modos de armado\",\"sensors\":\"Sensores\",\"broadcasters\":\"Difusores\",\"users\":\"Usuarios\",\"cameras\":\"Cámaras y Sirenas\",\"storage\":\"Almacenamiento\",\"zonesPersons\":\"Zonas y Personas\",\"logics\":\"Lógicas\",\"interface\":\"Interfaz\"},\"modesSection\":{\"title\":\"Configuración de los modos de armado\",\"subtitle\":\"Define los retardos, sirenas y reglas por tipo de sensor para En casa, Ausente y Noche\",\"modeTitle\":\"Modo {label}\",\"activeIntrusion\":\"{active}/{total} sensores intrus. activos\",\"enabled\":\"Activado\",\"hidden\":\"Oculto\",\"exitDelaySec\":\"Retardo salida (s)\",\"entryDelaySec\":\"Retardo entrada (s)\",\"sirenPolicy\":\"Política de sirenas\",\"sirenAll\":\"Sirenas interior + exterior\",\"sirenInterior\":\"Solo sirena interior\",\"sirenSilent\":\"Silencioso (solo Push y TTS)\",\"autoBypassOpen\":\"Anular auto si ventana abierta\",\"rulesByType\":\"Reglas por tipo de sensor\",\"openings\":\"Aperturas\",\"motions\":\"Movimiento\",\"tamperTech\":\"Sabotaje y Técnico\",\"instant24h\":\"Inmediato 24/7\",\"ruleAriaOpening\":\"Regla aperturas para {label}\",\"ruleAriaMotion\":\"Regla movimiento para {label}\",\"bulkOff\":\"Ignorar todos\",\"bulkDelayed\":\"Temporizado (todos)\",\"bulkInstant\":\"Inmediato (todos)\"},\"sensorsSection\":{\"title\":\"Configuración individual por detector y Equipos\",\"subtitle\":\"Ajusta el comportamiento exacto de cada sensor para En casa, Ausente y Noche (Ignorado, Temporizado o Inmediato)\",\"polling\":\"Consultando…\",\"pollNetwork\":\"Consultar red\",\"addSensor\":\"Añadir sensor\",\"availableDetectors\":\"Detectores disponibles\",\"reachableCount\":\"{available}/{total} accesibles en red\",\"totalEquipments\":\"Total de equipos\",\"equipmentsBreakdown\":\"{sensors} sensores · {cameras} cám. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batería baja (< 10%)\",\"noLowBattery\":\"Ningún sensor bajo 10%\",\"namePlaceholder\":\"Nombre (ej: Ventana despacho)\",\"entityPlaceholder\":\"Entidad HA (ej: binary_sensor...)\",\"roomPlaceholder\":\"Estancia (ej: Despacho)\",\"defaultRoom\":\"Casa\",\"catOpeningOption\":\"Sensor de apertura\",\"catMotionOption\":\"Sensor de movimiento\",\"catTamperOption\":\"Sensor de sabotaje\",\"catTechnicalOption\":\"Sensor técnico 24/7\",\"techSmoke\":\"Detector de humo\",\"techNoCo\":\"Monóxido de nitrógeno (NO/CO)\",\"techGas\":\"Detector de gas\",\"techFlood\":\"Detector de inundación\",\"configure3ModesHint\":\"Configura los 3 modos abajo\",\"selectTypeLabel\":\"Tipo de sensor\",\"selectHaSensorLabel\":\"Sensor disponible en Home Assistant\",\"loadingHaSensors\":\"Cargando sensores de Home Assistant…\",\"noHaSensorsForType\":\"No hay sensores de Home Assistant disponibles para este tipo\",\"techSubtypeLabel\":\"Subtipo técnico\",\"cancelAddSensor\":\"Cancelar\",\"saveSensor\":\"Guardar sensor\",\"categories\":{\"opening\":\"Apertura\",\"motion\":\"Movimiento\",\"tamper\":\"Sabotaje\",\"technical\":\"Técnico 24h\"},\"searchPlaceholder\":\"Buscar sensor, estancia o entidad…\",\"empty\":\"Ningún sensor coincide con tu búsqueda.\",\"triggered\":\"ACTIVADO\",\"bypassed\":\"Anulado\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Haz clic para probar/alternar la accesibilidad de red\",\"networkReachable\":\"Accesible en red\",\"networkUnreachable\":\"Inaccesible en red\",\"batteryPct\":\"Batería {pct}%\",\"lastPolled\":\"Última consulta:\",\"unknown\":\"Desconocida\",\"active24hInstant\":\"Activo 24/7 · Disparo inmediato\",\"sensorModeAria\":\"{name} en modo {label}\",\"behaviors\":{\"off\":\"Ignorado\",\"delayed\":\"Temporizado\",\"instant\":\"Inmediato\"},\"closeNormal\":\"Cerrar / Normal\",\"simulate\":\"Simular\",\"reintegrate\":\"Reintegrar\",\"bypass\":\"Anular\",\"deleteAria\":\"Eliminar {name}\",\"physicalKeypadsTitle\":\"Teclados Físicos\",\"physicalKeypadsSubtitle\":\"Active y seleccione los teclados físicos remotos registrados en Home Assistant\",\"noKeypadsAvailable\":\"Ningún teclado físico detectado en Home Assistant\",\"addKeypadOption\":\"Añadir un teclado físico…\",\"keypadCustomPlaceholder\":\"Entidad manual (ej.: alarm_control_panel.teclado_entrada)\",\"noKeypadsSelected\":\"Ningún teclado físico seleccionado\"},\"broadcastersSection\":{\"title\":\"Notificaciones Mobile App\",\"subtitle\":\"Alertas en tiempo real mediante notify.mobile_app o un script personalizado de Home Assistant\",\"pushAllowed\":\"Push permitido\",\"pushBlocked\":\"Push bloqueado\",\"pushInactive\":\"Push inactivo\",\"globalExitDelay\":\"Retardo de salida (armado)\",\"globalEntryDelay\":\"Retardo de entrada (puerta principal)\",\"browserStatusLabel\":\"Estado notificaciones navegador / PWA\",\"statusGranted\":\"Permitidas\",\"statusDenied\":\"Bloqueadas\",\"statusDefault\":\"No solicitadas\",\"pushActiveBtn\":\"Notificaciones Push activas\",\"allowPushBtn\":\"Permitir Push Móvil\",\"pushMobileOn\":\"notify.mobile_app: Activado\",\"pushMobileOff\":\"notify.mobile_app: Desactivado\",\"permissionDeniedNote\":\"Permiso del navegador denegado — habilite las notificaciones en los ajustes del navegador.\",\"permissionGrantedNote\":\"Notificaciones del navegador permitidas y activas.\",\"pushChannelActivatedNote\":\"Canal Push activado para alertas bajo coacción.\",\"duressAlertHint\":\"Configuración de alertas ante desactivación bajo coacción\",\"testPushBtn\":\"Enviar notificación de prueba\",\"voiceOnBtn\":\"Síntesis de voz del navegador activada\",\"voiceOffBtn\":\"Síntesis de voz del navegador silenciada\",\"mobileAppLabel\":\"Dispositivos «Aplicación móvil» (notify.mobile_app)\",\"mobileAppHint\":\"Seleccione los dispositivos de Home Assistant de la integración Aplicación móvil que recibirán alertas\",\"addMobileAppOption\":\"Añadir un dispositivo móvil…\",\"noMobileAppSelected\":\"Ningún dispositivo seleccionado\",\"noMobileAppAvailable\":\"No se detectaron dispositivos Mobile App (notify.mobile_app)\",\"mobileAppCustomPlaceholder\":\"Servicio manual (ej: notify.mobile_app_iphone)\",\"addCustomBtn\":\"Añadir\",\"mobileAppInvalidService\":\"Formato esperado: notify.mobile_app_dispositivo\",\"mobileAppTestSent\":\"Notificación de prueba enviada vía notify.mobile_app.\",\"mobileAppTestError\":\"No se pudo enviar la notificación de prueba.\",\"refreshDevices\":\"Actualizar\",\"pushModeLabel\":\"Modo de notificación push móvil\",\"pushModeDefault\":\"Notificación predeterminada\",\"pushModeDefaultHint\":\"Envía una notificación estándar mediante notify.mobile_app sin parámetros personalizados.\",\"pushModeCustomScript\":\"Script personalizado de notificación\",\"pushModeCustomScriptHint\":\"Ejecuta un script de Home Assistant seleccionado para enviar alertas.\",\"customScriptSelectLabel\":\"Script de Home Assistant\",\"customScriptPlaceholder\":\"Seleccione un script…\",\"noScriptsAvailable\":\"No se detectaron scripts en Home Assistant\",\"customScriptNoParams\":\"Este script no requiere parámetros.\",\"customScriptConfigureBtn\":\"Configurar parámetros\",\"customScriptParamsTitle\":\"Parámetros del script\",\"customScriptParamsSubtitle\":\"Complete los parámetros esperados por este script.\",\"customScriptAutoMessageNote\":\"El mensaje de alerta se rellena automáticamente a partir de las reglas de anuncios automáticos de esta pestaña.\",\"customScriptNoSpeakers\":\"Ningún altavoz configurado en «Altavoces conectados»\",\"customScriptSaveBtn\":\"Guardar\",\"customScriptCancelBtn\":\"Cancelar\",\"customScriptTestSent\":\"Prueba enviada mediante el script personalizado.\"},\"usersSection\":{\"pinTitle\":\"Códigos PIN de usuarios\",\"pinSubtitle\":\"Códigos personales para armar y desarmar desde teclado o móvil\",\"namePlaceholder\":\"Nombre\",\"pinPlaceholder\":\"PIN (4-8 díg.)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Residente\",\"invite\":\"Invitado\"},\"addPin\":\"Añadir PIN\",\"editPin\":\"Editar código PIN\",\"roleLabel\":\"Rol\",\"codePrefix\":\"Código {code}\",\"active\":\"Activo\",\"disabled\":\"Desactivado\",\"suspend\":\"Suspender\",\"activate\":\"Activar\",\"editAria\":\"Editar {name}\",\"deleteAria\":\"Eliminar {name}\",\"rfidTitle\":\"Tarjetas y Etiquetas RFID / NFC\",\"rfidSubtitle\":\"Identificadores UID compatibles con ESPHome PN532, Zigbee y NFC móvil\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Etiqueta tarjeta\",\"holderPlaceholder\":\"Titular\",\"rfidModeLabel\":\"Modo objetivo\",\"enrollBadge\":\"Registrar tarjeta\",\"scansCount\":\"{count} lecturas\",\"authorized\":\"Autorizada\",\"revoked\":\"Revocada\",\"revoke\":\"Revocar\",\"authorize\":\"Autorizar\",\"duressTitle\":\"Código de desactivación bajo coacción\",\"duressSubtitle\":\"Permite desarmar la alarma aparentemente con normalidad mientras envía una alerta silenciosa\",\"duressEnabled\":\"Activado\",\"duressDisabled\":\"Desactivado\",\"duressCodeLabel\":\"Código PIN de coacción (4 a 8 dígitos, distinto a los códigos de usuario)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Guardar código\",\"duressAlertMovedHint\":\"La configuración de canales de alerta (Notificación push, otros) está en la pestaña Difusores.\",\"duressActionsTitle\":\"Acciones ejecutadas al introducir este código:\",\"duressActionDisarm\":\"Desactivación inmediata y silenciosa de la alarma (sin anuncio TTS)\",\"duressActionAlert\":\"Envío de una alerta según los canales configurados en Difusores\",\"alertConfigTitle\":\"Configuración de la alerta\",\"alertPushTitle\":\"Notificación push\",\"alertPushDesc\":\"Envía inmediatamente una notificación crítica mediante notify.mobile_app a los dispositivos seleccionados\",\"alertOtherTitle\":\"Otros (sin definir por ahora)\",\"alertOtherDesc\":\"Canal adicional reservado (ej: central receptora, SMS o webhook externo)\",\"alertOtherPlaceholder\":\"Nota opcional (ej: por definir más adelante)\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"Almacenamiento de grabaciones\",\"subtitle\":\"Configura dónde se grabarán y enviarán los vídeos de las cámaras cuando salte la alarma (hasta desarmar).\",\"saveBtn\":\"Guardar\",\"saved\":\"Guardado\",\"localTitle\":\"Local\",\"localDesc\":\"Guardado en una carpeta local de Home Assistant\",\"localFolderLabel\":\"Carpeta local de Home Assistant\",\"localFolderHint\":\"Los vídeos (.mp4) y capturas (.jpg) se guardan en esta carpeta durante la alarma.\",\"maxFilesLabel\":\"Máx. archivos\",\"maxSizeMbLabel\":\"Máx. espacio (MB)\",\"maxTriggerMinutesLabel\":\"Duración máx. (min)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"Almacenamiento remoto mediante el protocolo WebDAV\",\"webdavUrlLabel\":\"URL del servidor WebDAV\",\"remoteFolderLabel\":\"Carpeta remota de copia\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"Almacenamiento remoto mediante el protocolo FTP\",\"ftpHostLabel\":\"URL / Servidor FTP\",\"ftpPortLabel\":\"Puerto\",\"ftpFolderLabel\":\"Directorio remoto\",\"usernameLabel\":\"Usuario\",\"passwordLabel\":\"Contraseña\",\"passwordSavedPlaceholder\":\"•••••• (guardada — dejar vacío para conservar)\",\"testWebdavBtn\":\"Probar conexión WebDAV\",\"testFtpBtn\":\"Probar conexión FTP\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Recurso compartido Windows / NAS / Samba (SMB/CIFS)\",\"sambaHostLabel\":\"Servidor / IP Samba\",\"sambaPortLabel\":\"Puerto\",\"sambaShareLabel\":\"Nombre del recurso\",\"sambaDomainLabel\":\"Dominio / Workgroup (opcional)\",\"testSambaBtn\":\"Probar conexión Samba\",\"verifySslLabel\":\"Verificar SSL\",\"nextcloudHint\":\"Nextcloud: introduce la URL base (ej. https://cloud.ejemplo.es) o el endpoint completo (/remote.php/dav/files/<usuario>/). Con 2FA, usa una contraseña de aplicación.\",\"activeSummary\":\"{active}/{total} activos\",\"statusActive\":\"Activo\",\"statusInactive\":\"Inactivo\",\"notConfigured\":\"Sin configurar\",\"testSuccess\":\"¡Conexión correcta!\",\"testError\":\"Error de conexión.\",\"multiDestNote\":\"Si varios destinos están activados, las grabaciones y capturas realizadas durante una alarma se enviarán automáticamente a cada uno hasta desarmar.\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zonas\",\"zonesSubtitle\":\"Selecciona la zona del hogar y las zonas supervisadas por geolocalización\",\"homeZoneLabel\":\"Zona de referencia del hogar\",\"monitoredZonesLabel\":\"Zonas seleccionadas para seguimiento\",\"addZoneOption\":\"Añadir zona...\",\"noZonesSelected\":\"Ninguna zona seleccionada\",\"personsTitle\":\"Personas\",\"personsSubtitle\":\"Selecciona las personas consideradas para el armado y desarmado geolocalizados\",\"personHome\":\"En casa\",\"personAway\":\"Ausente\",\"simHome\":\"Simular En casa\",\"simAway\":\"Simular Ausente\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportamientos y detecciones\",\"behaviorsSubtitle\":\"Reglas de confirmación multi-sensor y gestión de detectores abiertos al armar\",\"intrusionConfirmTitle\":\"Confirmación de intrusión\",\"intrusionConfirmDesc\":\"La alarma se dispara solo si al menos 2 sensores distintos se activan dentro del plazo configurado\",\"intrusionDelayLabel\":\"Retardo de confirmación de intrusión\",\"secondsUnit\":\"segundos\",\"applyBtn\":\"Aplicar\",\"bypassTitle\":\"Contorneado / Anulación\",\"bypassDesc\":\"Permitir el armado incluso si un sensor de apertura o movimiento permanece abierto\",\"geoTitle\":\"Geolocalización\",\"geoSubtitle\":\"Automatización del armado y desarmado según la ubicación de las personas seleccionadas\",\"geoAutoArmTitle\":\"Armado Automático Geolocalizado\",\"geoAutoArmDesc\":\"Arma automáticamente la alarma cuando todas las personas seleccionadas han salido de la zona del hogar\",\"geoDistanceLabel\":\"Distancia para aviso\",\"metersUnit\":\"metros\",\"geoAutoDisarmTitle\":\"Desarmado Automático Geolocalizado\",\"geoAutoDisarmDesc\":\"Desarma automáticamente la alarma cuando una de las personas seleccionadas se acerca a la zona definida, solo si está armada en modo Ausente (no desarma en modo Presente o Noche). Tras 5 min de presencia en la zona, la alarma se activa automáticamente en modo Presente.\",\"scheduleTitle\":\"Planificación\",\"scheduleSubtitle\":\"Programe una o varias franjas de armado y desarmado automático para cada modo (p. ej. entre semana y fin de semana)\",\"scheduleAddBtn\":\"Añadir\",\"scheduleItemTitle\":\"Programación {index}\",\"scheduleDeleteAria\":\"Eliminar programación {index}\",\"scheduleEmpty\":\"No hay programaciones configuradas para este modo.\",\"scheduleArmTime\":\"Hora de armado\",\"scheduleDisarmTime\":\"Hora de desarmado\",\"scheduleDaysLabel\":\"Días activos\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mié\",\"thu\":\"Jue\",\"fri\":\"Vie\",\"sat\":\"Sáb\",\"sun\":\"Dom\"},\"geoLeaveNotifyTitle\":\"Notificación de salida de zona (alarma desarmada)\",\"geoLeaveNotifyDesc\":\"Envía una notificación móvil cuando una persona seguida sale de la zona mientras la alarma no está armada.\",\"triggerActionsTitle\":\"Acciones automáticas\",\"triggerActionsSubtitle\":\"Ejecute una automatización o script de Home Assistant según el evento, la zona y el modo de armado.\",\"triggerActionsPlaceholder\":\"Seleccionar una automatización o script de Home Assistant…\",\"triggerActionsNoOptions\":\"No hay automatizaciones ni scripts disponibles.\",\"triggerActionsAddBtn\":\"Añadir\",\"triggerActionsEmpty\":\"No hay acciones configuradas.\",\"triggerActionsTypeAutomation\":\"Automatización\",\"triggerActionsTypeScript\":\"Script\",\"triggerActionsTestBtn\":\"Probar\",\"triggerActionsDeleteAria\":\"Eliminar acción {name}\",\"triggerActionsEventLabel\":\"Evento\",\"triggerActionsZonesLabel\":\"Zonas\",\"triggerActionsModesLabel\":\"Modos\",\"triggerActionsAllZones\":\"Todas las zonas\",\"triggerActionsAllModes\":\"Todos los modos\",\"triggerActionsGlobalZone\":\"Global\",\"triggerActionsEvents\":{\"armed\":\"Alarma activada\",\"disarmed\":\"Alarma desactivada\",\"triggered\":\"Alarma disparada\",\"trigger_cleared\":\"Alarma ya no está disparada\",\"arm_failed\":\"Armado imposible\",\"exit_delay\":\"Retardo de salida activado\",\"entry_delay\":\"Retardo de entrada activado\"},\"customZonesTitle\":\"Zonas de alarma personalizadas\",\"customZonesHint\":\"Cree libremente sus zonas de alarma (independientes de Home Assistant). Luego asigne sensores en Ajustes → Sensores.\",\"addZonePlaceholder\":\"Nombre de la zona (ej. Casa, Garaje, Jardín…)\",\"addZoneBtn\":\"Añadir zona\",\"renameZoneAria\":\"Renombrar zona\",\"deleteZoneAria\":\"Eliminar zona {name}\",\"sensorZoneLabel\":\"Zona\",\"unassignedZone\":\"Sin zona (Global)\",\"zonesPanelTitle\":\"Zonas de alarma\",\"originZoneBadge\":\"Zona de origen: {zone}\",\"armZoneBtn\":\"Armar\",\"disarmZoneBtn\":\"Desarmar\",\"zoneSensorsCount\":\"{count} sensor(es)\"},\"interfaceSection\":{\"title\":\"Preferencias de Interfaz e Idioma\",\"subtitle\":\"Elige el idioma de la aplicación, de las etiquetas del sistema y de la voz del navegador\",\"activeLanguageLabel\":\"Idioma activo\",\"languagesHeading\":\"Idiomas disponibles\",\"currentBadge\":\"Seleccionado\",\"selectButton\":\"Elegir\",\"ttsHint\":\"La síntesis de voz del navegador se adapta automáticamente al idioma elegido.\",\"haHint\":\"Los archivos de traducción multilingüe se guardan en la carpeta translations del componente.\"},\"guestsSection\":{\"title\":\"Invitados\",\"subtitle\":\"Cree códigos PIN temporales limitados a fechas, horarios y días. Los códigos caducados se eliminan automáticamente.\",\"addGuest\":\"Añadir invitado\",\"editGuest\":\"Editar invitado\",\"alertRecipientsLabel\":\"Personas a notificar por uso fuera de período\",\"alertRecipientsHint\":\"Seleccione los dispositivos móviles (notify.mobile_app) que recibirán alerta si se usa un código fuera de su horario autorizado.\",\"addRecipientOption\":\"Añadir un destinatario…\",\"noRecipientsAvailable\":\"Ningún dispositivo móvil disponible\",\"noRecipientsSelected\":\"Ningún destinatario específico seleccionado (se usarán los dispositivos de Difusores).\",\"emptyList\":\"Aún no hay códigos de invitado configurados.\",\"oneTimeBadge\":\"Uso único\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Válido del {from} al {to}\",\"nameLabel\":\"Nombre\",\"namePlaceholder\":\"Ej.: Laura (Canguro)\",\"pinLabel\":\"Código PIN\",\"pinKeepPlaceholder\":\"Dejar vacío para mantener\",\"categoryLabel\":\"Categoría\",\"categories\":{\"friend\":\"Amigo\",\"cleaner\":\"Limpieza\",\"babysitter\":\"Canguro\",\"works\":\"Obras\",\"family\":\"Familia\"},\"deleteAfterFirstDisarm\":\"Eliminar el código tras el primer desarmado\",\"dateRangeLabel\":\"Rango de fechas de validez\",\"validFromLabel\":\"Válido desde\",\"validToLabel\":\"Hasta\",\"timeRangeLabel\":\"Horario permitido\",\"timeFromLabel\":\"Desde\",\"timeToLabel\":\"Hasta\",\"timeRangeHint\":\"Dejar vacío para permitir 24h/24.\",\"daysLabel\":\"Días de la semana\",\"errNameRequired\":\"Introduzca el nombre del invitado.\",\"errPinInvalid\":\"El PIN debe tener entre 4 y 8 dígitos.\",\"errDateRange\":\"La fecha final debe ser igual o posterior a la inicial.\",\"errDaysRequired\":\"Seleccione al menos un día de la semana.\"},\"broadcastersTab\":{\"title\":\"Difusores y notificaciones\",\"subtitle\":\"Configura tus altavoces conectados para anuncios TTS y tus canales de notificaciones móviles.\"},\"usersTab\":{\"title\":\"Usuarios y accesos\",\"subtitle\":\"Gestiona los códigos PIN de residentes e invitados, tarjetas RFID/NFC y el código bajo coacción.\"},\"zonesTab\":{\"title\":\"Zonas y personas\",\"subtitle\":\"Define la zona del hogar y las personas seguidas por Home Assistant para detectar presencia.\"},\"logicsTab\":{\"title\":\"Lógicas y programación\",\"subtitle\":\"Ajusta las reglas de detección, automatizaciones por geolocalización y horarios por modo.\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"Ajustes del sistema\",\"subtitle\":\"Configuración centralizada: modos de armado, sensores, difusores TTS y push, usuarios/RFID, cámaras, sirenas e interfaz\",\"navAria\":\"Secciones de ajustes\",\"tabs\":{\"modes\":\"Modos de armado\",\"sensors\":\"Sensores\",\"broadcasters\":\"Difusores\",\"users\":\"Usuarios\",\"cameras\":\"Cámaras y Sirenas\",\"storage\":\"Almacenamiento\",\"zonesPersons\":\"Zonas y Personas\",\"logics\":\"Lógicas\",\"interface\":\"Interfaz\"},\"modesSection\":{\"title\":\"Configuración de los modos de armado\",\"subtitle\":\"Define los retardos, sirenas y reglas por tipo de sensor para En casa, Ausente y Noche\",\"modeTitle\":\"Modo {label}\",\"activeIntrusion\":\"{active}/{total} sensores intrus. activos\",\"enabled\":\"Activado\",\"hidden\":\"Oculto\",\"exitDelaySec\":\"Retardo salida (s)\",\"entryDelaySec\":\"Retardo entrada (s)\",\"sirenPolicy\":\"Política de sirenas\",\"sirenAll\":\"Sirenas interior + exterior\",\"sirenInterior\":\"Solo sirena interior\",\"sirenSilent\":\"Silencioso (solo Push y TTS)\",\"autoBypassOpen\":\"Anular auto si ventana abierta\",\"rulesByType\":\"Reglas por tipo de sensor\",\"openings\":\"Aperturas\",\"motions\":\"Movimiento\",\"tamperTech\":\"Sabotaje y Técnico\",\"instant24h\":\"Inmediato 24/7\",\"ruleAriaOpening\":\"Regla aperturas para {label}\",\"ruleAriaMotion\":\"Regla movimiento para {label}\",\"bulkOff\":\"Ignorar todos\",\"bulkDelayed\":\"Temporizado (todos)\",\"bulkInstant\":\"Inmediato (todos)\"},\"sensorsSection\":{\"title\":\"Configuración individual por detector y Equipos\",\"subtitle\":\"Ajusta el comportamiento exacto de cada sensor para En casa, Ausente y Noche (Ignorado, Temporizado o Inmediato)\",\"polling\":\"Consultando…\",\"pollNetwork\":\"Consultar red\",\"addSensor\":\"Añadir sensor\",\"availableDetectors\":\"Detectores disponibles\",\"reachableCount\":\"{available}/{total} accesibles en red\",\"totalEquipments\":\"Total de equipos\",\"equipmentsBreakdown\":\"{sensors} sensores · {cameras} cám. · {sirens} sir. · {speakers} TTS\",\"lowBattery\":\"Batería baja (< 10%)\",\"noLowBattery\":\"Ningún sensor bajo 10%\",\"namePlaceholder\":\"Nombre (ej: Ventana despacho)\",\"entityPlaceholder\":\"Entidad HA (ej: binary_sensor...)\",\"roomPlaceholder\":\"Estancia (ej: Despacho)\",\"defaultRoom\":\"Casa\",\"catOpeningOption\":\"Sensor de apertura\",\"catMotionOption\":\"Sensor de movimiento\",\"catTamperOption\":\"Sensor de sabotaje\",\"catTechnicalOption\":\"Sensor técnico 24/7\",\"techSmoke\":\"Detector de humo\",\"techNoCo\":\"Monóxido de nitrógeno (NO/CO)\",\"techGas\":\"Detector de gas\",\"techFlood\":\"Detector de inundación\",\"configure3ModesHint\":\"Configura los 3 modos abajo\",\"selectTypeLabel\":\"Tipo de sensor\",\"selectHaSensorLabel\":\"Sensor disponible en Home Assistant\",\"loadingHaSensors\":\"Cargando sensores de Home Assistant…\",\"noHaSensorsForType\":\"No hay sensores de Home Assistant disponibles para este tipo\",\"techSubtypeLabel\":\"Subtipo técnico\",\"cancelAddSensor\":\"Cancelar\",\"saveSensor\":\"Guardar sensor\",\"categories\":{\"opening\":\"Apertura\",\"motion\":\"Movimiento\",\"tamper\":\"Sabotaje\",\"technical\":\"Técnico 24h\"},\"searchPlaceholder\":\"Buscar sensor, estancia o entidad…\",\"empty\":\"Ningún sensor coincide con tu búsqueda.\",\"triggered\":\"ACTIVADO\",\"bypassed\":\"Anulado\",\"normal\":\"Normal\",\"toggleOnlineTitle\":\"Haz clic para probar/alternar la accesibilidad de red\",\"networkReachable\":\"Accesible en red\",\"networkUnreachable\":\"Inaccesible en red\",\"batteryPct\":\"Batería {pct}%\",\"lastPolled\":\"Última consulta:\",\"unknown\":\"Desconocida\",\"active24hInstant\":\"Activo 24/7 · Disparo inmediato\",\"sensorModeAria\":\"{name} en modo {label}\",\"behaviors\":{\"off\":\"Ignorado\",\"delayed\":\"Temporizado\",\"instant\":\"Inmediato\"},\"closeNormal\":\"Cerrar / Normal\",\"simulate\":\"Simular\",\"reintegrate\":\"Reintegrar\",\"bypass\":\"Anular\",\"deleteAria\":\"Eliminar {name}\",\"physicalKeypadsTitle\":\"Teclados Físicos\",\"physicalKeypadsSubtitle\":\"Active y seleccione los teclados físicos remotos registrados en Home Assistant\",\"noKeypadsAvailable\":\"Ningún teclado físico detectado en Home Assistant\",\"addKeypadOption\":\"Añadir un teclado físico…\",\"keypadCustomPlaceholder\":\"Entidad manual (ej.: alarm_control_panel.teclado_entrada)\",\"noKeypadsSelected\":\"Ningún teclado físico seleccionado\"},\"broadcastersSection\":{\"title\":\"Notificaciones Mobile App\",\"subtitle\":\"Alertas en tiempo real mediante notify.mobile_app o un script personalizado de Home Assistant\",\"pushAllowed\":\"Push permitido\",\"pushBlocked\":\"Push bloqueado\",\"pushInactive\":\"Push inactivo\",\"globalExitDelay\":\"Retardo de salida (armado)\",\"globalEntryDelay\":\"Retardo de entrada (puerta principal)\",\"browserStatusLabel\":\"Estado notificaciones navegador / PWA\",\"statusGranted\":\"Permitidas\",\"statusDenied\":\"Bloqueadas\",\"statusDefault\":\"No solicitadas\",\"pushActiveBtn\":\"Notificaciones Push activas\",\"allowPushBtn\":\"Permitir Push Móvil\",\"pushMobileOn\":\"notify.mobile_app: Activado\",\"pushMobileOff\":\"notify.mobile_app: Desactivado\",\"permissionDeniedNote\":\"Permiso del navegador denegado — habilite las notificaciones en los ajustes del navegador.\",\"permissionGrantedNote\":\"Notificaciones del navegador permitidas y activas.\",\"pushChannelActivatedNote\":\"Canal Push activado para alertas bajo coacción.\",\"duressAlertHint\":\"Configuración de alertas ante desactivación bajo coacción\",\"testPushBtn\":\"Enviar notificación de prueba\",\"voiceOnBtn\":\"Síntesis de voz del navegador activada\",\"voiceOffBtn\":\"Síntesis de voz del navegador silenciada\",\"mobileAppLabel\":\"Dispositivos «Aplicación móvil» (notify.mobile_app)\",\"mobileAppHint\":\"Seleccione los dispositivos de Home Assistant de la integración Aplicación móvil que recibirán alertas\",\"addMobileAppOption\":\"Añadir un dispositivo móvil…\",\"noMobileAppSelected\":\"Ningún dispositivo seleccionado\",\"noMobileAppAvailable\":\"No se detectaron dispositivos Mobile App (notify.mobile_app)\",\"mobileAppCustomPlaceholder\":\"Servicio manual (ej: notify.mobile_app_iphone)\",\"addCustomBtn\":\"Añadir\",\"mobileAppInvalidService\":\"Formato esperado: notify.mobile_app_dispositivo\",\"mobileAppTestSent\":\"Notificación de prueba enviada vía notify.mobile_app.\",\"mobileAppTestError\":\"No se pudo enviar la notificación de prueba.\",\"refreshDevices\":\"Actualizar\",\"pushModeLabel\":\"Modo de notificación push móvil\",\"pushModeDefault\":\"Notificación predeterminada\",\"pushModeDefaultHint\":\"Envía una notificación estándar mediante notify.mobile_app sin parámetros personalizados.\",\"pushModeCustomScript\":\"Script personalizado de notificación\",\"pushModeCustomScriptHint\":\"Ejecuta un script de Home Assistant seleccionado para enviar alertas.\",\"customScriptSelectLabel\":\"Script de Home Assistant\",\"customScriptPlaceholder\":\"Seleccione un script…\",\"noScriptsAvailable\":\"No se detectaron scripts en Home Assistant\",\"customScriptNoParams\":\"Este script no requiere parámetros.\",\"customScriptConfigureBtn\":\"Configurar parámetros\",\"customScriptParamsTitle\":\"Parámetros del script\",\"customScriptParamsSubtitle\":\"Complete los parámetros esperados por este script.\",\"customScriptAutoMessageNote\":\"El mensaje de alerta se rellena automáticamente a partir de las reglas de anuncios automáticos de esta pestaña.\",\"customScriptNoSpeakers\":\"Ningún altavoz configurado en «Altavoces conectados»\",\"customScriptSaveBtn\":\"Guardar\",\"customScriptCancelBtn\":\"Cancelar\",\"customScriptTestSent\":\"Prueba enviada mediante el script personalizado.\"},\"usersSection\":{\"pinTitle\":\"Códigos PIN de usuarios\",\"pinSubtitle\":\"Códigos personales para armar y desarmar desde teclado o móvil\",\"namePlaceholder\":\"Nombre\",\"pinPlaceholder\":\"PIN (4-8 díg.)\",\"roles\":{\"admin\":\"Admin\",\"resident\":\"Residente\",\"invite\":\"Invitado\"},\"addPin\":\"Añadir PIN\",\"editPin\":\"Editar código PIN\",\"roleLabel\":\"Rol\",\"codePrefix\":\"Código {code}\",\"active\":\"Activo\",\"disabled\":\"Desactivado\",\"suspend\":\"Suspender\",\"activate\":\"Activar\",\"editAria\":\"Editar {name}\",\"deleteAria\":\"Eliminar {name}\",\"rfidTitle\":\"Tarjetas y Etiquetas RFID / NFC\",\"rfidSubtitle\":\"Identificadores UID compatibles con ESPHome PN532, Zigbee y NFC móvil\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"Etiqueta tarjeta\",\"holderPlaceholder\":\"Titular\",\"rfidModeLabel\":\"Modo objetivo\",\"enrollBadge\":\"Registrar tarjeta\",\"scansCount\":\"{count} lecturas\",\"authorized\":\"Autorizada\",\"revoked\":\"Revocada\",\"revoke\":\"Revocar\",\"authorize\":\"Autorizar\",\"duressTitle\":\"Código de desactivación bajo coacción\",\"duressSubtitle\":\"Permite desarmar la alarma aparentemente con normalidad mientras envía una alerta silenciosa\",\"duressEnabled\":\"Activado\",\"duressDisabled\":\"Desactivado\",\"duressCodeLabel\":\"Código PIN de coacción (4 a 8 dígitos, distinto a los códigos de usuario)\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"Guardar código\",\"duressAlertMovedHint\":\"La configuración de canales de alerta (Notificación push, otros) está en la pestaña Difusores.\",\"duressActionsTitle\":\"Acciones ejecutadas al introducir este código:\",\"duressActionDisarm\":\"Desactivación inmediata y silenciosa de la alarma (sin anuncio TTS)\",\"duressActionAlert\":\"Envío de una alerta según los canales configurados en Difusores\",\"alertConfigTitle\":\"Configuración de la alerta\",\"alertPushTitle\":\"Notificación push\",\"alertPushDesc\":\"Envía inmediatamente una notificación crítica mediante notify.mobile_app a los dispositivos seleccionados\",\"alertOtherTitle\":\"Otros (sin definir por ahora)\",\"alertOtherDesc\":\"Canal adicional reservado (ej: central receptora, SMS o webhook externo)\",\"alertOtherPlaceholder\":\"Nota opcional (ej: por definir más adelante)\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"Almacenamiento de grabaciones\",\"subtitle\":\"Configura dónde se grabarán y enviarán los vídeos de las cámaras cuando salte la alarma (hasta desarmar).\",\"saveBtn\":\"Guardar\",\"saved\":\"Guardado\",\"localTitle\":\"Local\",\"localDesc\":\"Guardado en una carpeta local de Home Assistant\",\"localFolderLabel\":\"Carpeta local de Home Assistant\",\"localFolderHint\":\"Los vídeos (.mp4) y capturas (.jpg) se guardan en esta carpeta durante la alarma.\",\"maxFilesLabel\":\"Máx. archivos\",\"maxSizeMbLabel\":\"Máx. espacio (MB)\",\"maxTriggerMinutesLabel\":\"Duración máx. (min)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"Almacenamiento remoto mediante el protocolo WebDAV\",\"webdavUrlLabel\":\"URL del servidor WebDAV\",\"remoteFolderLabel\":\"Carpeta remota de copia\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"Almacenamiento remoto mediante el protocolo FTP\",\"ftpHostLabel\":\"URL / Servidor FTP\",\"ftpPortLabel\":\"Puerto\",\"ftpFolderLabel\":\"Directorio remoto\",\"usernameLabel\":\"Usuario\",\"passwordLabel\":\"Contraseña\",\"passwordSavedPlaceholder\":\"•••••• (guardada — dejar vacío para conservar)\",\"testWebdavBtn\":\"Probar conexión WebDAV\",\"testFtpBtn\":\"Probar conexión FTP\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Recurso compartido Windows / NAS / Samba (SMB/CIFS)\",\"sambaHostLabel\":\"Servidor / IP Samba\",\"sambaPortLabel\":\"Puerto\",\"sambaShareLabel\":\"Nombre del recurso\",\"sambaDomainLabel\":\"Dominio / Workgroup (opcional)\",\"testSambaBtn\":\"Probar conexión Samba\",\"verifySslLabel\":\"Verificar SSL\",\"nextcloudHint\":\"Nextcloud: introduce la URL base (ej. https://cloud.ejemplo.es) o el endpoint completo (/remote.php/dav/files/<usuario>/). Con 2FA, usa una contraseña de aplicación.\",\"activeSummary\":\"{active}/{total} activos\",\"statusActive\":\"Activo\",\"statusInactive\":\"Inactivo\",\"notConfigured\":\"Sin configurar\",\"testSuccess\":\"¡Conexión correcta!\",\"testError\":\"Error de conexión.\",\"multiDestNote\":\"Si varios destinos están activados, las grabaciones y capturas realizadas durante una alarma se enviarán automáticamente a cada uno hasta desarmar.\",\"maxRetentionDaysLabel\":\"Retención máx. (días)\",\"retentionDaysUnlimited\":\"Ilimitada\",\"retentionHint\":\"0 días = retención ilimitada. Los archivos Sentinelle que superen la retención, el límite de archivos o el tamaño máximo se eliminan automáticamente.\"},\"zonesPersonsSection\":{\"zonesTitle\":\"Zonas\",\"zonesSubtitle\":\"Selecciona la zona del hogar y las zonas supervisadas por geolocalización\",\"homeZoneLabel\":\"Zona de referencia del hogar\",\"monitoredZonesLabel\":\"Zonas seleccionadas para seguimiento\",\"addZoneOption\":\"Añadir zona...\",\"noZonesSelected\":\"Ninguna zona seleccionada\",\"personsTitle\":\"Personas\",\"personsSubtitle\":\"Selecciona las personas consideradas para el armado y desarmado geolocalizados\",\"personHome\":\"En casa\",\"personAway\":\"Ausente\",\"simHome\":\"Simular En casa\",\"simAway\":\"Simular Ausente\"},\"logicsSection\":{\"behaviorsTitle\":\"Comportamientos y detecciones\",\"behaviorsSubtitle\":\"Reglas de confirmación multi-sensor y gestión de detectores abiertos al armar\",\"intrusionConfirmTitle\":\"Confirmación de intrusión\",\"intrusionConfirmDesc\":\"La alarma se dispara solo si al menos 2 sensores distintos se activan dentro del plazo configurado\",\"intrusionDelayLabel\":\"Retardo de confirmación de intrusión\",\"secondsUnit\":\"segundos\",\"applyBtn\":\"Aplicar\",\"bypassTitle\":\"Contorneado / Anulación\",\"bypassDesc\":\"Permitir el armado incluso si un sensor de apertura o movimiento permanece abierto\",\"geoTitle\":\"Geolocalización\",\"geoSubtitle\":\"Automatización del armado y desarmado según la ubicación de las personas seleccionadas\",\"geoAutoArmTitle\":\"Armado Automático Geolocalizado\",\"geoAutoArmDesc\":\"Arma automáticamente la alarma cuando todas las personas seleccionadas han salido de la zona del hogar\",\"geoDistanceLabel\":\"Distancia para aviso\",\"metersUnit\":\"metros\",\"geoAutoDisarmTitle\":\"Desarmado Automático Geolocalizado\",\"geoAutoDisarmDesc\":\"Desarma automáticamente la alarma cuando una de las personas seleccionadas se acerca a la zona definida, solo si está armada en modo Ausente (no desarma en modo Presente o Noche). Tras 5 min de presencia en la zona, la alarma se activa automáticamente en modo Presente.\",\"scheduleTitle\":\"Planificación\",\"scheduleSubtitle\":\"Programe una o varias franjas de armado y desarmado automático para cada modo (p. ej. entre semana y fin de semana)\",\"scheduleAddBtn\":\"Añadir\",\"scheduleItemTitle\":\"Programación {index}\",\"scheduleDeleteAria\":\"Eliminar programación {index}\",\"scheduleEmpty\":\"No hay programaciones configuradas para este modo.\",\"scheduleArmTime\":\"Hora de armado\",\"scheduleDisarmTime\":\"Hora de desarmado\",\"scheduleDaysLabel\":\"Días activos\",\"days\":{\"mon\":\"Lun\",\"tue\":\"Mar\",\"wed\":\"Mié\",\"thu\":\"Jue\",\"fri\":\"Vie\",\"sat\":\"Sáb\",\"sun\":\"Dom\"},\"geoLeaveNotifyTitle\":\"Notificación de salida de zona (alarma desarmada)\",\"geoLeaveNotifyDesc\":\"Envía una notificación móvil cuando una persona seguida sale de la zona mientras la alarma no está armada.\",\"triggerActionsTitle\":\"Acciones automáticas\",\"triggerActionsSubtitle\":\"Ejecute una automatización o script de Home Assistant según el evento, la zona y el modo de armado.\",\"triggerActionsPlaceholder\":\"Seleccionar una automatización o script de Home Assistant…\",\"triggerActionsNoOptions\":\"No hay automatizaciones ni scripts disponibles.\",\"triggerActionsAddBtn\":\"Añadir\",\"triggerActionsEmpty\":\"No hay acciones configuradas.\",\"triggerActionsTypeAutomation\":\"Automatización\",\"triggerActionsTypeScript\":\"Script\",\"triggerActionsTestBtn\":\"Probar\",\"triggerActionsDeleteAria\":\"Eliminar acción {name}\",\"triggerActionsEventLabel\":\"Evento\",\"triggerActionsZonesLabel\":\"Zonas\",\"triggerActionsModesLabel\":\"Modos\",\"triggerActionsAllZones\":\"Todas las zonas\",\"triggerActionsAllModes\":\"Todos los modos\",\"triggerActionsGlobalZone\":\"Global\",\"triggerActionsEvents\":{\"armed\":\"Alarma activada\",\"disarmed\":\"Alarma desactivada\",\"triggered\":\"Alarma disparada\",\"trigger_cleared\":\"Alarma ya no está disparada\",\"arm_failed\":\"Armado imposible\",\"exit_delay\":\"Retardo de salida activado\",\"entry_delay\":\"Retardo de entrada activado\"},\"customZonesTitle\":\"Zonas de alarma personalizadas\",\"customZonesHint\":\"Cree libremente sus zonas de alarma (independientes de Home Assistant). Luego asigne sensores en Ajustes → Sensores.\",\"addZonePlaceholder\":\"Nombre de la zona (ej. Casa, Garaje, Jardín…)\",\"addZoneBtn\":\"Añadir zona\",\"renameZoneAria\":\"Renombrar zona\",\"deleteZoneAria\":\"Eliminar zona {name}\",\"sensorZoneLabel\":\"Zona\",\"unassignedZone\":\"Sin zona (Global)\",\"zonesPanelTitle\":\"Zonas de alarma\",\"originZoneBadge\":\"Zona de origen: {zone}\",\"armZoneBtn\":\"Armar\",\"disarmZoneBtn\":\"Desarmar\",\"zoneSensorsCount\":\"{count} sensor(es)\"},\"interfaceSection\":{\"title\":\"Preferencias de Interfaz e Idioma\",\"subtitle\":\"Elige el idioma de la aplicación, de las etiquetas del sistema y de la voz del navegador\",\"activeLanguageLabel\":\"Idioma activo\",\"languagesHeading\":\"Idiomas disponibles\",\"currentBadge\":\"Seleccionado\",\"selectButton\":\"Elegir\",\"ttsHint\":\"La síntesis de voz del navegador se adapta automáticamente al idioma elegido.\",\"haHint\":\"Los archivos de traducción multilingüe se guardan en la carpeta translations del componente.\"},\"guestsSection\":{\"title\":\"Invitados\",\"subtitle\":\"Cree códigos PIN temporales limitados a fechas, horarios y días. Los códigos caducados se eliminan automáticamente.\",\"addGuest\":\"Añadir invitado\",\"editGuest\":\"Editar invitado\",\"alertRecipientsLabel\":\"Personas a notificar por uso fuera de período\",\"alertRecipientsHint\":\"Seleccione los dispositivos móviles (notify.mobile_app) que recibirán alerta si se usa un código fuera de su horario autorizado.\",\"addRecipientOption\":\"Añadir un destinatario…\",\"noRecipientsAvailable\":\"Ningún dispositivo móvil disponible\",\"noRecipientsSelected\":\"Ningún destinatario específico seleccionado (se usarán los dispositivos de Difusores).\",\"emptyList\":\"Aún no hay códigos de invitado configurados.\",\"oneTimeBadge\":\"Uso único\",\"allDay\":\"24h/24\",\"validRangeDisplay\":\"Válido del {from} al {to}\",\"nameLabel\":\"Nombre\",\"namePlaceholder\":\"Ej.: Laura (Canguro)\",\"pinLabel\":\"Código PIN\",\"pinKeepPlaceholder\":\"Dejar vacío para mantener\",\"categoryLabel\":\"Categoría\",\"categories\":{\"friend\":\"Amigo\",\"cleaner\":\"Limpieza\",\"babysitter\":\"Canguro\",\"works\":\"Obras\",\"family\":\"Familia\"},\"deleteAfterFirstDisarm\":\"Eliminar el código tras el primer desarmado\",\"dateRangeLabel\":\"Rango de fechas de validez\",\"validFromLabel\":\"Válido desde\",\"validToLabel\":\"Hasta\",\"timeRangeLabel\":\"Horario permitido\",\"timeFromLabel\":\"Desde\",\"timeToLabel\":\"Hasta\",\"timeRangeHint\":\"Dejar vacío para permitir 24h/24.\",\"daysLabel\":\"Días de la semana\",\"errNameRequired\":\"Introduzca el nombre del invitado.\",\"errPinInvalid\":\"El PIN debe tener entre 4 y 8 dígitos.\",\"errDateRange\":\"La fecha final debe ser igual o posterior a la inicial.\",\"errDaysRequired\":\"Seleccione al menos un día de la semana.\"},\"broadcastersTab\":{\"title\":\"Difusores y notificaciones\",\"subtitle\":\"Configura tus altavoces conectados para anuncios TTS y tus canales de notificaciones móviles.\"},\"usersTab\":{\"title\":\"Usuarios y accesos\",\"subtitle\":\"Gestiona los códigos PIN de residentes e invitados, tarjetas RFID/NFC y el código bajo coacción.\"},\"zonesTab\":{\"title\":\"Zonas y personas\",\"subtitle\":\"Define la zona del hogar y las personas seguidas por Home Assistant para detectar presencia.\"},\"logicsTab\":{\"title\":\"Lógicas y programación\",\"subtitle\":\"Ajusta las reglas de detección, automatizaciones por geolocalización y horarios por modo.\"}}"),
 	tts: {
 		title: "Anuncios de voz TTS — Google Home & Alexa",
 		subtitle: "Difunde estados de alarma, aperturas de puertas y alertas críticas en tus altavoces conectados",
@@ -12265,7 +12293,14 @@ var ln = {
 		always24h: "24小时",
 		modeConfigured: "按模式配置",
 		reset: "重置",
-		trigger: "触发"
+		trigger: "触发",
+		pushDisabled: "推送已禁用",
+		zoneAuthModalTitleArm: "布防区域「{zone}」",
+		zoneAuthModalTitleDisarm: "撤防区域「{zone}」",
+		zoneAuthPinPlaceholder: "PIN码（4-8位数字）",
+		zoneAuthRfidPlaceholder: "RFID卡UID（例如 04:A3:...）",
+		zoneAuthSubmit: "确认",
+		zoneAuthRequired: "请输入PIN码或RFID UID。"
 	},
 	keypad: {
 		title: "PIN 与 RFID 键盘",
@@ -12397,7 +12432,7 @@ var ln = {
 			push_sent: "移动推送"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"系统设置\",\"subtitle\":\"集中管理所有配置：布防模式、传感器、TTS 与推送、用户/RFID、摄像头、警笛及界面语言\",\"navAria\":\"设置分区\",\"tabs\":{\"modes\":\"布防模式\",\"sensors\":\"传感器\",\"broadcasters\":\"播报与推送\",\"users\":\"用户管理\",\"cameras\":\"摄像头与警笛\",\"storage\":\"存储\",\"zonesPersons\":\"区域与人员\",\"logics\":\"逻辑策略\",\"interface\":\"界面\"},\"modesSection\":{\"title\":\"布防模式配置\",\"subtitle\":\"为在家、离家与夜间模式设置延时、警笛策略及各类传感器规则\",\"modeTitle\":\"{label}模式\",\"activeIntrusion\":\"{active}/{total} 个防盗传感器启用\",\"enabled\":\"已启用\",\"hidden\":\"已隐藏\",\"exitDelaySec\":\"退出延时 (秒)\",\"entryDelaySec\":\"进入延时 (秒)\",\"sirenPolicy\":\"警笛策略\",\"sirenAll\":\"室内 + 室外警笛\",\"sirenInterior\":\"仅室内警笛\",\"sirenSilent\":\"静音（仅推送与 TTS）\",\"autoBypassOpen\":\"窗户未关时自动旁路\",\"rulesByType\":\"按传感器类型规则\",\"openings\":\"门窗磁\",\"motions\":\"移动\",\"tamperTech\":\"防拆与技术\",\"instant24h\":\"24小时立即触发\",\"ruleAriaOpening\":\"{label}模式的门窗规则\",\"ruleAriaMotion\":\"{label}模式的移动规则\",\"bulkOff\":\"全部忽略\",\"bulkDelayed\":\"全部延时\",\"bulkInstant\":\"全部立即\"},\"sensorsSection\":{\"title\":\"单探测器与设备参数设置\",\"subtitle\":\"精细设置每个传感器在在家、离家和夜间模式下的响应方式（忽略、延时或立即）\",\"polling\":\"轮询中…\",\"pollNetwork\":\"刷新网络状态\",\"addSensor\":\"添加传感器\",\"availableDetectors\":\"在线探测器比例\",\"reachableCount\":\"{available}/{total} 个网络可达\",\"totalEquipments\":\"设备总数\",\"equipmentsBreakdown\":\"{sensors} 传感器 · {cameras} 摄像头 · {sirens} 警笛 · {speakers} 音箱\",\"lowBattery\":\"低电量 (< 10%)\",\"noLowBattery\":\"无电量低于 10% 的传感器\",\"namePlaceholder\":\"名称（例：书房窗户）\",\"entityPlaceholder\":\"HA 实体 ID（例：binary_sensor...）\",\"roomPlaceholder\":\"房间（例：书房）\",\"defaultRoom\":\"住宅\",\"catOpeningOption\":\"门窗开合传感器\",\"catMotionOption\":\"移动传感器\",\"catTamperOption\":\"防拆传感器\",\"catTechnicalOption\":\"24小时技术传感器\",\"techSmoke\":\"烟雾探测器\",\"techNoCo\":\"一氧化氮/一氧化碳 (NO/CO)\",\"techGas\":\"燃气探测器\",\"techFlood\":\"水浸探测器\",\"configure3ModesHint\":\"请在下方设置 3 种模式\",\"selectTypeLabel\":\"传感器类型\",\"selectHaSensorLabel\":\"Home Assistant 可用传感器\",\"loadingHaSensors\":\"正在加载 Home Assistant 传感器…\",\"noHaSensorsForType\":\"Home Assistant 中暂无此类型的可用传感器\",\"techSubtypeLabel\":\"技术子类型\",\"cancelAddSensor\":\"取消\",\"saveSensor\":\"保存传感器\",\"categories\":{\"opening\":\"门窗\",\"motion\":\"移动\",\"tamper\":\"防拆\",\"technical\":\"24小时技术\"},\"searchPlaceholder\":\"搜索传感器、房间或实体…\",\"empty\":\"没有符合条件的传感器。\",\"triggered\":\"已触发\",\"bypassed\":\"已旁路\",\"normal\":\"正常\",\"toggleOnlineTitle\":\"点击测试/切换网络在线状态\",\"networkReachable\":\"网络可达\",\"networkUnreachable\":\"网络不可达\",\"batteryPct\":\"电量 {pct}%\",\"lastPolled\":\"最近轮询：\",\"unknown\":\"未知\",\"active24hInstant\":\"24小时激活 · 立即触发\",\"sensorModeAria\":\"{name} 在 {label} 模式\",\"behaviors\":{\"off\":\"忽略\",\"delayed\":\"延时\",\"instant\":\"立即\"},\"closeNormal\":\"复位 / 正常\",\"simulate\":\"模拟触发\",\"reintegrate\":\"恢复接入\",\"bypass\":\"旁路\",\"deleteAria\":\"删除 {name}\",\"physicalKeypadsTitle\":\"物理键盘\",\"physicalKeypadsSubtitle\":\"启用并选择在 Home Assistant 中注册的远程物理键盘\",\"noKeypadsAvailable\":\"在 Home Assistant 中未检测到物理键盘\",\"addKeypadOption\":\"添加物理键盘…\",\"keypadCustomPlaceholder\":\"手动实体（例如：alarm_control_panel.entry_keypad）\",\"noKeypadsSelected\":\"未选择物理键盘\"},\"broadcastersSection\":{\"title\":\"Mobile App 通知\",\"subtitle\":\"通过 notify.mobile_app 或自定义 Home Assistant 脚本发送实时告警\",\"pushAllowed\":\"推送已允许\",\"pushBlocked\":\"推送被拦截\",\"pushInactive\":\"推送未启用\",\"globalExitDelay\":\"退出延时（布防）\",\"globalEntryDelay\":\"进入延时（主门）\",\"browserStatusLabel\":\"浏览器 / PWA 通知权限状态\",\"statusGranted\":\"已允许\",\"statusDenied\":\"已阻止\",\"statusDefault\":\"未请求\",\"pushActiveBtn\":\"推送通知已启用\",\"allowPushBtn\":\"允许手机推送\",\"pushMobileOn\":\"notify.mobile_app：已启用\",\"pushMobileOff\":\"notify.mobile_app：已禁用\",\"permissionDeniedNote\":\"浏览器通知权限被拒绝 — 请在浏览器设置中允许通知。\",\"permissionGrantedNote\":\"浏览器通知已允许并激活。\",\"pushChannelActivatedNote\":\"胁迫警报推送渠道已启用。\",\"duressAlertHint\":\"胁迫撤防时的警报通知配置\",\"testPushBtn\":\"发送测试通知\",\"voiceOnBtn\":\"浏览器语音合成已开启\",\"voiceOffBtn\":\"浏览器语音合成已静音\",\"mobileAppLabel\":\"Mobile App 设备 (notify.mobile_app)\",\"mobileAppHint\":\"选择接收告警的 Home Assistant 移动应用集成设备\",\"addMobileAppOption\":\"添加移动设备…\",\"noMobileAppSelected\":\"未选择任何设备\",\"noMobileAppAvailable\":\"未检测到 Mobile App 设备 (notify.mobile_app)\",\"mobileAppCustomPlaceholder\":\"手动输入服务 (如: notify.mobile_app_iphone)\",\"addCustomBtn\":\"添加\",\"mobileAppInvalidService\":\"格式要求: notify.mobile_app_设备名\",\"mobileAppTestSent\":\"已通过 notify.mobile_app 发送测试通知。\",\"mobileAppTestError\":\"无法发送测试通知。\",\"refreshDevices\":\"刷新\",\"pushModeLabel\":\"手机推送通知模式\",\"pushModeDefault\":\"默认通知\",\"pushModeDefaultHint\":\"使用 notify.mobile_app 发送标准通知（不带自定义参数）。\",\"pushModeCustomScript\":\"自定义通知脚本\",\"pushModeCustomScriptHint\":\"运行所选的 Home Assistant 脚本发送警报。\",\"customScriptSelectLabel\":\"Home Assistant 脚本\",\"customScriptPlaceholder\":\"选择脚本…\",\"noScriptsAvailable\":\"未检测到 Home Assistant 脚本\",\"customScriptNoParams\":\"此脚本无需任何参数。\",\"customScriptConfigureBtn\":\"配置参数\",\"customScriptParamsTitle\":\"脚本参数\",\"customScriptParamsSubtitle\":\"请填写此脚本所需的参数。\",\"customScriptAutoMessageNote\":\"告警消息将自动取自本选项卡中配置的自动播报规则。\",\"customScriptNoSpeakers\":\"“已连接扬声器”中尚未配置任何扬声器\",\"customScriptSaveBtn\":\"保存\",\"customScriptCancelBtn\":\"取消\",\"customScriptTestSent\":\"已通过自定义脚本发送测试。\"},\"usersSection\":{\"pinTitle\":\"用户 PIN 码\",\"pinSubtitle\":\"用于通过键盘或手机端布防与撤防的个人密码\",\"namePlaceholder\":\"姓名\",\"pinPlaceholder\":\"PIN（4-8位）\",\"roles\":{\"admin\":\"管理员\",\"resident\":\"住户\",\"invite\":\"访客\"},\"addPin\":\"添加 PIN\",\"editPin\":\"修改 PIN 码\",\"roleLabel\":\"角色\",\"codePrefix\":\"密码 {code}\",\"active\":\"有效\",\"disabled\":\"已停用\",\"suspend\":\"暂停\",\"activate\":\"启用\",\"editAria\":\"编辑 {name}\",\"deleteAria\":\"删除 {name}\",\"rfidTitle\":\"RFID / NFC 卡片与标签\",\"rfidSubtitle\":\"兼容 ESPHome PN532、Zigbee 与手机 NFC 的 UID 标识符\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"卡片名称\",\"holderPlaceholder\":\"持卡人\",\"rfidModeLabel\":\"目标模式\",\"enrollBadge\":\"录入卡片\",\"scansCount\":\"刷卡 {count} 次\",\"authorized\":\"已授权\",\"revoked\":\"已吊销\",\"revoke\":\"吊销\",\"authorize\":\"授权\",\"duressTitle\":\"胁迫撤防密码\",\"duressSubtitle\":\"表面上正常解除警报，同时在后台静默发送紧急求助警报\",\"duressEnabled\":\"已启用\",\"duressDisabled\":\"已停用\",\"duressCodeLabel\":\"胁迫 PIN 码（4 至 8 位数字，需与普通用户密码不同）\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"保存密码\",\"duressAlertMovedHint\":\"警报渠道设置（推送通知、其他）已移至「播报与推送」选项卡。\",\"duressActionsTitle\":\"输入此密码时将执行以下操作：\",\"duressActionDisarm\":\"立即静默解除警报（不触发任何 TTS 语音播报）\",\"duressActionAlert\":\"按「播报与推送」中配置的渠道发送紧急警报\",\"alertConfigTitle\":\"警报渠道设置\",\"alertPushTitle\":\"推送通知\",\"alertPushDesc\":\"立即通过 notify.mobile_app 向选定设备发送紧急告警通知\",\"alertOtherTitle\":\"其他（暂未定义）\",\"alertOtherDesc\":\"预留扩展渠道（例如：安保中心、短信或外部 Webhook）\",\"alertOtherPlaceholder\":\"可选备注（例：待后续配置）\",\"ok\":\"确定\"},\"storageSection\":{\"title\":\"录像存储设置\",\"subtitle\":\"配置报警触发后（直至撤防）摄像头录像的保存与上传位置。\",\"saveBtn\":\"保存\",\"saved\":\"已保存\",\"localTitle\":\"本地存储\",\"localDesc\":\"保存至 Home Assistant 本地文件夹\",\"localFolderLabel\":\"Home Assistant 本地文件夹\",\"localFolderHint\":\"报警期间，视频（.mp4）和抓拍图（.jpg）将保存至此目录。\",\"maxFilesLabel\":\"最大文件数\",\"maxSizeMbLabel\":\"最大容量 (MB)\",\"maxTriggerMinutesLabel\":\"最长录制 (分钟)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"通过 WebDAV 协议远程存储\",\"webdavUrlLabel\":\"WebDAV 服务器 URL\",\"remoteFolderLabel\":\"远程备份目录\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"通过 FTP 协议远程存储\",\"ftpHostLabel\":\"FTP 服务器地址\",\"ftpPortLabel\":\"端口\",\"ftpFolderLabel\":\"远程目录\",\"usernameLabel\":\"用户名\",\"passwordLabel\":\"密码\",\"passwordSavedPlaceholder\":\"••••••（已保存 — 留空则保持不变）\",\"testWebdavBtn\":\"测试 WebDAV 连接\",\"testFtpBtn\":\"测试 FTP 连接\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Windows / NAS / Samba 网络共享 (SMB/CIFS)\",\"sambaHostLabel\":\"Samba 主机 / IP\",\"sambaPortLabel\":\"端口\",\"sambaShareLabel\":\"共享名称\",\"sambaDomainLabel\":\"域 / 工作组（可选）\",\"testSambaBtn\":\"测试 Samba 连接\",\"verifySslLabel\":\"验证 SSL\",\"nextcloudHint\":\"Nextcloud：填写根地址（如 https://cloud.example.com）或完整端点（/remote.php/dav/files/<用户名>/）。启用两步验证时请使用应用密码。\",\"activeSummary\":\"{active}/{total} 已启用\",\"statusActive\":\"启用\",\"statusInactive\":\"停用\",\"notConfigured\":\"未配置\",\"testSuccess\":\"连接成功！\",\"testError\":\"连接失败。\",\"multiDestNote\":\"如果启用了多个存储位置，报警期间的录像和图像将自动发送至每一个已启用的存储位置，直至撤防。\"},\"zonesPersonsSection\":{\"zonesTitle\":\"区域\",\"zonesSubtitle\":\"选择家庭区域及用于地理围栏监控的区域\",\"homeZoneLabel\":\"默认家庭参考区域\",\"monitoredZonesLabel\":\"已选追踪区域\",\"addZoneOption\":\"添加区域...\",\"noZonesSelected\":\"未选择区域\",\"personsTitle\":\"人员\",\"personsSubtitle\":\"选择用于地理位置自动布防与撤防的人员\",\"personHome\":\"在家\",\"personAway\":\"离家\",\"simHome\":\"模拟在家\",\"simAway\":\"模拟离家\"},\"logicsSection\":{\"behaviorsTitle\":\"行为与检测逻辑\",\"behaviorsSubtitle\":\"多传感器入侵确认规则与布防时未闭合传感器旁路策略\",\"intrusionConfirmTitle\":\"入侵确认\",\"intrusionConfirmDesc\":\"仅当在设定时间窗口内至少有 2 个不同传感器触发时才触发警报\",\"intrusionDelayLabel\":\"入侵确认时间窗口\",\"secondsUnit\":\"秒\",\"applyBtn\":\"应用\",\"bypassTitle\":\"旁路跳过\",\"bypassDesc\":\"即使门窗或移动传感器处于开启状态也允许强行布防\",\"geoTitle\":\"地理围栏自动化\",\"geoSubtitle\":\"根据所选人员的地理位置自动布防与撤防\",\"geoAutoArmTitle\":\"地理围栏自动布防\",\"geoAutoArmDesc\":\"当所有所选人员离开家庭区域时自动布防警报\",\"geoDistanceLabel\":\"触发/提醒距离\",\"metersUnit\":\"米\",\"geoAutoDisarmTitle\":\"地理围栏自动撤防\",\"geoAutoDisarmDesc\":\"当任一所选人员接近指定区域时自动解除警报，仅在离家模式（armed_away）下生效（在家或夜间模式不会自动撤防）。在区域内停留满 5 分钟后，系统将自动启用在家模式。\",\"scheduleTitle\":\"定时计划\",\"scheduleSubtitle\":\"为每种模式配置一个或多个自动布防和撤防时间段（例如工作日与周末）\",\"scheduleAddBtn\":\"添加\",\"scheduleItemTitle\":\"计划 {index}\",\"scheduleDeleteAria\":\"删除计划 {index}\",\"scheduleEmpty\":\"此模式尚未配置定时计划。\",\"scheduleArmTime\":\"布防时间\",\"scheduleDisarmTime\":\"撤防时间\",\"scheduleDaysLabel\":\"启用日期\",\"days\":{\"mon\":\"一\",\"tue\":\"二\",\"wed\":\"三\",\"thu\":\"四\",\"fri\":\"五\",\"sat\":\"六\",\"sun\":\"日\"},\"geoLeaveNotifyTitle\":\"离开区域通知（未布防）\",\"geoLeaveNotifyDesc\":\"当系统未布防且被追踪人员离开区域时发送手机通知。\",\"triggerActionsTitle\":\"自动操作\",\"triggerActionsSubtitle\":\"根据事件、分区和布防模式运行 Home Assistant 自动化或脚本。\",\"triggerActionsPlaceholder\":\"选择 Home Assistant 自动化或脚本…\",\"triggerActionsNoOptions\":\"没有可用的自动化或脚本。\",\"triggerActionsAddBtn\":\"添加\",\"triggerActionsEmpty\":\"尚未配置操作。\",\"triggerActionsTypeAutomation\":\"自动化\",\"triggerActionsTypeScript\":\"脚本\",\"triggerActionsTestBtn\":\"测试\",\"triggerActionsDeleteAria\":\"删除操作 {name}\",\"triggerActionsEventLabel\":\"事件\",\"triggerActionsZonesLabel\":\"分区\",\"triggerActionsModesLabel\":\"模式\",\"triggerActionsAllZones\":\"所有分区\",\"triggerActionsAllModes\":\"所有模式\",\"triggerActionsGlobalZone\":\"全局\",\"triggerActionsEvents\":{\"armed\":\"报警已布防\",\"disarmed\":\"报警已撤防\",\"triggered\":\"报警已触发\",\"trigger_cleared\":\"报警已结束\",\"arm_failed\":\"无法布防\",\"exit_delay\":\"离家延时已启动\",\"entry_delay\":\"回家延时已启动\"},\"customZonesTitle\":\"自定义报警分区\",\"customZonesHint\":\"自由创建独立于 Home Assistant 的报警分区，然后在设置 → 传感器中分配传感器。\",\"addZonePlaceholder\":\"分区名称（如：住宅、车库、花园…）\",\"addZoneBtn\":\"添加分区\",\"renameZoneAria\":\"重命名分区\",\"deleteZoneAria\":\"删除分区 {name}\",\"sensorZoneLabel\":\"分区\",\"unassignedZone\":\"未分配（全局）\",\"zonesPanelTitle\":\"报警分区\",\"originZoneBadge\":\"来源分区：{zone}\",\"armZoneBtn\":\"布防\",\"disarmZoneBtn\":\"撤防\",\"zoneSensorsCount\":\"{count} 个传感器\"},\"interfaceSection\":{\"title\":\"界面与语言设置\",\"subtitle\":\"选择系统界面显示语言、状态标签及浏览器语音播报语言\",\"activeLanguageLabel\":\"当前语言\",\"languagesHeading\":\"可选语言\",\"currentBadge\":\"当前使用\",\"selectButton\":\"选择\",\"ttsHint\":\"浏览器语音合成将自动匹配所选语言。\",\"haHint\":\"多语言翻译文件已保存在组件的 translations 文件夹中。\"},\"guestsSection\":{\"title\":\"访客\",\"subtitle\":\"创建限定日期、时段和星期的临时 PIN 码。过期代码将自动删除。\",\"addGuest\":\"添加访客\",\"editGuest\":\"编辑访客\",\"alertRecipientsLabel\":\"超时使用通知对象\",\"alertRecipientsHint\":\"选择在访客码于允许时段外被使用时接收提醒的移动设备 (notify.mobile_app)。\",\"addRecipientOption\":\"添加通知对象…\",\"noRecipientsAvailable\":\"无可用移动设备\",\"noRecipientsSelected\":\"未指定通知对象（将使用广播设置中配置的设备）。\",\"emptyList\":\"尚未配置访客码。\",\"oneTimeBadge\":\"单次有效\",\"allDay\":\"24小时\",\"validRangeDisplay\":\"有效期：{from} 至 {to}\",\"nameLabel\":\"姓名\",\"namePlaceholder\":\"例如：保姆\",\"pinLabel\":\"PIN 码\",\"pinKeepPlaceholder\":\"留空则保持不变\",\"categoryLabel\":\"类别\",\"categories\":{\"friend\":\"朋友\",\"cleaner\":\"保洁\",\"babysitter\":\"保姆\",\"works\":\"施工\",\"family\":\"家人\"},\"deleteAfterFirstDisarm\":\"首次撤防后自动销毁该 PIN 码\",\"dateRangeLabel\":\"有效日期范围\",\"validFromLabel\":\"开始日期\",\"validToLabel\":\"结束日期\",\"timeRangeLabel\":\"允许时段\",\"timeFromLabel\":\"开始时间\",\"timeToLabel\":\"结束时间\",\"timeRangeHint\":\"留空则全天 24 小时有效。\",\"daysLabel\":\"星期\",\"errNameRequired\":\"请输入访客姓名。\",\"errPinInvalid\":\"PIN 码必须为 4 到 8 位数字。\",\"errDateRange\":\"结束日期必须晚于或等于开始日期。\",\"errDaysRequired\":\"请至少选择一天。\"},\"broadcastersTab\":{\"title\":\"播报设备与通知\",\"subtitle\":\"配置用于 TTS 语音播报的智能音箱以及手机推送通知渠道。\"},\"usersTab\":{\"title\":\"用户与权限\",\"subtitle\":\"管理住户和访客 PIN 码、RFID/NFC 门禁卡以及胁迫撤防密码。\"},\"zonesTab\":{\"title\":\"区域与人员\",\"subtitle\":\"设置家庭区域及 Home Assistant 用于在场检测的追踪人员。\"},\"logicsTab\":{\"title\":\"逻辑与定时\",\"subtitle\":\"调整检测逻辑、地理围栏自动化以及各模式的自动布防/撤防计划。\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"系统设置\",\"subtitle\":\"集中管理所有配置：布防模式、传感器、TTS 与推送、用户/RFID、摄像头、警笛及界面语言\",\"navAria\":\"设置分区\",\"tabs\":{\"modes\":\"布防模式\",\"sensors\":\"传感器\",\"broadcasters\":\"播报与推送\",\"users\":\"用户管理\",\"cameras\":\"摄像头与警笛\",\"storage\":\"存储\",\"zonesPersons\":\"区域与人员\",\"logics\":\"逻辑策略\",\"interface\":\"界面\"},\"modesSection\":{\"title\":\"布防模式配置\",\"subtitle\":\"为在家、离家与夜间模式设置延时、警笛策略及各类传感器规则\",\"modeTitle\":\"{label}模式\",\"activeIntrusion\":\"{active}/{total} 个防盗传感器启用\",\"enabled\":\"已启用\",\"hidden\":\"已隐藏\",\"exitDelaySec\":\"退出延时 (秒)\",\"entryDelaySec\":\"进入延时 (秒)\",\"sirenPolicy\":\"警笛策略\",\"sirenAll\":\"室内 + 室外警笛\",\"sirenInterior\":\"仅室内警笛\",\"sirenSilent\":\"静音（仅推送与 TTS）\",\"autoBypassOpen\":\"窗户未关时自动旁路\",\"rulesByType\":\"按传感器类型规则\",\"openings\":\"门窗磁\",\"motions\":\"移动\",\"tamperTech\":\"防拆与技术\",\"instant24h\":\"24小时立即触发\",\"ruleAriaOpening\":\"{label}模式的门窗规则\",\"ruleAriaMotion\":\"{label}模式的移动规则\",\"bulkOff\":\"全部忽略\",\"bulkDelayed\":\"全部延时\",\"bulkInstant\":\"全部立即\"},\"sensorsSection\":{\"title\":\"单探测器与设备参数设置\",\"subtitle\":\"精细设置每个传感器在在家、离家和夜间模式下的响应方式（忽略、延时或立即）\",\"polling\":\"轮询中…\",\"pollNetwork\":\"刷新网络状态\",\"addSensor\":\"添加传感器\",\"availableDetectors\":\"在线探测器比例\",\"reachableCount\":\"{available}/{total} 个网络可达\",\"totalEquipments\":\"设备总数\",\"equipmentsBreakdown\":\"{sensors} 传感器 · {cameras} 摄像头 · {sirens} 警笛 · {speakers} 音箱\",\"lowBattery\":\"低电量 (< 10%)\",\"noLowBattery\":\"无电量低于 10% 的传感器\",\"namePlaceholder\":\"名称（例：书房窗户）\",\"entityPlaceholder\":\"HA 实体 ID（例：binary_sensor...）\",\"roomPlaceholder\":\"房间（例：书房）\",\"defaultRoom\":\"住宅\",\"catOpeningOption\":\"门窗开合传感器\",\"catMotionOption\":\"移动传感器\",\"catTamperOption\":\"防拆传感器\",\"catTechnicalOption\":\"24小时技术传感器\",\"techSmoke\":\"烟雾探测器\",\"techNoCo\":\"一氧化氮/一氧化碳 (NO/CO)\",\"techGas\":\"燃气探测器\",\"techFlood\":\"水浸探测器\",\"configure3ModesHint\":\"请在下方设置 3 种模式\",\"selectTypeLabel\":\"传感器类型\",\"selectHaSensorLabel\":\"Home Assistant 可用传感器\",\"loadingHaSensors\":\"正在加载 Home Assistant 传感器…\",\"noHaSensorsForType\":\"Home Assistant 中暂无此类型的可用传感器\",\"techSubtypeLabel\":\"技术子类型\",\"cancelAddSensor\":\"取消\",\"saveSensor\":\"保存传感器\",\"categories\":{\"opening\":\"门窗\",\"motion\":\"移动\",\"tamper\":\"防拆\",\"technical\":\"24小时技术\"},\"searchPlaceholder\":\"搜索传感器、房间或实体…\",\"empty\":\"没有符合条件的传感器。\",\"triggered\":\"已触发\",\"bypassed\":\"已旁路\",\"normal\":\"正常\",\"toggleOnlineTitle\":\"点击测试/切换网络在线状态\",\"networkReachable\":\"网络可达\",\"networkUnreachable\":\"网络不可达\",\"batteryPct\":\"电量 {pct}%\",\"lastPolled\":\"最近轮询：\",\"unknown\":\"未知\",\"active24hInstant\":\"24小时激活 · 立即触发\",\"sensorModeAria\":\"{name} 在 {label} 模式\",\"behaviors\":{\"off\":\"忽略\",\"delayed\":\"延时\",\"instant\":\"立即\"},\"closeNormal\":\"复位 / 正常\",\"simulate\":\"模拟触发\",\"reintegrate\":\"恢复接入\",\"bypass\":\"旁路\",\"deleteAria\":\"删除 {name}\",\"physicalKeypadsTitle\":\"物理键盘\",\"physicalKeypadsSubtitle\":\"启用并选择在 Home Assistant 中注册的远程物理键盘\",\"noKeypadsAvailable\":\"在 Home Assistant 中未检测到物理键盘\",\"addKeypadOption\":\"添加物理键盘…\",\"keypadCustomPlaceholder\":\"手动实体（例如：alarm_control_panel.entry_keypad）\",\"noKeypadsSelected\":\"未选择物理键盘\"},\"broadcastersSection\":{\"title\":\"Mobile App 通知\",\"subtitle\":\"通过 notify.mobile_app 或自定义 Home Assistant 脚本发送实时告警\",\"pushAllowed\":\"推送已允许\",\"pushBlocked\":\"推送被拦截\",\"pushInactive\":\"推送未启用\",\"globalExitDelay\":\"退出延时（布防）\",\"globalEntryDelay\":\"进入延时（主门）\",\"browserStatusLabel\":\"浏览器 / PWA 通知权限状态\",\"statusGranted\":\"已允许\",\"statusDenied\":\"已阻止\",\"statusDefault\":\"未请求\",\"pushActiveBtn\":\"推送通知已启用\",\"allowPushBtn\":\"允许手机推送\",\"pushMobileOn\":\"notify.mobile_app：已启用\",\"pushMobileOff\":\"notify.mobile_app：已禁用\",\"permissionDeniedNote\":\"浏览器通知权限被拒绝 — 请在浏览器设置中允许通知。\",\"permissionGrantedNote\":\"浏览器通知已允许并激活。\",\"pushChannelActivatedNote\":\"胁迫警报推送渠道已启用。\",\"duressAlertHint\":\"胁迫撤防时的警报通知配置\",\"testPushBtn\":\"发送测试通知\",\"voiceOnBtn\":\"浏览器语音合成已开启\",\"voiceOffBtn\":\"浏览器语音合成已静音\",\"mobileAppLabel\":\"Mobile App 设备 (notify.mobile_app)\",\"mobileAppHint\":\"选择接收告警的 Home Assistant 移动应用集成设备\",\"addMobileAppOption\":\"添加移动设备…\",\"noMobileAppSelected\":\"未选择任何设备\",\"noMobileAppAvailable\":\"未检测到 Mobile App 设备 (notify.mobile_app)\",\"mobileAppCustomPlaceholder\":\"手动输入服务 (如: notify.mobile_app_iphone)\",\"addCustomBtn\":\"添加\",\"mobileAppInvalidService\":\"格式要求: notify.mobile_app_设备名\",\"mobileAppTestSent\":\"已通过 notify.mobile_app 发送测试通知。\",\"mobileAppTestError\":\"无法发送测试通知。\",\"refreshDevices\":\"刷新\",\"pushModeLabel\":\"手机推送通知模式\",\"pushModeDefault\":\"默认通知\",\"pushModeDefaultHint\":\"使用 notify.mobile_app 发送标准通知（不带自定义参数）。\",\"pushModeCustomScript\":\"自定义通知脚本\",\"pushModeCustomScriptHint\":\"运行所选的 Home Assistant 脚本发送警报。\",\"customScriptSelectLabel\":\"Home Assistant 脚本\",\"customScriptPlaceholder\":\"选择脚本…\",\"noScriptsAvailable\":\"未检测到 Home Assistant 脚本\",\"customScriptNoParams\":\"此脚本无需任何参数。\",\"customScriptConfigureBtn\":\"配置参数\",\"customScriptParamsTitle\":\"脚本参数\",\"customScriptParamsSubtitle\":\"请填写此脚本所需的参数。\",\"customScriptAutoMessageNote\":\"告警消息将自动取自本选项卡中配置的自动播报规则。\",\"customScriptNoSpeakers\":\"“已连接扬声器”中尚未配置任何扬声器\",\"customScriptSaveBtn\":\"保存\",\"customScriptCancelBtn\":\"取消\",\"customScriptTestSent\":\"已通过自定义脚本发送测试。\"},\"usersSection\":{\"pinTitle\":\"用户 PIN 码\",\"pinSubtitle\":\"用于通过键盘或手机端布防与撤防的个人密码\",\"namePlaceholder\":\"姓名\",\"pinPlaceholder\":\"PIN（4-8位）\",\"roles\":{\"admin\":\"管理员\",\"resident\":\"住户\",\"invite\":\"访客\"},\"addPin\":\"添加 PIN\",\"editPin\":\"修改 PIN 码\",\"roleLabel\":\"角色\",\"codePrefix\":\"密码 {code}\",\"active\":\"有效\",\"disabled\":\"已停用\",\"suspend\":\"暂停\",\"activate\":\"启用\",\"editAria\":\"编辑 {name}\",\"deleteAria\":\"删除 {name}\",\"rfidTitle\":\"RFID / NFC 卡片与标签\",\"rfidSubtitle\":\"兼容 ESPHome PN532、Zigbee 与手机 NFC 的 UID 标识符\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"卡片名称\",\"holderPlaceholder\":\"持卡人\",\"rfidModeLabel\":\"目标模式\",\"enrollBadge\":\"录入卡片\",\"scansCount\":\"刷卡 {count} 次\",\"authorized\":\"已授权\",\"revoked\":\"已吊销\",\"revoke\":\"吊销\",\"authorize\":\"授权\",\"duressTitle\":\"胁迫撤防密码\",\"duressSubtitle\":\"表面上正常解除警报，同时在后台静默发送紧急求助警报\",\"duressEnabled\":\"已启用\",\"duressDisabled\":\"已停用\",\"duressCodeLabel\":\"胁迫 PIN 码（4 至 8 位数字，需与普通用户密码不同）\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"保存密码\",\"duressAlertMovedHint\":\"警报渠道设置（推送通知、其他）已移至「播报与推送」选项卡。\",\"duressActionsTitle\":\"输入此密码时将执行以下操作：\",\"duressActionDisarm\":\"立即静默解除警报（不触发任何 TTS 语音播报）\",\"duressActionAlert\":\"按「播报与推送」中配置的渠道发送紧急警报\",\"alertConfigTitle\":\"警报渠道设置\",\"alertPushTitle\":\"推送通知\",\"alertPushDesc\":\"立即通过 notify.mobile_app 向选定设备发送紧急告警通知\",\"alertOtherTitle\":\"其他（暂未定义）\",\"alertOtherDesc\":\"预留扩展渠道（例如：安保中心、短信或外部 Webhook）\",\"alertOtherPlaceholder\":\"可选备注（例：待后续配置）\",\"ok\":\"确定\"},\"storageSection\":{\"title\":\"录像存储设置\",\"subtitle\":\"配置报警触发后（直至撤防）摄像头录像的保存与上传位置。\",\"saveBtn\":\"保存\",\"saved\":\"已保存\",\"localTitle\":\"本地存储\",\"localDesc\":\"保存至 Home Assistant 本地文件夹\",\"localFolderLabel\":\"Home Assistant 本地文件夹\",\"localFolderHint\":\"报警期间，视频（.mp4）和抓拍图（.jpg）将保存至此目录。\",\"maxFilesLabel\":\"最大文件数\",\"maxSizeMbLabel\":\"最大容量 (MB)\",\"maxTriggerMinutesLabel\":\"最长录制 (分钟)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"通过 WebDAV 协议远程存储\",\"webdavUrlLabel\":\"WebDAV 服务器 URL\",\"remoteFolderLabel\":\"远程备份目录\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"通过 FTP 协议远程存储\",\"ftpHostLabel\":\"FTP 服务器地址\",\"ftpPortLabel\":\"端口\",\"ftpFolderLabel\":\"远程目录\",\"usernameLabel\":\"用户名\",\"passwordLabel\":\"密码\",\"passwordSavedPlaceholder\":\"••••••（已保存 — 留空则保持不变）\",\"testWebdavBtn\":\"测试 WebDAV 连接\",\"testFtpBtn\":\"测试 FTP 连接\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Windows / NAS / Samba 网络共享 (SMB/CIFS)\",\"sambaHostLabel\":\"Samba 主机 / IP\",\"sambaPortLabel\":\"端口\",\"sambaShareLabel\":\"共享名称\",\"sambaDomainLabel\":\"域 / 工作组（可选）\",\"testSambaBtn\":\"测试 Samba 连接\",\"verifySslLabel\":\"验证 SSL\",\"nextcloudHint\":\"Nextcloud：填写根地址（如 https://cloud.example.com）或完整端点（/remote.php/dav/files/<用户名>/）。启用两步验证时请使用应用密码。\",\"activeSummary\":\"{active}/{total} 已启用\",\"statusActive\":\"启用\",\"statusInactive\":\"停用\",\"notConfigured\":\"未配置\",\"testSuccess\":\"连接成功！\",\"testError\":\"连接失败。\",\"multiDestNote\":\"如果启用了多个存储位置，报警期间的录像和图像将自动发送至每一个已启用的存储位置，直至撤防。\",\"maxRetentionDaysLabel\":\"最大保留天数（天）\",\"retentionDaysUnlimited\":\"无限制\",\"retentionHint\":\"0天 = 无限期保留。超过保留天数、最大文件数或最大容量的Sentinelle文件将被自动删除。\"},\"zonesPersonsSection\":{\"zonesTitle\":\"区域\",\"zonesSubtitle\":\"选择家庭区域及用于地理围栏监控的区域\",\"homeZoneLabel\":\"默认家庭参考区域\",\"monitoredZonesLabel\":\"已选追踪区域\",\"addZoneOption\":\"添加区域...\",\"noZonesSelected\":\"未选择区域\",\"personsTitle\":\"人员\",\"personsSubtitle\":\"选择用于地理位置自动布防与撤防的人员\",\"personHome\":\"在家\",\"personAway\":\"离家\",\"simHome\":\"模拟在家\",\"simAway\":\"模拟离家\"},\"logicsSection\":{\"behaviorsTitle\":\"行为与检测逻辑\",\"behaviorsSubtitle\":\"多传感器入侵确认规则与布防时未闭合传感器旁路策略\",\"intrusionConfirmTitle\":\"入侵确认\",\"intrusionConfirmDesc\":\"仅当在设定时间窗口内至少有 2 个不同传感器触发时才触发警报\",\"intrusionDelayLabel\":\"入侵确认时间窗口\",\"secondsUnit\":\"秒\",\"applyBtn\":\"应用\",\"bypassTitle\":\"旁路跳过\",\"bypassDesc\":\"即使门窗或移动传感器处于开启状态也允许强行布防\",\"geoTitle\":\"地理围栏自动化\",\"geoSubtitle\":\"根据所选人员的地理位置自动布防与撤防\",\"geoAutoArmTitle\":\"地理围栏自动布防\",\"geoAutoArmDesc\":\"当所有所选人员离开家庭区域时自动布防警报\",\"geoDistanceLabel\":\"触发/提醒距离\",\"metersUnit\":\"米\",\"geoAutoDisarmTitle\":\"地理围栏自动撤防\",\"geoAutoDisarmDesc\":\"当任一所选人员接近指定区域时自动解除警报，仅在离家模式（armed_away）下生效（在家或夜间模式不会自动撤防）。在区域内停留满 5 分钟后，系统将自动启用在家模式。\",\"scheduleTitle\":\"定时计划\",\"scheduleSubtitle\":\"为每种模式配置一个或多个自动布防和撤防时间段（例如工作日与周末）\",\"scheduleAddBtn\":\"添加\",\"scheduleItemTitle\":\"计划 {index}\",\"scheduleDeleteAria\":\"删除计划 {index}\",\"scheduleEmpty\":\"此模式尚未配置定时计划。\",\"scheduleArmTime\":\"布防时间\",\"scheduleDisarmTime\":\"撤防时间\",\"scheduleDaysLabel\":\"启用日期\",\"days\":{\"mon\":\"一\",\"tue\":\"二\",\"wed\":\"三\",\"thu\":\"四\",\"fri\":\"五\",\"sat\":\"六\",\"sun\":\"日\"},\"geoLeaveNotifyTitle\":\"离开区域通知（未布防）\",\"geoLeaveNotifyDesc\":\"当系统未布防且被追踪人员离开区域时发送手机通知。\",\"triggerActionsTitle\":\"自动操作\",\"triggerActionsSubtitle\":\"根据事件、分区和布防模式运行 Home Assistant 自动化或脚本。\",\"triggerActionsPlaceholder\":\"选择 Home Assistant 自动化或脚本…\",\"triggerActionsNoOptions\":\"没有可用的自动化或脚本。\",\"triggerActionsAddBtn\":\"添加\",\"triggerActionsEmpty\":\"尚未配置操作。\",\"triggerActionsTypeAutomation\":\"自动化\",\"triggerActionsTypeScript\":\"脚本\",\"triggerActionsTestBtn\":\"测试\",\"triggerActionsDeleteAria\":\"删除操作 {name}\",\"triggerActionsEventLabel\":\"事件\",\"triggerActionsZonesLabel\":\"分区\",\"triggerActionsModesLabel\":\"模式\",\"triggerActionsAllZones\":\"所有分区\",\"triggerActionsAllModes\":\"所有模式\",\"triggerActionsGlobalZone\":\"全局\",\"triggerActionsEvents\":{\"armed\":\"报警已布防\",\"disarmed\":\"报警已撤防\",\"triggered\":\"报警已触发\",\"trigger_cleared\":\"报警已结束\",\"arm_failed\":\"无法布防\",\"exit_delay\":\"离家延时已启动\",\"entry_delay\":\"回家延时已启动\"},\"customZonesTitle\":\"自定义报警分区\",\"customZonesHint\":\"自由创建独立于 Home Assistant 的报警分区，然后在设置 → 传感器中分配传感器。\",\"addZonePlaceholder\":\"分区名称（如：住宅、车库、花园…）\",\"addZoneBtn\":\"添加分区\",\"renameZoneAria\":\"重命名分区\",\"deleteZoneAria\":\"删除分区 {name}\",\"sensorZoneLabel\":\"分区\",\"unassignedZone\":\"未分配（全局）\",\"zonesPanelTitle\":\"报警分区\",\"originZoneBadge\":\"来源分区：{zone}\",\"armZoneBtn\":\"布防\",\"disarmZoneBtn\":\"撤防\",\"zoneSensorsCount\":\"{count} 个传感器\"},\"interfaceSection\":{\"title\":\"界面与语言设置\",\"subtitle\":\"选择系统界面显示语言、状态标签及浏览器语音播报语言\",\"activeLanguageLabel\":\"当前语言\",\"languagesHeading\":\"可选语言\",\"currentBadge\":\"当前使用\",\"selectButton\":\"选择\",\"ttsHint\":\"浏览器语音合成将自动匹配所选语言。\",\"haHint\":\"多语言翻译文件已保存在组件的 translations 文件夹中。\"},\"guestsSection\":{\"title\":\"访客\",\"subtitle\":\"创建限定日期、时段和星期的临时 PIN 码。过期代码将自动删除。\",\"addGuest\":\"添加访客\",\"editGuest\":\"编辑访客\",\"alertRecipientsLabel\":\"超时使用通知对象\",\"alertRecipientsHint\":\"选择在访客码于允许时段外被使用时接收提醒的移动设备 (notify.mobile_app)。\",\"addRecipientOption\":\"添加通知对象…\",\"noRecipientsAvailable\":\"无可用移动设备\",\"noRecipientsSelected\":\"未指定通知对象（将使用广播设置中配置的设备）。\",\"emptyList\":\"尚未配置访客码。\",\"oneTimeBadge\":\"单次有效\",\"allDay\":\"24小时\",\"validRangeDisplay\":\"有效期：{from} 至 {to}\",\"nameLabel\":\"姓名\",\"namePlaceholder\":\"例如：保姆\",\"pinLabel\":\"PIN 码\",\"pinKeepPlaceholder\":\"留空则保持不变\",\"categoryLabel\":\"类别\",\"categories\":{\"friend\":\"朋友\",\"cleaner\":\"保洁\",\"babysitter\":\"保姆\",\"works\":\"施工\",\"family\":\"家人\"},\"deleteAfterFirstDisarm\":\"首次撤防后自动销毁该 PIN 码\",\"dateRangeLabel\":\"有效日期范围\",\"validFromLabel\":\"开始日期\",\"validToLabel\":\"结束日期\",\"timeRangeLabel\":\"允许时段\",\"timeFromLabel\":\"开始时间\",\"timeToLabel\":\"结束时间\",\"timeRangeHint\":\"留空则全天 24 小时有效。\",\"daysLabel\":\"星期\",\"errNameRequired\":\"请输入访客姓名。\",\"errPinInvalid\":\"PIN 码必须为 4 到 8 位数字。\",\"errDateRange\":\"结束日期必须晚于或等于开始日期。\",\"errDaysRequired\":\"请至少选择一天。\"},\"broadcastersTab\":{\"title\":\"播报设备与通知\",\"subtitle\":\"配置用于 TTS 语音播报的智能音箱以及手机推送通知渠道。\"},\"usersTab\":{\"title\":\"用户与权限\",\"subtitle\":\"管理住户和访客 PIN 码、RFID/NFC 门禁卡以及胁迫撤防密码。\"},\"zonesTab\":{\"title\":\"区域与人员\",\"subtitle\":\"设置家庭区域及 Home Assistant 用于在场检测的追踪人员。\"},\"logicsTab\":{\"title\":\"逻辑与定时\",\"subtitle\":\"调整检测逻辑、地理围栏自动化以及各模式的自动布防/撤防计划。\"}}"),
 	tts: {
 		title: "TTS 语音播报 — Google Home & Alexa",
 		subtitle: "在智能音箱上播报警报状态、门窗开启与紧急安全提示",
@@ -12708,7 +12743,14 @@ var ln = {
 		always24h: "24時間",
 		modeConfigured: "モード別設定",
 		reset: "リセット",
-		trigger: "発報テスト"
+		trigger: "発報テスト",
+		pushDisabled: "プッシュ無効",
+		zoneAuthModalTitleArm: "ゾーン「{zone}」を警戒",
+		zoneAuthModalTitleDisarm: "ゾーン「{zone}」を解除",
+		zoneAuthPinPlaceholder: "PINコード（4〜8桁）",
+		zoneAuthRfidPlaceholder: "RFIDバッジUID（例: 04:A3:...）",
+		zoneAuthSubmit: "確認",
+		zoneAuthRequired: "PINコードまたはRFID UIDを入力してください。"
 	},
 	keypad: {
 		title: "PIN & RFID キーパッド",
@@ -12840,7 +12882,7 @@ var ln = {
 			push_sent: "プッシュ通知"
 		}
 	},
-	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"システム設定\",\"subtitle\":\"一括設定：警戒モード、センサー、TTS/プッシュ配信、ユーザー/RFID、カメラ、サイレン、インターフェース\",\"navAria\":\"設定セクション\",\"tabs\":{\"modes\":\"警戒モード\",\"sensors\":\"センサー\",\"broadcasters\":\"配信・通知\",\"users\":\"ユーザー\",\"cameras\":\"カメラ・サイレン\",\"storage\":\"ストレージ\",\"zonesPersons\":\"ゾーン・人物\",\"logics\":\"ロジック設定\",\"interface\":\"インターフェース\"},\"modesSection\":{\"title\":\"警戒モード設定\",\"subtitle\":\"在宅・外出・夜間モードの遅延時間、サイレン方針、センサー別ルールを設定します\",\"modeTitle\":\"{label}モード\",\"activeIntrusion\":\"{active}/{total} 防犯センサー有効\",\"enabled\":\"有効\",\"hidden\":\"非表示\",\"exitDelaySec\":\"退出ディレイ (秒)\",\"entryDelaySec\":\"進入ディレイ (秒)\",\"sirenPolicy\":\"サイレン動作方針\",\"sirenAll\":\"屋内 + 屋外サイレン\",\"sirenInterior\":\"屋内サイレンのみ\",\"sirenSilent\":\"サイレント（プッシュ & TTSのみ）\",\"autoBypassOpen\":\"窓開放時に自動バイパス\",\"rulesByType\":\"種別ごとの一括ルール\",\"openings\":\"開閉\",\"motions\":\"人感\",\"tamperTech\":\"タンパー & 防災\",\"instant24h\":\"24時間即時発報\",\"ruleAriaOpening\":\"{label}モードの開閉ルール\",\"ruleAriaMotion\":\"{label}モードの人感ルール\",\"bulkOff\":\"すべて無視\",\"bulkDelayed\":\"すべて遅延\",\"bulkInstant\":\"すべて即時\"},\"sensorsSection\":{\"title\":\"センサー個別設定 & 機器統計\",\"subtitle\":\"各センサーの在宅・外出・夜間モード時の挙動（無視・遅延・即時）を設定します\",\"polling\":\"確認中…\",\"pollNetwork\":\"ネットワーク確認\",\"addSensor\":\"センサー追加\",\"availableDetectors\":\"稼働中の検知器\",\"reachableCount\":\"{available}/{total} 台通信可能\",\"totalEquipments\":\"総機器数\",\"equipmentsBreakdown\":\"{sensors} センサー · {cameras} カメラ · {sirens} サイレン · {speakers} TTS\",\"lowBattery\":\"電池残量低下 (< 10%)\",\"noLowBattery\":\"10%未満のセンサーなし\",\"namePlaceholder\":\"名前 (例: 書斎の窓)\",\"entityPlaceholder\":\"HAエンティティ (例: binary_sensor...)\",\"roomPlaceholder\":\"部屋 (例: 書斎)\",\"defaultRoom\":\"自宅\",\"catOpeningOption\":\"開閉センサー\",\"catMotionOption\":\"人感センサー\",\"catTamperOption\":\"タンパーセンサー\",\"catTechnicalOption\":\"24時間防災センサー\",\"techSmoke\":\"煙検知器\",\"techNoCo\":\"一酸化窒素/一酸化炭素 (NO/CO)\",\"techGas\":\"ガス漏れ検知器\",\"techFlood\":\"漏水検知器\",\"configure3ModesHint\":\"下の3モードを設定してください\",\"selectTypeLabel\":\"センサー種別\",\"selectHaSensorLabel\":\"Home Assistant で利用可能なセンサー\",\"loadingHaSensors\":\"Home Assistant のセンサーを読み込み中…\",\"noHaSensorsForType\":\"この種別の利用可能なセンサーはありません\",\"techSubtypeLabel\":\"防災サブタイプ\",\"cancelAddSensor\":\"キャンセル\",\"saveSensor\":\"センサーを保存\",\"categories\":{\"opening\":\"開閉\",\"motion\":\"人感\",\"tamper\":\"タンパー\",\"technical\":\"24時間防災\"},\"searchPlaceholder\":\"センサー、部屋、エンティティを検索…\",\"empty\":\"該当するセンサーが見つかりません。\",\"triggered\":\"検知中\",\"bypassed\":\"バイパス中\",\"normal\":\"正常\",\"toggleOnlineTitle\":\"クリックして通信可否をテスト切替\",\"networkReachable\":\"通信可能\",\"networkUnreachable\":\"通信不可\",\"batteryPct\":\"電池 {pct}%\",\"lastPolled\":\"最終確認:\",\"unknown\":\"不明\",\"active24hInstant\":\"24時間稼働 · 即時発報\",\"sensorModeAria\":\"{label}モードの {name}\",\"behaviors\":{\"off\":\"無視\",\"delayed\":\"遅延\",\"instant\":\"即時\"},\"closeNormal\":\"閉じる / 正常\",\"simulate\":\"テスト発報\",\"reintegrate\":\"復帰\",\"bypass\":\"バイパス\",\"deleteAria\":\"{name} を削除\",\"physicalKeypadsTitle\":\"物理キーパッド\",\"physicalKeypadsSubtitle\":\"Home Assistantに登録されたリモートの物理キーパッドを有効化して選択します\",\"noKeypadsAvailable\":\"Home Assistantに物理キーパッドが見つかりません\",\"addKeypadOption\":\"物理キーパッドを追加…\",\"keypadCustomPlaceholder\":\"手動エンティティ（例: alarm_control_panel.entry_keypad）\",\"noKeypadsSelected\":\"物理キーパッドが選択されていません\"},\"broadcastersSection\":{\"title\":\"Mobile App 通知\",\"subtitle\":\"notify.mobile_app またはカスタム Home Assistant スクリプトによるリアルタイム通知\",\"pushAllowed\":\"プッシュ許可済み\",\"pushBlocked\":\"プッシュ拒否\",\"pushInactive\":\"プッシュ未設定\",\"globalExitDelay\":\"退出ディレイ（警戒セット）\",\"globalEntryDelay\":\"進入ディレイ（玄関）\",\"browserStatusLabel\":\"ブラウザ / PWA 通知ステータス\",\"statusGranted\":\"許可\",\"statusDenied\":\"ブロック中\",\"statusDefault\":\"未要求\",\"pushActiveBtn\":\"プッシュ通知有効\",\"allowPushBtn\":\"モバイルプッシュを許可\",\"pushMobileOn\":\"notify.mobile_app：有効\",\"pushMobileOff\":\"notify.mobile_app：無効\",\"permissionDeniedNote\":\"ブラウザ通知が拒否されています — ブラウザ設定で許可してください。\",\"permissionGrantedNote\":\"ブラウザ通知が許可され有効です。\",\"pushChannelActivatedNote\":\"脅迫時アラート用のプッシュチャネルが有効です。\",\"duressAlertHint\":\"脅迫時（デュレス）解除時のアラート通知設定\",\"testPushBtn\":\"テスト通知を送信\",\"voiceOnBtn\":\"ブラウザ音声合成 ON\",\"voiceOffBtn\":\"ブラウザ音声合成 OFF\",\"mobileAppLabel\":\"Mobile App デバイス (notify.mobile_app)\",\"mobileAppHint\":\"通知を受け取る Home Assistant モバイルアプリ統合デバイスを選択してください\",\"addMobileAppOption\":\"モバイルデバイスを追加…\",\"noMobileAppSelected\":\"デバイスが選択されていません\",\"noMobileAppAvailable\":\"Mobile App デバイス (notify.mobile_app) が見つかりません\",\"mobileAppCustomPlaceholder\":\"手動サービス (例: notify.mobile_app_iphone)\",\"addCustomBtn\":\"追加\",\"mobileAppInvalidService\":\"形式: notify.mobile_app_デバイス名\",\"mobileAppTestSent\":\"notify.mobile_app 経由でテスト通知を送信しました。\",\"mobileAppTestError\":\"テスト通知を送信できませんでした。\",\"refreshDevices\":\"更新\",\"pushModeLabel\":\"モバイルプッシュ通知モード\",\"pushModeDefault\":\"デフォルト通知\",\"pushModeDefaultHint\":\"カスタムパラメータなしで notify.mobile_app の標準通知を送信します。\",\"pushModeCustomScript\":\"カスタム通知スクリプト\",\"pushModeCustomScriptHint\":\"選択した Home Assistant スクリプトを実行して通知を送信します。\",\"customScriptSelectLabel\":\"Home Assistant スクリプト\",\"customScriptPlaceholder\":\"スクリプトを選択…\",\"noScriptsAvailable\":\"Home Assistant スクリプトが見つかりません\",\"customScriptNoParams\":\"このスクリプトはパラメータを必要としません。\",\"customScriptConfigureBtn\":\"パラメータを設定\",\"customScriptParamsTitle\":\"スクリプトのパラメータ\",\"customScriptParamsSubtitle\":\"このスクリプトに必要なパラメータを入力してください。\",\"customScriptAutoMessageNote\":\"警告メッセージは、このタブで設定された自動アナウンスルールから自動的に設定されます。\",\"customScriptNoSpeakers\":\"「接続スピーカー」にスピーカーが設定されていません\",\"customScriptSaveBtn\":\"保存\",\"customScriptCancelBtn\":\"キャンセル\",\"customScriptTestSent\":\"カスタムスクリプトでテストを送信しました。\"},\"usersSection\":{\"pinTitle\":\"ユーザー PIN コード\",\"pinSubtitle\":\"キーパッドやモバイルから操作するための個人コード\",\"namePlaceholder\":\"名前\",\"pinPlaceholder\":\"PIN (4〜8桁)\",\"roles\":{\"admin\":\"管理者\",\"resident\":\"家族\",\"invite\":\"ゲスト\"},\"addPin\":\"PIN追加\",\"editPin\":\"PINコードを編集\",\"roleLabel\":\"役割\",\"codePrefix\":\"コード {code}\",\"active\":\"有効\",\"disabled\":\"無効\",\"suspend\":\"停止\",\"activate\":\"有効化\",\"editAria\":\"{name} を編集\",\"deleteAria\":\"{name} を削除\",\"rfidTitle\":\"RFID / NFC バッジ & タグ\",\"rfidSubtitle\":\"ESPHome PN532、Zigbee、モバイルNFC対応のUID識別子\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"バッジ名\",\"holderPlaceholder\":\"所有者\",\"rfidModeLabel\":\"対象モード\",\"enrollBadge\":\"バッジ登録\",\"scansCount\":\"{count} 回読取\",\"authorized\":\"許可済み\",\"revoked\":\"失効\",\"revoke\":\"無効化\",\"authorize\":\"許可\",\"duressTitle\":\"脅迫時（デュレス）解除コード\",\"duressSubtitle\":\"画面上は通常通り解除しつつ、密かに緊急アラートを送信します\",\"duressEnabled\":\"有効\",\"duressDisabled\":\"無効\",\"duressCodeLabel\":\"脅迫時PINコード（4〜8桁、通常コードとは別）\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"コードを保存\",\"duressAlertMovedHint\":\"通知チャネル（プッシュ通知、その他）の設定は「配信・通知」タブに移動しました。\",\"duressActionsTitle\":\"このコード入力時に実行される処理：\",\"duressActionDisarm\":\"警報を即座にサイレント解除（TTS音声アナウンスなし）\",\"duressActionAlert\":\"配信・通知タブで設定されたチャネルへ緊急アラート送信\",\"alertConfigTitle\":\"アラート通知設定\",\"alertPushTitle\":\"プッシュ通知\",\"alertPushDesc\":\"選択されたデバイスに notify.mobile_app で緊急通知を即座に送信します\",\"alertOtherTitle\":\"その他（未定義）\",\"alertOtherDesc\":\"予備の通知チャネル（警備会社通報、SMS、外部Webhookなど）\",\"alertOtherPlaceholder\":\"任意メモ（例：後日設定予定）\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"録画ストレージ設定\",\"subtitle\":\"警報発生時に解除されるまでカメラ映像を保存・転送する先を設定します。\",\"saveBtn\":\"保存\",\"saved\":\"保存しました\",\"localTitle\":\"ローカル\",\"localDesc\":\"Home Assistant のローカルフォルダに保存\",\"localFolderLabel\":\"Home Assistant ローカルフォルダ\",\"localFolderHint\":\"警報中は動画 (.mp4) とスナップショット (.jpg) がこのフォルダに保存されます。\",\"maxFilesLabel\":\"最大ファイル数\",\"maxSizeMbLabel\":\"最大容量 (MB)\",\"maxTriggerMinutesLabel\":\"最大録画時間 (分)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"WebDAV プロトコルによるリモート保存\",\"webdavUrlLabel\":\"WebDAV サーバー URL\",\"remoteFolderLabel\":\"リモート保存フォルダ\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"FTP プロトコルによるリモート保存\",\"ftpHostLabel\":\"FTP サーバー URL / ホスト\",\"ftpPortLabel\":\"ポート\",\"ftpFolderLabel\":\"リモートディレクトリ\",\"usernameLabel\":\"ユーザー名\",\"passwordLabel\":\"パスワード\",\"passwordSavedPlaceholder\":\"••••••（保存済み — 変更しない場合は空欄）\",\"testWebdavBtn\":\"WebDAV 接続テスト\",\"testFtpBtn\":\"FTP 接続テスト\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Windows / NAS / Samba ネットワーク共有 (SMB/CIFS)\",\"sambaHostLabel\":\"Samba ホスト / IP\",\"sambaPortLabel\":\"ポート\",\"sambaShareLabel\":\"共有名\",\"sambaDomainLabel\":\"ドメイン / ワークグループ（任意）\",\"testSambaBtn\":\"Samba 接続テスト\",\"verifySslLabel\":\"SSL を検証\",\"nextcloudHint\":\"Nextcloud：ルート URL（例 https://cloud.example.com）または完全なエンドポイント（/remote.php/dav/files/<ユーザー名>/）を入力してください。2FA 有効時はアプリパスワードを使用してください。\",\"activeSummary\":\"{active}/{total} 有効\",\"statusActive\":\"有効\",\"statusInactive\":\"無効\",\"notConfigured\":\"未設定\",\"testSuccess\":\"接続に成功しました！\",\"testError\":\"接続に失敗しました。\",\"multiDestNote\":\"複数の保存先が有効な場合、警報中の録画および画像は解除されるまで有効なすべての保存先へ自動送信されます。\"},\"zonesPersonsSection\":{\"zonesTitle\":\"ゾーン\",\"zonesSubtitle\":\"位置情報連動に使用する自宅ゾーンと監視ゾーンを選択してください\",\"homeZoneLabel\":\"基準の自宅ゾーン\",\"monitoredZonesLabel\":\"追跡対象ゾーン\",\"addZoneOption\":\"ゾーンを追加...\",\"noZonesSelected\":\"ゾーンが選択されていません\",\"personsTitle\":\"人物\",\"personsSubtitle\":\"ジオロケーション自動警戒・解除の対象となる人物を選択してください\",\"personHome\":\"在宅\",\"personAway\":\"外出中\",\"simHome\":\"在宅シミュレート\",\"simAway\":\"外出シミュレート\"},\"logicsSection\":{\"behaviorsTitle\":\"動作 & 検知ロジック\",\"behaviorsSubtitle\":\"複数センサーによる侵入確認および開放センサー存在時のバイパス設定\",\"intrusionConfirmTitle\":\"侵入確認モード\",\"intrusionConfirmDesc\":\"設定時間内に少なくとも2つの異なるセンサーが反応した場合のみ警報を発報します\",\"intrusionDelayLabel\":\"侵入確認タイムウィンドウ\",\"secondsUnit\":\"秒\",\"applyBtn\":\"適用\",\"bypassTitle\":\"開放バイパス（コンターヌマン）\",\"bypassDesc\":\"開閉または人感センサーが反応中でも強制的に警戒セットを許可します\",\"geoTitle\":\"ジオロケーション自動化\",\"geoSubtitle\":\"選択した人物の位置情報に応じた自動警戒セットと解除\",\"geoAutoArmTitle\":\"位置情報による自動警戒\",\"geoAutoArmDesc\":\"選択した全員が自宅ゾーンから離れた際に自動で警戒をセットします\",\"geoDistanceLabel\":\"リマインダー / 判定距離\",\"metersUnit\":\"メートル\",\"geoAutoDisarmTitle\":\"位置情報による自動解除\",\"geoAutoDisarmDesc\":\"選択した人物のいずれかが設定ゾーンに近づいた際、外出モード（armed_away）で警戒中の場合のみ自動で解除します（在宅・夜間モードでは解除しません）。ゾーン内に5分間滞在すると、自動でホーム（在宅）モードに警戒します。\",\"scheduleTitle\":\"スケジュール\",\"scheduleSubtitle\":\"各モードで複数の自動警備セット・解除スケジュールを設定できます（例：平日と週末）\",\"scheduleAddBtn\":\"追加\",\"scheduleItemTitle\":\"スケジュール {index}\",\"scheduleDeleteAria\":\"スケジュール {index} を削除\",\"scheduleEmpty\":\"このモードのスケジュールは設定されていません。\",\"scheduleArmTime\":\"警備開始時刻\",\"scheduleDisarmTime\":\"警備解除時刻\",\"scheduleDaysLabel\":\"有効な曜日\",\"days\":{\"mon\":\"月\",\"tue\":\"火\",\"wed\":\"水\",\"thu\":\"木\",\"fri\":\"金\",\"sat\":\"土\",\"sun\":\"日\"},\"geoLeaveNotifyTitle\":\"ゾーン退出通知（警備解除中）\",\"geoLeaveNotifyDesc\":\"警備が解除された状態で対象者がゾーンを離れた場合にモバイル通知を送信します。\",\"triggerActionsTitle\":\"自動アクション\",\"triggerActionsSubtitle\":\"イベント、ゾーン、警戒モードに応じて Home Assistant のオートメーションやスクリプトを実行します。\",\"triggerActionsPlaceholder\":\"Home Assistant のオートメーションまたはスクリプトを選択…\",\"triggerActionsNoOptions\":\"利用可能なオートメーションやスクリプトがありません。\",\"triggerActionsAddBtn\":\"追加\",\"triggerActionsEmpty\":\"アクションが設定されていません。\",\"triggerActionsTypeAutomation\":\"オートメーション\",\"triggerActionsTypeScript\":\"スクリプト\",\"triggerActionsTestBtn\":\"テスト\",\"triggerActionsDeleteAria\":\"{name} を削除\",\"triggerActionsEventLabel\":\"イベント\",\"triggerActionsZonesLabel\":\"ゾーン\",\"triggerActionsModesLabel\":\"モード\",\"triggerActionsAllZones\":\"すべてのゾーン\",\"triggerActionsAllModes\":\"すべてのモード\",\"triggerActionsGlobalZone\":\"全体\",\"triggerActionsEvents\":{\"armed\":\"アラーム有効化\",\"disarmed\":\"アラーム解除\",\"triggered\":\"アラーム発報\",\"trigger_cleared\":\"アラーム発報終了\",\"arm_failed\":\"警戒開始不可\",\"exit_delay\":\"退室遅延開始\",\"entry_delay\":\"入室遅延開始\"},\"customZonesTitle\":\"カスタム警報ゾーン\",\"customZonesHint\":\"Home Assistant のゾーンとは独立した警報ゾーンを自由に作成できます。その後、設定 → センサーで各センサーを割り当てます。\",\"addZonePlaceholder\":\"ゾーン名 (例: 家、ガレージ、庭…)\",\"addZoneBtn\":\"ゾーンを追加\",\"renameZoneAria\":\"ゾーン名を変更\",\"deleteZoneAria\":\"ゾーン {name} を削除\",\"sensorZoneLabel\":\"ゾーン\",\"unassignedZone\":\"未割当 (全体)\",\"zonesPanelTitle\":\"警報ゾーン\",\"originZoneBadge\":\"発報元ゾーン: {zone}\",\"armZoneBtn\":\"警戒\",\"disarmZoneBtn\":\"解除\",\"zoneSensorsCount\":\"{count} 個のセンサー\"},\"interfaceSection\":{\"title\":\"インターフェース & 言語設定\",\"subtitle\":\"アプリの表示言語、システムラベル、ブラウザ音声読み上げの言語を選択します\",\"activeLanguageLabel\":\"現在の言語\",\"languagesHeading\":\"利用可能な言語\",\"currentBadge\":\"選択中\",\"selectButton\":\"選択\",\"ttsHint\":\"ブラウザの音声合成は選択された言語に自動的に切り替わります。\",\"haHint\":\"多言語翻訳ファイルはコンポーネントの translations フォルダに格納されています。\"},\"guestsSection\":{\"title\":\"ゲスト\",\"subtitle\":\"日付・時間・曜日を制限した一時的なPINコードを作成します。期限切れコードは自動削除されます。\",\"addGuest\":\"ゲストを追加\",\"editGuest\":\"ゲストを編集\",\"alertRecipientsLabel\":\"期間外使用時の通知先\",\"alertRecipientsHint\":\"許可された期間外にゲストコードが使用された際に通知するモバイル端末 (notify.mobile_app) を選択してください。\",\"addRecipientOption\":\"通知先を追加…\",\"noRecipientsAvailable\":\"利用可能なモバイル端末がありません\",\"noRecipientsSelected\":\"特定の通知先は未選択です（配信設定の端末に送信されます）。\",\"emptyList\":\"ゲストコードはまだ登録されていません。\",\"oneTimeBadge\":\"1回限り\",\"allDay\":\"24時間\",\"validRangeDisplay\":\"有効期間: {from} 〜 {to}\",\"nameLabel\":\"名前\",\"namePlaceholder\":\"例：ベビーシッター\",\"pinLabel\":\"PINコード\",\"pinKeepPlaceholder\":\"変更しない場合は空欄\",\"categoryLabel\":\"カテゴリ\",\"categories\":{\"friend\":\"友人\",\"cleaner\":\"家事代行\",\"babysitter\":\"ベビーシッター\",\"works\":\"工事・作業\",\"family\":\"家族\"},\"deleteAfterFirstDisarm\":\"最初の警備解除後にコードを削除する\",\"dateRangeLabel\":\"有効日付範囲\",\"validFromLabel\":\"開始日\",\"validToLabel\":\"終了日\",\"timeRangeLabel\":\"許可時間帯\",\"timeFromLabel\":\"開始\",\"timeToLabel\":\"終了\",\"timeRangeHint\":\"空欄の場合は24時間許可されます。\",\"daysLabel\":\"曜日\",\"errNameRequired\":\"ゲスト名を入力してください。\",\"errPinInvalid\":\"PINコードは4〜8桁の数字で入力してください。\",\"errDateRange\":\"終了日は開始日以降に設定してください。\",\"errDaysRequired\":\"少なくとも1つの曜日を選択してください。\"},\"broadcastersTab\":{\"title\":\"スピーカー・通知\",\"subtitle\":\"TTS音声アナウンス用のスマートスピーカーとモバイル通知チャンネルを設定します。\"},\"usersTab\":{\"title\":\"ユーザー・アクセス\",\"subtitle\":\"住人・ゲストのPINコード、RFID/NFCバッジ、脅迫時解除コードを管理します。\"},\"zonesTab\":{\"title\":\"ゾーン・人物\",\"subtitle\":\"在宅検知のためにHome Assistantの自宅ゾーンと追跡する人物を設定します。\"},\"logicsTab\":{\"title\":\"ロジック・スケジュール\",\"subtitle\":\"検知ルール、位置情報オートメーション、モード別の自動警戒・解除スケジュールを調整します。\"}}"),
+	settings: /* @__PURE__ */ JSON.parse("{\"title\":\"システム設定\",\"subtitle\":\"一括設定：警戒モード、センサー、TTS/プッシュ配信、ユーザー/RFID、カメラ、サイレン、インターフェース\",\"navAria\":\"設定セクション\",\"tabs\":{\"modes\":\"警戒モード\",\"sensors\":\"センサー\",\"broadcasters\":\"配信・通知\",\"users\":\"ユーザー\",\"cameras\":\"カメラ・サイレン\",\"storage\":\"ストレージ\",\"zonesPersons\":\"ゾーン・人物\",\"logics\":\"ロジック設定\",\"interface\":\"インターフェース\"},\"modesSection\":{\"title\":\"警戒モード設定\",\"subtitle\":\"在宅・外出・夜間モードの遅延時間、サイレン方針、センサー別ルールを設定します\",\"modeTitle\":\"{label}モード\",\"activeIntrusion\":\"{active}/{total} 防犯センサー有効\",\"enabled\":\"有効\",\"hidden\":\"非表示\",\"exitDelaySec\":\"退出ディレイ (秒)\",\"entryDelaySec\":\"進入ディレイ (秒)\",\"sirenPolicy\":\"サイレン動作方針\",\"sirenAll\":\"屋内 + 屋外サイレン\",\"sirenInterior\":\"屋内サイレンのみ\",\"sirenSilent\":\"サイレント（プッシュ & TTSのみ）\",\"autoBypassOpen\":\"窓開放時に自動バイパス\",\"rulesByType\":\"種別ごとの一括ルール\",\"openings\":\"開閉\",\"motions\":\"人感\",\"tamperTech\":\"タンパー & 防災\",\"instant24h\":\"24時間即時発報\",\"ruleAriaOpening\":\"{label}モードの開閉ルール\",\"ruleAriaMotion\":\"{label}モードの人感ルール\",\"bulkOff\":\"すべて無視\",\"bulkDelayed\":\"すべて遅延\",\"bulkInstant\":\"すべて即時\"},\"sensorsSection\":{\"title\":\"センサー個別設定 & 機器統計\",\"subtitle\":\"各センサーの在宅・外出・夜間モード時の挙動（無視・遅延・即時）を設定します\",\"polling\":\"確認中…\",\"pollNetwork\":\"ネットワーク確認\",\"addSensor\":\"センサー追加\",\"availableDetectors\":\"稼働中の検知器\",\"reachableCount\":\"{available}/{total} 台通信可能\",\"totalEquipments\":\"総機器数\",\"equipmentsBreakdown\":\"{sensors} センサー · {cameras} カメラ · {sirens} サイレン · {speakers} TTS\",\"lowBattery\":\"電池残量低下 (< 10%)\",\"noLowBattery\":\"10%未満のセンサーなし\",\"namePlaceholder\":\"名前 (例: 書斎の窓)\",\"entityPlaceholder\":\"HAエンティティ (例: binary_sensor...)\",\"roomPlaceholder\":\"部屋 (例: 書斎)\",\"defaultRoom\":\"自宅\",\"catOpeningOption\":\"開閉センサー\",\"catMotionOption\":\"人感センサー\",\"catTamperOption\":\"タンパーセンサー\",\"catTechnicalOption\":\"24時間防災センサー\",\"techSmoke\":\"煙検知器\",\"techNoCo\":\"一酸化窒素/一酸化炭素 (NO/CO)\",\"techGas\":\"ガス漏れ検知器\",\"techFlood\":\"漏水検知器\",\"configure3ModesHint\":\"下の3モードを設定してください\",\"selectTypeLabel\":\"センサー種別\",\"selectHaSensorLabel\":\"Home Assistant で利用可能なセンサー\",\"loadingHaSensors\":\"Home Assistant のセンサーを読み込み中…\",\"noHaSensorsForType\":\"この種別の利用可能なセンサーはありません\",\"techSubtypeLabel\":\"防災サブタイプ\",\"cancelAddSensor\":\"キャンセル\",\"saveSensor\":\"センサーを保存\",\"categories\":{\"opening\":\"開閉\",\"motion\":\"人感\",\"tamper\":\"タンパー\",\"technical\":\"24時間防災\"},\"searchPlaceholder\":\"センサー、部屋、エンティティを検索…\",\"empty\":\"該当するセンサーが見つかりません。\",\"triggered\":\"検知中\",\"bypassed\":\"バイパス中\",\"normal\":\"正常\",\"toggleOnlineTitle\":\"クリックして通信可否をテスト切替\",\"networkReachable\":\"通信可能\",\"networkUnreachable\":\"通信不可\",\"batteryPct\":\"電池 {pct}%\",\"lastPolled\":\"最終確認:\",\"unknown\":\"不明\",\"active24hInstant\":\"24時間稼働 · 即時発報\",\"sensorModeAria\":\"{label}モードの {name}\",\"behaviors\":{\"off\":\"無視\",\"delayed\":\"遅延\",\"instant\":\"即時\"},\"closeNormal\":\"閉じる / 正常\",\"simulate\":\"テスト発報\",\"reintegrate\":\"復帰\",\"bypass\":\"バイパス\",\"deleteAria\":\"{name} を削除\",\"physicalKeypadsTitle\":\"物理キーパッド\",\"physicalKeypadsSubtitle\":\"Home Assistantに登録されたリモートの物理キーパッドを有効化して選択します\",\"noKeypadsAvailable\":\"Home Assistantに物理キーパッドが見つかりません\",\"addKeypadOption\":\"物理キーパッドを追加…\",\"keypadCustomPlaceholder\":\"手動エンティティ（例: alarm_control_panel.entry_keypad）\",\"noKeypadsSelected\":\"物理キーパッドが選択されていません\"},\"broadcastersSection\":{\"title\":\"Mobile App 通知\",\"subtitle\":\"notify.mobile_app またはカスタム Home Assistant スクリプトによるリアルタイム通知\",\"pushAllowed\":\"プッシュ許可済み\",\"pushBlocked\":\"プッシュ拒否\",\"pushInactive\":\"プッシュ未設定\",\"globalExitDelay\":\"退出ディレイ（警戒セット）\",\"globalEntryDelay\":\"進入ディレイ（玄関）\",\"browserStatusLabel\":\"ブラウザ / PWA 通知ステータス\",\"statusGranted\":\"許可\",\"statusDenied\":\"ブロック中\",\"statusDefault\":\"未要求\",\"pushActiveBtn\":\"プッシュ通知有効\",\"allowPushBtn\":\"モバイルプッシュを許可\",\"pushMobileOn\":\"notify.mobile_app：有効\",\"pushMobileOff\":\"notify.mobile_app：無効\",\"permissionDeniedNote\":\"ブラウザ通知が拒否されています — ブラウザ設定で許可してください。\",\"permissionGrantedNote\":\"ブラウザ通知が許可され有効です。\",\"pushChannelActivatedNote\":\"脅迫時アラート用のプッシュチャネルが有効です。\",\"duressAlertHint\":\"脅迫時（デュレス）解除時のアラート通知設定\",\"testPushBtn\":\"テスト通知を送信\",\"voiceOnBtn\":\"ブラウザ音声合成 ON\",\"voiceOffBtn\":\"ブラウザ音声合成 OFF\",\"mobileAppLabel\":\"Mobile App デバイス (notify.mobile_app)\",\"mobileAppHint\":\"通知を受け取る Home Assistant モバイルアプリ統合デバイスを選択してください\",\"addMobileAppOption\":\"モバイルデバイスを追加…\",\"noMobileAppSelected\":\"デバイスが選択されていません\",\"noMobileAppAvailable\":\"Mobile App デバイス (notify.mobile_app) が見つかりません\",\"mobileAppCustomPlaceholder\":\"手動サービス (例: notify.mobile_app_iphone)\",\"addCustomBtn\":\"追加\",\"mobileAppInvalidService\":\"形式: notify.mobile_app_デバイス名\",\"mobileAppTestSent\":\"notify.mobile_app 経由でテスト通知を送信しました。\",\"mobileAppTestError\":\"テスト通知を送信できませんでした。\",\"refreshDevices\":\"更新\",\"pushModeLabel\":\"モバイルプッシュ通知モード\",\"pushModeDefault\":\"デフォルト通知\",\"pushModeDefaultHint\":\"カスタムパラメータなしで notify.mobile_app の標準通知を送信します。\",\"pushModeCustomScript\":\"カスタム通知スクリプト\",\"pushModeCustomScriptHint\":\"選択した Home Assistant スクリプトを実行して通知を送信します。\",\"customScriptSelectLabel\":\"Home Assistant スクリプト\",\"customScriptPlaceholder\":\"スクリプトを選択…\",\"noScriptsAvailable\":\"Home Assistant スクリプトが見つかりません\",\"customScriptNoParams\":\"このスクリプトはパラメータを必要としません。\",\"customScriptConfigureBtn\":\"パラメータを設定\",\"customScriptParamsTitle\":\"スクリプトのパラメータ\",\"customScriptParamsSubtitle\":\"このスクリプトに必要なパラメータを入力してください。\",\"customScriptAutoMessageNote\":\"警告メッセージは、このタブで設定された自動アナウンスルールから自動的に設定されます。\",\"customScriptNoSpeakers\":\"「接続スピーカー」にスピーカーが設定されていません\",\"customScriptSaveBtn\":\"保存\",\"customScriptCancelBtn\":\"キャンセル\",\"customScriptTestSent\":\"カスタムスクリプトでテストを送信しました。\"},\"usersSection\":{\"pinTitle\":\"ユーザー PIN コード\",\"pinSubtitle\":\"キーパッドやモバイルから操作するための個人コード\",\"namePlaceholder\":\"名前\",\"pinPlaceholder\":\"PIN (4〜8桁)\",\"roles\":{\"admin\":\"管理者\",\"resident\":\"家族\",\"invite\":\"ゲスト\"},\"addPin\":\"PIN追加\",\"editPin\":\"PINコードを編集\",\"roleLabel\":\"役割\",\"codePrefix\":\"コード {code}\",\"active\":\"有効\",\"disabled\":\"無効\",\"suspend\":\"停止\",\"activate\":\"有効化\",\"editAria\":\"{name} を編集\",\"deleteAria\":\"{name} を削除\",\"rfidTitle\":\"RFID / NFC バッジ & タグ\",\"rfidSubtitle\":\"ESPHome PN532、Zigbee、モバイルNFC対応のUID識別子\",\"uidPlaceholder\":\"UID (04:A3:...)\",\"badgeLabelPlaceholder\":\"バッジ名\",\"holderPlaceholder\":\"所有者\",\"rfidModeLabel\":\"対象モード\",\"enrollBadge\":\"バッジ登録\",\"scansCount\":\"{count} 回読取\",\"authorized\":\"許可済み\",\"revoked\":\"失効\",\"revoke\":\"無効化\",\"authorize\":\"許可\",\"duressTitle\":\"脅迫時（デュレス）解除コード\",\"duressSubtitle\":\"画面上は通常通り解除しつつ、密かに緊急アラートを送信します\",\"duressEnabled\":\"有効\",\"duressDisabled\":\"無効\",\"duressCodeLabel\":\"脅迫時PINコード（4〜8桁、通常コードとは別）\",\"duressCodePlaceholder\":\"••••••\",\"saveCode\":\"コードを保存\",\"duressAlertMovedHint\":\"通知チャネル（プッシュ通知、その他）の設定は「配信・通知」タブに移動しました。\",\"duressActionsTitle\":\"このコード入力時に実行される処理：\",\"duressActionDisarm\":\"警報を即座にサイレント解除（TTS音声アナウンスなし）\",\"duressActionAlert\":\"配信・通知タブで設定されたチャネルへ緊急アラート送信\",\"alertConfigTitle\":\"アラート通知設定\",\"alertPushTitle\":\"プッシュ通知\",\"alertPushDesc\":\"選択されたデバイスに notify.mobile_app で緊急通知を即座に送信します\",\"alertOtherTitle\":\"その他（未定義）\",\"alertOtherDesc\":\"予備の通知チャネル（警備会社通報、SMS、外部Webhookなど）\",\"alertOtherPlaceholder\":\"任意メモ（例：後日設定予定）\",\"ok\":\"OK\"},\"storageSection\":{\"title\":\"録画ストレージ設定\",\"subtitle\":\"警報発生時に解除されるまでカメラ映像を保存・転送する先を設定します。\",\"saveBtn\":\"保存\",\"saved\":\"保存しました\",\"localTitle\":\"ローカル\",\"localDesc\":\"Home Assistant のローカルフォルダに保存\",\"localFolderLabel\":\"Home Assistant ローカルフォルダ\",\"localFolderHint\":\"警報中は動画 (.mp4) とスナップショット (.jpg) がこのフォルダに保存されます。\",\"maxFilesLabel\":\"最大ファイル数\",\"maxSizeMbLabel\":\"最大容量 (MB)\",\"maxTriggerMinutesLabel\":\"最大録画時間 (分)\",\"webdavTitle\":\"WebDAV\",\"webdavDesc\":\"WebDAV プロトコルによるリモート保存\",\"webdavUrlLabel\":\"WebDAV サーバー URL\",\"remoteFolderLabel\":\"リモート保存フォルダ\",\"ftpTitle\":\"FTP\",\"ftpDesc\":\"FTP プロトコルによるリモート保存\",\"ftpHostLabel\":\"FTP サーバー URL / ホスト\",\"ftpPortLabel\":\"ポート\",\"ftpFolderLabel\":\"リモートディレクトリ\",\"usernameLabel\":\"ユーザー名\",\"passwordLabel\":\"パスワード\",\"passwordSavedPlaceholder\":\"••••••（保存済み — 変更しない場合は空欄）\",\"testWebdavBtn\":\"WebDAV 接続テスト\",\"testFtpBtn\":\"FTP 接続テスト\",\"sambaTitle\":\"Samba (SMB)\",\"sambaDesc\":\"Windows / NAS / Samba ネットワーク共有 (SMB/CIFS)\",\"sambaHostLabel\":\"Samba ホスト / IP\",\"sambaPortLabel\":\"ポート\",\"sambaShareLabel\":\"共有名\",\"sambaDomainLabel\":\"ドメイン / ワークグループ（任意）\",\"testSambaBtn\":\"Samba 接続テスト\",\"verifySslLabel\":\"SSL を検証\",\"nextcloudHint\":\"Nextcloud：ルート URL（例 https://cloud.example.com）または完全なエンドポイント（/remote.php/dav/files/<ユーザー名>/）を入力してください。2FA 有効時はアプリパスワードを使用してください。\",\"activeSummary\":\"{active}/{total} 有効\",\"statusActive\":\"有効\",\"statusInactive\":\"無効\",\"notConfigured\":\"未設定\",\"testSuccess\":\"接続に成功しました！\",\"testError\":\"接続に失敗しました。\",\"multiDestNote\":\"複数の保存先が有効な場合、警報中の録画および画像は解除されるまで有効なすべての保存先へ自動送信されます。\",\"maxRetentionDaysLabel\":\"最大保持日数（日）\",\"retentionDaysUnlimited\":\"無制限\",\"retentionHint\":\"0日 = 無制限保持。保持日数・最大ファイル数・最大容量を超えたSentinelleファイルは自動的に削除されます。\"},\"zonesPersonsSection\":{\"zonesTitle\":\"ゾーン\",\"zonesSubtitle\":\"位置情報連動に使用する自宅ゾーンと監視ゾーンを選択してください\",\"homeZoneLabel\":\"基準の自宅ゾーン\",\"monitoredZonesLabel\":\"追跡対象ゾーン\",\"addZoneOption\":\"ゾーンを追加...\",\"noZonesSelected\":\"ゾーンが選択されていません\",\"personsTitle\":\"人物\",\"personsSubtitle\":\"ジオロケーション自動警戒・解除の対象となる人物を選択してください\",\"personHome\":\"在宅\",\"personAway\":\"外出中\",\"simHome\":\"在宅シミュレート\",\"simAway\":\"外出シミュレート\"},\"logicsSection\":{\"behaviorsTitle\":\"動作 & 検知ロジック\",\"behaviorsSubtitle\":\"複数センサーによる侵入確認および開放センサー存在時のバイパス設定\",\"intrusionConfirmTitle\":\"侵入確認モード\",\"intrusionConfirmDesc\":\"設定時間内に少なくとも2つの異なるセンサーが反応した場合のみ警報を発報します\",\"intrusionDelayLabel\":\"侵入確認タイムウィンドウ\",\"secondsUnit\":\"秒\",\"applyBtn\":\"適用\",\"bypassTitle\":\"開放バイパス（コンターヌマン）\",\"bypassDesc\":\"開閉または人感センサーが反応中でも強制的に警戒セットを許可します\",\"geoTitle\":\"ジオロケーション自動化\",\"geoSubtitle\":\"選択した人物の位置情報に応じた自動警戒セットと解除\",\"geoAutoArmTitle\":\"位置情報による自動警戒\",\"geoAutoArmDesc\":\"選択した全員が自宅ゾーンから離れた際に自動で警戒をセットします\",\"geoDistanceLabel\":\"リマインダー / 判定距離\",\"metersUnit\":\"メートル\",\"geoAutoDisarmTitle\":\"位置情報による自動解除\",\"geoAutoDisarmDesc\":\"選択した人物のいずれかが設定ゾーンに近づいた際、外出モード（armed_away）で警戒中の場合のみ自動で解除します（在宅・夜間モードでは解除しません）。ゾーン内に5分間滞在すると、自動でホーム（在宅）モードに警戒します。\",\"scheduleTitle\":\"スケジュール\",\"scheduleSubtitle\":\"各モードで複数の自動警備セット・解除スケジュールを設定できます（例：平日と週末）\",\"scheduleAddBtn\":\"追加\",\"scheduleItemTitle\":\"スケジュール {index}\",\"scheduleDeleteAria\":\"スケジュール {index} を削除\",\"scheduleEmpty\":\"このモードのスケジュールは設定されていません。\",\"scheduleArmTime\":\"警備開始時刻\",\"scheduleDisarmTime\":\"警備解除時刻\",\"scheduleDaysLabel\":\"有効な曜日\",\"days\":{\"mon\":\"月\",\"tue\":\"火\",\"wed\":\"水\",\"thu\":\"木\",\"fri\":\"金\",\"sat\":\"土\",\"sun\":\"日\"},\"geoLeaveNotifyTitle\":\"ゾーン退出通知（警備解除中）\",\"geoLeaveNotifyDesc\":\"警備が解除された状態で対象者がゾーンを離れた場合にモバイル通知を送信します。\",\"triggerActionsTitle\":\"自動アクション\",\"triggerActionsSubtitle\":\"イベント、ゾーン、警戒モードに応じて Home Assistant のオートメーションやスクリプトを実行します。\",\"triggerActionsPlaceholder\":\"Home Assistant のオートメーションまたはスクリプトを選択…\",\"triggerActionsNoOptions\":\"利用可能なオートメーションやスクリプトがありません。\",\"triggerActionsAddBtn\":\"追加\",\"triggerActionsEmpty\":\"アクションが設定されていません。\",\"triggerActionsTypeAutomation\":\"オートメーション\",\"triggerActionsTypeScript\":\"スクリプト\",\"triggerActionsTestBtn\":\"テスト\",\"triggerActionsDeleteAria\":\"{name} を削除\",\"triggerActionsEventLabel\":\"イベント\",\"triggerActionsZonesLabel\":\"ゾーン\",\"triggerActionsModesLabel\":\"モード\",\"triggerActionsAllZones\":\"すべてのゾーン\",\"triggerActionsAllModes\":\"すべてのモード\",\"triggerActionsGlobalZone\":\"全体\",\"triggerActionsEvents\":{\"armed\":\"アラーム有効化\",\"disarmed\":\"アラーム解除\",\"triggered\":\"アラーム発報\",\"trigger_cleared\":\"アラーム発報終了\",\"arm_failed\":\"警戒開始不可\",\"exit_delay\":\"退室遅延開始\",\"entry_delay\":\"入室遅延開始\"},\"customZonesTitle\":\"カスタム警報ゾーン\",\"customZonesHint\":\"Home Assistant のゾーンとは独立した警報ゾーンを自由に作成できます。その後、設定 → センサーで各センサーを割り当てます。\",\"addZonePlaceholder\":\"ゾーン名 (例: 家、ガレージ、庭…)\",\"addZoneBtn\":\"ゾーンを追加\",\"renameZoneAria\":\"ゾーン名を変更\",\"deleteZoneAria\":\"ゾーン {name} を削除\",\"sensorZoneLabel\":\"ゾーン\",\"unassignedZone\":\"未割当 (全体)\",\"zonesPanelTitle\":\"警報ゾーン\",\"originZoneBadge\":\"発報元ゾーン: {zone}\",\"armZoneBtn\":\"警戒\",\"disarmZoneBtn\":\"解除\",\"zoneSensorsCount\":\"{count} 個のセンサー\"},\"interfaceSection\":{\"title\":\"インターフェース & 言語設定\",\"subtitle\":\"アプリの表示言語、システムラベル、ブラウザ音声読み上げの言語を選択します\",\"activeLanguageLabel\":\"現在の言語\",\"languagesHeading\":\"利用可能な言語\",\"currentBadge\":\"選択中\",\"selectButton\":\"選択\",\"ttsHint\":\"ブラウザの音声合成は選択された言語に自動的に切り替わります。\",\"haHint\":\"多言語翻訳ファイルはコンポーネントの translations フォルダに格納されています。\"},\"guestsSection\":{\"title\":\"ゲスト\",\"subtitle\":\"日付・時間・曜日を制限した一時的なPINコードを作成します。期限切れコードは自動削除されます。\",\"addGuest\":\"ゲストを追加\",\"editGuest\":\"ゲストを編集\",\"alertRecipientsLabel\":\"期間外使用時の通知先\",\"alertRecipientsHint\":\"許可された期間外にゲストコードが使用された際に通知するモバイル端末 (notify.mobile_app) を選択してください。\",\"addRecipientOption\":\"通知先を追加…\",\"noRecipientsAvailable\":\"利用可能なモバイル端末がありません\",\"noRecipientsSelected\":\"特定の通知先は未選択です（配信設定の端末に送信されます）。\",\"emptyList\":\"ゲストコードはまだ登録されていません。\",\"oneTimeBadge\":\"1回限り\",\"allDay\":\"24時間\",\"validRangeDisplay\":\"有効期間: {from} 〜 {to}\",\"nameLabel\":\"名前\",\"namePlaceholder\":\"例：ベビーシッター\",\"pinLabel\":\"PINコード\",\"pinKeepPlaceholder\":\"変更しない場合は空欄\",\"categoryLabel\":\"カテゴリ\",\"categories\":{\"friend\":\"友人\",\"cleaner\":\"家事代行\",\"babysitter\":\"ベビーシッター\",\"works\":\"工事・作業\",\"family\":\"家族\"},\"deleteAfterFirstDisarm\":\"最初の警備解除後にコードを削除する\",\"dateRangeLabel\":\"有効日付範囲\",\"validFromLabel\":\"開始日\",\"validToLabel\":\"終了日\",\"timeRangeLabel\":\"許可時間帯\",\"timeFromLabel\":\"開始\",\"timeToLabel\":\"終了\",\"timeRangeHint\":\"空欄の場合は24時間許可されます。\",\"daysLabel\":\"曜日\",\"errNameRequired\":\"ゲスト名を入力してください。\",\"errPinInvalid\":\"PINコードは4〜8桁の数字で入力してください。\",\"errDateRange\":\"終了日は開始日以降に設定してください。\",\"errDaysRequired\":\"少なくとも1つの曜日を選択してください。\"},\"broadcastersTab\":{\"title\":\"スピーカー・通知\",\"subtitle\":\"TTS音声アナウンス用のスマートスピーカーとモバイル通知チャンネルを設定します。\"},\"usersTab\":{\"title\":\"ユーザー・アクセス\",\"subtitle\":\"住人・ゲストのPINコード、RFID/NFCバッジ、脅迫時解除コードを管理します。\"},\"zonesTab\":{\"title\":\"ゾーン・人物\",\"subtitle\":\"在宅検知のためにHome Assistantの自宅ゾーンと追跡する人物を設定します。\"},\"logicsTab\":{\"title\":\"ロジック・スケジュール\",\"subtitle\":\"検知ルール、位置情報オートメーション、モード別の自動警戒・解除スケジュールを調整します。\"}}"),
 	tts: {
 		title: "TTS 音声アナウンス — Google Home & Alexa",
 		subtitle: "スマートスピーカーから警報状態、ドア開閉、緊急警告を音声で通知します",
@@ -13322,7 +13364,7 @@ function or(e, t) {
 		return {
 			mode: e,
 			label: String(r.label || t),
-			description: e === "armed_home" ? "Protection périmétrique active lorsque les occupants sont présents." : e === "armed_night" ? "Armement immédiat des ouvertures pendant le sommeil." : "Protection complète de tous les capteurs.",
+			description: e === "armed_home" ? "Protection périmétrique active lorsque les occupants sont présents." : e === "armed_night" ? "Protection périmétrique nocturne des ouvertures pendant le sommeil." : "Protection complète de tous les capteurs.",
 			enabled: !0,
 			exitDelaySec: Number(r.exit_delay ?? (e === "armed_night" ? 0 : 15)),
 			entryDelaySec: Number(r.entry_delay ?? (e === "armed_night" ? 0 : 15)),
@@ -13590,14 +13632,17 @@ function or(e, t) {
 			room: String(e.room || "Maison")
 		})) : [],
 		storageConfig: (() => {
-			let t = e.storage_config || {}, n = t.local || {}, r = t.webdav || {}, i = t.ftp || {}, a = t.samba || {};
+			let t = e.storage_config || {}, n = t.local || {}, r = t.webdav || {}, i = t.ftp || {}, a = t.samba || {}, o = (e) => ({
+				maxFiles: Number(e.max_files ?? e.maxFiles ?? 200),
+				maxSizeMb: Number(e.max_size_mb ?? e.maxSizeMb ?? 1024),
+				maxTriggerMinutes: Number(e.max_trigger_minutes ?? e.maxTriggerMinutes ?? 10),
+				maxRetentionDays: Number(e.max_retention_days ?? e.maxRetentionDays ?? 30)
+			});
 			return {
 				local: {
 					enabled: !!n.enabled,
 					folder: String(n.folder || "/media/sentinelle"),
-					maxFiles: Number(n.max_files ?? n.maxFiles ?? 200),
-					maxSizeMb: Number(n.max_size_mb ?? n.maxSizeMb ?? 1024),
-					maxTriggerMinutes: Number(n.max_trigger_minutes ?? n.maxTriggerMinutes ?? 10)
+					...o(n)
 				},
 				webdav: {
 					enabled: !!r.enabled,
@@ -13606,7 +13651,8 @@ function or(e, t) {
 					password: "",
 					hasPassword: !!(r.has_password ?? r.hasPassword),
 					remoteFolder: String(r.remote_folder || r.remoteFolder || "/sentinelle"),
-					verifySsl: r.verify_ssl === void 0 && r.verifySsl === void 0 || !!(r.verify_ssl ?? r.verifySsl)
+					verifySsl: r.verify_ssl === void 0 && r.verifySsl === void 0 || !!(r.verify_ssl ?? r.verifySsl),
+					...o(r)
 				},
 				ftp: {
 					enabled: !!i.enabled,
@@ -13615,7 +13661,8 @@ function or(e, t) {
 					username: String(i.username || ""),
 					password: "",
 					hasPassword: !!(i.has_password ?? i.hasPassword),
-					remoteFolder: String(i.remote_folder || i.remoteFolder || "/sentinelle")
+					remoteFolder: String(i.remote_folder || i.remoteFolder || "/sentinelle"),
+					...o(i)
 				},
 				samba: {
 					enabled: !!a.enabled,
@@ -13626,7 +13673,8 @@ function or(e, t) {
 					username: String(a.username || ""),
 					password: "",
 					hasPassword: !!(a.has_password ?? a.hasPassword),
-					remoteFolder: String(a.remote_folder || a.remoteFolder || "/sentinelle")
+					remoteFolder: String(a.remote_folder || a.remoteFolder || "/sentinelle"),
+					...o(a)
 				}
 			};
 		})(),
@@ -14007,7 +14055,7 @@ var ur = () => {
 		type: "button",
 		onClick: () => void r(),
 		className: "inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer",
-		children: [/* @__PURE__ */ X.jsx(U, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: o("pwa.installApp") })]
+		children: [/* @__PURE__ */ X.jsx(H, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: o("pwa.installApp") })]
 	}) : n ? /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsxs("button", {
 		type: "button",
 		onClick: () => a(!0),
@@ -14253,7 +14301,7 @@ var ur = () => {
 							title: l("modes.armed_home.label"),
 							"aria-label": l("modes.armed_home.label"),
 							className: `min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${M ? "bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm" : d === "armed_home" ? "bg-white text-slate-900 shadow-sm" : "text-slate-300 hover:text-white"}`,
-							children: /* @__PURE__ */ X.jsx(Ce, { className: "w-[19px] h-[19px] shrink-0" })
+							children: /* @__PURE__ */ X.jsx(q, { className: "w-[19px] h-[19px] shrink-0" })
 						}),
 						/* @__PURE__ */ X.jsx("button", {
 							type: "button",
@@ -14267,7 +14315,7 @@ var ur = () => {
 					]
 				}), /* @__PURE__ */ X.jsxs("div", {
 					className: "text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums",
-					children: [/* @__PURE__ */ X.jsx("span", { children: l("keypad.sensorsCount", { count: I }) }), /* @__PURE__ */ X.jsx("span", { children: d === "armed_night" ? l("dashboard.immediateArming") : l("keypad.delaysCompact", {
+					children: [/* @__PURE__ */ X.jsx("span", { children: l("keypad.sensorsCount", { count: I }) }), /* @__PURE__ */ X.jsx("span", { children: F.exitDelaySec === 0 && F.entryDelaySec === 0 ? l("dashboard.immediateArming") : l("keypad.delaysCompact", {
 						exit: F.exitDelaySec,
 						entry: F.entryDelaySec
 					}) })]
@@ -14302,7 +14350,7 @@ var ur = () => {
 							title: l("modes.armed_home.label"),
 							"aria-label": l("modes.armed_home.label"),
 							className: `min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${M ? "bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm" : h === "armed_home" ? "bg-white text-slate-900 shadow-sm" : "text-slate-300 hover:text-white"}`,
-							children: /* @__PURE__ */ X.jsx(Ce, { className: "w-[19px] h-[19px] shrink-0" })
+							children: /* @__PURE__ */ X.jsx(q, { className: "w-[19px] h-[19px] shrink-0" })
 						}),
 						/* @__PURE__ */ X.jsx("button", {
 							type: "button",
@@ -14363,7 +14411,7 @@ var ur = () => {
 						onClick: T,
 						"aria-label": l("keypad.deleteDigit"),
 						className: "min-h-[48px] rounded-xl bg-slate-800/60 hover:bg-slate-700 disabled:opacity-40 text-slate-200 flex items-center justify-center transition-colors cursor-pointer",
-						children: /* @__PURE__ */ X.jsx(oe, { className: "w-5 h-5" })
+						children: /* @__PURE__ */ X.jsx(se, { className: "w-5 h-5" })
 					}),
 					/* @__PURE__ */ X.jsx("button", {
 						type: "button",
@@ -14401,7 +14449,7 @@ var ur = () => {
 						className: "flex items-center justify-between gap-2",
 						children: [/* @__PURE__ */ X.jsxs("span", {
 							className: "text-xs font-medium text-slate-200 flex items-center gap-1.5",
-							children: [/* @__PURE__ */ X.jsx(ae, { className: "w-4 h-4 text-slate-400" }), /* @__PURE__ */ X.jsx("span", { children: l("keypad.rfidReader") })]
+							children: [/* @__PURE__ */ X.jsx(oe, { className: "w-4 h-4 text-slate-400" }), /* @__PURE__ */ X.jsx("span", { children: l("keypad.rfidReader") })]
 						}), x && /* @__PURE__ */ X.jsxs("button", {
 							type: "button",
 							onClick: () => void N(),
@@ -14463,98 +14511,122 @@ var ur = () => {
 			})
 		]
 	});
-}, mr = ({ system: e, audioEnabled: t, onToggleAudio: n, pushPermission: r, onRequestPush: i, onPinAction: a, onRfidScan: o, onSilenceSirens: s, onPanic: c, onTriggerSensor: l, onArmZone: u, onDisarmZone: d, onNavigateTab: f, busy: p, keypadError: m }) => {
-	let { t: h, formatTime: g } = Cn(), [_, v] = E.useState({}), y = (e) => {
+}, mr = ({ system: e, audioEnabled: t, onToggleAudio: n, pushPermission: r, onRequestPush: i, onTogglePushMobile: a, onPinAction: o, onRfidScan: s, onSilenceSirens: c, onPanic: l, onTriggerSensor: u, onArmZone: d, onDisarmZone: f, onNavigateTab: p, busy: m, keypadError: h }) => {
+	let { t: g, formatTime: _ } = Cn(), [v, y] = E.useState({}), [b, x] = E.useState(null), [S, C] = E.useState("pin"), [w, T] = E.useState(""), [D, O] = E.useState(""), [k, A] = E.useState(null), [M, P] = E.useState(!1), F = (e, t, n, r) => {
+		A(null), T(""), O(""), C("pin"), x({
+			action: e,
+			zoneId: t,
+			zoneName: n,
+			mode: r
+		});
+	}, L = async (e) => {
+		if (e && e.preventDefault(), !b) return;
+		let t = S === "pin" ? w.trim() : "", n = S === "rfid" ? D.trim() : "";
+		if (!t && !n) A(g("dashboard.zoneAuthRequired"));
+		else {
+			P(!0), A(null);
+			try {
+				let e = t ? { code: t } : { rfidUid: n }, r = b.action === "arm" && b.mode ? await d?.(b.zoneId, b.mode, e) : await f?.(b.zoneId, e);
+				if (r && !r.ok) {
+					A(r.error || g("nav.actionImpossible"));
+					return;
+				}
+				x(null), T(""), O("");
+			} finally {
+				P(!1);
+			}
+		}
+	}, ee = (e) => {
 		switch (e) {
 			case "disarmed": return {
-				title: h("dashboard.states.disarmedTitle"),
-				subtitle: h("dashboard.states.disarmedSubtitle"),
+				title: g("dashboard.states.disarmedTitle"),
+				subtitle: g("dashboard.states.disarmedSubtitle"),
 				badgeBg: "bg-emerald-50 border-emerald-200 text-emerald-900",
 				icon: /* @__PURE__ */ X.jsx(ut, { className: "w-7 h-7 text-emerald-600 shrink-0" })
 			};
 			case "arming": return {
-				title: h("dashboard.states.armingTitle"),
-				subtitle: h("dashboard.states.armingSubtitle"),
+				title: g("dashboard.states.armingTitle"),
+				subtitle: g("dashboard.states.armingSubtitle"),
 				badgeBg: "bg-amber-50 border-amber-300 text-amber-950",
-				icon: /* @__PURE__ */ X.jsx(Ce, { className: "w-7 h-7 text-amber-600 shrink-0" })
+				icon: /* @__PURE__ */ X.jsx(q, { className: "w-7 h-7 text-amber-600 shrink-0" })
 			};
 			case "armed_home": return {
-				title: h("dashboard.states.armedHomeTitle"),
-				subtitle: h("dashboard.states.armedHomeSubtitle"),
+				title: g("dashboard.states.armedHomeTitle"),
+				subtitle: g("dashboard.states.armedHomeSubtitle"),
 				badgeBg: "bg-slate-900 border-slate-800 text-white",
-				icon: /* @__PURE__ */ X.jsx(Ce, { className: "w-7 h-7 text-emerald-400 shrink-0" })
+				icon: /* @__PURE__ */ X.jsx(q, { className: "w-7 h-7 text-emerald-400 shrink-0" })
 			};
 			case "armed_night": return {
-				title: h("dashboard.states.armedNightTitle"),
-				subtitle: h("dashboard.states.armedNightSubtitle"),
+				title: g("dashboard.states.armedNightTitle"),
+				subtitle: g("dashboard.states.armedNightSubtitle"),
 				badgeBg: "bg-slate-900 border-slate-800 text-white",
 				icon: /* @__PURE__ */ X.jsx(tt, { className: "w-7 h-7 text-sky-400 shrink-0" })
 			};
 			case "armed_away": return {
-				title: h("dashboard.states.armedAwayTitle"),
-				subtitle: h("dashboard.states.armedAwaySubtitle"),
+				title: g("dashboard.states.armedAwayTitle"),
+				subtitle: g("dashboard.states.armedAwaySubtitle"),
 				badgeBg: "bg-slate-900 border-slate-800 text-white",
 				icon: /* @__PURE__ */ X.jsx(ut, { className: "w-7 h-7 text-emerald-400 shrink-0" })
 			};
 			case "pending": return {
-				title: h("dashboard.states.pendingTitle"),
-				subtitle: h("dashboard.states.pendingSubtitle"),
+				title: g("dashboard.states.pendingTitle"),
+				subtitle: g("dashboard.states.pendingSubtitle"),
 				badgeBg: "bg-amber-100 border-amber-400 text-amber-950",
 				icon: /* @__PURE__ */ X.jsx(yt, { className: "w-7 h-7 text-amber-700 shrink-0" })
 			};
 			case "triggered": return {
-				title: h("dashboard.states.triggeredTitle"),
-				subtitle: h("dashboard.states.triggeredSubtitle"),
+				title: g("dashboard.states.triggeredTitle"),
+				subtitle: g("dashboard.states.triggeredSubtitle"),
 				badgeBg: "bg-red-600 border-red-700 text-white",
 				icon: /* @__PURE__ */ X.jsx(lt, { className: "w-7 h-7 text-white shrink-0" })
 			};
 		}
-	}, b = (e) => e.tampered ? h("dashboard.reasons.tampered") : e.online === !1 ? h("dashboard.reasons.offline") : e.triggered ? e.category === "opening" ? h("dashboard.reasons.open") : e.category === "motion" ? h("dashboard.reasons.motion") : e.category === "technical" ? h("dashboard.reasons.alert24h") : h("dashboard.reasons.triggered") : e.battery !== null && e.battery <= 15 ? h("dashboard.reasons.battery", { pct: e.battery }) : e.signalStrength !== null && (e.signalStrength < 0 ? e.signalStrength <= -85 : e.signalStrength <= 20) ? h("dashboard.reasons.weakSignal") : null, x = y(e.alarmState), S = e.sensors.filter((e) => e.category === "opening"), C = e.sensors.filter((e) => e.category === "motion"), w = e.sensors.filter((e) => e.category === "tamper"), T = e.sensors.filter((e) => e.category === "technical"), D = S.filter((e) => e.triggered).length, O = C.filter((e) => e.triggered).length, k = w.filter((e) => e.triggered).length, A = T.filter((e) => e.triggered).length, M = e.sirens.filter((e) => e.active).length, P = Math.max(10, e.logics?.geoReminderDistanceMeters ?? 250), F = e.zonesAndPersons?.selectedPersons || [], L = (e.haPersons || []).filter((e) => F.includes(e.entityId)), ee = L.filter((e) => typeof e.atHome == "boolean" ? e.atHome : String(e.state || "").trim().toLowerCase() === "home" || typeof e.distanceMeters == "number" && e.distanceMeters <= P).length, B = [
-		S[0],
-		C[0],
-		w[0],
-		...T
-	].filter(Boolean), [ne, re] = E.useState(0), [V, ie] = E.useState(0), [H, ae] = E.useState(null), oe = E.useMemo(() => e.cameras.filter((e) => e.motionDetected), [e.cameras]);
+	}, B = (e) => e.tampered ? g("dashboard.reasons.tampered") : e.online === !1 ? g("dashboard.reasons.offline") : e.triggered ? e.category === "opening" ? g("dashboard.reasons.open") : e.category === "motion" ? g("dashboard.reasons.motion") : e.category === "technical" ? g("dashboard.reasons.alert24h") : g("dashboard.reasons.triggered") : e.battery !== null && e.battery <= 15 ? g("dashboard.reasons.battery", { pct: e.battery }) : e.signalStrength !== null && (e.signalStrength < 0 ? e.signalStrength <= -85 : e.signalStrength <= 20) ? g("dashboard.reasons.weakSignal") : null, ne = ee(e.alarmState), re = e.sensors.filter((e) => e.category === "opening"), V = e.sensors.filter((e) => e.category === "motion"), ie = e.sensors.filter((e) => e.category === "tamper"), ae = e.sensors.filter((e) => e.category === "technical"), oe = re.filter((e) => e.triggered).length, se = V.filter((e) => e.triggered).length, H = ie.filter((e) => e.triggered).length, ce = ae.filter((e) => e.triggered).length, le = e.sirens.filter((e) => e.active).length, ue = Math.max(10, e.logics?.geoReminderDistanceMeters ?? 250), W = e.zonesAndPersons?.selectedPersons || [], G = (e.haPersons || []).filter((e) => W.includes(e.entityId)), K = G.filter((e) => typeof e.atHome == "boolean" ? e.atHome : String(e.state || "").trim().toLowerCase() === "home" || typeof e.distanceMeters == "number" && e.distanceMeters <= ue).length, fe = [
+		re[0],
+		V[0],
+		ie[0],
+		...ae
+	].filter(Boolean), [pe, he] = E.useState(0), [ge, _e] = E.useState(0), [ve, ye] = E.useState(null), be = E.useMemo(() => e.cameras.filter((e) => e.motionDetected), [e.cameras]);
 	E.useEffect(() => {
-		if (!H) return;
+		if (!ve) return;
 		let e = (e) => {
-			e.key === "Escape" && ae(null);
+			e.key === "Escape" && ye(null);
 		};
 		return window.addEventListener("keydown", e), () => window.removeEventListener("keydown", e);
-	}, [H]);
-	let U = V > Date.now();
+	}, [ve]);
+	let xe = ge > Date.now();
 	E.useEffect(() => {
 		if (e.cameras.length <= 1) return;
-		let t = V - Date.now();
+		let t = ge - Date.now();
 		if (t > 0) {
 			let e = window.setTimeout(() => {
-				ie(0);
+				_e(0);
 			}, t);
 			return () => window.clearTimeout(e);
 		}
-		let n = oe.length > 0 ? 3500 : 5e3, r = window.setInterval(() => {
-			re((t) => (t + 1) % e.cameras.length);
+		let n = be.length > 0 ? 3500 : 5e3, r = window.setInterval(() => {
+			he((t) => (t + 1) % e.cameras.length);
 		}, n);
 		return () => window.clearInterval(r);
 	}, [
 		e.cameras.length,
-		oe.length,
-		V
+		be.length,
+		ge
 	]);
-	let se = E.useMemo(() => e.cameras.length === 0 ? null : !U && oe.length > 0 ? oe[ne % oe.length] : e.cameras[(ne % e.cameras.length + e.cameras.length) % e.cameras.length], [
+	let Se = E.useMemo(() => e.cameras.length === 0 ? null : !xe && be.length > 0 ? be[pe % be.length] : e.cameras[(pe % e.cameras.length + e.cameras.length) % e.cameras.length], [
 		e.cameras,
-		oe,
-		ne,
-		U
-	]), ce = se ? Math.max(0, e.cameras.findIndex((e) => e.id === se.id)) : 0, le = (t) => {
+		be,
+		pe,
+		xe
+	]), Ce = Se ? Math.max(0, e.cameras.findIndex((e) => e.id === Se.id)) : 0, Ee = (t) => {
 		let n = e.cameras.length;
 		if (n === 0) return;
 		let r = (t % n + n) % n;
-		re(r), ie(Date.now() + 12e3);
-	}, G = E.useMemo(() => e.sensors.map((e) => ({
+		he(r), _e(Date.now() + 12e3);
+	}, et = E.useMemo(() => e.sensors.map((e) => ({
 		sensor: e,
-		reason: b(e)
-	})).filter((e) => e.reason !== null), [e.sensors, h]), K = e.sensors.length, q = K - G.length;
+		reason: B(e)
+	})).filter((e) => e.reason !== null), [e.sensors, g]), nt = e.sensors.length, rt = nt - et.length;
 	return /* @__PURE__ */ X.jsxs("div", {
 		className: "flex flex-col lg:grid lg:grid-cols-4 gap-5 items-start",
 		children: [
@@ -14562,61 +14634,61 @@ var ur = () => {
 				className: "w-full lg:col-span-1 order-4 lg:order-1 flex flex-col gap-5",
 				children: [
 					/* @__PURE__ */ X.jsxs("section", {
-						className: `rounded-2xl bg-white border p-4 space-y-3 transition-colors ${oe.length > 0 ? "border-red-400 ring-2 ring-red-500/15" : "border-slate-200"}`,
+						className: `rounded-2xl bg-white border p-4 space-y-3 transition-colors ${be.length > 0 ? "border-red-400 ring-2 ring-red-500/15" : "border-slate-200"}`,
 						children: [/* @__PURE__ */ X.jsxs("div", {
 							className: "flex items-center justify-between gap-2",
 							children: [/* @__PURE__ */ X.jsxs("div", {
 								className: "min-w-0",
 								children: [/* @__PURE__ */ X.jsx("h2", {
 									className: "text-sm font-semibold text-slate-900 truncate",
-									children: h("dashboard.liveCameras")
+									children: g("dashboard.liveCameras")
 								}), /* @__PURE__ */ X.jsx("p", {
 									className: "text-[11px] text-slate-500 truncate",
-									children: oe.length > 0 ? h("dashboard.motionActiveCount", { count: oe.length }) : h("dashboard.autoRotation", { count: e.cameras.length })
+									children: be.length > 0 ? g("dashboard.motionActiveCount", { count: be.length }) : g("dashboard.autoRotation", { count: e.cameras.length })
 								})]
 							}), /* @__PURE__ */ X.jsx("button", {
 								type: "button",
-								onClick: () => f("settings", "cameras"),
+								onClick: () => p("settings", "cameras"),
 								className: "text-[11px] font-medium text-slate-700 hover:text-slate-900 underline underline-offset-4 shrink-0 cursor-pointer",
-								children: h("dashboard.manage")
+								children: g("dashboard.manage")
 							})]
-						}), se ? /* @__PURE__ */ X.jsxs("div", {
+						}), Se ? /* @__PURE__ */ X.jsxs("div", {
 							className: "space-y-2.5",
 							children: [/* @__PURE__ */ X.jsxs("div", {
 								role: "button",
 								tabIndex: 0,
-								onClick: () => ae(se),
+								onClick: () => ye(Se),
 								onKeyDown: (e) => {
-									(e.key === "Enter" || e.key === " ") && (e.preventDefault(), ae(se));
+									(e.key === "Enter" || e.key === " ") && (e.preventDefault(), ye(Se));
 								},
-								"aria-label": se.name,
+								"aria-label": Se.name,
 								className: "group relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 aspect-video cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-900",
 								children: [
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "absolute inset-0 flex flex-col items-center justify-center text-slate-500 bg-slate-900",
 										children: [/* @__PURE__ */ X.jsx(I, { className: "w-6 h-6 mb-1" }), /* @__PURE__ */ X.jsx("span", {
 											className: "text-[11px]",
-											children: se.name
+											children: Se.name
 										})]
 									}),
 									/* @__PURE__ */ X.jsx("img", {
-										src: se.snapshotUrl,
-										alt: se.name,
+										src: Se.snapshotUrl,
+										alt: Se.name,
 										referrerPolicy: "no-referrer",
 										className: "relative z-10 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-									}, se.id),
+									}, Se.id),
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "absolute inset-0 z-20 bg-gradient-to-t from-black/85 via-black/20 to-black/30 p-3 flex flex-col justify-between",
 										children: [/* @__PURE__ */ X.jsxs("div", {
 											className: "flex items-center justify-between gap-2 text-[10px] font-mono",
 											children: [/* @__PURE__ */ X.jsx("span", {
-												className: `px-2 py-0.5 rounded font-semibold ${se.recording ? "bg-red-600 text-white" : "bg-black/50 text-slate-200"}`,
-												children: se.recording ? h("dashboard.rec") : h("dashboard.standby")
+												className: `px-2 py-0.5 rounded font-semibold ${Se.recording ? "bg-red-600 text-white" : "bg-black/50 text-slate-200"}`,
+												children: Se.recording ? g("dashboard.rec") : g("dashboard.standby")
 											}), /* @__PURE__ */ X.jsxs("div", {
 												className: "flex items-center gap-1.5",
 												children: [/* @__PURE__ */ X.jsx("span", {
-													className: `px-2 py-0.5 rounded font-semibold ${se.motionDetected ? "bg-red-600 text-white animate-pulse" : "bg-black/50 text-emerald-300"}`,
-													children: se.motionDetected ? h("dashboard.motionBadge") : h("dashboard.calmBadge")
+													className: `px-2 py-0.5 rounded font-semibold ${Se.motionDetected ? "bg-red-600 text-white animate-pulse" : "bg-black/50 text-emerald-300"}`,
+													children: Se.motionDetected ? g("dashboard.motionBadge") : g("dashboard.calmBadge")
 												}), /* @__PURE__ */ X.jsx("span", {
 													className: "p-1 rounded bg-black/50 text-white/80 opacity-0 group-hover:opacity-100 transition-opacity",
 													children: /* @__PURE__ */ X.jsx(Te, { className: "w-3 h-3" })
@@ -14628,26 +14700,26 @@ var ur = () => {
 												className: "min-w-0",
 												children: [/* @__PURE__ */ X.jsx("div", {
 													className: "text-xs font-semibold text-white truncate",
-													children: se.name
+													children: Se.name
 												}), /* @__PURE__ */ X.jsx("div", {
 													className: "text-[11px] text-slate-300 truncate",
-													children: se.zone
+													children: Se.zone
 												})]
 											}), e.cameras.length > 1 && /* @__PURE__ */ X.jsxs("div", {
 												className: "flex items-center gap-1 shrink-0 relative z-30 pointer-events-auto",
 												children: [/* @__PURE__ */ X.jsx("button", {
 													type: "button",
-													"aria-label": h("dashboard.prevCamera"),
+													"aria-label": g("dashboard.prevCamera"),
 													onClick: (e) => {
-														e.stopPropagation(), le(ce - 1);
+														e.stopPropagation(), Ee(Ce - 1);
 													},
 													className: "p-1.5 rounded-md bg-black/60 hover:bg-black/85 text-white cursor-pointer transition-colors",
 													children: /* @__PURE__ */ X.jsx(R, { className: "w-3.5 h-3.5" })
 												}), /* @__PURE__ */ X.jsx("button", {
 													type: "button",
-													"aria-label": h("dashboard.nextCamera"),
+													"aria-label": g("dashboard.nextCamera"),
 													onClick: (e) => {
-														e.stopPropagation(), le(ce + 1);
+														e.stopPropagation(), Ee(Ce + 1);
 													},
 													className: "p-1.5 rounded-md bg-black/60 hover:bg-black/85 text-white cursor-pointer transition-colors",
 													children: /* @__PURE__ */ X.jsx(z, { className: "w-3.5 h-3.5" })
@@ -14662,16 +14734,16 @@ var ur = () => {
 									className: "flex items-center gap-1.5",
 									children: e.cameras.map((e, t) => /* @__PURE__ */ X.jsx("button", {
 										type: "button",
-										"aria-label": h("dashboard.showCamera", { name: e.name }),
+										"aria-label": g("dashboard.showCamera", { name: e.name }),
 										onClick: (e) => {
-											e.stopPropagation(), le(t);
+											e.stopPropagation(), Ee(t);
 										},
-										className: `h-1.5 rounded-full transition-all cursor-pointer ${t === ce ? e.motionDetected ? "w-5 bg-red-600" : "w-5 bg-slate-900" : e.motionDetected ? "w-2 bg-red-400" : "w-2 bg-slate-300 hover:bg-slate-400"}`
+										className: `h-1.5 rounded-full transition-all cursor-pointer ${t === Ce ? e.motionDetected ? "w-5 bg-red-600" : "w-5 bg-slate-900" : e.motionDetected ? "w-2 bg-red-400" : "w-2 bg-slate-300 hover:bg-slate-400"}`
 									}, e.id))
 								}), /* @__PURE__ */ X.jsxs("span", {
 									className: "text-[11px] font-mono text-slate-400 tabular-nums",
 									children: [
-										ce + 1,
+										Ce + 1,
 										"/",
 										e.cameras.length
 									]
@@ -14679,34 +14751,34 @@ var ur = () => {
 							})]
 						}) : /* @__PURE__ */ X.jsx("div", {
 							className: "rounded-xl bg-slate-100 p-6 text-center text-xs text-slate-500",
-							children: h("dashboard.noCameras")
+							children: g("dashboard.noCameras")
 						})]
 					}),
 					/* @__PURE__ */ X.jsxs("section", {
-						className: `rounded-2xl border p-4 space-y-3 transition-colors ${G.length > 0 ? "bg-red-50/70 border-red-300" : "bg-white border-slate-200"}`,
+						className: `rounded-2xl border p-4 space-y-3 transition-colors ${et.length > 0 ? "bg-red-50/70 border-red-300" : "bg-white border-slate-200"}`,
 						children: [
 							/* @__PURE__ */ X.jsxs("div", {
 								className: "flex items-center justify-between gap-2",
 								children: [/* @__PURE__ */ X.jsx("h2", {
 									className: "text-sm font-semibold text-slate-900",
-									children: h("dashboard.sensorStatusTitle")
+									children: g("dashboard.sensorStatusTitle")
 								}), /* @__PURE__ */ X.jsx("span", {
 									className: "text-xs font-mono font-semibold text-slate-700 tabular-nums",
-									children: h("dashboard.sensorsCount", { count: K })
+									children: g("dashboard.sensorsCount", { count: nt })
 								})]
 							}),
-							G.length === 0 ? /* @__PURE__ */ X.jsxs("div", {
+							et.length === 0 ? /* @__PURE__ */ X.jsxs("div", {
 								className: "rounded-xl bg-emerald-50 border border-emerald-200 p-3 flex items-start gap-2.5",
 								children: [/* @__PURE__ */ X.jsx(te, { className: "w-5 h-5 text-emerald-600 shrink-0 mt-0.5" }), /* @__PURE__ */ X.jsxs("div", {
 									className: "min-w-0",
 									children: [/* @__PURE__ */ X.jsx("div", {
 										className: "text-xs font-semibold text-emerald-950",
-										children: h("dashboard.allGood")
+										children: g("dashboard.allGood")
 									}), /* @__PURE__ */ X.jsx("div", {
 										className: "text-[11px] text-emerald-800 mt-0.5",
-										children: h("dashboard.allSensorsHealthy", {
-											healthy: q,
-											total: K
+										children: g("dashboard.allSensorsHealthy", {
+											healthy: rt,
+											total: nt
 										})
 									})]
 								})]
@@ -14718,20 +14790,20 @@ var ur = () => {
 										className: "min-w-0",
 										children: [/* @__PURE__ */ X.jsx("div", {
 											className: "text-xs font-semibold text-red-950 tabular-nums",
-											children: h("dashboard.sensorsInError", { count: G.length })
+											children: g("dashboard.sensorsInError", { count: et.length })
 										}), /* @__PURE__ */ X.jsx("div", {
 											className: "text-[11px] text-red-800 mt-0.5 tabular-nums",
-											children: h("dashboard.healthyRatio", {
-												healthy: q,
-												total: K
+											children: g("dashboard.healthyRatio", {
+												healthy: rt,
+												total: nt
 											})
 										})]
 									})]
 								}), /* @__PURE__ */ X.jsxs("div", {
 									className: "space-y-1.5",
-									children: [G.slice(0, 3).map(({ sensor: e, reason: t }) => /* @__PURE__ */ X.jsxs("button", {
+									children: [et.slice(0, 3).map(({ sensor: e, reason: t }) => /* @__PURE__ */ X.jsxs("button", {
 										type: "button",
-										onClick: () => f("settings", "sensors", e.category),
+										onClick: () => p("settings", "sensors", e.category),
 										className: "w-full rounded-lg bg-white border border-red-200 px-2.5 py-2 text-left flex items-center justify-between gap-2 hover:bg-red-50/40 transition-colors cursor-pointer",
 										children: [/* @__PURE__ */ X.jsx("span", {
 											className: "text-xs font-medium text-slate-900 truncate",
@@ -14740,11 +14812,11 @@ var ur = () => {
 											className: "text-[11px] font-semibold text-red-700 shrink-0",
 											children: t
 										})]
-									}, e.id)), G.length > 3 && /* @__PURE__ */ X.jsx("button", {
+									}, e.id)), et.length > 3 && /* @__PURE__ */ X.jsx("button", {
 										type: "button",
-										onClick: () => f("settings", "sensors"),
+										onClick: () => p("settings", "sensors"),
 										className: "w-full text-center text-[11px] font-medium text-red-800 hover:underline pt-0.5 cursor-pointer",
-										children: h("dashboard.moreSensors", { count: G.length - 3 })
+										children: g("dashboard.moreSensors", { count: et.length - 3 })
 									})]
 								})]
 							}),
@@ -14752,15 +14824,15 @@ var ur = () => {
 								className: "pt-1 flex items-center justify-between text-[11px] text-slate-500",
 								children: [/* @__PURE__ */ X.jsx("span", {
 									className: "tabular-nums",
-									children: h("dashboard.okAndErrors", {
-										healthy: q,
-										errors: G.length
+									children: g("dashboard.okAndErrors", {
+										healthy: rt,
+										errors: et.length
 									})
 								}), /* @__PURE__ */ X.jsx("button", {
 									type: "button",
-									onClick: () => f("settings", "sensors"),
+									onClick: () => p("settings", "sensors"),
 									className: "font-medium text-slate-700 hover:text-slate-900 underline underline-offset-4 cursor-pointer",
-									children: h("dashboard.details")
+									children: g("dashboard.details")
 								})]
 							})
 						]
@@ -14773,21 +14845,21 @@ var ur = () => {
 								className: "min-w-0",
 								children: [/* @__PURE__ */ X.jsx("h2", {
 									className: "text-sm font-semibold text-slate-900",
-									children: h("dashboard.realtimeJournal")
+									children: g("dashboard.realtimeJournal")
 								}), /* @__PURE__ */ X.jsx("p", {
 									className: "text-[11px] text-slate-500 truncate",
-									children: h("dashboard.journalSubtitle")
+									children: g("dashboard.journalSubtitle")
 								})]
 							}), /* @__PURE__ */ X.jsxs("div", {
 								className: "flex items-center gap-2.5 shrink-0",
 								children: [/* @__PURE__ */ X.jsx("span", {
 									className: "text-[11px] font-mono text-slate-500 tabular-nums",
-									children: h("dashboard.eventsShort", { count: e.events.length })
+									children: g("dashboard.eventsShort", { count: e.events.length })
 								}), /* @__PURE__ */ X.jsx("button", {
 									type: "button",
-									onClick: () => f("journal"),
+									onClick: () => p("journal"),
 									className: "text-[11px] font-medium text-slate-700 hover:text-slate-900 underline underline-offset-4 cursor-pointer",
-									children: h("dashboard.viewAll")
+									children: g("dashboard.viewAll")
 								})]
 							})]
 						}), /* @__PURE__ */ X.jsx("div", {
@@ -14811,7 +14883,7 @@ var ur = () => {
 											" ",
 											/* @__PURE__ */ X.jsx("span", {
 												className: "font-mono tabular-nums",
-												children: g(e.timestamp)
+												children: _(e.timestamp)
 											})
 										]
 									})
@@ -14825,28 +14897,28 @@ var ur = () => {
 				className: "contents lg:flex lg:col-span-2 lg:order-2 lg:flex-col lg:gap-5",
 				children: [
 					/* @__PURE__ */ X.jsxs("div", {
-						className: `w-full order-1 lg:order-none rounded-2xl border p-6 transition-colors ${x.badgeBg}`,
+						className: `w-full order-1 lg:order-none rounded-2xl border p-6 transition-colors ${ne.badgeBg}`,
 						children: [/* @__PURE__ */ X.jsxs("div", {
 							className: "flex flex-wrap items-start justify-between gap-4",
 							children: [/* @__PURE__ */ X.jsxs("div", {
 								className: "flex items-start gap-4 min-w-0",
 								children: [/* @__PURE__ */ X.jsx("div", {
 									className: "mt-0.5",
-									children: x.icon
+									children: ne.icon
 								}), /* @__PURE__ */ X.jsxs("div", {
 									className: "min-w-0",
 									children: [
 										/* @__PURE__ */ X.jsx("h1", {
 											className: "text-2xl md:text-3xl font-semibold tracking-tight text-balance",
-											children: x.title
+											children: ne.title
 										}),
 										/* @__PURE__ */ X.jsx("p", {
 											className: `mt-1.5 text-sm leading-relaxed ${e.alarmState === "disarmed" || e.alarmState === "arming" || e.alarmState === "pending" ? "opacity-80" : "text-slate-200"}`,
-											children: e.triggerReason ? h("dashboard.reasonPrefix", { reason: e.triggerReason }) : x.subtitle
+											children: e.triggerReason ? g("dashboard.reasonPrefix", { reason: e.triggerReason }) : ne.subtitle
 										}),
 										e.alarmState === "triggered" && e.triggerZoneName && /* @__PURE__ */ X.jsxs("div", {
 											className: "mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white/20 border border-white/30 px-2.5 py-1 text-xs font-semibold text-white",
-											children: [/* @__PURE__ */ X.jsx(we, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ X.jsx("span", { children: h("settings.logicsSection.originZoneBadge", { zone: e.triggerZoneName }) })]
+											children: [/* @__PURE__ */ X.jsx(we, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ X.jsx("span", { children: g("settings.logicsSection.originZoneBadge", { zone: e.triggerZoneName }) })]
 										})
 									]
 								})]
@@ -14854,7 +14926,7 @@ var ur = () => {
 								className: "rounded-xl bg-black/15 px-4 py-2 text-right shrink-0",
 								children: [/* @__PURE__ */ X.jsx("div", {
 									className: "text-xs opacity-80",
-									children: h("dashboard.countdown")
+									children: g("dashboard.countdown")
 								}), /* @__PURE__ */ X.jsxs("div", {
 									className: "text-3xl font-mono font-bold tabular-nums",
 									children: [e.countdownRemaining, "s"]
@@ -14865,41 +14937,47 @@ var ur = () => {
 							children: [/* @__PURE__ */ X.jsxs("div", {
 								className: "flex flex-wrap items-center gap-2 opacity-85",
 								children: [
-									/* @__PURE__ */ X.jsx("span", { children: h("dashboard.lastAction", { actor: e.lastAuthBy || h("dashboard.systemActor") }) }),
+									/* @__PURE__ */ X.jsx("span", { children: g("dashboard.lastAction", { actor: e.lastAuthBy || g("dashboard.systemActor") }) }),
 									/* @__PURE__ */ X.jsx("span", {
 										"aria-hidden": "true",
 										children: "·"
 									}),
 									/* @__PURE__ */ X.jsx("span", {
 										className: "font-mono tabular-nums",
-										children: g(e.lastUpdatedAt)
+										children: _(e.lastUpdatedAt)
 									}),
 									/* @__PURE__ */ X.jsx("span", {
 										"aria-hidden": "true",
 										children: "·"
 									}),
-									/* @__PURE__ */ X.jsx("span", { children: e.haConfig.connected ? h("dashboard.haConnected", { version: e.haConfig.haVersion || "API" }) : h("dashboard.simulatorMode") })
+									/* @__PURE__ */ X.jsx("span", { children: e.haConfig.connected ? g("dashboard.haConnected", { version: e.haConfig.haVersion || "API" }) : g("dashboard.simulatorMode") })
 								]
 							}), /* @__PURE__ */ X.jsxs("div", {
 								className: "flex flex-wrap items-center gap-2",
 								children: [
-									M > 0 && /* @__PURE__ */ X.jsx("button", {
+									le > 0 && /* @__PURE__ */ X.jsx("button", {
 										type: "button",
-										onClick: () => void s(),
+										onClick: () => void c(),
 										className: "min-h-[40px] px-3.5 py-2 rounded-lg bg-white text-red-700 font-semibold text-xs hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap",
-										children: h("dashboard.silenceSirens", { count: M })
+										children: g("dashboard.silenceSirens", { count: le })
 									}),
 									/* @__PURE__ */ X.jsx("button", {
 										type: "button",
 										onClick: n,
 										className: "min-h-[40px] px-3 py-2 rounded-lg bg-black/10 hover:bg-black/20 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
-										children: t ? /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(wt, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: h("dashboard.audioActive") })] }) : /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(Tt, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: h("dashboard.audioMuted") })] })
+										children: t ? /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(wt, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: g("dashboard.audioActive") })] }) : /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(Tt, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: g("dashboard.audioMuted") })] })
 									}),
 									/* @__PURE__ */ X.jsx("button", {
 										type: "button",
-										onClick: i,
-										className: "min-h-[40px] px-3 py-2 rounded-lg bg-black/10 hover:bg-black/20 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap",
-										children: r === "granted" ? /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(N, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: h("dashboard.pushEnabled") })] }) : /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(j, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: h("dashboard.enablePush") })] })
+										onClick: () => {
+											if (a) {
+												let t = !e.pushMobileEnabled;
+												t && r === "default" && i(), a(t);
+											} else i();
+										},
+										"aria-pressed": !!e.pushMobileEnabled,
+										className: `min-h-[40px] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${e.pushMobileEnabled ? "bg-black/15 hover:bg-black/25" : "bg-black/10 hover:bg-black/20 opacity-80"}`,
+										children: e.pushMobileEnabled ? /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(N, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: g("dashboard.pushEnabled") })] }) : /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(j, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: g("dashboard.pushDisabled") })] })
 									})
 								]
 							})]
@@ -14908,24 +14986,24 @@ var ur = () => {
 					(() => {
 						let t = e.zonesAndPersons?.alarmZones || [];
 						if (t.length === 0) return null;
-						let n = (e) => h(e === "armed_away" ? "modes.armed_away.label" : e === "armed_home" ? "modes.armed_home.label" : e === "armed_night" ? "modes.armed_night.label" : e === "triggered" ? "states.triggered" : e === "pending" ? "states.pending" : e === "arming" ? "states.arming" : "states.disarmed"), r = (e, t) => e === "triggered" ? t ? "bg-red-50 border-red-400 ring-1 ring-red-400/60" : "bg-red-50 border-red-300" : e === "pending" || e === "arming" ? "bg-amber-50/70 border-amber-300" : e === "armed_away" || e === "armed_home" || e === "armed_night" ? "bg-slate-900 text-white border-slate-800" : "bg-white border-slate-200";
+						let n = (e) => g(e === "armed_away" ? "modes.armed_away.label" : e === "armed_home" ? "modes.armed_home.label" : e === "armed_night" ? "modes.armed_night.label" : e === "triggered" ? "states.triggered" : e === "pending" ? "states.pending" : e === "arming" ? "states.arming" : "states.disarmed"), r = (e, t) => e === "triggered" ? t ? "bg-red-50 border-red-400 ring-1 ring-red-400/60" : "bg-red-50 border-red-300" : e === "pending" || e === "arming" ? "bg-amber-50/70 border-amber-300" : e === "armed_away" || e === "armed_home" || e === "armed_night" ? "bg-slate-900 text-white border-slate-800" : "bg-white border-slate-200";
 						return /* @__PURE__ */ X.jsxs("div", {
 							className: "w-full order-3 lg:order-none space-y-2",
 							children: [/* @__PURE__ */ X.jsxs("div", {
 								className: "flex items-center justify-between px-0.5",
 								children: [/* @__PURE__ */ X.jsxs("span", {
 									className: "text-xs font-semibold text-slate-700 flex items-center gap-1.5",
-									children: [/* @__PURE__ */ X.jsx(we, { className: "w-3.5 h-3.5 text-slate-500" }), /* @__PURE__ */ X.jsx("span", { children: h("settings.logicsSection.zonesPanelTitle") })]
+									children: [/* @__PURE__ */ X.jsx(we, { className: "w-3.5 h-3.5 text-slate-500" }), /* @__PURE__ */ X.jsx("span", { children: g("settings.logicsSection.zonesPanelTitle") })]
 								}), /* @__PURE__ */ X.jsx("button", {
 									type: "button",
-									onClick: () => f("settings", "zones_persons"),
+									onClick: () => p("settings", "zones_persons"),
 									className: "text-[11px] font-medium text-slate-500 hover:text-slate-900 transition-colors cursor-pointer",
-									children: h("dashboard.cameras.manage")
+									children: g("dashboard.cameras.manage")
 								})]
 							}), /* @__PURE__ */ X.jsx("div", {
 								className: "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5",
 								children: t.map((t) => {
-									let i = e.zoneStates?.[t.id], a = i?.alarmState || "disarmed", o = a === "armed_away" || a === "armed_home" || a === "armed_night", s = e.alarmState === "triggered" && e.triggerZoneId === t.id, c = e.sensors.filter((e) => e.zoneId === t.id).length, l = _[t.id] || "armed_away";
+									let i = e.zoneStates?.[t.id], a = i?.alarmState || "disarmed", o = a === "armed_away" || a === "armed_home" || a === "armed_night", s = e.alarmState === "triggered" && e.triggerZoneId === t.id, c = e.sensors.filter((e) => e.zoneId === t.id).length, l = v[t.id] || "armed_away";
 									return /* @__PURE__ */ X.jsxs("div", {
 										className: `rounded-xl border p-3 transition-colors flex flex-col gap-2 min-w-0 ${r(a, s)}`,
 										children: [/* @__PURE__ */ X.jsxs("div", {
@@ -14941,16 +15019,16 @@ var ur = () => {
 														n(a),
 														(a === "arming" || a === "pending") && i?.countdownRemaining ? ` · ${i.countdownRemaining}s` : "",
 														" · ",
-														h("settings.logicsSection.zoneSensorsCount", { count: c })
+														g("settings.logicsSection.zoneSensorsCount", { count: c })
 													]
 												})]
 											}), /* @__PURE__ */ X.jsx("span", { className: `w-2.5 h-2.5 rounded-full shrink-0 mt-1 ${a === "triggered" ? "bg-red-500 animate-pulse" : a === "pending" || a === "arming" ? "bg-amber-500" : o ? "bg-emerald-400" : "bg-slate-300"}` })]
-										}), (u || d) && /* @__PURE__ */ X.jsx("div", {
+										}), (d || f) && /* @__PURE__ */ X.jsx("div", {
 											className: "flex items-center gap-1.5 pt-0.5",
 											children: a === "disarmed" ? /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsxs("select", {
 												"aria-label": `${t.name} — mode`,
 												value: l,
-												onChange: (e) => v((n) => ({
+												onChange: (e) => y((n) => ({
 													...n,
 													[t.id]: e.target.value
 												})),
@@ -14958,29 +15036,29 @@ var ur = () => {
 												children: [
 													/* @__PURE__ */ X.jsx("option", {
 														value: "armed_away",
-														children: h("modes.armed_away.label")
+														children: g("modes.armed_away.label")
 													}),
 													/* @__PURE__ */ X.jsx("option", {
 														value: "armed_home",
-														children: h("modes.armed_home.label")
+														children: g("modes.armed_home.label")
 													}),
 													/* @__PURE__ */ X.jsx("option", {
 														value: "armed_night",
-														children: h("modes.armed_night.label")
+														children: g("modes.armed_night.label")
 													})
 												]
 											}), /* @__PURE__ */ X.jsx("button", {
 												type: "button",
-												disabled: p,
-												onClick: () => void u?.(t.id, l),
+												disabled: m,
+												onClick: () => F("arm", t.id, t.name, l),
 												className: "px-2.5 py-1 rounded-md bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-medium cursor-pointer disabled:opacity-50 shrink-0 transition-colors",
-												children: h("settings.logicsSection.armZoneBtn")
+												children: g("settings.logicsSection.armZoneBtn")
 											})] }) : /* @__PURE__ */ X.jsx("button", {
 												type: "button",
-												disabled: p,
-												onClick: () => void d?.(t.id),
+												disabled: m,
+												onClick: () => F("disarm", t.id, t.name),
 												className: `w-full px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer disabled:opacity-50 transition-colors ${a === "triggered" ? "bg-red-600 text-white hover:bg-red-700" : o ? "bg-white/15 text-white hover:bg-white/25" : "bg-slate-900 text-white hover:bg-slate-800"}`,
-												children: h("settings.logicsSection.disarmZoneBtn")
+												children: g("settings.logicsSection.disarmZoneBtn")
 											})
 										})]
 									}, t.id);
@@ -14993,131 +15071,131 @@ var ur = () => {
 						children: [
 							/* @__PURE__ */ X.jsxs("button", {
 								type: "button",
-								onClick: () => f("settings", "sensors", "opening"),
+								onClick: () => p("settings", "sensors", "opening"),
 								className: "rounded-xl bg-white border border-slate-200 p-3.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-w-0",
 								children: [
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "flex items-center justify-between gap-1 text-slate-500",
 										children: [/* @__PURE__ */ X.jsx("span", {
 											className: "text-xs font-medium truncate",
-											children: h("dashboard.strip.openings")
-										}), /* @__PURE__ */ X.jsx(W, { className: "w-4 h-4 shrink-0" })]
+											children: g("dashboard.strip.openings")
+										}), /* @__PURE__ */ X.jsx(U, { className: "w-4 h-4 shrink-0" })]
 									}),
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "mt-2 text-2xl font-semibold text-slate-900 tabular-nums",
 										children: [
-											D,
+											oe,
 											"/",
-											S.length
+											re.length
 										]
 									}),
 									/* @__PURE__ */ X.jsx("div", {
 										className: "mt-1 text-xs text-slate-500 truncate",
-										children: D === 0 ? h("dashboard.strip.allClosed") : h("dashboard.strip.openCount", { count: D })
+										children: oe === 0 ? g("dashboard.strip.allClosed") : g("dashboard.strip.openCount", { count: oe })
 									})
 								]
 							}),
 							/* @__PURE__ */ X.jsxs("button", {
 								type: "button",
-								onClick: () => f("settings", "sensors", "motion"),
+								onClick: () => p("settings", "sensors", "motion"),
 								className: "rounded-xl bg-white border border-slate-200 p-3.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-w-0",
 								children: [
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "flex items-center justify-between gap-1 text-slate-500",
 										children: [/* @__PURE__ */ X.jsx("span", {
 											className: "text-xs font-medium truncate",
-											children: h("dashboard.strip.motions")
-										}), /* @__PURE__ */ X.jsx(pe, { className: "w-4 h-4 shrink-0" })]
+											children: g("dashboard.strip.motions")
+										}), /* @__PURE__ */ X.jsx(me, { className: "w-4 h-4 shrink-0" })]
 									}),
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "mt-2 text-2xl font-semibold text-slate-900 tabular-nums",
 										children: [
-											O,
+											se,
 											"/",
-											C.length
+											V.length
 										]
 									}),
 									/* @__PURE__ */ X.jsx("div", {
 										className: "mt-1 text-xs text-slate-500 truncate",
-										children: O === 0 ? h("dashboard.strip.zonesCalm") : h("dashboard.strip.motionCount", { count: O })
+										children: se === 0 ? g("dashboard.strip.zonesCalm") : g("dashboard.strip.motionCount", { count: se })
 									})
 								]
 							}),
 							/* @__PURE__ */ X.jsxs("button", {
 								type: "button",
-								onClick: () => f("settings", "sensors", "tamper"),
-								className: `rounded-xl border p-3.5 text-left transition-colors cursor-pointer min-w-0 ${k > 0 ? "bg-red-50 border-red-300" : "bg-white border-slate-200 hover:border-slate-300"}`,
+								onClick: () => p("settings", "sensors", "tamper"),
+								className: `rounded-xl border p-3.5 text-left transition-colors cursor-pointer min-w-0 ${H > 0 ? "bg-red-50 border-red-300" : "bg-white border-slate-200 hover:border-slate-300"}`,
 								children: [
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "flex items-center justify-between gap-1 text-slate-500",
 										children: [/* @__PURE__ */ X.jsx("span", {
 											className: "text-xs font-medium truncate",
-											children: h("dashboard.strip.tamper24h")
+											children: g("dashboard.strip.tamper24h")
 										}), /* @__PURE__ */ X.jsx(rn, { className: "w-4 h-4 shrink-0" })]
 									}),
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "mt-2 text-2xl font-semibold text-slate-900 tabular-nums",
 										children: [
-											k,
+											H,
 											"/",
-											w.length
+											ie.length
 										]
 									}),
 									/* @__PURE__ */ X.jsx("div", {
 										className: "mt-1 text-xs text-slate-500 truncate",
-										children: h(k === 0 ? "dashboard.strip.housingsIntact" : "dashboard.strip.tamperAlert")
+										children: g(H === 0 ? "dashboard.strip.housingsIntact" : "dashboard.strip.tamperAlert")
 									})
 								]
 							}),
 							/* @__PURE__ */ X.jsxs("button", {
 								type: "button",
-								onClick: () => f("settings", "sensors", "technical"),
-								className: `rounded-xl border p-3.5 text-left transition-colors cursor-pointer min-w-0 ${A > 0 ? "bg-red-50 border-red-300" : "bg-white border-slate-200 hover:border-slate-300"}`,
+								onClick: () => p("settings", "sensors", "technical"),
+								className: `rounded-xl border p-3.5 text-left transition-colors cursor-pointer min-w-0 ${ce > 0 ? "bg-red-50 border-red-300" : "bg-white border-slate-200 hover:border-slate-300"}`,
 								children: [
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "flex items-center justify-between gap-1 text-slate-500",
 										children: [/* @__PURE__ */ X.jsx("span", {
 											className: "text-xs font-medium truncate",
-											children: h("dashboard.strip.tech24h")
-										}), /* @__PURE__ */ X.jsx(ue, { className: "w-4 h-4 shrink-0" })]
+											children: g("dashboard.strip.tech24h")
+										}), /* @__PURE__ */ X.jsx(de, { className: "w-4 h-4 shrink-0" })]
 									}),
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "mt-2 text-2xl font-semibold text-slate-900 tabular-nums",
 										children: [
-											A,
+											ce,
 											"/",
-											T.length
+											ae.length
 										]
 									}),
 									/* @__PURE__ */ X.jsx("div", {
 										className: "mt-1 text-xs text-slate-500 truncate",
-										children: h(A === 0 ? "dashboard.strip.techTypes" : "dashboard.strip.dangerDetected")
+										children: g(ce === 0 ? "dashboard.strip.techTypes" : "dashboard.strip.dangerDetected")
 									})
 								]
 							}),
 							/* @__PURE__ */ X.jsxs("button", {
 								type: "button",
-								onClick: () => f("settings", "zones_persons"),
+								onClick: () => p("settings", "zones_persons"),
 								className: "rounded-xl bg-white border border-slate-200 p-3.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-w-0",
 								children: [
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "flex items-center justify-between gap-1 text-slate-500",
 										children: [/* @__PURE__ */ X.jsx("span", {
 											className: "text-xs font-medium truncate",
-											children: h("dashboard.strip.presence")
+											children: g("dashboard.strip.presence")
 										}), /* @__PURE__ */ X.jsx(St, { className: "w-4 h-4 shrink-0" })]
 									}),
 									/* @__PURE__ */ X.jsxs("div", {
 										className: "mt-2 text-2xl font-semibold text-slate-900 tabular-nums",
 										children: [
-											ee,
+											K,
 											"/",
-											L.length
+											G.length
 										]
 									}),
 									/* @__PURE__ */ X.jsx("div", {
 										className: "mt-1 text-xs text-slate-500 truncate",
-										children: L.length === 0 ? h("dashboard.strip.noTrackedPersons") : ee === 0 ? h("dashboard.strip.nonePresent") : ee === 1 ? h("dashboard.strip.presentOne", { count: 1 }) : h("dashboard.strip.presentCount", { count: ee })
+										children: G.length === 0 ? g("dashboard.strip.noTrackedPersons") : K === 0 ? g("dashboard.strip.nonePresent") : K === 1 ? g("dashboard.strip.presentOne", { count: 1 }) : g("dashboard.strip.presentCount", { count: K })
 									})
 								]
 							})
@@ -15130,15 +15208,15 @@ var ur = () => {
 								className: "flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100",
 								children: [/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("h2", {
 									className: "text-sm font-semibold text-slate-900",
-									children: h("dashboard.coverageTitle")
+									children: g("dashboard.coverageTitle")
 								}), /* @__PURE__ */ X.jsx("p", {
 									className: "text-xs text-slate-500",
-									children: h("dashboard.coverageSubtitle")
+									children: g("dashboard.coverageSubtitle")
 								})] }), /* @__PURE__ */ X.jsx("button", {
 									type: "button",
-									onClick: () => f("settings", "modes"),
+									onClick: () => p("settings", "modes"),
 									className: "text-xs font-medium text-slate-700 hover:text-slate-900 underline underline-offset-4 cursor-pointer whitespace-nowrap",
-									children: h("dashboard.configureModes")
+									children: g("dashboard.configureModes")
 								})]
 							}),
 							/* @__PURE__ */ X.jsx("div", {
@@ -15148,23 +15226,23 @@ var ur = () => {
 									"armed_away",
 									"armed_night"
 								].map((t) => {
-									let n = e.armModeConfigs[t], r = e.sensors.filter((e) => !e.always24h && e.modeRules?.[t] !== "off").length, i = e.alarmState === t, a = h(`modes.${t}.label`);
+									let n = e.armModeConfigs[t], r = e.sensors.filter((e) => !e.always24h && e.modeRules?.[t] !== "off").length, i = e.alarmState === t, a = g(`modes.${t}.label`);
 									return /* @__PURE__ */ X.jsxs("button", {
 										type: "button",
-										onClick: () => f("settings", "modes"),
+										onClick: () => p("settings", "modes"),
 										className: `rounded-xl border p-3 text-left transition-colors cursor-pointer ${i ? "bg-slate-900 border-slate-900 text-white" : "bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-900"}`,
 										children: [
 											/* @__PURE__ */ X.jsx("div", {
 												className: "text-xs font-semibold",
-												children: h("dashboard.modeCardTitle", { label: a })
+												children: g("dashboard.modeCardTitle", { label: a })
 											}),
 											/* @__PURE__ */ X.jsx("div", {
 												className: `text-xs mt-1 tabular-nums ${i ? "text-slate-300" : "text-slate-600"}`,
-												children: h("dashboard.sensorsPlus24h", { count: r })
+												children: g("dashboard.sensorsPlus24h", { count: r })
 											}),
 											/* @__PURE__ */ X.jsx("div", {
 												className: `text-[11px] font-mono mt-0.5 tabular-nums ${i ? "text-slate-400" : "text-slate-500"}`,
-												children: t === "armed_night" ? h("dashboard.immediateArming") : h("dashboard.delaysShort", {
+												children: n.exitDelaySec === 0 && n.entryDelaySec === 0 ? g("dashboard.immediateArming") : g("dashboard.delaysShort", {
 													exit: n.exitDelaySec,
 													entry: n.entryDelaySec
 												})
@@ -15177,12 +15255,12 @@ var ur = () => {
 								className: "pt-2",
 								children: [/* @__PURE__ */ X.jsx("h3", {
 									className: "text-xs font-semibold text-slate-900 mb-2",
-									children: h("dashboard.quickSimulator")
+									children: g("dashboard.quickSimulator")
 								}), /* @__PURE__ */ X.jsx("div", {
 									className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
-									children: B.map((e) => /* @__PURE__ */ X.jsxs("button", {
+									children: fe.map((e) => /* @__PURE__ */ X.jsxs("button", {
 										type: "button",
-										onClick: () => void l(e.id, !e.triggered),
+										onClick: () => void u(e.id, !e.triggered),
 										className: `min-h-[44px] px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${e.triggered ? "bg-red-50 border-red-300 text-red-900" : "bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-800"}`,
 										children: [/* @__PURE__ */ X.jsxs("div", {
 											className: "min-w-0",
@@ -15195,12 +15273,12 @@ var ur = () => {
 													e.room,
 													" ·",
 													" ",
-													e.always24h ? h("dashboard.always24h") : h("dashboard.modeConfigured")
+													e.always24h ? g("dashboard.always24h") : g("dashboard.modeConfigured")
 												]
 											})]
 										}), /* @__PURE__ */ X.jsx("span", {
 											className: "text-xs font-medium shrink-0 whitespace-nowrap",
-											children: e.triggered ? h("dashboard.reset") : h("dashboard.trigger")
+											children: e.triggered ? g("dashboard.reset") : g("dashboard.trigger")
 										})]
 									}, e.id))
 								})]
@@ -15216,20 +15294,129 @@ var ur = () => {
 					armModeConfigs: e.armModeConfigs,
 					sensors: e.sensors,
 					rfidBadges: e.rfidBadges,
-					onPinAction: a,
-					onRfidScan: o,
-					onPanic: c,
-					busy: p,
-					errorMessage: m
+					onPinAction: o,
+					onRfidScan: s,
+					onPanic: l,
+					busy: m,
+					errorMessage: h
 				})
 			}),
-			H && /* @__PURE__ */ X.jsx("div", {
+			b && /* @__PURE__ */ X.jsx("div", {
+				className: "fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4",
+				onClick: () => {
+					M || x(null);
+				},
+				children: /* @__PURE__ */ X.jsxs("form", {
+					onSubmit: L,
+					onClick: (e) => e.stopPropagation(),
+					className: "w-full max-w-xs rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl p-5 space-y-4 text-white",
+					children: [
+						/* @__PURE__ */ X.jsxs("div", {
+							className: "flex items-start justify-between gap-3",
+							children: [/* @__PURE__ */ X.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ X.jsx("h3", {
+									className: "text-sm font-semibold truncate",
+									children: b.action === "arm" ? g("dashboard.zoneAuthModalTitleArm", { zone: b.zoneName }) : g("dashboard.zoneAuthModalTitleDisarm", { zone: b.zoneName })
+								}), b.action === "arm" && b.mode && /* @__PURE__ */ X.jsx("p", {
+									className: "text-[11px] text-slate-400 mt-0.5",
+									children: g(`modes.${b.mode}.label`)
+								})]
+							}), /* @__PURE__ */ X.jsx("button", {
+								type: "button",
+								disabled: M,
+								onClick: () => x(null),
+								className: "p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer",
+								"aria-label": "Fermer",
+								children: /* @__PURE__ */ X.jsx(an, { className: "w-4 h-4" })
+							})]
+						}),
+						/* @__PURE__ */ X.jsxs("div", {
+							className: "grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-800 border border-slate-700/70",
+							children: [/* @__PURE__ */ X.jsx("button", {
+								type: "button",
+								onClick: () => {
+									C("pin"), A(null);
+								},
+								className: `py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${S === "pin" ? "bg-white text-slate-900" : "text-slate-300 hover:text-white"}`,
+								children: "Code PIN"
+							}), /* @__PURE__ */ X.jsx("button", {
+								type: "button",
+								onClick: () => {
+									C("rfid"), A(null);
+								},
+								className: `py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${S === "rfid" ? "bg-white text-slate-900" : "text-slate-300 hover:text-white"}`,
+								children: "Badge RFID"
+							})]
+						}),
+						S === "pin" ? /* @__PURE__ */ X.jsxs("div", {
+							className: "space-y-2.5",
+							children: [/* @__PURE__ */ X.jsx("input", {
+								type: "password",
+								inputMode: "numeric",
+								autoFocus: !0,
+								maxLength: 8,
+								value: w,
+								onChange: (e) => {
+									T(e.target.value.replace(/[^0-9]/g, "").slice(0, 8)), A(null);
+								},
+								placeholder: g("dashboard.zoneAuthPinPlaceholder"),
+								className: "w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-center font-mono text-base tracking-[0.25em] text-white placeholder:text-slate-500 placeholder:tracking-normal placeholder:text-xs focus:outline-none focus:border-emerald-500"
+							}), /* @__PURE__ */ X.jsx("div", {
+								className: "grid grid-cols-3 gap-1.5",
+								children: [
+									"1",
+									"2",
+									"3",
+									"4",
+									"5",
+									"6",
+									"7",
+									"8",
+									"9",
+									"C",
+									"0",
+									"←"
+								].map((e) => /* @__PURE__ */ X.jsx("button", {
+									type: "button",
+									disabled: M,
+									onClick: () => {
+										A(null), T(e === "C" ? "" : e === "←" ? (e) => e.slice(0, -1) : (t) => t.length < 8 ? t + e : t);
+									},
+									className: "min-h-[42px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/70 text-sm font-semibold tabular-nums transition-colors cursor-pointer disabled:opacity-50",
+									children: e
+								}, e))
+							})]
+						}) : /* @__PURE__ */ X.jsx("div", { children: /* @__PURE__ */ X.jsx("input", {
+							type: "text",
+							autoFocus: !0,
+							value: D,
+							onChange: (e) => {
+								O(e.target.value.toUpperCase()), A(null);
+							},
+							placeholder: g("dashboard.zoneAuthRfidPlaceholder"),
+							className: "w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 font-mono text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+						}) }),
+						k && /* @__PURE__ */ X.jsx("div", {
+							className: "rounded-lg bg-red-500/15 border border-red-500/40 px-3 py-2 text-[11px] text-red-200",
+							children: k
+						}),
+						/* @__PURE__ */ X.jsx("button", {
+							type: "submit",
+							disabled: M,
+							className: `w-full min-h-[40px] rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${b.action === "arm" ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-white hover:bg-slate-100 text-slate-900"}`,
+							children: g("dashboard.zoneAuthSubmit")
+						})
+					]
+				})
+			}),
+			ve && /* @__PURE__ */ X.jsx("div", {
 				className: "fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5",
-				onClick: () => ae(null),
+				onClick: () => ye(null),
 				children: /* @__PURE__ */ X.jsxs("div", {
 					role: "dialog",
 					"aria-modal": "true",
-					"aria-label": H.name,
+					"aria-label": ve.name,
 					className: "inline-flex flex-col max-w-[95vw] max-h-[92vh] rounded-2xl bg-slate-950 border border-slate-700 overflow-hidden shadow-2xl",
 					onClick: (e) => e.stopPropagation(),
 					children: [/* @__PURE__ */ X.jsxs("div", {
@@ -15240,30 +15427,30 @@ var ur = () => {
 								className: "min-w-0",
 								children: [/* @__PURE__ */ X.jsx("div", {
 									className: "text-sm font-semibold text-white truncate",
-									children: H.name
+									children: ve.name
 								}), /* @__PURE__ */ X.jsxs("div", {
 									className: "text-[11px] text-slate-400 truncate",
 									children: [
-										H.zone,
+										ve.zone,
 										" · ",
-										H.entityId
+										ve.entityId
 									]
 								})]
 							}), /* @__PURE__ */ X.jsx("span", {
-								className: `px-2 py-0.5 rounded text-[10px] font-mono font-semibold shrink-0 ${H.recording ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300"}`,
-								children: H.recording ? h("dashboard.rec") : h("dashboard.standby")
+								className: `px-2 py-0.5 rounded text-[10px] font-mono font-semibold shrink-0 ${ve.recording ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300"}`,
+								children: ve.recording ? g("dashboard.rec") : g("dashboard.standby")
 							})]
 						}), /* @__PURE__ */ X.jsx("button", {
 							type: "button",
 							"aria-label": "Fermer",
-							onClick: () => ae(null),
+							onClick: () => ye(null),
 							className: "p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0",
 							children: /* @__PURE__ */ X.jsx(an, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ X.jsx("div", {
 						className: "flex items-center justify-center bg-black overflow-hidden",
 						children: /* @__PURE__ */ X.jsx(fr, {
-							camera: H,
+							camera: ve,
 							forceStream: !0,
 							fitToStream: !0
 						})
@@ -15275,7 +15462,7 @@ var ur = () => {
 };
 // src/components/EquipmentsView.tsx
 function hr(e, t) {
-	return e === "opening" ? /* @__PURE__ */ X.jsx(W, { className: "w-4 h-4 text-slate-700" }) : e === "motion" ? /* @__PURE__ */ X.jsx(pe, { className: "w-4 h-4 text-slate-700" }) : e === "tamper" ? /* @__PURE__ */ X.jsx(rn, { className: "w-4 h-4 text-amber-600" }) : t === "flood" ? /* @__PURE__ */ X.jsx(se, { className: "w-4 h-4 text-sky-600" }) : t === "gas" || t === "no_co" ? /* @__PURE__ */ X.jsx(tn, { className: "w-4 h-4 text-amber-600" }) : /* @__PURE__ */ X.jsx(ue, { className: "w-4 h-4 text-red-600" });
+	return e === "opening" ? /* @__PURE__ */ X.jsx(U, { className: "w-4 h-4 text-slate-700" }) : e === "motion" ? /* @__PURE__ */ X.jsx(me, { className: "w-4 h-4 text-slate-700" }) : e === "tamper" ? /* @__PURE__ */ X.jsx(rn, { className: "w-4 h-4 text-amber-600" }) : t === "flood" ? /* @__PURE__ */ X.jsx(ce, { className: "w-4 h-4 text-sky-600" }) : t === "gas" || t === "no_co" ? /* @__PURE__ */ X.jsx(tn, { className: "w-4 h-4 text-amber-600" }) : /* @__PURE__ */ X.jsx(de, { className: "w-4 h-4 text-red-600" });
 }
 var gr = {
 	opening: !0,
@@ -15513,7 +15700,7 @@ var gr = {
 				className: "flex flex-wrap items-center justify-between gap-3",
 				children: /* @__PURE__ */ X.jsxs("div", {
 					className: "flex items-start gap-3",
-					children: [/* @__PURE__ */ X.jsx(ye, { className: "w-5 h-5 text-slate-800 mt-0.5 shrink-0" }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("h1", {
+					children: [/* @__PURE__ */ X.jsx(be, { className: "w-5 h-5 text-slate-800 mt-0.5 shrink-0" }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("h1", {
 						className: "text-xl font-semibold text-slate-900",
 						children: t("equipments.title")
 					}), /* @__PURE__ */ X.jsx("p", {
@@ -15550,10 +15737,10 @@ var gr = {
 		}), R ? /* @__PURE__ */ X.jsxs("div", {
 			className: "space-y-5",
 			children: [
-				O("opening", t("equipments.groups.openingTitle"), t("equipments.groups.openingSub"), /* @__PURE__ */ X.jsx(W, { className: "w-4 h-4" }), "border-l-emerald-400", v.opening),
-				O("motion", t("equipments.groups.motionTitle"), t("equipments.groups.motionSub"), /* @__PURE__ */ X.jsx(pe, { className: "w-4 h-4" }), "border-l-sky-400", v.motion),
+				O("opening", t("equipments.groups.openingTitle"), t("equipments.groups.openingSub"), /* @__PURE__ */ X.jsx(U, { className: "w-4 h-4" }), "border-l-emerald-400", v.opening),
+				O("motion", t("equipments.groups.motionTitle"), t("equipments.groups.motionSub"), /* @__PURE__ */ X.jsx(me, { className: "w-4 h-4" }), "border-l-sky-400", v.motion),
 				O("tamper", t("equipments.groups.tamperTitle"), t("equipments.groups.tamperSub"), /* @__PURE__ */ X.jsx(rn, { className: "w-4 h-4" }), "border-l-amber-400", v.tamper),
-				O("technical", t("equipments.groups.technicalTitle"), t("equipments.groups.technicalSub"), /* @__PURE__ */ X.jsx(ue, { className: "w-4 h-4" }), "border-l-red-400", v.technical),
+				O("technical", t("equipments.groups.technicalTitle"), t("equipments.groups.technicalSub"), /* @__PURE__ */ X.jsx(de, { className: "w-4 h-4" }), "border-l-red-400", v.technical),
 				P && /* @__PURE__ */ X.jsxs("section", {
 					className: "rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs",
 					children: [D("cameras", t("equipments.groups.camerasTitle"), t("equipments.groups.camerasSub"), /* @__PURE__ */ X.jsx(I, { className: "w-4 h-4" }), y.length, "border-l-indigo-400"), !(_ === "all" && s.cameras) && /* @__PURE__ */ X.jsx("div", {
@@ -16056,17 +16243,17 @@ var ui = /*#__PURE__*/ si(ci, 9, 0), di = /*#__PURE__*/ si(li, 5, 0), fi = funct
 				}
 				if (F) {
 					x[D++] = 268435456 | ti[P] << 18 | ri[F];
-					var ie = ti[P] & 31, H = ri[F] & 31;
-					T += Sr[ie] + Cr[H], ++S[257 + ie], ++C[H], d = E + P, ++w;
+					var ie = ti[P] & 31, ae = ri[F] & 31;
+					T += Sr[ie] + Cr[ae], ++S[257 + ie], ++C[ae], d = E + P, ++w;
 				} else x[D++] = e[E], ++S[e[E]];
 			}
 		}
 		for (E = Math.max(E, d); E < o; ++E) x[D++] = e[E], ++S[e[E]];
 		u = xi(e, c, l, x, S, C, T, D, O, E - O, u), l || (a.r = u & 7 | c[u / 8 | 0] << 3, u -= 7, a.h = _, a.p = g, a.i = E);
 	} else {
-		for (var ae = Math.max(o, d + l), E = d; E < ae; E += 65535) {
-			var oe = E + 65535;
-			oe >= o && (c[u / 8 | 0] = l, oe = o), u = bi(c, u + 1, e.subarray(E, oe));
+		for (var oe = Math.max(o, d + l), E = d; E < oe; E += 65535) {
+			var se = E + 65535;
+			se >= o && (c[u / 8 | 0] = l, se = o), u = bi(c, u + 1, e.subarray(E, se));
 		}
 		a.i = o;
 	}
@@ -18581,18 +18768,18 @@ var hg = /* @__PURE__ */ s(((e, t, n) => {
 				return this.errorValue;
 			}, e;
 		}(), N = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", P = typeof Uint8Array > "u" ? [] : /* @__PURE__ */ new Uint8Array(256), F = 0; F < N.length; F++) P[N.charCodeAt(F)] = F;
-		var I = 50, L = 2, ee = 3, R = 4, z = 7, B = 8, te = 9, ne = 10, re = 11, V = 12, ie = 13, H = 14, ae = 15, oe = 16, U = 17, W = 18, se = 19, ce = 20, le = 21, G = 22, K = 23, q = 24, ue = 25, de = 26, fe = 27, pe = 28, me = 29, he = 30, ge = 31, _e = 32, ve = 33, ye = 34, be = 35, xe = 36, Se = 37, Ce = 38, we = 39, Te = 40, Ee = 41, et = 42, tt = 43, nt = [9001, 65288], rt = "!", J = "×", it = "÷", at = j("KwAAAAAAAAAACA4AUD0AADAgAAACAAAAAAAIABAAGABAAEgAUABYAGAAaABgAGgAYgBqAF8AZwBgAGgAcQB5AHUAfQCFAI0AlQCdAKIAqgCyALoAYABoAGAAaABgAGgAwgDKAGAAaADGAM4A0wDbAOEA6QDxAPkAAQEJAQ8BFwF1AH0AHAEkASwBNAE6AUIBQQFJAVEBWQFhAWgBcAF4ATAAgAGGAY4BlQGXAZ8BpwGvAbUBvQHFAc0B0wHbAeMB6wHxAfkBAQIJAvEBEQIZAiECKQIxAjgCQAJGAk4CVgJeAmQCbAJ0AnwCgQKJApECmQKgAqgCsAK4ArwCxAIwAMwC0wLbAjAA4wLrAvMC+AIAAwcDDwMwABcDHQMlAy0DNQN1AD0DQQNJA0kDSQNRA1EDVwNZA1kDdQB1AGEDdQBpA20DdQN1AHsDdQCBA4kDkQN1AHUAmQOhA3UAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AKYDrgN1AHUAtgO+A8YDzgPWAxcD3gPjA+sD8wN1AHUA+wMDBAkEdQANBBUEHQQlBCoEFwMyBDgEYABABBcDSARQBFgEYARoBDAAcAQzAXgEgASIBJAEdQCXBHUAnwSnBK4EtgS6BMIEyAR1AHUAdQB1AHUAdQCVANAEYABgAGAAYABgAGAAYABgANgEYADcBOQEYADsBPQE/AQEBQwFFAUcBSQFLAU0BWQEPAVEBUsFUwVbBWAAYgVgAGoFcgV6BYIFigWRBWAAmQWfBaYFYABgAGAAYABgAKoFYACxBbAFuQW6BcEFwQXHBcEFwQXPBdMF2wXjBeoF8gX6BQIGCgYSBhoGIgYqBjIGOgZgAD4GRgZMBmAAUwZaBmAAYABgAGAAYABgAGAAYABgAGAAYABgAGIGYABpBnAGYABgAGAAYABgAGAAYABgAGAAYAB4Bn8GhQZgAGAAYAB1AHcDFQSLBmAAYABgAJMGdQA9A3UAmwajBqsGqwaVALMGuwbDBjAAywbSBtIG1QbSBtIG0gbSBtIG0gbdBuMG6wbzBvsGAwcLBxMHAwcbByMHJwcsBywHMQcsB9IGOAdAB0gHTgfSBkgHVgfSBtIG0gbSBtIG0gbSBtIG0gbSBiwHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAdgAGAALAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAdbB2MHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsB2kH0gZwB64EdQB1AHUAdQB1AHUAdQB1AHUHfQdgAIUHjQd1AHUAlQedB2AAYAClB6sHYACzB7YHvgfGB3UAzgfWBzMB3gfmB1EB7gf1B/0HlQENAQUIDQh1ABUIHQglCBcDLQg1CD0IRQhNCEEDUwh1AHUAdQBbCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIcAh3CHoIMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIgggwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAALAcsBywHLAcsBywHLAcsBywHLAcsB4oILAcsB44I0gaWCJ4Ipgh1AHUAqgiyCHUAdQB1AHUAdQB1AHUAdQB1AHUAtwh8AXUAvwh1AMUIyQjRCNkI4AjoCHUAdQB1AO4I9gj+CAYJDgkTCS0HGwkjCYIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiAAIAAAAFAAYABgAGIAXwBgAHEAdQBFAJUAogCyAKAAYABgAEIA4ABGANMA4QDxAMEBDwE1AFwBLAE6AQEBUQF4QkhCmEKoQrhCgAHIQsAB0MLAAcABwAHAAeDC6ABoAHDCwMMAAcABwAHAAdDDGMMAAcAB6MM4wwjDWMNow3jDaABoAGgAaABoAGgAaABoAGgAaABoAGgAaABoAGgAaABoAGgAaABoAEjDqABWw6bDqABpg6gAaABoAHcDvwOPA+gAaABfA/8DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DpcPAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcAB9cPKwkyCToJMAB1AHUAdQBCCUoJTQl1AFUJXAljCWcJawkwADAAMAAwAHMJdQB2CX4JdQCECYoJjgmWCXUAngkwAGAAYABxAHUApgn3A64JtAl1ALkJdQDACTAAMAAwADAAdQB1AHUAdQB1AHUAdQB1AHUAowYNBMUIMAAwADAAMADICcsJ0wnZCRUE4QkwAOkJ8An4CTAAMAB1AAAKvwh1AAgKDwoXCh8KdQAwACcKLgp1ADYKqAmICT4KRgowADAAdQB1AE4KMAB1AFYKdQBeCnUAZQowADAAMAAwADAAMAAwADAAMAAVBHUAbQowADAAdQC5CXUKMAAwAHwBxAijBogEMgF9CoQKiASMCpQKmgqIBKIKqgquCogEDQG2Cr4KxgrLCjAAMADTCtsKCgHjCusK8Qr5CgELMAAwADAAMAB1AIsECQsRC3UANAEZCzAAMAAwADAAMAB1ACELKQswAHUANAExCzkLdQBBC0kLMABRC1kLMAAwADAAMAAwADAAdQBhCzAAMAAwAGAAYABpC3ELdwt/CzAAMACHC4sLkwubC58Lpwt1AK4Ltgt1APsDMAAwADAAMAAwADAAMAAwAL4LwwvLC9IL1wvdCzAAMADlC+kL8Qv5C/8LSQswADAAMAAwADAAMAAwADAAMAAHDDAAMAAwADAAMAAODBYMHgx1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1ACYMMAAwADAAdQB1AHUALgx1AHUAdQB1AHUAdQA2DDAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AD4MdQBGDHUAdQB1AHUAdQB1AEkMdQB1AHUAdQB1AFAMMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQBYDHUAdQB1AF8MMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUA+wMVBGcMMAAwAHwBbwx1AHcMfwyHDI8MMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAYABgAJcMMAAwADAAdQB1AJ8MlQClDDAAMACtDCwHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsB7UMLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AA0EMAC9DDAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAsBywHLAcsBywHLAcsBywHLQcwAMEMyAwsBywHLAcsBywHLAcsBywHLAcsBywHzAwwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAHUAdQB1ANQM2QzhDDAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMABgAGAAYABgAGAAYABgAOkMYADxDGAA+AwADQYNYABhCWAAYAAODTAAMAAwADAAFg1gAGAAHg37AzAAMAAwADAAYABgACYNYAAsDTQNPA1gAEMNPg1LDWAAYABgAGAAYABgAGAAYABgAGAAUg1aDYsGVglhDV0NcQBnDW0NdQ15DWAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAlQCBDZUAiA2PDZcNMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAnw2nDTAAMAAwADAAMAAwAHUArw23DTAAMAAwADAAMAAwADAAMAAwADAAMAB1AL8NMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAB1AHUAdQB1AHUAdQDHDTAAYABgAM8NMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAA1w11ANwNMAAwAD0B5A0wADAAMAAwADAAMADsDfQN/A0EDgwOFA4wABsOMAAwADAAMAAwADAAMAAwANIG0gbSBtIG0gbSBtIG0gYjDigOwQUuDsEFMw7SBjoO0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIGQg5KDlIOVg7SBtIGXg5lDm0OdQ7SBtIGfQ6EDooOjQ6UDtIGmg6hDtIG0gaoDqwO0ga0DrwO0gZgAGAAYADEDmAAYAAkBtIGzA5gANIOYADaDokO0gbSBt8O5w7SBu8O0gb1DvwO0gZgAGAAxA7SBtIG0gbSBtIGYABgAGAAYAAED2AAsAUMD9IG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIGFA8sBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAccD9IGLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHJA8sBywHLAcsBywHLAccDywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywPLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAc0D9IG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIGLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAccD9IG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIGFA8sBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHPA/SBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gYUD0QPlQCVAJUAMAAwADAAMACVAJUAlQCVAJUAlQCVAEwPMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAA//8EAAQABAAEAAQABAAEAAQABAANAAMAAQABAAIABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQACgATABcAHgAbABoAHgAXABYAEgAeABsAGAAPABgAHABLAEsASwBLAEsASwBLAEsASwBLABgAGAAeAB4AHgATAB4AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQABYAGwASAB4AHgAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAWAA0AEQAeAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAAQABAAEAAQABAAFAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAJABYAGgAbABsAGwAeAB0AHQAeAE8AFwAeAA0AHgAeABoAGwBPAE8ADgBQAB0AHQAdAE8ATwAXAE8ATwBPABYAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAFAAUABQAFAAUABQAFAAUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAeAB4AHgAeAFAATwBAAE8ATwBPAEAATwBQAFAATwBQAB4AHgAeAB4AHgAeAB0AHQAdAB0AHgAdAB4ADgBQAFAAUABQAFAAHgAeAB4AHgAeAB4AHgBQAB4AUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAJAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAkACQAJAAkACQAJAAkABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAeAB4AHgAeAFAAHgAeAB4AKwArAFAAUABQAFAAGABQACsAKwArACsAHgAeAFAAHgBQAFAAUAArAFAAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQABAAEAAQABAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAUAAeAB4AHgAeAB4AHgBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAYAA0AKwArAB4AHgAbACsABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQADQAEAB4ABAAEAB4ABAAEABMABAArACsAKwArACsAKwArACsAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAKwArACsAKwBWAFYAVgBWAB4AHgArACsAKwArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AGgAaABoAGAAYAB4AHgAEAAQABAAEAAQABAAEAAQABAAEAAQAEwAEACsAEwATAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABABLAEsASwBLAEsASwBLAEsASwBLABoAGQAZAB4AUABQAAQAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQABMAUAAEAAQABAAEAAQABAAEAB4AHgAEAAQABAAEAAQABABQAFAABAAEAB4ABAAEAAQABABQAFAASwBLAEsASwBLAEsASwBLAEsASwBQAFAAUAAeAB4AUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwAeAFAABABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAFAAKwArACsAKwArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQAUABQAB4AHgAYABMAUAArACsABAAbABsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAFAABAAEAAQABAAEAFAABAAEAAQAUAAEAAQABAAEAAQAKwArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAArACsAHgArAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArACsAKwArACsAKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAB4ABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAUAAEAAQABAAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQAFAABAAEAA0ADQBLAEsASwBLAEsASwBLAEsASwBLAB4AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAArAFAAUABQAFAAUABQAFAAUAArACsAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUAArACsAKwBQAFAAUABQACsAKwAEAFAABAAEAAQABAAEAAQABAArACsABAAEACsAKwAEAAQABABQACsAKwArACsAKwArACsAKwAEACsAKwArACsAUABQACsAUABQAFAABAAEACsAKwBLAEsASwBLAEsASwBLAEsASwBLAFAAUAAaABoAUABQAFAAUABQAEwAHgAbAFAAHgAEACsAKwAEAAQABAArAFAAUABQAFAAUABQACsAKwArACsAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQACsAUABQACsAUABQACsAKwAEACsABAAEAAQABAAEACsAKwArACsABAAEACsAKwAEAAQABAArACsAKwAEACsAKwArACsAKwArACsAUABQAFAAUAArAFAAKwArACsAKwArACsAKwBLAEsASwBLAEsASwBLAEsASwBLAAQABABQAFAAUAAEAB4AKwArACsAKwArACsAKwArACsAKwAEAAQABAArAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQACsAUABQAFAAUABQACsAKwAEAFAABAAEAAQABAAEAAQABAAEACsABAAEAAQAKwAEAAQABAArACsAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAABAAEACsAKwBLAEsASwBLAEsASwBLAEsASwBLAB4AGwArACsAKwArACsAKwArAFAABAAEAAQABAAEAAQAKwAEAAQABAArAFAAUABQAFAAUABQAFAAUAArACsAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAArACsABAAEACsAKwAEAAQABAArACsAKwArACsAKwArAAQABAAEACsAKwArACsAUABQACsAUABQAFAABAAEACsAKwBLAEsASwBLAEsASwBLAEsASwBLAB4AUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArAAQAUAArAFAAUABQAFAAUABQACsAKwArAFAAUABQACsAUABQAFAAUAArACsAKwBQAFAAKwBQACsAUABQACsAKwArAFAAUAArACsAKwBQAFAAUAArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArAAQABAAEAAQABAArACsAKwAEAAQABAArAAQABAAEAAQAKwArAFAAKwArACsAKwArACsABAArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAUABQAFAAHgAeAB4AHgAeAB4AGwAeACsAKwArACsAKwAEAAQABAAEAAQAUABQAFAAUABQAFAAUABQACsAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAUAAEAAQABAAEAAQABAAEACsABAAEAAQAKwAEAAQABAAEACsAKwArACsAKwArACsABAAEACsAUABQAFAAKwArACsAKwArAFAAUAAEAAQAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAKwAOAFAAUABQAFAAUABQAFAAHgBQAAQABAAEAA4AUABQAFAAUABQAFAAUABQACsAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAKwArAAQAUAAEAAQABAAEAAQABAAEACsABAAEAAQAKwAEAAQABAAEACsAKwArACsAKwArACsABAAEACsAKwArACsAKwArACsAUAArAFAAUAAEAAQAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwBQAFAAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAFAABAAEAAQABAAEAAQABAArAAQABAAEACsABAAEAAQABABQAB4AKwArACsAKwBQAFAAUAAEAFAAUABQAFAAUABQAFAAUABQAFAABAAEACsAKwBLAEsASwBLAEsASwBLAEsASwBLAFAAUABQAFAAUABQAFAAUABQABoAUABQAFAAUABQAFAAKwAEAAQABAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQACsAUAArACsAUABQAFAAUABQAFAAUAArACsAKwAEACsAKwArACsABAAEAAQABAAEAAQAKwAEACsABAAEAAQABAAEAAQABAAEACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArAAQABAAeACsAKwArACsAKwArACsAKwArACsAKwArAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXAAqAFwAXAAqACoAKgAqACoAKgAqACsAKwArACsAGwBcAFwAXABcAFwAXABcACoAKgAqACoAKgAqACoAKgAeAEsASwBLAEsASwBLAEsASwBLAEsADQANACsAKwArACsAKwBcAFwAKwBcACsAXABcAFwAXABcACsAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACsAXAArAFwAXABcAFwAXABcAFwAXABcAFwAKgBcAFwAKgAqACoAKgAqACoAKgAqACoAXAArACsAXABcAFwAXABcACsAXAArACoAKgAqACoAKgAqACsAKwBLAEsASwBLAEsASwBLAEsASwBLACsAKwBcAFwAXABcAFAADgAOAA4ADgAeAA4ADgAJAA4ADgANAAkAEwATABMAEwATAAkAHgATAB4AHgAeAAQABAAeAB4AHgAeAB4AHgBLAEsASwBLAEsASwBLAEsASwBLAFAAUABQAFAAUABQAFAAUABQAFAADQAEAB4ABAAeAAQAFgARABYAEQAEAAQAUABQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQADQAEAAQABAAEAAQADQAEAAQAUABQAFAAUABQAAQABAAEAAQABAAEAAQABAAEAAQABAArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAArAA0ADQAeAB4AHgAeAB4AHgAEAB4AHgAeAB4AHgAeACsAHgAeAA4ADgANAA4AHgAeAB4AHgAeAAkACQArACsAKwArACsAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgBcAEsASwBLAEsASwBLAEsASwBLAEsADQANAB4AHgAeAB4AXABcAFwAXABcAFwAKgAqACoAKgBcAFwAXABcACoAKgAqAFwAKgAqACoAXABcACoAKgAqACoAKgAqACoAXABcAFwAKgAqACoAKgBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACoAKgAqACoAKgAqACoAKgAqACoAKgAqAFwAKgBLAEsASwBLAEsASwBLAEsASwBLACoAKgAqACoAKgAqAFAAUABQAFAAUABQACsAUAArACsAKwArACsAUAArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgBQAFAAUABQAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAUAArACsAUABQAFAAUABQAFAAUAArAFAAKwBQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAKwArAFAAUABQAFAAUABQAFAAKwBQACsAUABQAFAAUAArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsABAAEAAQAHgANAB4AHgAeAB4AHgAeAB4AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUAArACsADQBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAANAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAWABEAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAA0ADQANAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAAQABAAEACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAANAA0AKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUAArAAQABAArACsAKwArACsAKwArACsAKwArACsAKwBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqAA0ADQAVAFwADQAeAA0AGwBcACoAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwAeAB4AEwATAA0ADQAOAB4AEwATAB4ABAAEAAQACQArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUAAEAAQAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQAUAArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAArACsAKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArACsAHgArACsAKwATABMASwBLAEsASwBLAEsASwBLAEsASwBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXAArACsAXABcAFwAXABcACsAKwArACsAKwArACsAKwArACsAKwBcAFwAXABcAFwAXABcAFwAXABcAFwAXAArACsAKwArAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAXAArACsAKwAqACoAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAArACsAHgAeAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACoAKgAqACoAKgAqACoAKgAqACoAKwAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKwArAAQASwBLAEsASwBLAEsASwBLAEsASwArACsAKwArACsAKwBLAEsASwBLAEsASwBLAEsASwBLACsAKwArACsAKwArACoAKgAqACoAKgAqACoAXAAqACoAKgAqACoAKgArACsABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsABAAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABABQAFAAUABQAFAAUABQACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwANAA0AHgANAA0ADQANAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQABAAEAAQABAAEAAQAHgAeAB4AHgAeAB4AHgAeAB4AKwArACsABAAEAAQAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABABQAFAASwBLAEsASwBLAEsASwBLAEsASwBQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwAeAB4AHgAeAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArAA0ADQANAA0ADQBLAEsASwBLAEsASwBLAEsASwBLACsAKwArAFAAUABQAEsASwBLAEsASwBLAEsASwBLAEsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAA0ADQBQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUAAeAB4AHgAeAB4AHgAeAB4AKwArACsAKwArACsAKwArAAQABAAEAB4ABAAEAAQABAAEAAQABAAEAAQABAAEAAQABABQAFAAUABQAAQAUABQAFAAUABQAFAABABQAFAABAAEAAQAUAArACsAKwArACsABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsABAAEAAQABAAEAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwArAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAKwBQACsAUAArAFAAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACsAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArAB4AHgAeAB4AHgAeAB4AHgBQAB4AHgAeAFAAUABQACsAHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAUABQACsAKwAeAB4AHgAeAB4AHgArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwArAFAAUABQACsAHgAeAB4AHgAeAB4AHgAOAB4AKwANAA0ADQANAA0ADQANAAkADQANAA0ACAAEAAsABAAEAA0ACQANAA0ADAAdAB0AHgAXABcAFgAXABcAFwAWABcAHQAdAB4AHgAUABQAFAANAAEAAQAEAAQABAAEAAQACQAaABoAGgAaABoAGgAaABoAHgAXABcAHQAVABUAHgAeAB4AHgAeAB4AGAAWABEAFQAVABUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ADQAeAA0ADQANAA0AHgANAA0ADQAHAB4AHgAeAB4AKwAEAAQABAAEAAQABAAEAAQABAAEAFAAUAArACsATwBQAFAAUABQAFAAHgAeAB4AFgARAE8AUABPAE8ATwBPAFAAUABQAFAAUAAeAB4AHgAWABEAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArABsAGwAbABsAGwAbABsAGgAbABsAGwAbABsAGwAbABsAGwAbABsAGwAbABsAGgAbABsAGwAbABoAGwAbABoAGwAbABsAGwAbABsAGwAbABsAGwAbABsAGwAbABsAGwAbAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAHgAeAFAAGgAeAB0AHgBQAB4AGgAeAB4AHgAeAB4AHgAeAB4AHgBPAB4AUAAbAB4AHgBQAFAAUABQAFAAHgAeAB4AHQAdAB4AUAAeAFAAHgBQAB4AUABPAFAAUAAeAB4AHgAeAB4AHgAeAFAAUABQAFAAUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAFAAHgBQAFAAUABQAE8ATwBQAFAAUABQAFAATwBQAFAATwBQAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAFAAUABQAFAATwBPAE8ATwBPAE8ATwBPAE8ATwBQAFAAUABQAFAAUABQAFAAUAAeAB4AUABQAFAAUABPAB4AHgArACsAKwArAB0AHQAdAB0AHQAdAB0AHQAdAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHgAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB4AHQAdAB4AHgAeAB0AHQAeAB4AHQAeAB4AHgAdAB4AHQAbABsAHgAdAB4AHgAeAB4AHQAeAB4AHQAdAB0AHQAeAB4AHQAeAB0AHgAdAB0AHQAdAB0AHQAeAB0AHgAeAB4AHgAeAB0AHQAdAB0AHgAeAB4AHgAdAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB4AHgAeAB0AHgAeAB4AHgAeAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB0AHgAeAB0AHQAdAB0AHgAeAB0AHQAeAB4AHQAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHQAeAB4AHQAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHQAeAB4AHgAdAB4AHgAeAB4AHgAeAB4AHQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AFAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeABYAEQAWABEAHgAeAB4AHgAeAB4AHQAeAB4AHgAeAB4AHgAeACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAWABEAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAFAAHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHgAeAB4AHgAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAeAB4AHQAdAB0AHQAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHQAeAB0AHQAdAB0AHQAdAB0AHgAeAB4AHgAeAB4AHgAeAB0AHQAeAB4AHQAdAB4AHgAeAB4AHQAdAB4AHgAeAB4AHQAdAB0AHgAeAB0AHgAeAB0AHQAdAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB0AHQAdAB4AHgAeAB4AHgAeAB4AHgAeAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAlAB4AHQAdAB4AHgAdAB4AHgAeAB4AHQAdAB4AHgAeAB4AJQAlAB0AHQAlAB4AJQAlACUAIAAlACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAeAB4AHgAeAB0AHgAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB0AHgAdAB0AHQAeAB0AJQAdAB0AHgAdAB0AHgAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHQAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAlACUAJQAlACUAJQAlACUAJQAdAB0AHQAdACUAHgAlACUAJQAdACUAJQAdAB0AHQAlACUAHQAdACUAHQAdACUAJQAlAB4AHQAeAB4AHgAeAB0AHQAlAB0AHQAdAB0AHQAdACUAJQAlACUAJQAdACUAJQAgACUAHQAdACUAJQAlACUAJQAlACUAJQAeAB4AHgAlACUAIAAgACAAIAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHgAeAB4AFwAXABcAFwAXABcAHgATABMAJQAeAB4AHgAWABEAFgARABYAEQAWABEAFgARABYAEQAWABEATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeABYAEQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAWABEAFgARABYAEQAWABEAFgARAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AFgARABYAEQAWABEAFgARABYAEQAWABEAFgARABYAEQAWABEAFgARABYAEQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAWABEAFgARAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AFgARAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB0AHQAdAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AUABQAFAAUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAEAAQABAAeAB4AKwArACsAKwArABMADQANAA0AUAATAA0AUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAUAANACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXAA0ADQANAA0ADQANAA0ADQAeAA0AFgANAB4AHgAXABcAHgAeABcAFwAWABEAFgARABYAEQAWABEADQANAA0ADQATAFAADQANAB4ADQANAB4AHgAeAB4AHgAMAAwADQANAA0AHgANAA0AFgANAA0ADQANAA0ADQANAA0AHgANAB4ADQANAB4AHgAeACsAKwArACsAKwArACsAKwArACsAKwArACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAKwArACsAKwArACsAKwArACsAKwArACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAlACUAJQAlACUAJQAlACUAJQAlACUAJQArACsAKwArAA0AEQARACUAJQBHAFcAVwAWABEAFgARABYAEQAWABEAFgARACUAJQAWABEAFgARABYAEQAWABEAFQAWABEAEQAlAFcAVwBXAFcAVwBXAFcAVwBXAAQABAAEAAQABAAEACUAVwBXAFcAVwA2ACUAJQBXAFcAVwBHAEcAJQAlACUAKwBRAFcAUQBXAFEAVwBRAFcAUQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFEAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBRAFcAUQBXAFEAVwBXAFcAVwBXAFcAUQBXAFcAVwBXAFcAVwBRAFEAKwArAAQABAAVABUARwBHAFcAFQBRAFcAUQBXAFEAVwBRAFcAUQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFEAVwBRAFcAUQBXAFcAVwBXAFcAVwBRAFcAVwBXAFcAVwBXAFEAUQBXAFcAVwBXABUAUQBHAEcAVwArACsAKwArACsAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAKwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAKwAlACUAVwBXAFcAVwAlACUAJQAlACUAJQAlACUAJQAlACsAKwArACsAKwArACsAKwArACsAKwArAFEAUQBRAFEAUQBRAFEAUQBRAFEAUQBRAFEAUQBRAFEAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQArAFcAVwBXAFcAVwBXAFcAVwBXAFcAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQBPAE8ATwBPAE8ATwBPAE8AJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACUAJQAlAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAEcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAKwArACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAADQATAA0AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABLAEsASwBLAEsASwBLAEsASwBLAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAFAABAAEAAQABAAeAAQABAAEAAQABAAEAAQABAAEAAQAHgBQAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AUABQAAQABABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAeAA0ADQANAA0ADQArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAB4AHgAeAB4AHgAeAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAHgAeAB4AHgAeAB4AHgAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAeAB4AUABQAFAAUABQAFAAUABQAFAAUABQAAQAUABQAFAABABQAFAAUABQAAQAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAAeAB4AHgAeAAQAKwArACsAUABQAFAAUABQAFAAHgAeABoAHgArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAADgAOABMAEwArACsAKwArACsAKwArACsABAAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwANAA0ASwBLAEsASwBLAEsASwBLAEsASwArACsAKwArACsAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABABQAFAAUABQAFAAUAAeAB4AHgBQAA4AUABQAAQAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAA0ADQBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArACsAKwArACsAKwArACsAKwArAB4AWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYACsAKwArAAQAHgAeAB4AHgAeAB4ADQANAA0AHgAeAB4AHgArAFAASwBLAEsASwBLAEsASwBLAEsASwArACsAKwArAB4AHgBcAFwAXABcAFwAKgBcAFwAXABcAFwAXABcAFwAXABcAEsASwBLAEsASwBLAEsASwBLAEsAXABcAFwAXABcACsAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwArAFAAUABQAAQAUABQAFAAUABQAFAAUABQAAQABAArACsASwBLAEsASwBLAEsASwBLAEsASwArACsAHgANAA0ADQBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAKgAqACoAXAAqACoAKgBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXAAqAFwAKgAqACoAXABcACoAKgBcAFwAXABcAFwAKgAqAFwAKgBcACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFwAXABcACoAKgBQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAA0ADQBQAFAAUAAEAAQAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUAArACsAUABQAFAAUABQAFAAKwArAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQADQAEAAQAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAVABVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBUAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVACsAKwArACsAKwArACsAKwArACsAKwArAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAKwArACsAKwBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAKwArACsAKwAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACUAJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAJQAlACUAJQAlACUAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAKwArACsAKwArAFYABABWAFYAVgBWAFYAVgBWAFYAVgBWAB4AVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgArAFYAVgBWAFYAVgArAFYAKwBWAFYAKwBWAFYAKwBWAFYAVgBWAFYAVgBWAFYAVgBWAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAEQAWAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUAAaAB4AKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAGAARABEAGAAYABMAEwAWABEAFAArACsAKwArACsAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACUAJQAlACUAJQAWABEAFgARABYAEQAWABEAFgARABYAEQAlACUAFgARACUAJQAlACUAJQAlACUAEQAlABEAKwAVABUAEwATACUAFgARABYAEQAWABEAJQAlACUAJQAlACUAJQAlACsAJQAbABoAJQArACsAKwArAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAAcAKwATACUAJQAbABoAJQAlABYAEQAlACUAEQAlABEAJQBXAFcAVwBXAFcAVwBXAFcAVwBXABUAFQAlACUAJQATACUAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXABYAJQARACUAJQAlAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwAWACUAEQAlABYAEQARABYAEQARABUAVwBRAFEAUQBRAFEAUQBRAFEAUQBRAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAEcARwArACsAVwBXAFcAVwBXAFcAKwArAFcAVwBXAFcAVwBXACsAKwBXAFcAVwBXAFcAVwArACsAVwBXAFcAKwArACsAGgAbACUAJQAlABsAGwArAB4AHgAeAB4AHgAeAB4AKwArACsAKwArACsAKwArACsAKwAEAAQABAAQAB0AKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsADQANAA0AKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArAB4AHgAeAB4AHgAeAB4AHgAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAHgAeAB4AKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAAQAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAA0AUABQAFAAUAArACsAKwArAFAAUABQAFAAUABQAFAAUAANAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwAeACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAKwArAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUAArACsAKwBQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwANAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAeAB4AUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUAArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArAA0AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAUABQAFAAUABQAAQABAAEACsABAAEACsAKwArACsAKwAEAAQABAAEAFAAUABQAFAAKwBQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAAQABAAEACsAKwArACsABABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAA0ADQANAA0ADQANAA0ADQAeACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAeAFAAUABQAFAAUABQAFAAUAAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAArACsAKwArAFAAUABQAFAAUAANAA0ADQANAA0ADQAUACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsADQANAA0ADQANAA0ADQBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAB4AHgAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAAQABAAEAAQAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUAArAAQABAANACsAKwBQAFAAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAAQABAAEAAQABAAEAAQABAAEAAQABABQAFAAUABQAB4AHgAeAB4AHgArACsAKwArACsAKwAEAAQABAAEAAQABAAEAA0ADQAeAB4AHgAeAB4AKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsABABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAAEAAQABAAEAAQABAAeAB4AHgANAA0ADQANACsAKwArACsAKwArACsAKwArACsAKwAeACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArACsAKwBLAEsASwBLAEsASwBLAEsASwBLACsAKwArACsAKwArAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsASwBLAEsASwBLAEsASwBLAEsASwANAA0ADQANAFAABAAEAFAAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAeAA4AUAArACsAKwArACsAKwArACsAKwAEAFAAUABQAFAADQANAB4ADQAEAAQABAAEAB4ABAAEAEsASwBLAEsASwBLAEsASwBLAEsAUAAOAFAADQANAA0AKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAANAA0AHgANAA0AHgAEACsAUABQAFAAUABQAFAAUAArAFAAKwBQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAA0AKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsABAAEAAQABAArAFAAUABQAFAAUABQAFAAUAArACsAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQACsAUABQAFAAUABQACsABAAEAFAABAAEAAQABAAEAAQABAArACsABAAEACsAKwAEAAQABAArACsAUAArACsAKwArACsAKwAEACsAKwArACsAKwBQAFAAUABQAFAABAAEACsAKwAEAAQABAAEAAQABAAEACsAKwArAAQABAAEAAQABAArACsAKwArACsAKwArACsAKwArACsABAAEAAQABAAEAAQABABQAFAAUABQAA0ADQANAA0AHgBLAEsASwBLAEsASwBLAEsASwBLAA0ADQArAB4ABABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAAQABAAEAFAAUAAeAFAAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAArACsABAAEAAQABAAEAAQABAAEAAQADgANAA0AEwATAB4AHgAeAA0ADQANAA0ADQANAA0ADQANAA0ADQANAA0ADQANAFAAUABQAFAABAAEACsAKwAEAA0ADQAeAFAAKwArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsADgAOAA4ADgAOAA4ADgAOAA4ADgAOAA4ADgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAFAAKwArACsAKwArACsAKwBLAEsASwBLAEsASwBLAEsASwBLACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAKwArACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwBcAFwADQANAA0AKgBQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAeACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwBQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAKwArAFAAKwArAFAAUABQAFAAUABQAFAAUAArAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQAKwAEAAQAKwArAAQABAAEAAQAUAAEAFAABAAEAA0ADQANACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAArACsABAAEAAQABAAEAAQABABQAA4AUAAEACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAABAAEAAQABAAEAAQABAAEAAQABABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAFAABAAEAAQABAAOAB4ADQANAA0ADQAOAB4ABAArACsAKwArACsAKwArACsAUAAEAAQABAAEAAQABAAEAAQABAAEAAQAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAA0ADQANAFAADgAOAA4ADQANACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEACsABAAEAAQABAAEAAQABAAEAFAADQANAA0ADQANACsAKwArACsAKwArACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwAOABMAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQACsAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAArACsAKwAEACsABAAEACsABAAEAAQABAAEAAQABABQAAQAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAKwBQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQAKwAEAAQAKwAEAAQABAAEAAQAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAaABoAGgAaAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwArACsAKwArAA0AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsADQANAA0ADQANACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAASABIAEgAQwBDAEMAUABQAFAAUABDAFAAUABQAEgAQwBIAEMAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAASABDAEMAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwAJAAkACQAJAAkACQAJABYAEQArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABIAEMAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwANAA0AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAAQABAAEAAQABAANACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAA0ADQANAB4AHgAeAB4AHgAeAFAAUABQAFAADQAeACsAKwArACsAKwArACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwArAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAANAA0AHgAeACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwAEAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArACsAKwArACsAKwAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAARwBHABUARwAJACsAKwArACsAKwArACsAKwArACsAKwAEAAQAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACsAKwArACsAKwArACsAKwBXAFcAVwBXAFcAVwBXAFcAVwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUQBRAFEAKwArACsAKwArACsAKwArACsAKwArACsAKwBRAFEAUQBRACsAKwArACsAKwArACsAKwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUAArACsAHgAEAAQADQAEAAQABAAEACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwArAB4AHgAeAB4AHgAeAB4AKwArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAAQABAAEAAQABAAeAB4AHgAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAB4AHgAEAAQABAAEAAQABAAEAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQABAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQAHgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwBQAFAAKwArAFAAKwArAFAAUAArACsAUABQAFAAUAArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACsAUAArAFAAUABQAFAAUABQAFAAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwBQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAHgAeAFAAUABQAFAAUAArAFAAKwArACsAUABQAFAAUABQAFAAUAArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAeACsAKwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAeAB4AHgAeAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAeAB4AHgAeAB4AHgAeAB4ABAAeAB4AHgAeAB4AHgAeAB4AHgAeAAQAHgAeAA0ADQANAA0AHgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAAQABAAEAAQAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAAQABAAEAAQABAAEAAQAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArAAQABAAEAAQABAAEAAQAKwAEAAQAKwAEAAQABAAEAAQAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwAEAAQABAAEAAQABAAEAFAAUABQAFAAUABQAFAAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwBQAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArABsAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwArAB4AHgAeAB4ABAAEAAQABAAEAAQABABQACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwArACsAKwArABYAFgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAGgBQAFAAUAAaAFAAUABQAFAAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAKwBQACsAKwBQACsAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAKwBQACsAUAArACsAKwArACsAKwBQACsAKwArACsAUAArAFAAKwBQACsAUABQAFAAKwBQAFAAKwBQACsAKwBQACsAUAArAFAAKwBQACsAUAArAFAAUAArAFAAKwArAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQAFAAUAArAFAAUABQAFAAKwBQACsAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAUABQAFAAKwBQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8AJQAlACUAHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHgAeAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB4AHgAeACUAJQAlAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQApACkAKQApACkAKQApACkAKQApACkAKQApACkAKQApACkAKQApACkAKQApACkAKQApACkAJQAlACUAJQAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAeAB4AJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlAB4AHgAlACUAJQAlACUAHgAlACUAJQAlACUAIAAgACAAJQAlACAAJQAlACAAIAAgACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACEAIQAhACEAIQAlACUAIAAgACUAJQAgACAAIAAgACAAIAAgACAAIAAgACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAJQAlACUAIAAlACUAJQAlACAAIAAgACUAIAAgACAAJQAlACUAJQAlACUAJQAgACUAIAAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAHgAlAB4AJQAeACUAJQAlACUAJQAgACUAJQAlACUAHgAlAB4AHgAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlAB4AHgAeAB4AHgAeAB4AJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAIAAlACUAJQAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAJQAlACUAJQAgACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAHgAeAB4AHgAeAB4AHgAeACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAeAB4AHgAeAB4AHgAlACUAJQAlACUAJQAlACAAIAAgACUAJQAlACAAIAAgACAAIAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeABcAFwAXABUAFQAVAB4AHgAeAB4AJQAlACUAIAAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAIAAgACUAJQAlACUAJQAlACUAJQAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AJQAlACUAJQAlACUAJQAlACUAJQAlACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACUAJQAlACUAJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeACUAJQAlACUAJQAlAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAlACUAJQAlACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAgACUAJQAgACUAJQAlACUAJQAlACUAJQAgACAAIAAgACAAIAAgACAAJQAlACUAJQAlACUAIAAlACUAJQAlACUAJQAlACUAJQAgACAAIAAgACAAIAAgACAAIAAgACUAJQAgACAAIAAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAgACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAIAAlACAAIAAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAgACAAIAAlACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAJQAlAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAKwArAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACUAJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwAlACUAJQAlACUAJQAlACUAJQAlACUAVwBXACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAKwAEACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAA=="), Y = [he, xe], ot = [
+		var I = 50, L = 2, ee = 3, R = 4, z = 7, B = 8, te = 9, ne = 10, re = 11, V = 12, ie = 13, ae = 14, oe = 15, se = 16, H = 17, U = 18, ce = 19, le = 20, ue = 21, W = 22, G = 23, K = 24, de = 25, fe = 26, pe = 27, me = 28, he = 29, ge = 30, _e = 31, ve = 32, ye = 33, be = 34, xe = 35, Se = 36, Ce = 37, q = 38, we = 39, Te = 40, Ee = 41, et = 42, tt = 43, nt = [9001, 65288], rt = "!", J = "×", it = "÷", at = j("KwAAAAAAAAAACA4AUD0AADAgAAACAAAAAAAIABAAGABAAEgAUABYAGAAaABgAGgAYgBqAF8AZwBgAGgAcQB5AHUAfQCFAI0AlQCdAKIAqgCyALoAYABoAGAAaABgAGgAwgDKAGAAaADGAM4A0wDbAOEA6QDxAPkAAQEJAQ8BFwF1AH0AHAEkASwBNAE6AUIBQQFJAVEBWQFhAWgBcAF4ATAAgAGGAY4BlQGXAZ8BpwGvAbUBvQHFAc0B0wHbAeMB6wHxAfkBAQIJAvEBEQIZAiECKQIxAjgCQAJGAk4CVgJeAmQCbAJ0AnwCgQKJApECmQKgAqgCsAK4ArwCxAIwAMwC0wLbAjAA4wLrAvMC+AIAAwcDDwMwABcDHQMlAy0DNQN1AD0DQQNJA0kDSQNRA1EDVwNZA1kDdQB1AGEDdQBpA20DdQN1AHsDdQCBA4kDkQN1AHUAmQOhA3UAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AKYDrgN1AHUAtgO+A8YDzgPWAxcD3gPjA+sD8wN1AHUA+wMDBAkEdQANBBUEHQQlBCoEFwMyBDgEYABABBcDSARQBFgEYARoBDAAcAQzAXgEgASIBJAEdQCXBHUAnwSnBK4EtgS6BMIEyAR1AHUAdQB1AHUAdQCVANAEYABgAGAAYABgAGAAYABgANgEYADcBOQEYADsBPQE/AQEBQwFFAUcBSQFLAU0BWQEPAVEBUsFUwVbBWAAYgVgAGoFcgV6BYIFigWRBWAAmQWfBaYFYABgAGAAYABgAKoFYACxBbAFuQW6BcEFwQXHBcEFwQXPBdMF2wXjBeoF8gX6BQIGCgYSBhoGIgYqBjIGOgZgAD4GRgZMBmAAUwZaBmAAYABgAGAAYABgAGAAYABgAGAAYABgAGIGYABpBnAGYABgAGAAYABgAGAAYABgAGAAYAB4Bn8GhQZgAGAAYAB1AHcDFQSLBmAAYABgAJMGdQA9A3UAmwajBqsGqwaVALMGuwbDBjAAywbSBtIG1QbSBtIG0gbSBtIG0gbdBuMG6wbzBvsGAwcLBxMHAwcbByMHJwcsBywHMQcsB9IGOAdAB0gHTgfSBkgHVgfSBtIG0gbSBtIG0gbSBtIG0gbSBiwHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAdgAGAALAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAdbB2MHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsB2kH0gZwB64EdQB1AHUAdQB1AHUAdQB1AHUHfQdgAIUHjQd1AHUAlQedB2AAYAClB6sHYACzB7YHvgfGB3UAzgfWBzMB3gfmB1EB7gf1B/0HlQENAQUIDQh1ABUIHQglCBcDLQg1CD0IRQhNCEEDUwh1AHUAdQBbCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIaQhjCGQIZQhmCGcIaAhpCGMIZAhlCGYIZwhoCGkIYwhkCGUIZghnCGgIcAh3CHoIMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIgggwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAALAcsBywHLAcsBywHLAcsBywHLAcsB4oILAcsB44I0gaWCJ4Ipgh1AHUAqgiyCHUAdQB1AHUAdQB1AHUAdQB1AHUAtwh8AXUAvwh1AMUIyQjRCNkI4AjoCHUAdQB1AO4I9gj+CAYJDgkTCS0HGwkjCYIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiCCIIIggiAAIAAAAFAAYABgAGIAXwBgAHEAdQBFAJUAogCyAKAAYABgAEIA4ABGANMA4QDxAMEBDwE1AFwBLAE6AQEBUQF4QkhCmEKoQrhCgAHIQsAB0MLAAcABwAHAAeDC6ABoAHDCwMMAAcABwAHAAdDDGMMAAcAB6MM4wwjDWMNow3jDaABoAGgAaABoAGgAaABoAGgAaABoAGgAaABoAGgAaABoAGgAaABoAEjDqABWw6bDqABpg6gAaABoAHcDvwOPA+gAaABfA/8DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DvwO/A78DpcPAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcABwAHAAcAB9cPKwkyCToJMAB1AHUAdQBCCUoJTQl1AFUJXAljCWcJawkwADAAMAAwAHMJdQB2CX4JdQCECYoJjgmWCXUAngkwAGAAYABxAHUApgn3A64JtAl1ALkJdQDACTAAMAAwADAAdQB1AHUAdQB1AHUAdQB1AHUAowYNBMUIMAAwADAAMADICcsJ0wnZCRUE4QkwAOkJ8An4CTAAMAB1AAAKvwh1AAgKDwoXCh8KdQAwACcKLgp1ADYKqAmICT4KRgowADAAdQB1AE4KMAB1AFYKdQBeCnUAZQowADAAMAAwADAAMAAwADAAMAAVBHUAbQowADAAdQC5CXUKMAAwAHwBxAijBogEMgF9CoQKiASMCpQKmgqIBKIKqgquCogEDQG2Cr4KxgrLCjAAMADTCtsKCgHjCusK8Qr5CgELMAAwADAAMAB1AIsECQsRC3UANAEZCzAAMAAwADAAMAB1ACELKQswAHUANAExCzkLdQBBC0kLMABRC1kLMAAwADAAMAAwADAAdQBhCzAAMAAwAGAAYABpC3ELdwt/CzAAMACHC4sLkwubC58Lpwt1AK4Ltgt1APsDMAAwADAAMAAwADAAMAAwAL4LwwvLC9IL1wvdCzAAMADlC+kL8Qv5C/8LSQswADAAMAAwADAAMAAwADAAMAAHDDAAMAAwADAAMAAODBYMHgx1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1ACYMMAAwADAAdQB1AHUALgx1AHUAdQB1AHUAdQA2DDAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AD4MdQBGDHUAdQB1AHUAdQB1AEkMdQB1AHUAdQB1AFAMMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQBYDHUAdQB1AF8MMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUA+wMVBGcMMAAwAHwBbwx1AHcMfwyHDI8MMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAYABgAJcMMAAwADAAdQB1AJ8MlQClDDAAMACtDCwHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsB7UMLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHdQB1AHUAdQB1AHUAdQB1AHUAdQB1AHUAdQB1AA0EMAC9DDAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAsBywHLAcsBywHLAcsBywHLQcwAMEMyAwsBywHLAcsBywHLAcsBywHLAcsBywHzAwwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAHUAdQB1ANQM2QzhDDAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMABgAGAAYABgAGAAYABgAOkMYADxDGAA+AwADQYNYABhCWAAYAAODTAAMAAwADAAFg1gAGAAHg37AzAAMAAwADAAYABgACYNYAAsDTQNPA1gAEMNPg1LDWAAYABgAGAAYABgAGAAYABgAGAAUg1aDYsGVglhDV0NcQBnDW0NdQ15DWAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAlQCBDZUAiA2PDZcNMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAnw2nDTAAMAAwADAAMAAwAHUArw23DTAAMAAwADAAMAAwADAAMAAwADAAMAB1AL8NMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAB1AHUAdQB1AHUAdQDHDTAAYABgAM8NMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAA1w11ANwNMAAwAD0B5A0wADAAMAAwADAAMADsDfQN/A0EDgwOFA4wABsOMAAwADAAMAAwADAAMAAwANIG0gbSBtIG0gbSBtIG0gYjDigOwQUuDsEFMw7SBjoO0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIGQg5KDlIOVg7SBtIGXg5lDm0OdQ7SBtIGfQ6EDooOjQ6UDtIGmg6hDtIG0gaoDqwO0ga0DrwO0gZgAGAAYADEDmAAYAAkBtIGzA5gANIOYADaDokO0gbSBt8O5w7SBu8O0gb1DvwO0gZgAGAAxA7SBtIG0gbSBtIGYABgAGAAYAAED2AAsAUMD9IG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIGFA8sBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAccD9IGLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHJA8sBywHLAcsBywHLAccDywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywPLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAc0D9IG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIGLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAccD9IG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIGFA8sBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHLAcsBywHPA/SBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gbSBtIG0gYUD0QPlQCVAJUAMAAwADAAMACVAJUAlQCVAJUAlQCVAEwPMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAA//8EAAQABAAEAAQABAAEAAQABAANAAMAAQABAAIABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQACgATABcAHgAbABoAHgAXABYAEgAeABsAGAAPABgAHABLAEsASwBLAEsASwBLAEsASwBLABgAGAAeAB4AHgATAB4AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQABYAGwASAB4AHgAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAWAA0AEQAeAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAAQABAAEAAQABAAFAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAJABYAGgAbABsAGwAeAB0AHQAeAE8AFwAeAA0AHgAeABoAGwBPAE8ADgBQAB0AHQAdAE8ATwAXAE8ATwBPABYAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAFAAUABQAFAAUABQAFAAUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAeAB4AHgAeAFAATwBAAE8ATwBPAEAATwBQAFAATwBQAB4AHgAeAB4AHgAeAB0AHQAdAB0AHgAdAB4ADgBQAFAAUABQAFAAHgAeAB4AHgAeAB4AHgBQAB4AUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAJAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAkACQAJAAkACQAJAAkABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAeAB4AHgAeAFAAHgAeAB4AKwArAFAAUABQAFAAGABQACsAKwArACsAHgAeAFAAHgBQAFAAUAArAFAAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQABAAEAAQABAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAUAAeAB4AHgAeAB4AHgBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAYAA0AKwArAB4AHgAbACsABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQADQAEAB4ABAAEAB4ABAAEABMABAArACsAKwArACsAKwArACsAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAKwArACsAKwBWAFYAVgBWAB4AHgArACsAKwArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AGgAaABoAGAAYAB4AHgAEAAQABAAEAAQABAAEAAQABAAEAAQAEwAEACsAEwATAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABABLAEsASwBLAEsASwBLAEsASwBLABoAGQAZAB4AUABQAAQAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQABMAUAAEAAQABAAEAAQABAAEAB4AHgAEAAQABAAEAAQABABQAFAABAAEAB4ABAAEAAQABABQAFAASwBLAEsASwBLAEsASwBLAEsASwBQAFAAUAAeAB4AUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwAeAFAABABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAFAAKwArACsAKwArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQAUABQAB4AHgAYABMAUAArACsABAAbABsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAFAABAAEAAQABAAEAFAABAAEAAQAUAAEAAQABAAEAAQAKwArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAArACsAHgArAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArACsAKwArACsAKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAB4ABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAUAAEAAQABAAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQAFAABAAEAA0ADQBLAEsASwBLAEsASwBLAEsASwBLAB4AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAArAFAAUABQAFAAUABQAFAAUAArACsAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUAArACsAKwBQAFAAUABQACsAKwAEAFAABAAEAAQABAAEAAQABAArACsABAAEACsAKwAEAAQABABQACsAKwArACsAKwArACsAKwAEACsAKwArACsAUABQACsAUABQAFAABAAEACsAKwBLAEsASwBLAEsASwBLAEsASwBLAFAAUAAaABoAUABQAFAAUABQAEwAHgAbAFAAHgAEACsAKwAEAAQABAArAFAAUABQAFAAUABQACsAKwArACsAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQACsAUABQACsAUABQACsAKwAEACsABAAEAAQABAAEACsAKwArACsABAAEACsAKwAEAAQABAArACsAKwAEACsAKwArACsAKwArACsAUABQAFAAUAArAFAAKwArACsAKwArACsAKwBLAEsASwBLAEsASwBLAEsASwBLAAQABABQAFAAUAAEAB4AKwArACsAKwArACsAKwArACsAKwAEAAQABAArAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQACsAUABQAFAAUABQACsAKwAEAFAABAAEAAQABAAEAAQABAAEACsABAAEAAQAKwAEAAQABAArACsAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAABAAEACsAKwBLAEsASwBLAEsASwBLAEsASwBLAB4AGwArACsAKwArACsAKwArAFAABAAEAAQABAAEAAQAKwAEAAQABAArAFAAUABQAFAAUABQAFAAUAArACsAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAArACsABAAEACsAKwAEAAQABAArACsAKwArACsAKwArAAQABAAEACsAKwArACsAUABQACsAUABQAFAABAAEACsAKwBLAEsASwBLAEsASwBLAEsASwBLAB4AUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArAAQAUAArAFAAUABQAFAAUABQACsAKwArAFAAUABQACsAUABQAFAAUAArACsAKwBQAFAAKwBQACsAUABQACsAKwArAFAAUAArACsAKwBQAFAAUAArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArAAQABAAEAAQABAArACsAKwAEAAQABAArAAQABAAEAAQAKwArAFAAKwArACsAKwArACsABAArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAUABQAFAAHgAeAB4AHgAeAB4AGwAeACsAKwArACsAKwAEAAQABAAEAAQAUABQAFAAUABQAFAAUABQACsAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAUAAEAAQABAAEAAQABAAEACsABAAEAAQAKwAEAAQABAAEACsAKwArACsAKwArACsABAAEACsAUABQAFAAKwArACsAKwArAFAAUAAEAAQAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAKwAOAFAAUABQAFAAUABQAFAAHgBQAAQABAAEAA4AUABQAFAAUABQAFAAUABQACsAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAKwArAAQAUAAEAAQABAAEAAQABAAEACsABAAEAAQAKwAEAAQABAAEACsAKwArACsAKwArACsABAAEACsAKwArACsAKwArACsAUAArAFAAUAAEAAQAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwBQAFAAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAFAABAAEAAQABAAEAAQABAArAAQABAAEACsABAAEAAQABABQAB4AKwArACsAKwBQAFAAUAAEAFAAUABQAFAAUABQAFAAUABQAFAABAAEACsAKwBLAEsASwBLAEsASwBLAEsASwBLAFAAUABQAFAAUABQAFAAUABQABoAUABQAFAAUABQAFAAKwAEAAQABAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQACsAUAArACsAUABQAFAAUABQAFAAUAArACsAKwAEACsAKwArACsABAAEAAQABAAEAAQAKwAEACsABAAEAAQABAAEAAQABAAEACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArAAQABAAeACsAKwArACsAKwArACsAKwArACsAKwArAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXAAqAFwAXAAqACoAKgAqACoAKgAqACsAKwArACsAGwBcAFwAXABcAFwAXABcACoAKgAqACoAKgAqACoAKgAeAEsASwBLAEsASwBLAEsASwBLAEsADQANACsAKwArACsAKwBcAFwAKwBcACsAXABcAFwAXABcACsAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACsAXAArAFwAXABcAFwAXABcAFwAXABcAFwAKgBcAFwAKgAqACoAKgAqACoAKgAqACoAXAArACsAXABcAFwAXABcACsAXAArACoAKgAqACoAKgAqACsAKwBLAEsASwBLAEsASwBLAEsASwBLACsAKwBcAFwAXABcAFAADgAOAA4ADgAeAA4ADgAJAA4ADgANAAkAEwATABMAEwATAAkAHgATAB4AHgAeAAQABAAeAB4AHgAeAB4AHgBLAEsASwBLAEsASwBLAEsASwBLAFAAUABQAFAAUABQAFAAUABQAFAADQAEAB4ABAAeAAQAFgARABYAEQAEAAQAUABQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQADQAEAAQABAAEAAQADQAEAAQAUABQAFAAUABQAAQABAAEAAQABAAEAAQABAAEAAQABAArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAArAA0ADQAeAB4AHgAeAB4AHgAEAB4AHgAeAB4AHgAeACsAHgAeAA4ADgANAA4AHgAeAB4AHgAeAAkACQArACsAKwArACsAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgBcAEsASwBLAEsASwBLAEsASwBLAEsADQANAB4AHgAeAB4AXABcAFwAXABcAFwAKgAqACoAKgBcAFwAXABcACoAKgAqAFwAKgAqACoAXABcACoAKgAqACoAKgAqACoAXABcAFwAKgAqACoAKgBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACoAKgAqACoAKgAqACoAKgAqACoAKgAqAFwAKgBLAEsASwBLAEsASwBLAEsASwBLACoAKgAqACoAKgAqAFAAUABQAFAAUABQACsAUAArACsAKwArACsAUAArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgBQAFAAUABQAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAUAArACsAUABQAFAAUABQAFAAUAArAFAAKwBQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAKwArAFAAUABQAFAAUABQAFAAKwBQACsAUABQAFAAUAArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsABAAEAAQAHgANAB4AHgAeAB4AHgAeAB4AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUAArACsADQBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAANAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAWABEAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAA0ADQANAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAAQABAAEACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAANAA0AKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUAArAAQABAArACsAKwArACsAKwArACsAKwArACsAKwBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqAA0ADQAVAFwADQAeAA0AGwBcACoAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwAeAB4AEwATAA0ADQAOAB4AEwATAB4ABAAEAAQACQArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUAAEAAQAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQAUAArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAArACsAKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArACsAHgArACsAKwATABMASwBLAEsASwBLAEsASwBLAEsASwBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXAArACsAXABcAFwAXABcACsAKwArACsAKwArACsAKwArACsAKwBcAFwAXABcAFwAXABcAFwAXABcAFwAXAArACsAKwArAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAXAArACsAKwAqACoAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAArACsAHgAeAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcACoAKgAqACoAKgAqACoAKgAqACoAKwAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKwArAAQASwBLAEsASwBLAEsASwBLAEsASwArACsAKwArACsAKwBLAEsASwBLAEsASwBLAEsASwBLACsAKwArACsAKwArACoAKgAqACoAKgAqACoAXAAqACoAKgAqACoAKgArACsABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsABAAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABABQAFAAUABQAFAAUABQACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwANAA0AHgANAA0ADQANAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQABAAEAAQABAAEAAQAHgAeAB4AHgAeAB4AHgAeAB4AKwArACsABAAEAAQAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABABQAFAASwBLAEsASwBLAEsASwBLAEsASwBQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwAeAB4AHgAeAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArAA0ADQANAA0ADQBLAEsASwBLAEsASwBLAEsASwBLACsAKwArAFAAUABQAEsASwBLAEsASwBLAEsASwBLAEsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAA0ADQBQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUAAeAB4AHgAeAB4AHgAeAB4AKwArACsAKwArACsAKwArAAQABAAEAB4ABAAEAAQABAAEAAQABAAEAAQABAAEAAQABABQAFAAUABQAAQAUABQAFAAUABQAFAABABQAFAABAAEAAQAUAArACsAKwArACsABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsABAAEAAQABAAEAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwArAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAKwBQACsAUAArAFAAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACsAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArAB4AHgAeAB4AHgAeAB4AHgBQAB4AHgAeAFAAUABQACsAHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAUABQACsAKwAeAB4AHgAeAB4AHgArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwArAFAAUABQACsAHgAeAB4AHgAeAB4AHgAOAB4AKwANAA0ADQANAA0ADQANAAkADQANAA0ACAAEAAsABAAEAA0ACQANAA0ADAAdAB0AHgAXABcAFgAXABcAFwAWABcAHQAdAB4AHgAUABQAFAANAAEAAQAEAAQABAAEAAQACQAaABoAGgAaABoAGgAaABoAHgAXABcAHQAVABUAHgAeAB4AHgAeAB4AGAAWABEAFQAVABUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ADQAeAA0ADQANAA0AHgANAA0ADQAHAB4AHgAeAB4AKwAEAAQABAAEAAQABAAEAAQABAAEAFAAUAArACsATwBQAFAAUABQAFAAHgAeAB4AFgARAE8AUABPAE8ATwBPAFAAUABQAFAAUAAeAB4AHgAWABEAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArABsAGwAbABsAGwAbABsAGgAbABsAGwAbABsAGwAbABsAGwAbABsAGwAbABsAGgAbABsAGwAbABoAGwAbABoAGwAbABsAGwAbABsAGwAbABsAGwAbABsAGwAbABsAGwAbAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAHgAeAFAAGgAeAB0AHgBQAB4AGgAeAB4AHgAeAB4AHgAeAB4AHgBPAB4AUAAbAB4AHgBQAFAAUABQAFAAHgAeAB4AHQAdAB4AUAAeAFAAHgBQAB4AUABPAFAAUAAeAB4AHgAeAB4AHgAeAFAAUABQAFAAUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAFAAHgBQAFAAUABQAE8ATwBQAFAAUABQAFAATwBQAFAATwBQAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAFAAUABQAFAATwBPAE8ATwBPAE8ATwBPAE8ATwBQAFAAUABQAFAAUABQAFAAUAAeAB4AUABQAFAAUABPAB4AHgArACsAKwArAB0AHQAdAB0AHQAdAB0AHQAdAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHgAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB4AHQAdAB4AHgAeAB0AHQAeAB4AHQAeAB4AHgAdAB4AHQAbABsAHgAdAB4AHgAeAB4AHQAeAB4AHQAdAB0AHQAeAB4AHQAeAB0AHgAdAB0AHQAdAB0AHQAeAB0AHgAeAB4AHgAeAB0AHQAdAB0AHgAeAB4AHgAdAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB4AHgAeAB0AHgAeAB4AHgAeAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB0AHgAeAB0AHQAdAB0AHgAeAB0AHQAeAB4AHQAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHQAeAB4AHQAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHQAeAB4AHgAdAB4AHgAeAB4AHgAeAB4AHQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AFAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeABYAEQAWABEAHgAeAB4AHgAeAB4AHQAeAB4AHgAeAB4AHgAeACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAWABEAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAFAAHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHgAeAB4AHgAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAeAB4AHQAdAB0AHQAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHQAeAB0AHQAdAB0AHQAdAB0AHgAeAB4AHgAeAB4AHgAeAB0AHQAeAB4AHQAdAB4AHgAeAB4AHQAdAB4AHgAeAB4AHQAdAB0AHgAeAB0AHgAeAB0AHQAdAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB0AHQAdAB4AHgAeAB4AHgAeAB4AHgAeAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAlAB4AHQAdAB4AHgAdAB4AHgAeAB4AHQAdAB4AHgAeAB4AJQAlAB0AHQAlAB4AJQAlACUAIAAlACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAeAB4AHgAeAB0AHgAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB0AHgAdAB0AHQAeAB0AJQAdAB0AHgAdAB0AHgAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHQAdAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAlACUAJQAlACUAJQAlACUAJQAdAB0AHQAdACUAHgAlACUAJQAdACUAJQAdAB0AHQAlACUAHQAdACUAHQAdACUAJQAlAB4AHQAeAB4AHgAeAB0AHQAlAB0AHQAdAB0AHQAdACUAJQAlACUAJQAdACUAJQAgACUAHQAdACUAJQAlACUAJQAlACUAJQAeAB4AHgAlACUAIAAgACAAIAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB0AHgAeAB4AFwAXABcAFwAXABcAHgATABMAJQAeAB4AHgAWABEAFgARABYAEQAWABEAFgARABYAEQAWABEATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeABYAEQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAWABEAFgARABYAEQAWABEAFgARAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AFgARABYAEQAWABEAFgARABYAEQAWABEAFgARABYAEQAWABEAFgARABYAEQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAWABEAFgARAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AFgARAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAdAB0AHQAdAB0AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AUABQAFAAUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAEAAQABAAeAB4AKwArACsAKwArABMADQANAA0AUAATAA0AUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAUAANACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXAA0ADQANAA0ADQANAA0ADQAeAA0AFgANAB4AHgAXABcAHgAeABcAFwAWABEAFgARABYAEQAWABEADQANAA0ADQATAFAADQANAB4ADQANAB4AHgAeAB4AHgAMAAwADQANAA0AHgANAA0AFgANAA0ADQANAA0ADQANAA0AHgANAB4ADQANAB4AHgAeACsAKwArACsAKwArACsAKwArACsAKwArACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAKwArACsAKwArACsAKwArACsAKwArACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAlACUAJQAlACUAJQAlACUAJQAlACUAJQArACsAKwArAA0AEQARACUAJQBHAFcAVwAWABEAFgARABYAEQAWABEAFgARACUAJQAWABEAFgARABYAEQAWABEAFQAWABEAEQAlAFcAVwBXAFcAVwBXAFcAVwBXAAQABAAEAAQABAAEACUAVwBXAFcAVwA2ACUAJQBXAFcAVwBHAEcAJQAlACUAKwBRAFcAUQBXAFEAVwBRAFcAUQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFEAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBRAFcAUQBXAFEAVwBXAFcAVwBXAFcAUQBXAFcAVwBXAFcAVwBRAFEAKwArAAQABAAVABUARwBHAFcAFQBRAFcAUQBXAFEAVwBRAFcAUQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFEAVwBRAFcAUQBXAFcAVwBXAFcAVwBRAFcAVwBXAFcAVwBXAFEAUQBXAFcAVwBXABUAUQBHAEcAVwArACsAKwArACsAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAKwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAKwAlACUAVwBXAFcAVwAlACUAJQAlACUAJQAlACUAJQAlACsAKwArACsAKwArACsAKwArACsAKwArAFEAUQBRAFEAUQBRAFEAUQBRAFEAUQBRAFEAUQBRAFEAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQArAFcAVwBXAFcAVwBXAFcAVwBXAFcAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQBPAE8ATwBPAE8ATwBPAE8AJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACUAJQAlAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAEcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAKwArACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAADQATAA0AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABLAEsASwBLAEsASwBLAEsASwBLAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAFAABAAEAAQABAAeAAQABAAEAAQABAAEAAQABAAEAAQAHgBQAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AUABQAAQABABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAeAA0ADQANAA0ADQArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AUAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAB4AHgAeAB4AHgAeAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAHgAeAB4AHgAeAB4AHgAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAeAB4AUABQAFAAUABQAFAAUABQAFAAUABQAAQAUABQAFAABABQAFAAUABQAAQAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAAeAB4AHgAeAAQAKwArACsAUABQAFAAUABQAFAAHgAeABoAHgArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAADgAOABMAEwArACsAKwArACsAKwArACsABAAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwANAA0ASwBLAEsASwBLAEsASwBLAEsASwArACsAKwArACsAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABABQAFAAUABQAFAAUAAeAB4AHgBQAA4AUABQAAQAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAA0ADQBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArACsAKwArACsAKwArACsAKwArAB4AWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYAFgAWABYACsAKwArAAQAHgAeAB4AHgAeAB4ADQANAA0AHgAeAB4AHgArAFAASwBLAEsASwBLAEsASwBLAEsASwArACsAKwArAB4AHgBcAFwAXABcAFwAKgBcAFwAXABcAFwAXABcAFwAXABcAEsASwBLAEsASwBLAEsASwBLAEsAXABcAFwAXABcACsAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwArAFAAUABQAAQAUABQAFAAUABQAFAAUABQAAQABAArACsASwBLAEsASwBLAEsASwBLAEsASwArACsAHgANAA0ADQBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAKgAqACoAXAAqACoAKgBcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXAAqAFwAKgAqACoAXABcACoAKgBcAFwAXABcAFwAKgAqAFwAKgBcACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFwAXABcACoAKgBQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAA0ADQBQAFAAUAAEAAQAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUAArACsAUABQAFAAUABQAFAAKwArAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQADQAEAAQAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAVABVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBUAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVAFUAVQBVACsAKwArACsAKwArACsAKwArACsAKwArAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAWQBZAFkAKwArACsAKwBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAWgBaAFoAKwArACsAKwAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYABgAGAAYAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACUAJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAJQAlACUAJQAlACUAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAKwArACsAKwArAFYABABWAFYAVgBWAFYAVgBWAFYAVgBWAB4AVgBWAFYAVgBWAFYAVgBWAFYAVgBWAFYAVgArAFYAVgBWAFYAVgArAFYAKwBWAFYAKwBWAFYAKwBWAFYAVgBWAFYAVgBWAFYAVgBWAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAEQAWAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUAAaAB4AKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAGAARABEAGAAYABMAEwAWABEAFAArACsAKwArACsAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACUAJQAlACUAJQAWABEAFgARABYAEQAWABEAFgARABYAEQAlACUAFgARACUAJQAlACUAJQAlACUAEQAlABEAKwAVABUAEwATACUAFgARABYAEQAWABEAJQAlACUAJQAlACUAJQAlACsAJQAbABoAJQArACsAKwArAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAAcAKwATACUAJQAbABoAJQAlABYAEQAlACUAEQAlABEAJQBXAFcAVwBXAFcAVwBXAFcAVwBXABUAFQAlACUAJQATACUAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXABYAJQARACUAJQAlAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwAWACUAEQAlABYAEQARABYAEQARABUAVwBRAFEAUQBRAFEAUQBRAFEAUQBRAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAEcARwArACsAVwBXAFcAVwBXAFcAKwArAFcAVwBXAFcAVwBXACsAKwBXAFcAVwBXAFcAVwArACsAVwBXAFcAKwArACsAGgAbACUAJQAlABsAGwArAB4AHgAeAB4AHgAeAB4AKwArACsAKwArACsAKwArACsAKwAEAAQABAAQAB0AKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsADQANAA0AKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArAB4AHgAeAB4AHgAeAB4AHgAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAHgAeAB4AKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAAQAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAA0AUABQAFAAUAArACsAKwArAFAAUABQAFAAUABQAFAAUAANAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwAeACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAKwArAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUAArACsAKwBQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwANAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAeAB4AUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUAArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArAA0AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAUABQAFAAUABQAAQABAAEACsABAAEACsAKwArACsAKwAEAAQABAAEAFAAUABQAFAAKwBQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAAQABAAEACsAKwArACsABABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAA0ADQANAA0ADQANAA0ADQAeACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAeAFAAUABQAFAAUABQAFAAUAAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAArACsAKwArAFAAUABQAFAAUAANAA0ADQANAA0ADQAUACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsADQANAA0ADQANAA0ADQBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAB4AHgAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAAQABAAEAAQAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUAArAAQABAANACsAKwBQAFAAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAAQABAAEAAQABAAEAAQABAAEAAQABABQAFAAUABQAB4AHgAeAB4AHgArACsAKwArACsAKwAEAAQABAAEAAQABAAEAA0ADQAeAB4AHgAeAB4AKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsABABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAAQABAAEAAQABAAEAAQABAAEAAQABAAeAB4AHgANAA0ADQANACsAKwArACsAKwArACsAKwArACsAKwAeACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArACsAKwBLAEsASwBLAEsASwBLAEsASwBLACsAKwArACsAKwArAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEACsASwBLAEsASwBLAEsASwBLAEsASwANAA0ADQANAFAABAAEAFAAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAeAA4AUAArACsAKwArACsAKwArACsAKwAEAFAAUABQAFAADQANAB4ADQAEAAQABAAEAB4ABAAEAEsASwBLAEsASwBLAEsASwBLAEsAUAAOAFAADQANAA0AKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAANAA0AHgANAA0AHgAEACsAUABQAFAAUABQAFAAUAArAFAAKwBQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAA0AKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsABAAEAAQABAArAFAAUABQAFAAUABQAFAAUAArACsAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQACsAUABQAFAAUABQACsABAAEAFAABAAEAAQABAAEAAQABAArACsABAAEACsAKwAEAAQABAArACsAUAArACsAKwArACsAKwAEACsAKwArACsAKwBQAFAAUABQAFAABAAEACsAKwAEAAQABAAEAAQABAAEACsAKwArAAQABAAEAAQABAArACsAKwArACsAKwArACsAKwArACsABAAEAAQABAAEAAQABABQAFAAUABQAA0ADQANAA0AHgBLAEsASwBLAEsASwBLAEsASwBLAA0ADQArAB4ABABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAAQABAAEAFAAUAAeAFAAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAArACsABAAEAAQABAAEAAQABAAEAAQADgANAA0AEwATAB4AHgAeAA0ADQANAA0ADQANAA0ADQANAA0ADQANAA0ADQANAFAAUABQAFAABAAEACsAKwAEAA0ADQAeAFAAKwArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsADgAOAA4ADgAOAA4ADgAOAA4ADgAOAA4ADgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAFAAKwArACsAKwArACsAKwBLAEsASwBLAEsASwBLAEsASwBLACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAXABcAFwAKwArACoAKgAqACoAKgAqACoAKgAqACoAKgAqACoAKgAqACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwBcAFwADQANAA0AKgBQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAeACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwBQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAKwArAFAAKwArAFAAUABQAFAAUABQAFAAUAArAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQAKwAEAAQAKwArAAQABAAEAAQAUAAEAFAABAAEAA0ADQANACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAArACsABAAEAAQABAAEAAQABABQAA4AUAAEACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAABAAEAAQABAAEAAQABAAEAAQABABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAFAABAAEAAQABAAOAB4ADQANAA0ADQAOAB4ABAArACsAKwArACsAKwArACsAUAAEAAQABAAEAAQABAAEAAQABAAEAAQAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAA0ADQANAFAADgAOAA4ADQANACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAEAAQABAAEACsABAAEAAQABAAEAAQABAAEAFAADQANAA0ADQANACsAKwArACsAKwArACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwAOABMAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQACsAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAArACsAKwAEACsABAAEACsABAAEAAQABAAEAAQABABQAAQAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAUABQAFAAUABQAFAAKwBQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQAKwAEAAQAKwAEAAQABAAEAAQAUAArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAABAAEAAQABAAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAaABoAGgAaAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwArACsAKwArAA0AUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsADQANAA0ADQANACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAASABIAEgAQwBDAEMAUABQAFAAUABDAFAAUABQAEgAQwBIAEMAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAASABDAEMAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwAJAAkACQAJAAkACQAJABYAEQArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABIAEMAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwANAA0AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArAAQABAAEAAQABAANACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEAA0ADQANAB4AHgAeAB4AHgAeAFAAUABQAFAADQAeACsAKwArACsAKwArACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwArAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAANAA0AHgAeACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwAEAFAABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArACsAKwArACsAKwAEAAQABAAEAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAARwBHABUARwAJACsAKwArACsAKwArACsAKwArACsAKwAEAAQAKwArACsAKwArACsAKwArACsAKwArACsAKwArAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACsAKwArACsAKwArACsAKwBXAFcAVwBXAFcAVwBXAFcAVwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUQBRAFEAKwArACsAKwArACsAKwArACsAKwArACsAKwBRAFEAUQBRACsAKwArACsAKwArACsAKwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUAArACsAHgAEAAQADQAEAAQABAAEACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwArAB4AHgAeAB4AHgAeAB4AKwArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAAQABAAEAAQABAAeAB4AHgAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAB4AHgAEAAQABAAEAAQABAAEAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQABAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4ABAAEAAQAHgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwArACsAKwArACsAKwArACsAKwArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwBQAFAAKwArAFAAKwArAFAAUAArACsAUABQAFAAUAArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACsAUAArAFAAUABQAFAAUABQAFAAKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwBQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAHgAeAFAAUABQAFAAUAArAFAAKwArACsAUABQAFAAUABQAFAAUAArAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAHgBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAUABQAFAAUABQAFAAUABQAFAAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAB4AHgAeAB4AHgAeAB4AHgAeACsAKwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAEsASwBLAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAeAB4AHgAeAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAeAB4AHgAeAB4AHgAeAB4ABAAeAB4AHgAeAB4AHgAeAB4AHgAeAAQAHgAeAA0ADQANAA0AHgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAEAAQABAAEAAQAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAAQABAAEAAQABAAEAAQAKwAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArAAQABAAEAAQABAAEAAQAKwAEAAQAKwAEAAQABAAEAAQAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwAEAAQABAAEAAQABAAEAFAAUABQAFAAUABQAFAAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwBQAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArABsAUABQAFAAUABQACsAKwBQAFAAUABQAFAAUABQAFAAUAAEAAQABAAEAAQABAAEACsAKwArACsAKwArACsAKwArAB4AHgAeAB4ABAAEAAQABAAEAAQABABQACsAKwArACsASwBLAEsASwBLAEsASwBLAEsASwArACsAKwArABYAFgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAGgBQAFAAUAAaAFAAUABQAFAAKwArACsAKwArACsAKwArACsAKwArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAAeAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQACsAKwBQAFAAUABQACsAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwBQAFAAKwBQACsAKwBQACsAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAKwBQACsAUAArACsAKwArACsAKwBQACsAKwArACsAUAArAFAAKwBQACsAUABQAFAAKwBQAFAAKwBQACsAKwBQACsAUAArAFAAKwBQACsAUAArAFAAUAArAFAAKwArAFAAUABQAFAAKwBQAFAAUABQAFAAUABQACsAUABQAFAAUAArAFAAUABQAFAAKwBQACsAUABQAFAAUABQAFAAUABQAFAAUAArAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUAArACsAKwArACsAUABQAFAAKwBQAFAAUABQAFAAKwBQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAUABQAFAAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwAeAB4AKwArACsAKwArACsAKwArACsAKwArACsAKwArAE8ATwBPAE8ATwBPAE8ATwBPAE8ATwBPAE8AJQAlACUAHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHgAeAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB4AHgAeACUAJQAlAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAdAB0AHQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQApACkAKQApACkAKQApACkAKQApACkAKQApACkAKQApACkAKQApACkAKQApACkAKQApACkAJQAlACUAJQAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAeAB4AJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlAB4AHgAlACUAJQAlACUAHgAlACUAJQAlACUAIAAgACAAJQAlACAAJQAlACAAIAAgACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACEAIQAhACEAIQAlACUAIAAgACUAJQAgACAAIAAgACAAIAAgACAAIAAgACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAJQAlACUAIAAlACUAJQAlACAAIAAgACUAIAAgACAAJQAlACUAJQAlACUAJQAgACUAIAAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAHgAlAB4AJQAeACUAJQAlACUAJQAgACUAJQAlACUAHgAlAB4AHgAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlAB4AHgAeAB4AHgAeAB4AJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAIAAlACUAJQAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAJQAlACUAJQAgACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAHgAeAB4AHgAeAB4AHgAeACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAeAB4AHgAeAB4AHgAlACUAJQAlACUAJQAlACAAIAAgACUAJQAlACAAIAAgACAAIAAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeABcAFwAXABUAFQAVAB4AHgAeAB4AJQAlACUAIAAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAIAAgACUAJQAlACUAJQAlACUAJQAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AJQAlACUAJQAlACUAJQAlACUAJQAlACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeACUAJQAlACUAJQAlACUAJQAeAB4AHgAeAB4AHgAeAB4AHgAeACUAJQAlACUAJQAlAB4AHgAeAB4AHgAeAB4AHgAlACUAJQAlACUAJQAlACUAHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAgACUAJQAgACUAJQAlACUAJQAlACUAJQAgACAAIAAgACAAIAAgACAAJQAlACUAJQAlACUAIAAlACUAJQAlACUAJQAlACUAJQAgACAAIAAgACAAIAAgACAAIAAgACUAJQAgACAAIAAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAgACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACAAIAAlACAAIAAlACAAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAgACAAIAAlACAAIAAgACAAIAAgACAAIAAgACAAIAAgACAAJQAlAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AKwAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAEsASwBLAEsASwBLAEsASwBLAEsAKwArACsAKwArACsAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAKwArAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXACUAJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwAlACUAJQAlACUAJQAlACUAJQAlACUAVwBXACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQBXAFcAVwBXAFcAVwBXAFcAVwBXAFcAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAJQAlACUAKwAEACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArACsAKwArAA=="), Y = [ge, Se], ot = [
 			1,
 			L,
 			ee,
 			5
-		], st = [ne, B], ct = [fe, de], lt = ot.concat(st), ut = [
-			Ce,
+		], st = [ne, B], ct = [pe, fe], lt = ot.concat(st), ut = [
+			q,
 			we,
 			Te,
-			ye,
-			be
-		], dt = [ae, ie], ft = function(e, t) {
+			be,
+			xe
+		], dt = [oe, ie], ft = function(e, t) {
 			t === void 0 && (t = "strict");
 			var n = [], r = [], i = [];
 			return e.forEach(function(e, a) {
@@ -18606,15 +18793,15 @@ var hg = /* @__PURE__ */ s(((e, t, n) => {
 					8211,
 					12316,
 					12448
-				].indexOf(e) !== -1) return r.push(a), n.push(oe);
+				].indexOf(e) !== -1) return r.push(a), n.push(se);
 				if (o === R || o === re) {
-					if (a === 0) return r.push(a), n.push(he);
+					if (a === 0) return r.push(a), n.push(ge);
 					var s = n[a - 1];
-					return lt.indexOf(s) === -1 ? (r.push(r[a - 1]), n.push(s)) : (r.push(a), n.push(he));
+					return lt.indexOf(s) === -1 ? (r.push(r[a - 1]), n.push(s)) : (r.push(a), n.push(ge));
 				}
-				if (r.push(a), o === ge) return n.push(t === "strict" ? le : Se);
-				if (o === et || o === me) return n.push(he);
-				if (o === tt) return e >= 131072 && e <= 196605 || e >= 196608 && e <= 262141 ? n.push(Se) : n.push(he);
+				if (r.push(a), o === _e) return n.push(t === "strict" ? ue : Ce);
+				if (o === et || o === he) return n.push(ge);
+				if (o === tt) return e >= 131072 && e <= 196605 || e >= 196608 && e <= 262141 ? n.push(Ce) : n.push(ge);
 				n.push(o);
 			}), [
 				r,
@@ -18657,66 +18844,66 @@ var hg = /* @__PURE__ */ s(((e, t, n) => {
 			if (ot.indexOf(c) !== -1) return rt;
 			if (ot.indexOf(u) !== -1 || st.indexOf(u) !== -1) return J;
 			if (mt(a, t) === B) return it;
-			if (at.get(e[a]) === re || (c === _e || c === ve) && at.get(e[s]) === re || c === z || u === z || c === te || [
+			if (at.get(e[a]) === re || (c === ve || c === ye) && at.get(e[s]) === re || c === z || u === z || c === te || [
 				ne,
 				ie,
-				ae
+				oe
 			].indexOf(c) === -1 && u === te || [
+				H,
 				U,
-				W,
-				se,
-				q,
-				pe
-			].indexOf(u) !== -1 || mt(a, t) === G || pt(K, G, a, t) || pt([U, W], le, a, t) || pt(V, V, a, t)) return J;
+				ce,
+				K,
+				me
+			].indexOf(u) !== -1 || mt(a, t) === W || pt(G, W, a, t) || pt([H, U], ue, a, t) || pt(V, V, a, t)) return J;
 			if (c === ne) return it;
-			if (c === K || u === K) return J;
-			if (u === oe || c === oe) return it;
+			if (c === G || u === G) return J;
+			if (u === se || c === se) return it;
 			if ([
 				ie,
-				ae,
-				le
-			].indexOf(u) !== -1 || c === H || l === xe && dt.indexOf(c) !== -1 || c === pe && u === xe || u === ce || Y.indexOf(u) !== -1 && c === ue || Y.indexOf(c) !== -1 && u === ue || c === fe && [
-				Se,
-				_e,
-				ve
+				oe,
+				ue
+			].indexOf(u) !== -1 || c === ae || l === Se && dt.indexOf(c) !== -1 || c === me && u === Se || u === le || Y.indexOf(u) !== -1 && c === de || Y.indexOf(c) !== -1 && u === de || c === pe && [
+				Ce,
+				ve,
+				ye
 			].indexOf(u) !== -1 || [
-				Se,
-				_e,
-				ve
-			].indexOf(c) !== -1 && u === de || Y.indexOf(c) !== -1 && ct.indexOf(u) !== -1 || ct.indexOf(c) !== -1 && Y.indexOf(u) !== -1 || [fe, de].indexOf(c) !== -1 && (u === ue || [G, ae].indexOf(u) !== -1 && t[s + 1] === ue) || [G, ae].indexOf(c) !== -1 && u === ue || c === ue && [
-				ue,
-				pe,
-				q
+				Ce,
+				ve,
+				ye
+			].indexOf(c) !== -1 && u === fe || Y.indexOf(c) !== -1 && ct.indexOf(u) !== -1 || ct.indexOf(c) !== -1 && Y.indexOf(u) !== -1 || [pe, fe].indexOf(c) !== -1 && (u === de || [W, oe].indexOf(u) !== -1 && t[s + 1] === de) || [W, oe].indexOf(c) !== -1 && u === de || c === de && [
+				de,
+				me,
+				K
 			].indexOf(u) !== -1) return J;
 			if ([
-				ue,
-				pe,
-				q,
-				U,
-				W
+				de,
+				me,
+				K,
+				H,
+				U
 			].indexOf(u) !== -1) for (var d = a; d >= 0;) {
 				var f = t[d];
-				if (f === ue) return J;
-				if ([pe, q].indexOf(f) !== -1) d--;
+				if (f === de) return J;
+				if ([me, K].indexOf(f) !== -1) d--;
 				else break;
 			}
-			if ([fe, de].indexOf(u) !== -1) for (var d = [U, W].indexOf(c) === -1 ? a : o; d >= 0;) {
+			if ([pe, fe].indexOf(u) !== -1) for (var d = [H, U].indexOf(c) === -1 ? a : o; d >= 0;) {
 				var f = t[d];
-				if (f === ue) return J;
-				if ([pe, q].indexOf(f) !== -1) d--;
+				if (f === de) return J;
+				if ([me, K].indexOf(f) !== -1) d--;
 				else break;
 			}
-			if (Ce === c && [
-				Ce,
+			if (q === c && [
+				q,
 				we,
-				ye,
-				be
-			].indexOf(u) !== -1 || [we, ye].indexOf(c) !== -1 && [we, Te].indexOf(u) !== -1 || [Te, be].indexOf(c) !== -1 && u === Te || ut.indexOf(c) !== -1 && [ce, de].indexOf(u) !== -1 || ut.indexOf(u) !== -1 && c === fe || Y.indexOf(c) !== -1 && Y.indexOf(u) !== -1 || c === q && Y.indexOf(u) !== -1 || Y.concat(ue).indexOf(c) !== -1 && u === G && nt.indexOf(e[s]) === -1 || Y.concat(ue).indexOf(u) !== -1 && c === W) return J;
+				be,
+				xe
+			].indexOf(u) !== -1 || [we, be].indexOf(c) !== -1 && [we, Te].indexOf(u) !== -1 || [Te, xe].indexOf(c) !== -1 && u === Te || ut.indexOf(c) !== -1 && [le, fe].indexOf(u) !== -1 || ut.indexOf(u) !== -1 && c === pe || Y.indexOf(c) !== -1 && Y.indexOf(u) !== -1 || c === K && Y.indexOf(u) !== -1 || Y.concat(de).indexOf(c) !== -1 && u === W && nt.indexOf(e[s]) === -1 || Y.concat(de).indexOf(u) !== -1 && c === U) return J;
 			if (c === Ee && u === Ee) {
 				for (var p = n[a], m = 1; p > 0 && (p--, t[p] === Ee);) m++;
 				if (m % 2 != 0) return J;
 			}
-			return c === _e && u === ve ? J : it;
+			return c === ve && u === ye ? J : it;
 		}, gt = function(e, t) {
 			t ||= {
 				lineBreak: "normal",
@@ -18725,10 +18912,10 @@ var hg = /* @__PURE__ */ s(((e, t, n) => {
 			var n = ft(e, t.lineBreak), r = n[0], i = n[1], a = n[2];
 			(t.wordBreak === "break-all" || t.wordBreak === "break-word") && (i = i.map(function(e) {
 				return [
-					ue,
-					he,
+					de,
+					ge,
 					et
-				].indexOf(e) === -1 ? e : Se;
+				].indexOf(e) === -1 ? e : Ce;
 			}));
 			var o = t.wordBreak === "keep-all" ? a.map(function(t, n) {
 				return t && e[n] >= 19968 && e[n] <= 40959;
@@ -22537,18 +22724,18 @@ function a_() {
 		return M ||= (j = nv(d, i), !0), j;
 	}, R = n, z = R.implementation, B = R.createNodeIterator, te = R.createDocumentFragment, ne = R.getElementsByTagName, re = r.importNode, V = rv();
 	t.isSupported = typeof o_ == "function" && typeof v == "function" && z && z.createHTMLDocument !== void 0;
-	let ie = i0, H = a0, ae = o0, oe = u0, U = d0, W = p0, se = m0, ce = g0, le = f0, G = null, K = Q({}, [
+	let ie = i0, ae = a0, oe = o0, se = u0, H = d0, U = p0, ce = m0, le = g0, ue = f0, W = null, G = Q({}, [
 		...b1,
 		...x1,
 		...S1,
 		...w1,
 		...E1
-	]), q = null, ue = Q({}, [
+	]), K = null, de = Q({}, [
 		...e0,
 		...t0,
 		...n0,
 		...r0
-	]), de = null, fe = null, pe = null, me = Object.seal(m_(null, {
+	]), fe = null, pe = null, me = null, he = Object.seal(m_(null, {
 		tagCheck: {
 			writable: !0,
 			configurable: !1,
@@ -22561,7 +22748,7 @@ function a_() {
 			enumerable: !0,
 			value: null
 		}
-	})), he = !0, ge = !0, _e = !1, ve = !0, ye = !1, be = !0, xe = !1, Se = !1, Ce = null, we = null, Te = !1, Ee = !1, et = !1, tt = !1, nt = !0, rt = !1, J = "user-content-", it = !0, at = !1, Y = null, ot = null, st = !1, ct = null, lt = Q({}, /* @__PURE__ */ "annotation-xml.audio.colgroup.desc.foreignobject.head.iframe.math.mi.mn.mo.ms.mtext.noembed.noframes.noscript.plaintext.script.selectedcontent.style.svg.template.thead.title.video.xmp".split(".")), ut = null, dt = Q({}, [
+	})), ge = !0, _e = !0, ve = !1, ye = !0, be = !1, xe = !0, Se = !1, Ce = !1, q = null, we = null, Te = !1, Ee = !1, et = !1, tt = !1, nt = !0, rt = !1, J = "user-content-", it = !0, at = !1, Y = null, ot = null, st = !1, ct = null, lt = Q({}, /* @__PURE__ */ "annotation-xml.audio.colgroup.desc.foreignobject.head.iframe.math.mi.mn.mo.ms.mtext.noembed.noframes.noscript.plaintext.script.selectedcontent.style.svg.template.thead.title.video.xmp".split(".")), ut = null, dt = Q({}, [
 		"audio",
 		"video",
 		"img",
@@ -22603,19 +22790,19 @@ function a_() {
 		return e instanceof RegExp || e instanceof Function;
 	}, cn = function() {
 		let e = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-		e && typeof e == "object" || (e = {}), e = Eg(e), en = tn.indexOf(e.PARSER_MEDIA_TYPE) === -1 ? "text/html" : e.PARSER_MEDIA_TYPE, nn = en === "application/xhtml+xml" ? o1 : a1, G = iv(e, "ALLOWED_TAGS", K, { transform: nn }), q = iv(e, "ALLOWED_ATTR", ue, { transform: nn }), yt = iv(e, "ALLOWED_NAMESPACES", bt, { transform: o1 }), ft = iv(e, "ADD_URI_SAFE_ATTR", pt, {
+		e && typeof e == "object" || (e = {}), e = Eg(e), en = tn.indexOf(e.PARSER_MEDIA_TYPE) === -1 ? "text/html" : e.PARSER_MEDIA_TYPE, nn = en === "application/xhtml+xml" ? o1 : a1, W = iv(e, "ALLOWED_TAGS", G, { transform: nn }), K = iv(e, "ALLOWED_ATTR", de, { transform: nn }), yt = iv(e, "ALLOWED_NAMESPACES", bt, { transform: o1 }), ft = iv(e, "ADD_URI_SAFE_ATTR", pt, {
 			transform: nn,
 			base: pt
 		}), ut = iv(e, "ADD_DATA_URI_TAGS", dt, {
 			transform: nn,
 			base: dt
-		}), ct = iv(e, "FORBID_CONTENTS", lt, { transform: nn }), fe = iv(e, "FORBID_TAGS", m_(null), { transform: nn }), pe = iv(e, "FORBID_ATTR", m_(null), { transform: nn }), st = h1(e, "USE_PROFILES") ? e.USE_PROFILES && typeof e.USE_PROFILES == "object" ? Eg(e.USE_PROFILES) : e.USE_PROFILES : !1, he = e.ALLOW_ARIA_ATTR !== !1, ge = e.ALLOW_DATA_ATTR !== !1, _e = e.ALLOW_UNKNOWN_PROTOCOLS || !1, ve = e.ALLOW_SELF_CLOSE_IN_ATTR !== !1, ye = e.SAFE_FOR_TEMPLATES || !1, be = e.SAFE_FOR_XML !== !1, xe = e.WHOLE_DOCUMENT || !1, Ee = e.RETURN_DOM || !1, et = e.RETURN_DOM_FRAGMENT || !1, tt = e.RETURN_TRUSTED_TYPE || !1, Te = e.FORCE_BODY || !1, nt = e.SANITIZE_DOM !== !1, rt = e.SANITIZE_NAMED_PROPS || !1, it = e.KEEP_CONTENT !== !1, at = e.IN_PLACE || !1, le = i_(e.ALLOWED_URI_REGEXP) ? e.ALLOWED_URI_REGEXP : f0, _t = typeof e.NAMESPACE == "string" ? e.NAMESPACE : gt, St = av(e, "MATHML_TEXT_INTEGRATION_POINTS", xt), wt = av(e, "HTML_INTEGRATION_POINTS", Ct);
+		}), ct = iv(e, "FORBID_CONTENTS", lt, { transform: nn }), pe = iv(e, "FORBID_TAGS", m_(null), { transform: nn }), me = iv(e, "FORBID_ATTR", m_(null), { transform: nn }), st = h1(e, "USE_PROFILES") ? e.USE_PROFILES && typeof e.USE_PROFILES == "object" ? Eg(e.USE_PROFILES) : e.USE_PROFILES : !1, ge = e.ALLOW_ARIA_ATTR !== !1, _e = e.ALLOW_DATA_ATTR !== !1, ve = e.ALLOW_UNKNOWN_PROTOCOLS || !1, ye = e.ALLOW_SELF_CLOSE_IN_ATTR !== !1, be = e.SAFE_FOR_TEMPLATES || !1, xe = e.SAFE_FOR_XML !== !1, Se = e.WHOLE_DOCUMENT || !1, Ee = e.RETURN_DOM || !1, et = e.RETURN_DOM_FRAGMENT || !1, tt = e.RETURN_TRUSTED_TYPE || !1, Te = e.FORCE_BODY || !1, nt = e.SANITIZE_DOM !== !1, rt = e.SANITIZE_NAMED_PROPS || !1, it = e.KEEP_CONTENT !== !1, at = e.IN_PLACE || !1, ue = i_(e.ALLOWED_URI_REGEXP) ? e.ALLOWED_URI_REGEXP : f0, _t = typeof e.NAMESPACE == "string" ? e.NAMESPACE : gt, St = av(e, "MATHML_TEXT_INTEGRATION_POINTS", xt), wt = av(e, "HTML_INTEGRATION_POINTS", Ct);
 		let t = av(e, "CUSTOM_ELEMENT_HANDLING", Tt);
-		if (de = m_(null), h1(t, "tagNameCheck") && sn(t.tagNameCheck) && (de.tagNameCheck = t.tagNameCheck), h1(t, "attributeNameCheck") && sn(t.attributeNameCheck) && (de.attributeNameCheck = t.attributeNameCheck), h1(t, "allowCustomizedBuiltInElements") && typeof t.allowCustomizedBuiltInElements == "boolean" && (de.allowCustomizedBuiltInElements = t.allowCustomizedBuiltInElements), p_(de), ye && (ge = !1), et && (Ee = !0), st && ((h1(e, "ALLOWED_TAGS") || h1(e, "ALLOWED_ATTR")) && typeof console < "u" && typeof console.warn == "function" && console.warn("DOMPurify: USE_PROFILES overrides ALLOWED_TAGS and ALLOWED_ATTR. Do not use these options together."), G = Q({}, E1), q = m_(null), st.html === !0 && (Q(G, b1), Q(q, e0)), st.svg === !0 && (Q(G, x1), Q(q, t0), Q(q, r0)), st.svgFilters === !0 && (Q(G, S1), Q(q, t0), Q(q, r0)), st.mathMl === !0 && (Q(G, w1), Q(q, n0), Q(q, r0))), me.tagCheck = null, me.attributeCheck = null, h1(e, "ADD_TAGS") && (typeof e.ADD_TAGS == "function" ? me.tagCheck = e.ADD_TAGS : w_(e.ADD_TAGS) && (G === K && (G = e_(G)), Q(G, e.ADD_TAGS, nn))), h1(e, "ADD_ATTR") && (typeof e.ADD_ATTR == "function" ? me.attributeCheck = e.ADD_ATTR : w_(e.ADD_ATTR) && (q === ue && (q = e_(q)), Q(q, e.ADD_ATTR, nn))), h1(e, "ADD_FORBID_CONTENTS") && w_(e.ADD_FORBID_CONTENTS) && (ct === lt && (ct = e_(ct)), Q(ct, e.ADD_FORBID_CONTENTS, nn)), it && (G["#text"] = !0), xe && Q(G, [
+		if (fe = m_(null), h1(t, "tagNameCheck") && sn(t.tagNameCheck) && (fe.tagNameCheck = t.tagNameCheck), h1(t, "attributeNameCheck") && sn(t.attributeNameCheck) && (fe.attributeNameCheck = t.attributeNameCheck), h1(t, "allowCustomizedBuiltInElements") && typeof t.allowCustomizedBuiltInElements == "boolean" && (fe.allowCustomizedBuiltInElements = t.allowCustomizedBuiltInElements), p_(fe), be && (_e = !1), et && (Ee = !0), st && ((h1(e, "ALLOWED_TAGS") || h1(e, "ALLOWED_ATTR")) && typeof console < "u" && typeof console.warn == "function" && console.warn("DOMPurify: USE_PROFILES overrides ALLOWED_TAGS and ALLOWED_ATTR. Do not use these options together."), W = Q({}, E1), K = m_(null), st.html === !0 && (Q(W, b1), Q(K, e0)), st.svg === !0 && (Q(W, x1), Q(K, t0), Q(K, r0)), st.svgFilters === !0 && (Q(W, S1), Q(K, t0), Q(K, r0)), st.mathMl === !0 && (Q(W, w1), Q(K, n0), Q(K, r0))), he.tagCheck = null, he.attributeCheck = null, h1(e, "ADD_TAGS") && (typeof e.ADD_TAGS == "function" ? he.tagCheck = e.ADD_TAGS : w_(e.ADD_TAGS) && (W === G && (W = e_(W)), Q(W, e.ADD_TAGS, nn))), h1(e, "ADD_ATTR") && (typeof e.ADD_ATTR == "function" ? he.attributeCheck = e.ADD_ATTR : w_(e.ADD_ATTR) && (K === de && (K = e_(K)), Q(K, e.ADD_ATTR, nn))), h1(e, "ADD_FORBID_CONTENTS") && w_(e.ADD_FORBID_CONTENTS) && (ct === lt && (ct = e_(ct)), Q(ct, e.ADD_FORBID_CONTENTS, nn)), it && (W["#text"] = !0), Se && Q(W, [
 			"html",
 			"head",
 			"body"
-		]), G.table && (G.tbody = !0, delete fe.tbody), e.TRUSTED_TYPES_POLICY) {
+		]), W.table && (W.tbody = !0, delete pe.tbody), e.TRUSTED_TYPES_POLICY) {
 			if (typeof e.TRUSTED_TYPES_POLICY.createHTML != "function") throw y1("TRUSTED_TYPES_POLICY configuration option must provide a \"createHTML\" hook.");
 			if (typeof e.TRUSTED_TYPES_POLICY.createScriptURL != "function") throw y1("TRUSTED_TYPES_POLICY configuration option must provide a \"createScriptURL\" hook.");
 			let t = k;
@@ -22688,7 +22875,7 @@ function a_() {
 		let n = b(e);
 		if (n) for (let r = n.length - 1; r >= 0; --r) {
 			let i = n[r], a = i && i.name;
-			typeof a == "string" && !(t && q[nn(a)]) && X(e, i, a);
+			typeof a == "string" && !(t && K[nn(a)]) && X(e, i, a);
 		}
 	}, yn = function(e, t) {
 		let n = arguments.length > 2 && arguments[2] !== void 0 && arguments[2], r = [e];
@@ -22762,9 +22949,9 @@ function a_() {
 	}, rr = function(e) {
 		Y && (t1(Y, e), r1(ot, e) === void 0 && i1(ot, e, 0));
 	}, ir = function(e, t) {
-		return be ? e === "patchsrc" || e === "for" && t !== "label" && t !== "output" : !1;
+		return xe ? e === "patchsrc" || e === "for" && t !== "label" && t !== "output" : !1;
 	}, ar = function(e) {
-		be && yn(e, (e) => {
+		xe && yn(e, (e) => {
 			let t = w(e);
 			if (t === w0.processingInstruction || t === w0.comment && v1(v0, e.data)) {
 				try {
@@ -22799,12 +22986,12 @@ function a_() {
 			} catch {}
 		}
 		let a = t.body || t.documentElement;
-		return e && r && a.insertBefore(n.createTextNode(r), a.childNodes[0] || null), _t === gt ? ne.call(t, xe ? "html" : "body")[0] : xe ? t.documentElement : a;
+		return e && r && a.insertBefore(n.createTextNode(r), a.childNodes[0] || null), _t === gt ? ne.call(t, Se ? "html" : "body")[0] : Se ? t.documentElement : a;
 	}, sr = function(e) {
 		let t = arguments.length > 1 && arguments[1] !== void 0 && arguments[1], n = C ? C(e) : e.ownerDocument;
 		return B.call(n || e, e, (t ? 0 : c.SHOW_ELEMENT) | c.SHOW_COMMENT | c.SHOW_TEXT | c.SHOW_PROCESSING_INSTRUCTION | c.SHOW_CDATA_SECTION, null);
 	}, cr = function(e) {
-		return e = c1(e, ie, " "), e = c1(e, H, " "), e = c1(e, ae, " ");
+		return e = c1(e, ie, " "), e = c1(e, ae, " "), e = c1(e, oe, " ");
 	}, lr = function(e) {
 		fr(e);
 		let t = e.querySelectorAll?.call(e, "template");
@@ -22878,11 +23065,11 @@ function a_() {
 		let n = !!ev[t], r = !!T0[t];
 		return !n && !r && !E0[t] || D(e) !== gt ? !1 : n ? e.hasChildNodes() : gr(e.firstElementChild) ? !0 : r && typeof e.textContent == "string" && v1(_0, e.textContent);
 	}, yr = function(e, t, n, r) {
-		return !!(be && n === w0.element && (t !== "body" || v(e) !== r) && e.hasChildNodes() && !gr(e.firstElementChild) && v1(_0, e.textContent) && v1(_0, e.innerHTML) || be && n === w0.element && vr(e, t) || n === w0.processingInstruction || be && n === w0.comment && v1(y0, e.data));
+		return !!(xe && n === w0.element && (t !== "body" || v(e) !== r) && e.hasChildNodes() && !gr(e.firstElementChild) && v1(_0, e.textContent) && v1(_0, e.innerHTML) || xe && n === w0.element && vr(e, t) || n === w0.processingInstruction || xe && n === w0.comment && v1(y0, e.data));
 	}, br = function(e, t) {
 		return e instanceof RegExp ? v1(e, t) : e instanceof Function && !!e(t, ...[...arguments].slice(2));
 	}, xr = function(e, t, n) {
-		if (!fe[t] && ei(t) && br(de.tagNameCheck, t)) return !1;
+		if (!pe[t] && ei(t) && br(fe.tagNameCheck, t)) return !1;
 		if (it && !ct[t] && !ct[a1(t)]) {
 			let t = v(e), r = _(e);
 			if (r && t && e !== n) {
@@ -22899,26 +23086,26 @@ function a_() {
 		if (nr(e), _r(V.beforeSanitizeElements, e, null), Cr(e, n)) return !0;
 		if (pr(e)) return hn(e), !0;
 		let r = nn(T(e)), i = w(e);
-		if (G = Sr(V.uponSanitizeElement, G, K, Ce), _r(V.uponSanitizeElement, e, {
+		if (W = Sr(V.uponSanitizeElement, W, G, q), _r(V.uponSanitizeElement, e, {
 			tagName: r,
-			allowedTags: G
+			allowedTags: W
 		}), Cr(e, n)) return !0;
 		if (yr(e, r, i, n)) return hn(e), !0;
-		if ((fe[r] || !(me.tagCheck instanceof Function && me.tagCheck(r)) && !G[r]) && xr(e, r, n)) return !0;
+		if ((pe[r] || !(he.tagCheck instanceof Function && he.tagCheck(r)) && !W[r]) && xr(e, r, n)) return !0;
 		if (i === w0.element && !mn(e) || (r === "noscript" || r === "noembed" || r === "noframes") && v1(b0, e.innerHTML)) return hn(e), !0;
-		if (ye && i === w0.text) {
+		if (be && i === w0.text) {
 			let n = e.textContent, r = cr(n);
 			n !== r && (x_(t.removed, { element: e.cloneNode() }), e.textContent = r);
 		}
 		return _r(V.afterSanitizeElements, e, null), Cr(e, n);
 	}, Tr = function(e, t, r) {
-		if (pe[t] || ir(t, e) || nt && (t === "id" || t === "name") && (r in n || r in on)) return !1;
-		let i = q[t] || me.attributeCheck instanceof Function && me.attributeCheck(t, e);
-		if (ge && v1(oe, t) || he && v1(U, t)) return !0;
-		if (!i) return ei(e) && br(de.tagNameCheck, e) && br(de.attributeNameCheck, t, e) || t === "is" && de.allowCustomizedBuiltInElements && br(de.tagNameCheck, r);
+		if (me[t] || ir(t, e) || nt && (t === "id" || t === "name") && (r in n || r in on)) return !1;
+		let i = K[t] || he.attributeCheck instanceof Function && he.attributeCheck(t, e);
+		if (_e && v1(se, t) || ge && v1(H, t)) return !0;
+		if (!i) return ei(e) && br(fe.tagNameCheck, e) && br(fe.attributeNameCheck, t, e) || t === "is" && fe.allowCustomizedBuiltInElements && br(fe.tagNameCheck, r);
 		if (ft[t]) return !0;
-		let a = c1(r, se, "");
-		return v1(le, a) || (t === "src" || t === "xlink:href" || t === "href") && e !== "script" && l1(r, "data:") === 0 && ut[e] || _e && !v1(W, a) ? !0 : !r;
+		let a = c1(r, ce, "");
+		return v1(ue, a) || (t === "src" || t === "xlink:href" || t === "href") && e !== "script" && l1(r, "data:") === 0 && ut[e] || ve && !v1(U, a) ? !0 : !r;
 	}, Er = Q({}, [
 		"annotation-xml",
 		"color-profile",
@@ -22929,7 +23116,7 @@ function a_() {
 		"font-face-uri",
 		"missing-glyph"
 	]), ei = function(e) {
-		return !Er[a1(e)] && v1(ce, e);
+		return !Er[a1(e)] && v1(le, e);
 	}, ti = function(e, t, n, r) {
 		if (k && typeof d == "object" && typeof d.getAttributeType == "function" && !n) switch (d.getAttributeType(e, t)) {
 			case "TrustedHTML": return F(r);
@@ -22943,24 +23130,24 @@ function a_() {
 			return _n(t, e), !1;
 		}
 	}, ri = function(e, t) {
-		return be && v1(S0, t) ? !0 : a1(e) === "attributename" && l1(t, "href") !== -1;
+		return xe && v1(S0, t) ? !0 : a1(e) === "attributename" && l1(t, "href") !== -1;
 	}, ii = function(e, n) {
 		if (_r(V.beforeSanitizeAttributes, e, null), Cr(e, n)) return;
 		let r = O(e);
 		if (!r || pr(e)) return;
-		q = Sr(V.uponSanitizeAttribute, q, ue, we);
+		K = Sr(V.uponSanitizeAttribute, K, de, we);
 		let i = {
 			attrName: "",
 			attrValue: "",
 			keepAttr: !0,
-			allowedAttributes: q,
+			allowedAttributes: K,
 			forceKeepAttr: void 0
 		}, a = r.length, o = nn(T(e));
 		for (; a--;) {
 			let n = r[a];
 			if (!n) continue;
 			let s = n.name, c = n.namespaceURI, l = n.value, u = nn(s), d = l, f = s === "value" ? d : u1(d), p = !1;
-			i.attrName = u, i.attrValue = f, i.keepAttr = !0, i.forceKeepAttr = void 0, _r(V.uponSanitizeAttribute, e, i), f = i.attrValue, rt && (u === "id" || u === "name") && l1(f, J) !== 0 && (_n(s, e, n), f = J + f, p = !0), ri(s, f) ? _n(s, e, n) : i.forceKeepAttr || (i.keepAttr ? !ve && v1(x0, f) ? _n(s, e, n) : (ye && (f = cr(f)), Tr(o, u, f) ? (f = ti(o, u, c, f)) !== d && ni(e, s, c, f) && p && b_(t.removed) : _n(s, e, n)) : _n(s, e, n));
+			i.attrName = u, i.attrValue = f, i.keepAttr = !0, i.forceKeepAttr = void 0, _r(V.uponSanitizeAttribute, e, i), f = i.attrValue, rt && (u === "id" || u === "name") && l1(f, J) !== 0 && (_n(s, e, n), f = J + f, p = !0), ri(s, f) ? _n(s, e, n) : i.forceKeepAttr || (i.keepAttr ? !ye && v1(x0, f) ? _n(s, e, n) : (be && (f = cr(f)), Tr(o, u, f) ? (f = ti(o, u, c, f)) !== d && ni(e, s, c, f) && p && b_(t.removed) : _n(s, e, n)) : _n(s, e, n));
 		}
 		_r(V.afterSanitizeAttributes, e, null), Cr(e, n);
 	}, ai = function(e, t) {
@@ -22971,7 +23158,7 @@ function a_() {
 			let e = y(t);
 			hr(e) && (si(e), oi(e));
 		}
-		ye && fr(e), _r(V.afterSanitizeShadowDOM, e, null);
+		be && fr(e), _r(V.afterSanitizeShadowDOM, e, null);
 	}, si = function(e) {
 		let t = [{
 			node: e,
@@ -23013,14 +23200,14 @@ function a_() {
 		let n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}, i = null, a = null, o = null, s = null;
 		if ((vt = !e) && (e = "<!-->"), typeof e != "string" && !gr(e) && typeof (e = t_(e)) != "string") throw y1("dirty is not a string, aborting");
 		if (!t.isSupported) return e;
-		Se ? (G = Ce, q = we) : cn(n), an = rn, t.removed = [];
+		Ce ? (W = q, K = we) : cn(n), an = rn, t.removed = [];
 		let c = at && typeof e != "string" && gr(e), l = [], u = Y, d = ot;
 		if (c) {
 			ar(e), l = xn(e);
 			let t = T(e);
 			if (typeof t == "string") {
 				let n = nn(t);
-				if (!G[n] || fe[n]) throw En(e, l), y1("root node is forbidden and cannot be sanitized in-place");
+				if (!W[n] || pe[n]) throw En(e, l), y1("root node is forbidden and cannot be sanitized in-place");
 			}
 			if (pr(e)) throw En(e, l), y1("root node is clobbered and cannot be sanitized in-place");
 			Y = T_(), ot = n1();
@@ -23031,7 +23218,7 @@ function a_() {
 			let n = a.nodeType === w0.element && D(a) === gt;
 			n && t.body && a.nodeName === "BODY" ? (t.documentElement.replaceChild(a, t.body), i = a) : n && a.nodeName === "HTML" ? (t.replaceChild(a, t.documentElement), i = a) : i.appendChild(a), si(i);
 		} else {
-			if (!Ee && !ye && !xe && e.indexOf("<") === -1) return I(e);
+			if (!Ee && !be && !Se && e.indexOf("<") === -1) return I(e);
 			if (!(i = or(e))) return Ee ? null : tt ? A : "";
 		}
 		i && Te && hn(i.firstChild);
@@ -23048,34 +23235,34 @@ function a_() {
 		}
 		if (c) {
 			if (Tn(e, l)) throw y1("a node selected for removal could not be safely returned; refusing to sanitize in place");
-			return ye && lr(e), e;
+			return be && lr(e), e;
 		}
 		if (Ee) {
-			if (ye && lr(i), et) for (s = te.call(i.ownerDocument); i.firstChild;) s.appendChild(i.firstChild);
+			if (be && lr(i), et) for (s = te.call(i.ownerDocument); i.firstChild;) s.appendChild(i.firstChild);
 			else s = i;
-			return (q.shadowroot || q.shadowrootmode) && (s = re.call(r, s, !0)), s;
+			return (K.shadowroot || K.shadowrootmode) && (s = re.call(r, s, !0)), s;
 		}
-		ye && fr(i);
-		let m = xe ? i.outerHTML : i.innerHTML;
-		return xe && G["!doctype"] && i.ownerDocument && i.ownerDocument.doctype && i.ownerDocument.doctype.name && v1(h0, i.ownerDocument.doctype.name) && (m = "<!DOCTYPE " + i.ownerDocument.doctype.name + ">\n" + m), I(m);
+		be && fr(i);
+		let m = Se ? i.outerHTML : i.innerHTML;
+		return Se && W["!doctype"] && i.ownerDocument && i.ownerDocument.doctype && i.ownerDocument.doctype.name && v1(h0, i.ownerDocument.doctype.name) && (m = "<!DOCTYPE " + i.ownerDocument.doctype.name + ">\n" + m), I(m);
 	};
 	return t.sanitize = function(e) {
-		let n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}, r = an, i = G, a = q, o = t.removed;
+		let n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}, r = an, i = W, a = K, o = t.removed;
 		an = null;
 		try {
 			return ci(e, n);
 		} finally {
-			an = r, r && (Se || cn(r), G = i, q = a, t.removed = o);
+			an = r, r && (Ce || cn(r), W = i, K = a, t.removed = o);
 		}
 	}, t.setConfig = function() {
 		let e = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-		cn(e), Se = !0, Ce = G, we = q;
+		cn(e), Ce = !0, q = W, we = K;
 	}, t.clearConfig = function() {
-		rn = null, Se = !1, Ce = null, we = null, k = j, A = "";
+		rn = null, Ce = !1, q = null, we = null, k = j, A = "";
 	}, t.isValidAttribute = function(e, t, n) {
 		rn || cn({});
 		let r = nn(e), i = nn(t);
-		return typeof n == "string" && (ri(t, n) || !ve && v1(x0, n)) ? !1 : Tr(r, i, n);
+		return typeof n == "string" && (ri(t, n) || !ye && v1(x0, n)) ? !1 : Tr(r, i, n);
 	}, t.addHook = function(e, t) {
 		typeof t == "function" && h1(V, e) && x_(V[e], t);
 	}, t.removeHook = function(e, t) {
@@ -24034,63 +24221,63 @@ var o_, s_, c_, l_, u_, d_, f_, p_, m_, h_, g_, __, v_, y_, b_, x_, S_, C_, w_, 
 		return new i(e);
 	};
 })), E4 = /* @__PURE__ */ s((() => {
-	var e = v2(), t = sy(), n = b2(), r = cv(), i = x2(), a = fv(), o = i2(), s = T2(), c = E2(), l = t4(), u = iy(), d = xv(), f = Sv(), p = n4(), m = s4(), h = h4().set, g = b4(), _ = x4(), v = S4(), y = _4(), b = n2(), x = C4(), S = w4(), C = T4(), w = "Promise", T = S.CONSTRUCTOR, E = S.REJECTION_EVENT, D = S.SUBCLASSING, O = b.getterFor(w), k = b.set, A = x && x.prototype, j = x, M = A, N = r.TypeError, P = r.document, F = r.process, I = C.f, L = I, ee = !!(P && P.createEvent && r.dispatchEvent), R = "unhandledrejection", z = "rejectionhandled", B = 0, te = 1, ne = 2, re = 1, V = 2, ie, H, ae, oe, U = function(e) {
+	var e = v2(), t = sy(), n = b2(), r = cv(), i = x2(), a = fv(), o = i2(), s = T2(), c = E2(), l = t4(), u = iy(), d = xv(), f = Sv(), p = n4(), m = s4(), h = h4().set, g = b4(), _ = x4(), v = S4(), y = _4(), b = n2(), x = C4(), S = w4(), C = T4(), w = "Promise", T = S.CONSTRUCTOR, E = S.REJECTION_EVENT, D = S.SUBCLASSING, O = b.getterFor(w), k = b.set, A = x && x.prototype, j = x, M = A, N = r.TypeError, P = r.document, F = r.process, I = C.f, L = I, ee = !!(P && P.createEvent && r.dispatchEvent), R = "unhandledrejection", z = "rejectionhandled", B = 0, te = 1, ne = 2, re = 1, V = 2, ie, ae, oe, se, H = function(e) {
 		var t;
 		return f(e) && d(t = e.then) ? t : !1;
-	}, W = function(e, t) {
+	}, U = function(e, t) {
 		var n = t.value, r = t.state === te, i = r ? e.ok : e.fail, o = e.resolve, s = e.reject, c = e.domain, l, u, d;
 		try {
-			i ? (r || (t.rejection === V && K(t), t.rejection = re), i === !0 ? l = n : (c && c.enter(), l = i(n), c && (c.exit(), d = !0)), l === e.promise ? s(new N("Promise-chain cycle")) : (u = U(l)) ? a(u, l, o, s) : o(l)) : s(n);
+			i ? (r || (t.rejection === V && G(t), t.rejection = re), i === !0 ? l = n : (c && c.enter(), l = i(n), c && (c.exit(), d = !0)), l === e.promise ? s(new N("Promise-chain cycle")) : (u = H(l)) ? a(u, l, o, s) : o(l)) : s(n);
 		} catch (e) {
 			c && !d && c.exit(), s(e);
 		}
-	}, se = function(e, t) {
+	}, ce = function(e, t) {
 		e.notified || (e.notified = !0, g(function() {
-			for (var n = e.reactions, r; r = n.get();) W(r, e);
-			e.notified = !1, t && !e.rejection && le(e);
+			for (var n = e.reactions, r; r = n.get();) U(r, e);
+			e.notified = !1, t && !e.rejection && ue(e);
 		}));
-	}, ce = function(e, t, n) {
+	}, le = function(e, t, n) {
 		var i, a;
 		ee ? (i = P.createEvent("Event"), i.promise = t, i.reason = n, i.initEvent(e, !1, !0), r.dispatchEvent(i)) : i = {
 			promise: t,
 			reason: n
 		}, !E && (a = r["on" + e]) ? a(i) : e === R && _("Unhandled promise rejection", n);
-	}, le = function(e) {
+	}, ue = function(e) {
 		a(h, r, function() {
-			var t = e.facade, r = e.value, i = G(e), a;
+			var t = e.facade, r = e.value, i = W(e), a;
 			if (i && (a = v(function() {
-				n ? F.emit("unhandledRejection", r, t) : ce(R, t, r);
-			}), e.rejection = n || G(e) ? V : re, a.error)) throw a.value;
+				n ? F.emit("unhandledRejection", r, t) : le(R, t, r);
+			}), e.rejection = n || W(e) ? V : re, a.error)) throw a.value;
 		});
-	}, G = function(e) {
+	}, W = function(e) {
 		return e.rejection !== re && !e.parent;
-	}, K = function(e) {
+	}, G = function(e) {
 		a(h, r, function() {
 			var t = e.facade;
-			n ? F.emit("rejectionHandled", t) : ce(z, t, e.value);
+			n ? F.emit("rejectionHandled", t) : le(z, t, e.value);
 		});
-	}, q = function(e, t, n) {
+	}, K = function(e, t, n) {
 		return function(r) {
 			e(t, r, n);
 		};
-	}, ue = function(e, t, n) {
-		e.done || (e.done = !0, n && (e = n), e.value = t, e.state = ne, se(e, !0));
 	}, de = function(e, t, n) {
+		e.done || (e.done = !0, n && (e = n), e.value = t, e.state = ne, ce(e, !0));
+	}, fe = function(e, t, n) {
 		if (!e.done) {
 			e.done = !0, n && (e = n);
 			try {
 				if (e.facade === t) throw new N("Promise can't be resolved itself");
-				var r = U(t);
+				var r = H(t);
 				r ? g(function() {
 					var n = { done: !1 };
 					try {
-						a(r, t, q(de, n, e), q(ue, n, e));
+						a(r, t, K(fe, n, e), K(de, n, e));
 					} catch (t) {
-						ue(n, t, e);
+						de(n, t, e);
 					}
-				}) : (e.value = t, e.state = te, se(e, !1));
+				}) : (e.value = t, e.state = te, ce(e, !1));
 			} catch (t) {
-				ue({ done: !1 }, t, e);
+				de({ done: !1 }, t, e);
 			}
 		}
 	};
@@ -24098,9 +24285,9 @@ var o_, s_, c_, l_, u_, d_, f_, p_, m_, h_, g_, __, v_, y_, b_, x_, S_, C_, w_, 
 		p(this, M), u(e), a(ie, this);
 		var t = O(this);
 		try {
-			e(q(de, t), q(ue, t));
+			e(K(fe, t), K(de, t));
 		} catch (e) {
-			ue(t, e);
+			de(t, e);
 		}
 	}, M = j.prototype, ie = function(e) {
 		k(this, {
@@ -24116,18 +24303,18 @@ var o_, s_, c_, l_, u_, d_, f_, p_, m_, h_, g_, __, v_, y_, b_, x_, S_, C_, w_, 
 	}, ie.prototype = o(M, "then", function(e, t) {
 		var r = O(this), i = I(m(this, j));
 		return r.parent = !0, i.ok = !d(e) || e, i.fail = d(t) && t, i.domain = n ? F.domain : void 0, r.state === B ? r.reactions.add(i) : g(function() {
-			W(i, r);
+			U(i, r);
 		}), i.promise;
-	}), H = function() {
+	}), ae = function() {
 		var e = new ie(), t = O(e);
-		this.promise = e, this.resolve = q(de, t), this.reject = q(ue, t);
+		this.promise = e, this.resolve = K(fe, t), this.reject = K(de, t);
 	}, C.f = I = function(e) {
-		return e === j || e === ae ? new H(e) : L(e);
+		return e === j || e === oe ? new ae(e) : L(e);
 	}, !t && d(x) && A !== Object.prototype)) {
-		oe = A.then, D || o(A, "then", function(e, t) {
+		se = A.then, D || o(A, "then", function(e, t) {
 			var n = this;
 			return new j(function(e, t) {
-				a(oe, n, e, t);
+				a(se, n, e, t);
 			}).then(e, t);
 		}, { unsafe: !0 });
 		try {
@@ -24140,7 +24327,7 @@ var o_, s_, c_, l_, u_, d_, f_, p_, m_, h_, g_, __, v_, y_, b_, x_, S_, C_, w_, 
 		constructor: !0,
 		wrap: !0,
 		forced: T
-	}, { Promise: j }), ae = i.Promise, c(j, w, !1, !0), l(w);
+	}, { Promise: j }), oe = i.Promise, c(j, w, !1, !0), l(w);
 })), e3 = /* @__PURE__ */ s(((e, t) => {
 	t.exports = Object.create ? Object.create(null) : {};
 })), t3 = /* @__PURE__ */ s(((e, t) => {
@@ -25765,34 +25952,34 @@ function g8(e, t, n, r, i, a) {
 			I += (p.r = te) * ie, L += (p.g = ne) * ie, ee += (p.b = re) * ie, R += (p.a = V) * ie, O += te, k += ne, A += re, j += V, p = p.next;
 		}
 		g = f, _ = m;
-		for (var H = 0; H < r; H++) {
-			var ae = R * b >>> x;
-			if (o[y + 3] = ae, ae !== 0) {
-				var oe = 255 / ae;
-				o[y] = (I * b >>> x) * oe, o[y + 1] = (L * b >>> x) * oe, o[y + 2] = (ee * b >>> x) * oe;
+		for (var ae = 0; ae < r; ae++) {
+			var oe = R * b >>> x;
+			if (o[y + 3] = oe, oe !== 0) {
+				var se = 255 / oe;
+				o[y] = (I * b >>> x) * se, o[y + 1] = (L * b >>> x) * se, o[y + 2] = (ee * b >>> x) * se;
 			} else o[y] = o[y + 1] = o[y + 2] = 0;
 			I -= M, L -= N, ee -= P, R -= F, M -= g.r, N -= g.g, P -= g.b, F -= g.a;
-			var U = H + a + 1;
-			U = v + (U < c ? U : c) << 2, O += g.r = o[U], k += g.g = o[U + 1], A += g.b = o[U + 2], j += g.a = o[U + 3], I += O, L += k, ee += A, R += j, g = g.next;
-			var W = _, se = W.r, ce = W.g, le = W.b, G = W.a;
-			M += se, N += ce, P += le, F += G, O -= se, k -= ce, A -= le, j -= G, _ = _.next, y += 4;
+			var H = ae + a + 1;
+			H = v + (H < c ? H : c) << 2, O += g.r = o[H], k += g.g = o[H + 1], A += g.b = o[H + 2], j += g.a = o[H + 3], I += O, L += k, ee += A, R += j, g = g.next;
+			var U = _, ce = U.r, le = U.g, ue = U.b, W = U.a;
+			M += ce, N += le, P += ue, F += W, O -= ce, k -= le, A -= ue, j -= W, _ = _.next, y += 4;
 		}
 		v += r;
 	}
-	for (var K = 0; K < r; K++) {
-		y = K << 2;
-		var q = o[y], ue = o[y + 1], de = o[y + 2], fe = o[y + 3], pe = u * q, me = u * ue, he = u * de, ge = u * fe, _e = d * q, ve = d * ue, ye = d * de, be = d * fe;
+	for (var G = 0; G < r; G++) {
+		y = G << 2;
+		var K = o[y], de = o[y + 1], fe = o[y + 2], pe = o[y + 3], me = u * K, he = u * de, ge = u * fe, _e = u * pe, ve = d * K, ye = d * de, be = d * fe, xe = d * pe;
 		p = f;
-		for (var xe = 0; xe < u; xe++) p.r = q, p.g = ue, p.b = de, p.a = fe, p = p.next;
-		for (var Se = r, Ce = 0, we = 0, Te = 0, Ee = 0, et = 1; et <= a; et++) {
-			y = Se + K << 2;
+		for (var Se = 0; Se < u; Se++) p.r = K, p.g = de, p.b = fe, p.a = pe, p = p.next;
+		for (var Ce = r, q = 0, we = 0, Te = 0, Ee = 0, et = 1; et <= a; et++) {
+			y = Ce + G << 2;
 			var tt = u - et;
-			_e += (p.r = q = o[y]) * tt, ve += (p.g = ue = o[y + 1]) * tt, ye += (p.b = de = o[y + 2]) * tt, be += (p.a = fe = o[y + 3]) * tt, Ee += q, Ce += ue, we += de, Te += fe, p = p.next, et < l && (Se += r);
+			ve += (p.r = K = o[y]) * tt, ye += (p.g = de = o[y + 1]) * tt, be += (p.b = fe = o[y + 2]) * tt, xe += (p.a = pe = o[y + 3]) * tt, Ee += K, q += de, we += fe, Te += pe, p = p.next, et < l && (Ce += r);
 		}
-		y = K, g = f, _ = m;
+		y = G, g = f, _ = m;
 		for (var nt = 0; nt < i; nt++) {
 			var rt = y << 2;
-			o[rt + 3] = fe = be * b >>> x, fe > 0 ? (fe = 255 / fe, o[rt] = (_e * b >>> x) * fe, o[rt + 1] = (ve * b >>> x) * fe, o[rt + 2] = (ye * b >>> x) * fe) : o[rt] = o[rt + 1] = o[rt + 2] = 0, _e -= pe, ve -= me, ye -= he, be -= ge, pe -= g.r, me -= g.g, he -= g.b, ge -= g.a, rt = K + ((rt = nt + u) < l ? rt : l) * r << 2, _e += Ee += g.r = o[rt], ve += Ce += g.g = o[rt + 1], ye += we += g.b = o[rt + 2], be += Te += g.a = o[rt + 3], g = g.next, pe += q = _.r, me += ue = _.g, he += de = _.b, ge += fe = _.a, Ee -= q, Ce -= ue, we -= de, Te -= fe, _ = _.next, y += r;
+			o[rt + 3] = pe = xe * b >>> x, pe > 0 ? (pe = 255 / pe, o[rt] = (ve * b >>> x) * pe, o[rt + 1] = (ye * b >>> x) * pe, o[rt + 2] = (be * b >>> x) * pe) : o[rt] = o[rt + 1] = o[rt + 2] = 0, ve -= me, ye -= he, be -= ge, xe -= _e, me -= g.r, he -= g.g, ge -= g.b, _e -= g.a, rt = G + ((rt = nt + u) < l ? rt : l) * r << 2, ve += Ee += g.r = o[rt], ye += q += g.g = o[rt + 1], be += we += g.b = o[rt + 2], xe += Te += g.a = o[rt + 3], g = g.next, me += K = _.r, he += de = _.g, ge += fe = _.b, _e += pe = _.a, Ee -= K, q -= de, we -= fe, Te -= pe, _ = _.next, y += r;
 		}
 	}
 	return e;
@@ -29528,7 +29715,7 @@ function yC(e) {
 	i ||= "a4";
 	var v = "compat", y = "advanced", b = v;
 	function x() {
-		this.saveGraphicsState(), W(new ct(ve, 0, 0, -ve, 0, yi() * ve).toString() + " cm"), this.setFontSize(this.getFontSize() / ve), l = "n", b = y;
+		this.saveGraphicsState(), U(new ct(ye, 0, 0, -ye, 0, yi() * ye).toString() + " cm"), this.setFontSize(this.getFontSize() / ye), l = "n", b = y;
 	}
 	function S() {
 		this.restoreGraphicsState(), l = "S", b = v;
@@ -29571,7 +29758,7 @@ function yC(e) {
 		return E(e, 3);
 	}, k = p.scale = p.__private__.scale = function(e) {
 		if (isNaN(e)) throw Error("Invalid argument passed to jsPDF.scale");
-		return b === v ? e * ve : b === y ? e : void 0;
+		return b === v ? e * ye : b === y ? e : void 0;
 	}, A = function(e) {
 		return k(b === v ? yi() - e : b === y ? e : void 0);
 	};
@@ -29632,24 +29819,24 @@ function yC(e) {
 		return ("0" + parseInt(e)).slice(-2);
 	}, B = p.__private__.padd2Hex = function(e) {
 		return ("00" + (e = e.toString())).substr(e.length);
-	}, te = 0, ne = [], re = [], V = 0, ie = [], H = [], ae = !1, oe = re;
+	}, te = 0, ne = [], re = [], V = 0, ie = [], ae = [], oe = !1, se = re;
 	p.__private__.setCustomOutputDestination = function(e) {
-		ae = !0, oe = e;
+		oe = !0, se = e;
 	};
-	var U = function(e) {
-		ae || (oe = e);
+	var H = function(e) {
+		oe || (se = e);
 	};
 	p.__private__.resetCustomOutputDestination = function() {
-		ae = !1, oe = re;
+		oe = !1, se = re;
 	};
-	var W = p.__private__.out = function(e) {
-		return e = e.toString(), V += e.length + 1, oe.push(e), oe;
-	}, se = p.__private__.write = function(e) {
-		return W(arguments.length === 1 ? e.toString() : Array.prototype.join.call(arguments, " "));
-	}, ce = p.__private__.getArrayBuffer = function(e) {
+	var U = p.__private__.out = function(e) {
+		return e = e.toString(), V += e.length + 1, se.push(e), se;
+	}, ce = p.__private__.write = function(e) {
+		return U(arguments.length === 1 ? e.toString() : Array.prototype.join.call(arguments, " "));
+	}, le = p.__private__.getArrayBuffer = function(e) {
 		for (var t = e.length, n = new ArrayBuffer(t), r = new Uint8Array(n); t--;) r[t] = e.charCodeAt(t);
 		return n;
-	}, le = [
+	}, ue = [
 		[
 			"Helvetica",
 			"helvetica",
@@ -29736,22 +29923,22 @@ function yC(e) {
 		]
 	];
 	p.__private__.getStandardFonts = function() {
-		return le;
-	};
-	var G = e.fontSize || 16;
-	p.__private__.setFontSize = p.setFontSize = function(e) {
-		return G = b === y ? e / ve : e, this;
-	};
-	var K, q = p.__private__.getFontSize = p.getFontSize = function() {
-		return b === v ? G : G * ve;
-	}, ue = e.R2L || !1;
-	p.__private__.setR2L = p.setR2L = function(e) {
-		return ue = e, this;
-	}, p.__private__.getR2L = p.getR2L = function() {
 		return ue;
 	};
-	var de, fe = p.__private__.setZoomMode = function(e) {
-		if (/^(?:\d+\.\d*|\d*\.\d+|\d+)%$/.test(e)) K = e;
+	var W = e.fontSize || 16;
+	p.__private__.setFontSize = p.setFontSize = function(e) {
+		return W = b === y ? e / ye : e, this;
+	};
+	var G, K = p.__private__.getFontSize = p.getFontSize = function() {
+		return b === v ? W : W * ye;
+	}, de = e.R2L || !1;
+	p.__private__.setR2L = p.setR2L = function(e) {
+		return de = e, this;
+	}, p.__private__.getR2L = p.getR2L = function() {
+		return de;
+	};
+	var fe, pe = p.__private__.setZoomMode = function(e) {
+		if (/^(?:\d+\.\d*|\d*\.\d+|\d+)%$/.test(e)) G = e;
 		else if (isNaN(e)) {
 			if ([
 				void 0,
@@ -29761,13 +29948,13 @@ function yC(e) {
 				"fullpage",
 				"original"
 			].indexOf(e) === -1) throw Error("zoom must be Integer (e.g. 2), a percentage Value (e.g. 300%) or fullwidth, fullheight, fullpage, original. \"" + e + "\" is not recognized.");
-			K = e;
-		} else K = parseInt(e, 10);
+			G = e;
+		} else G = parseInt(e, 10);
 	};
 	p.__private__.getZoomMode = function() {
-		return K;
+		return G;
 	};
-	var pe, me = p.__private__.setPageMode = function(e) {
+	var me, he = p.__private__.setPageMode = function(e) {
 		if ([
 			void 0,
 			null,
@@ -29776,12 +29963,12 @@ function yC(e) {
 			"UseThumbs",
 			"FullScreen"
 		].indexOf(e) == -1) throw Error("Page mode must be one of UseNone, UseOutlines, UseThumbs, or FullScreen. \"" + e + "\" is not recognized.");
-		de = e;
+		fe = e;
 	};
 	p.__private__.getPageMode = function() {
-		return de;
+		return fe;
 	};
-	var he = p.__private__.setLayoutMode = function(e) {
+	var ge = p.__private__.setLayoutMode = function(e) {
 		if ([
 			void 0,
 			null,
@@ -29791,14 +29978,14 @@ function yC(e) {
 			"tworight",
 			"two"
 		].indexOf(e) == -1) throw Error("Layout mode must be one of continuous, single, twoleft, tworight. \"" + e + "\" is not recognized.");
-		pe = e;
+		me = e;
 	};
 	p.__private__.getLayoutMode = function() {
-		return pe;
+		return me;
 	}, p.__private__.setDisplayMode = p.setDisplayMode = function(e, t, n) {
-		return fe(e), he(t), me(n), this;
+		return pe(e), ge(t), he(n), this;
 	};
-	var ge = {
+	var _e = {
 		title: "",
 		subject: "",
 		author: "",
@@ -29806,18 +29993,18 @@ function yC(e) {
 		creator: ""
 	};
 	p.__private__.getDocumentProperty = function(e) {
-		if (Object.keys(ge).indexOf(e) === -1) throw Error("Invalid argument passed to jsPDF.getDocumentProperty");
-		return ge[e];
+		if (Object.keys(_e).indexOf(e) === -1) throw Error("Invalid argument passed to jsPDF.getDocumentProperty");
+		return _e[e];
 	}, p.__private__.getDocumentProperties = function() {
-		return ge;
+		return _e;
 	}, p.__private__.setDocumentProperties = p.setProperties = p.setDocumentProperties = function(e) {
-		for (var t in ge) ge.hasOwnProperty(t) && e[t] && (ge[t] = e[t]);
+		for (var t in _e) _e.hasOwnProperty(t) && e[t] && (_e[t] = e[t]);
 		return this;
 	}, p.__private__.setDocumentProperty = function(e, t) {
-		if (Object.keys(ge).indexOf(e) === -1) throw Error("Invalid arguments passed to jsPDF.setDocumentProperty");
-		return ge[e] = t;
+		if (Object.keys(_e).indexOf(e) === -1) throw Error("Invalid arguments passed to jsPDF.setDocumentProperty");
+		return _e[e] = t;
 	};
-	var _e, ve, ye, be, xe, Se = {}, Ce = {}, we = [], Te = {}, Ee = {}, et = {}, tt = {}, nt = null, rt = 0, J = [], it = new mC(p), at = e.hotfixes || [], Y = {}, ot = {}, st = [], ct = function e(t, n, r, i, a, o) {
+	var ve, ye, be, xe, Se, Ce = {}, q = {}, we = [], Te = {}, Ee = {}, et = {}, tt = {}, nt = null, rt = 0, J = [], it = new mC(p), at = e.hotfixes || [], Y = {}, ot = {}, st = [], ct = function e(t, n, r, i, a, o) {
 		if (!(this instanceof e)) return new e(t, n, r, i, a, o);
 		isNaN(t) && (t = 1), isNaN(n) && (n = 0), isNaN(r) && (r = 0), isNaN(i) && (i = 1), isNaN(a) && (a = 0), isNaN(o) && (o = 0), this._matrix = [
 			t,
@@ -29969,7 +30156,7 @@ function yC(e) {
 	}, p.beginTilingPattern = function(e) {
 		T("beginTilingPattern()"), di(e.boundingBox[0], e.boundingBox[1], e.boundingBox[2] - e.boundingBox[0], e.boundingBox[3] - e.boundingBox[1], e.matrix);
 	}, p.endTilingPattern = function(e, t) {
-		T("endTilingPattern()"), t.stream = H[R].join("\n"), dt(e, t), it.publish("endTilingPattern", t), st.pop().restore();
+		T("endTilingPattern()"), t.stream = ae[R].join("\n"), dt(e, t), it.publish("endTilingPattern", t), st.pop().restore();
 	};
 	var ft, pt = p.__private__.newObject = function() {
 		var e = mt();
@@ -29979,7 +30166,7 @@ function yC(e) {
 			return V;
 		}, te;
 	}, ht = function(e, t) {
-		return t = typeof t == "boolean" && t, ne[e] = V, t && W(e + " 0 obj"), e;
+		return t = typeof t == "boolean" && t, ne[e] = V, t && U(e + " 0 obj"), e;
 	}, gt = p.__private__.newAdditionalObject = function() {
 		var e = {
 			objId: mt(),
@@ -30106,29 +30293,29 @@ function yC(e) {
 				}
 			}
 		}
-		W("<<");
-		for (var h = 0; h < l.length; h++) W("/" + l[h].key + " " + l[h].value);
-		W(">>"), c.data.length !== 0 && (W("stream"), W(s(c.data)), W("endstream"));
+		U("<<");
+		for (var h = 0; h < l.length; h++) U("/" + l[h].key + " " + l[h].value);
+		U(">>"), c.data.length !== 0 && (U("stream"), U(s(c.data)), U("endstream"));
 	}, Ct = p.__private__.putPage = function(e) {
 		var t = e.number, n = e.data, r = e.objId, i = e.contentsObjId;
-		ht(r, !0), W("<</Type /Page"), W("/Parent " + e.rootDictionaryObjId + " 0 R"), W("/Resources " + e.resourceDictionaryObjId + " 0 R"), W("/MediaBox [" + parseFloat(w(e.mediaBox.bottomLeftX)) + " " + parseFloat(w(e.mediaBox.bottomLeftY)) + " " + w(e.mediaBox.topRightX) + " " + w(e.mediaBox.topRightY) + "]"), e.cropBox !== null && W("/CropBox [" + w(e.cropBox.bottomLeftX) + " " + w(e.cropBox.bottomLeftY) + " " + w(e.cropBox.topRightX) + " " + w(e.cropBox.topRightY) + "]"), e.bleedBox !== null && W("/BleedBox [" + w(e.bleedBox.bottomLeftX) + " " + w(e.bleedBox.bottomLeftY) + " " + w(e.bleedBox.topRightX) + " " + w(e.bleedBox.topRightY) + "]"), e.trimBox !== null && W("/TrimBox [" + w(e.trimBox.bottomLeftX) + " " + w(e.trimBox.bottomLeftY) + " " + w(e.trimBox.topRightX) + " " + w(e.trimBox.topRightY) + "]"), e.artBox !== null && W("/ArtBox [" + w(e.artBox.bottomLeftX) + " " + w(e.artBox.bottomLeftY) + " " + w(e.artBox.topRightX) + " " + w(e.artBox.topRightY) + "]"), typeof e.userUnit == "number" && e.userUnit !== 1 && W("/UserUnit " + e.userUnit), it.publish("putPage", {
+		ht(r, !0), U("<</Type /Page"), U("/Parent " + e.rootDictionaryObjId + " 0 R"), U("/Resources " + e.resourceDictionaryObjId + " 0 R"), U("/MediaBox [" + parseFloat(w(e.mediaBox.bottomLeftX)) + " " + parseFloat(w(e.mediaBox.bottomLeftY)) + " " + w(e.mediaBox.topRightX) + " " + w(e.mediaBox.topRightY) + "]"), e.cropBox !== null && U("/CropBox [" + w(e.cropBox.bottomLeftX) + " " + w(e.cropBox.bottomLeftY) + " " + w(e.cropBox.topRightX) + " " + w(e.cropBox.topRightY) + "]"), e.bleedBox !== null && U("/BleedBox [" + w(e.bleedBox.bottomLeftX) + " " + w(e.bleedBox.bottomLeftY) + " " + w(e.bleedBox.topRightX) + " " + w(e.bleedBox.topRightY) + "]"), e.trimBox !== null && U("/TrimBox [" + w(e.trimBox.bottomLeftX) + " " + w(e.trimBox.bottomLeftY) + " " + w(e.trimBox.topRightX) + " " + w(e.trimBox.topRightY) + "]"), e.artBox !== null && U("/ArtBox [" + w(e.artBox.bottomLeftX) + " " + w(e.artBox.bottomLeftY) + " " + w(e.artBox.topRightX) + " " + w(e.artBox.topRightY) + "]"), typeof e.userUnit == "number" && e.userUnit !== 1 && U("/UserUnit " + e.userUnit), it.publish("putPage", {
 			objId: r,
 			pageContext: J[t],
 			pageNumber: t,
 			page: n
-		}), W("/Contents " + i + " 0 R"), W(">>"), W("endobj");
+		}), U("/Contents " + i + " 0 R"), U(">>"), U("endobj");
 		var a = n.join("\n");
 		return b === y && (a += "\nQ"), ht(i, !0), St({
 			data: a,
 			filters: xt(),
 			objectId: i
-		}), W("endobj"), r;
+		}), U("endobj"), r;
 	}, wt = p.__private__.putPages = function() {
 		var e, t, n = [];
 		for (e = 1; e <= rt; e++) J[e].objId = mt(), J[e].contentsObjId = mt();
 		for (e = 1; e <= rt; e++) n.push(Ct({
 			number: e,
-			data: H[e],
+			data: ae[e],
 			objId: J[e].objId,
 			contentsObjId: J[e].contentsObjId,
 			mediaBox: J[e].mediaBox,
@@ -30140,17 +30327,17 @@ function yC(e) {
 			rootDictionaryObjId: _t,
 			resourceDictionaryObjId: vt
 		}));
-		ht(_t, !0), W("<</Type /Pages");
+		ht(_t, !0), U("<</Type /Pages");
 		var r = "/Kids [";
 		for (t = 0; t < rt; t++) r += n[t] + " 0 R ";
-		W(r + "]"), W("/Count " + rt), W(">>"), W("endobj"), it.publish("postPutPages");
+		U(r + "]"), U("/Count " + rt), U(">>"), U("endobj"), it.publish("postPutPages");
 	}, Tt = function(e) {
 		it.publish("putFont", {
 			font: e,
-			out: W,
+			out: U,
 			newObject: pt,
 			putStream: St
-		}), !0 !== e.isAlreadyPutted && (e.objectNumber = pt(), W("<<"), W("/Type /Font"), W("/BaseFont /" + pC(e.postScriptName)), W("/Subtype /Type1"), typeof e.encoding == "string" && W("/Encoding /" + e.encoding), W("/FirstChar 32"), W("/LastChar 255"), W(">>"), W("endobj"));
+		}), !0 !== e.isAlreadyPutted && (e.objectNumber = pt(), U("<<"), U("/Type /Font"), U("/BaseFont /" + pC(e.postScriptName)), U("/Subtype /Type1"), typeof e.encoding == "string" && U("/Encoding /" + e.encoding), U("/FirstChar 32"), U("/LastChar 255"), U(">>"), U("endobj"));
 	}, Et = function(e) {
 		e.objectNumber = pt();
 		var t = [];
@@ -30175,7 +30362,7 @@ function yC(e) {
 			data: e.pages[1].join("\n"),
 			additionalKeyValues: t,
 			objectId: e.objectNumber
-		}), W("endobj");
+		}), U("endobj");
 	}, en = function(e, t) {
 		t ||= 21;
 		var n = pt(), r = function(e, t) {
@@ -30225,9 +30412,9 @@ function yC(e) {
 			additionalKeyValues: i,
 			alreadyAppliedFilters: ["/ASCIIHexDecode"],
 			objectId: n
-		}), W("endobj"), e.objectNumber = pt(), W("<< /ShadingType " + e.type), W("/ColorSpace /DeviceRGB");
+		}), U("endobj"), e.objectNumber = pt(), U("<< /ShadingType " + e.type), U("/ColorSpace /DeviceRGB");
 		var a = "/Coords [" + w(parseFloat(e.coords[0])) + " " + w(parseFloat(e.coords[1])) + " ";
-		e.type === 2 ? a += w(parseFloat(e.coords[2])) + " " + w(parseFloat(e.coords[3])) : a += w(parseFloat(e.coords[2])) + " " + w(parseFloat(e.coords[3])) + " " + w(parseFloat(e.coords[4])) + " " + w(parseFloat(e.coords[5])), W(a += "]"), e.matrix && W("/Matrix [" + e.matrix.toString() + "]"), W("/Function " + n + " 0 R"), W("/Extend [true true]"), W(">>"), W("endobj");
+		e.type === 2 ? a += w(parseFloat(e.coords[2])) + " " + w(parseFloat(e.coords[3])) : a += w(parseFloat(e.coords[2])) + " " + w(parseFloat(e.coords[3])) + " " + w(parseFloat(e.coords[4])) + " " + w(parseFloat(e.coords[5])), U(a += "]"), e.matrix && U("/Matrix [" + e.matrix.toString() + "]"), U("/Function " + n + " 0 R"), U("/Extend [true true]"), U(">>"), U("endobj");
 	}, tn = function(e, t) {
 		var n = mt(), r = pt();
 		t.push({
@@ -30266,43 +30453,43 @@ function yC(e) {
 			data: e.stream,
 			additionalKeyValues: i,
 			objectId: e.objectNumber
-		}), W("endobj");
+		}), U("endobj");
 	}, nn = function(e) {
-		for (var t in e.objectNumber = pt(), W("<<"), e) switch (t) {
+		for (var t in e.objectNumber = pt(), U("<<"), e) switch (t) {
 			case "opacity":
-				W("/ca " + D(e[t]));
+				U("/ca " + D(e[t]));
 				break;
-			case "stroke-opacity": W("/CA " + D(e[t]));
+			case "stroke-opacity": U("/CA " + D(e[t]));
 		}
-		W(">>"), W("endobj");
+		U(">>"), U("endobj");
 	}, rn = function(e) {
-		ht(e.resourcesOid, !0), W("<<"), W("/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]"), function() {
-			for (var e in W("/Font <<"), Se) Se.hasOwnProperty(e) && (!1 === d || !0 === d && f.hasOwnProperty(e)) && W("/" + e + " " + Se[e].objectNumber + " 0 R");
-			W(">>");
+		ht(e.resourcesOid, !0), U("<<"), U("/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]"), function() {
+			for (var e in U("/Font <<"), Ce) Ce.hasOwnProperty(e) && (!1 === d || !0 === d && f.hasOwnProperty(e)) && U("/" + e + " " + Ce[e].objectNumber + " 0 R");
+			U(">>");
 		}(), function() {
 			if (Object.keys(Te).length > 0) {
-				for (var e in W("/Shading <<"), Te) Te.hasOwnProperty(e) && Te[e] instanceof _C && Te[e].objectNumber >= 0 && W("/" + e + " " + Te[e].objectNumber + " 0 R");
-				it.publish("putShadingPatternDict"), W(">>");
+				for (var e in U("/Shading <<"), Te) Te.hasOwnProperty(e) && Te[e] instanceof _C && Te[e].objectNumber >= 0 && U("/" + e + " " + Te[e].objectNumber + " 0 R");
+				it.publish("putShadingPatternDict"), U(">>");
 			}
 		}(), function(e) {
 			if (Object.keys(Te).length > 0) {
-				for (var t in W("/Pattern <<"), Te) Te.hasOwnProperty(t) && Te[t] instanceof p.TilingPattern && Te[t].objectNumber >= 0 && Te[t].objectNumber < e && W("/" + t + " " + Te[t].objectNumber + " 0 R");
-				it.publish("putTilingPatternDict"), W(">>");
+				for (var t in U("/Pattern <<"), Te) Te.hasOwnProperty(t) && Te[t] instanceof p.TilingPattern && Te[t].objectNumber >= 0 && Te[t].objectNumber < e && U("/" + t + " " + Te[t].objectNumber + " 0 R");
+				it.publish("putTilingPatternDict"), U(">>");
 			}
 		}(e.objectOid), function() {
 			if (Object.keys(et).length > 0) {
-				for (var e in W("/ExtGState <<"), et) et.hasOwnProperty(e) && et[e].objectNumber >= 0 && W("/" + e + " " + et[e].objectNumber + " 0 R");
-				it.publish("putGStateDict"), W(">>");
+				for (var e in U("/ExtGState <<"), et) et.hasOwnProperty(e) && et[e].objectNumber >= 0 && U("/" + e + " " + et[e].objectNumber + " 0 R");
+				it.publish("putGStateDict"), U(">>");
 			}
 		}(), function() {
-			for (var e in W("/XObject <<"), Y) Y.hasOwnProperty(e) && Y[e].objectNumber >= 0 && W("/" + e + " " + Y[e].objectNumber + " 0 R");
-			it.publish("putXobjectDict"), W(">>");
-		}(), W(">>"), W("endobj");
+			for (var e in U("/XObject <<"), Y) Y.hasOwnProperty(e) && Y[e].objectNumber >= 0 && U("/" + e + " " + Y[e].objectNumber + " 0 R");
+			it.publish("putXobjectDict"), U(">>");
+		}(), U(">>"), U("endobj");
 	}, an = function(e) {
-		Ce[e.fontName] = Ce[e.fontName] || {}, Ce[e.fontName][e.fontStyle] = e.id;
+		q[e.fontName] = q[e.fontName] || {}, q[e.fontName][e.fontStyle] = e.id;
 	}, on = function(e, t, n, r, i) {
 		var a = {
-			id: "F" + (Object.keys(Se).length + 1).toString(10),
+			id: "F" + (Object.keys(Ce).length + 1).toString(10),
 			postScriptName: e,
 			fontName: t,
 			fontStyle: n,
@@ -30313,11 +30500,11 @@ function yC(e) {
 		return it.publish("addFont", {
 			font: a,
 			instance: this
-		}), Se[a.id] = a, an(a), a.id;
+		}), Ce[a.id] = a, an(a), a.id;
 	}, sn = p.__private__.pdfEscape = p.pdfEscape = function(e, t) {
 		return function(e, t) {
 			var n, r, i = (t ||= {}).sourceEncoding || "Unicode", a, o = t.outputEncoding, s, c, l, u;
-			if ((t.autoencode || o) && Se[_e].metadata && Se[_e].metadata[i] && Se[_e].metadata[i].encoding && (a = Se[_e].metadata[i].encoding, !o && Se[_e].encoding && (o = Se[_e].encoding), !o && a.codePages && (o = a.codePages[0]), typeof o == "string" && (o = a[o]), o)) {
+			if ((t.autoencode || o) && Ce[ve].metadata && Ce[ve].metadata[i] && Ce[ve].metadata[i].encoding && (a = Ce[ve].metadata[i].encoding, !o && Ce[ve].encoding && (o = Ce[ve].encoding), !o && a.codePages && (o = a.codePages[0]), typeof o == "string" && (o = a[o]), o)) {
 				for (c = !1, s = [], n = 0, r = e.length; n < r; n++) (l = o[e.charCodeAt(n)]) ? s.push(String.fromCharCode(l)) : s.push(e[n]), s[n].charCodeAt(0) >> 8 && (c = !0);
 				e = s.join("");
 			}
@@ -30330,7 +30517,7 @@ function yC(e) {
 			return String.fromCharCode.apply(void 0, s);
 		}(e, t).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 	}, cn = p.__private__.beginPage = function(e) {
-		H[++rt] = [], J[rt] = {
+		ae[++rt] = [], J[rt] = {
 			objId: 0,
 			contentsObjId: 0,
 			userUnit: Number(s),
@@ -30344,83 +30531,83 @@ function yC(e) {
 				topRightX: Number(e[0]),
 				topRightY: Number(e[1])
 			}
-		}, dn(rt), U(H[R]);
+		}, dn(rt), H(ae[R]);
 	}, ln = function(e, t) {
 		var r, a, o;
-		switch (n = t || n, typeof e == "string" && (r = _(e.toLowerCase()), Array.isArray(r) && (a = r[0], o = r[1])), Array.isArray(e) && (a = e[0] * ve, o = e[1] * ve), isNaN(a) && (a = i[0], o = i[1]), (a > 14400 || o > 14400) && (hS.warn("A page in a PDF can not be wider or taller than 14400 userUnit. jsPDF limits the width/height to 14400"), a = Math.min(14400, a), o = Math.min(14400, o)), i = [a, o], n.substr(0, 1)) {
+		switch (n = t || n, typeof e == "string" && (r = _(e.toLowerCase()), Array.isArray(r) && (a = r[0], o = r[1])), Array.isArray(e) && (a = e[0] * ye, o = e[1] * ye), isNaN(a) && (a = i[0], o = i[1]), (a > 14400 || o > 14400) && (hS.warn("A page in a PDF can not be wider or taller than 14400 userUnit. jsPDF limits the width/height to 14400"), a = Math.min(14400, a), o = Math.min(14400, o)), i = [a, o], n.substr(0, 1)) {
 			case "l":
 				o > a && (i = [o, a]);
 				break;
 			case "p": a > o && (i = [o, a]);
 		}
-		cn(i), _r(hr), W(Er), ai !== 0 && W(ai + " J"), oi !== 0 && W(oi + " j"), it.publish("addPage", { pageNumber: rt });
+		cn(i), _r(hr), U(Er), ai !== 0 && U(ai + " J"), oi !== 0 && U(oi + " j"), it.publish("addPage", { pageNumber: rt });
 	}, un = function(e) {
-		e > 0 && e <= rt && (H.splice(e, 1), J.splice(e, 1), rt--, R > rt && (R = rt), this.setPage(R));
+		e > 0 && e <= rt && (ae.splice(e, 1), J.splice(e, 1), rt--, R > rt && (R = rt), this.setPage(R));
 	}, dn = function(e) {
 		e > 0 && e <= rt && (R = e);
 	}, fn = p.__private__.getNumberOfPages = p.getNumberOfPages = function() {
-		return H.length - 1;
+		return ae.length - 1;
 	}, pn = function(e, t, n) {
 		var r, i = void 0;
-		return n ||= {}, e = e === void 0 ? Se[_e].fontName : e, t = t === void 0 ? Se[_e].fontStyle : t, r = e.toLowerCase(), Ce[r] !== void 0 && Ce[r][t] !== void 0 ? i = Ce[r][t] : Ce[e] !== void 0 && Ce[e][t] !== void 0 ? i = Ce[e][t] : !1 === n.disableWarning && hS.warn("Unable to look up font label for font '" + e + "', '" + t + "'. Refer to getFontList() for available fonts."), i || n.noFallback || ((i = Ce.times[t]) ?? (i = Ce.times.normal)), i;
+		return n ||= {}, e = e === void 0 ? Ce[ve].fontName : e, t = t === void 0 ? Ce[ve].fontStyle : t, r = e.toLowerCase(), q[r] !== void 0 && q[r][t] !== void 0 ? i = q[r][t] : q[e] !== void 0 && q[e][t] !== void 0 ? i = q[e][t] : !1 === n.disableWarning && hS.warn("Unable to look up font label for font '" + e + "', '" + t + "'. Refer to getFontList() for available fonts."), i || n.noFallback || ((i = q.times[t]) ?? (i = q.times.normal)), i;
 	}, mn = p.__private__.putInfo = function() {
 		var e = pt(), t = function(e) {
 			return e;
 		};
-		for (var n in u !== null && (t = wn.encryptor(e, 0)), W("<<"), W("/Producer (" + sn(t("jsPDF " + yC.version)) + ")"), ge) ge.hasOwnProperty(n) && ge[n] && W("/" + n.substr(0, 1).toUpperCase() + n.substr(1) + " (" + sn(t(ge[n])) + ")");
-		W("/CreationDate (" + sn(t(j)) + ")"), W(">>"), W("endobj");
+		for (var n in u !== null && (t = wn.encryptor(e, 0)), U("<<"), U("/Producer (" + sn(t("jsPDF " + yC.version)) + ")"), _e) _e.hasOwnProperty(n) && _e[n] && U("/" + n.substr(0, 1).toUpperCase() + n.substr(1) + " (" + sn(t(_e[n])) + ")");
+		U("/CreationDate (" + sn(t(j)) + ")"), U(">>"), U("endobj");
 	}, hn = p.__private__.putCatalog = function(e) {
 		var t = (e ||= {}).rootDictionaryObjId || _t;
-		switch (pt(), W("<<"), W("/Type /Catalog"), W("/Pages " + t + " 0 R"), K ||= "fullwidth") {
+		switch (pt(), U("<<"), U("/Type /Catalog"), U("/Pages " + t + " 0 R"), G ||= "fullwidth") {
 			case "fullwidth":
-				W("/OpenAction [3 0 R /FitH null]");
+				U("/OpenAction [3 0 R /FitH null]");
 				break;
 			case "fullheight":
-				W("/OpenAction [3 0 R /FitV null]");
+				U("/OpenAction [3 0 R /FitV null]");
 				break;
 			case "fullpage":
-				W("/OpenAction [3 0 R /Fit]");
+				U("/OpenAction [3 0 R /Fit]");
 				break;
 			case "original":
-				W("/OpenAction [3 0 R /XYZ null null 1]");
+				U("/OpenAction [3 0 R /XYZ null null 1]");
 				break;
 			default:
-				var n = "" + K;
-				n.substr(n.length - 1) === "%" && (K = parseInt(K) / 100), typeof K == "number" && W("/OpenAction [3 0 R /XYZ null null " + D(K) + "]");
+				var n = "" + G;
+				n.substr(n.length - 1) === "%" && (G = parseInt(G) / 100), typeof G == "number" && U("/OpenAction [3 0 R /XYZ null null " + D(G) + "]");
 		}
-		switch (pe ||= "continuous") {
+		switch (me ||= "continuous") {
 			case "continuous":
-				W("/PageLayout /OneColumn");
+				U("/PageLayout /OneColumn");
 				break;
 			case "single":
-				W("/PageLayout /SinglePage");
+				U("/PageLayout /SinglePage");
 				break;
 			case "two":
 			case "twoleft":
-				W("/PageLayout /TwoColumnLeft");
+				U("/PageLayout /TwoColumnLeft");
 				break;
-			case "tworight": W("/PageLayout /TwoColumnRight");
+			case "tworight": U("/PageLayout /TwoColumnRight");
 		}
-		de && W("/PageMode /" + de), it.publish("putCatalog"), W(">>"), W("endobj");
+		fe && U("/PageMode /" + fe), it.publish("putCatalog"), U(">>"), U("endobj");
 	}, X = p.__private__.putTrailer = function() {
-		W("trailer"), W("<<"), W("/Size " + (te + 1)), W("/Root " + te + " 0 R"), W("/Info " + (te - 1) + " 0 R"), u !== null && W("/Encrypt " + wn.oid + " 0 R"), W("/ID [ <" + M + "> <" + M + "> ]"), W(">>");
+		U("trailer"), U("<<"), U("/Size " + (te + 1)), U("/Root " + te + " 0 R"), U("/Info " + (te - 1) + " 0 R"), u !== null && U("/Encrypt " + wn.oid + " 0 R"), U("/ID [ <" + M + "> <" + M + "> ]"), U(">>");
 	}, gn = p.__private__.putHeader = function() {
-		W("%PDF-" + m), W("%ºß¬à");
+		U("%PDF-" + m), U("%ºß¬à");
 	}, _n = p.__private__.putXRef = function() {
 		var e = "0000000000";
-		W("xref"), W("0 " + (te + 1)), W("0000000000 65535 f ");
-		for (var t = 1; t <= te; t++) typeof ne[t] == "function" ? W((e + ne[t]()).slice(-10) + " 00000 n ") : ne[t] === void 0 ? W("0000000000 00000 n ") : W((e + ne[t]).slice(-10) + " 00000 n ");
+		U("xref"), U("0 " + (te + 1)), U("0000000000 65535 f ");
+		for (var t = 1; t <= te; t++) typeof ne[t] == "function" ? U((e + ne[t]()).slice(-10) + " 00000 n ") : ne[t] === void 0 ? U("0000000000 00000 n ") : U((e + ne[t]).slice(-10) + " 00000 n ");
 	}, vn = p.__private__.buildDocument = function() {
 		var e;
-		V = te = 0, re = [], ne = [], ie = [], _t = mt(), vt = mt(), U(re), it.publish("buildDocument"), gn(), wt(), function() {
+		V = te = 0, re = [], ne = [], ie = [], _t = mt(), vt = mt(), H(re), it.publish("buildDocument"), gn(), wt(), function() {
 			it.publish("putAdditionalObjects");
 			for (var e = 0; e < ie.length; e++) {
 				var t = ie[e];
-				ht(t.objId, !0), W(t.content), W("endobj");
+				ht(t.objId, !0), U(t.content), U("endobj");
 			}
 			it.publish("postPutAdditionalObjects");
 		}(), e = [], function() {
-			for (var e in Se) Se.hasOwnProperty(e) && (!1 === d || !0 === d && f.hasOwnProperty(e)) && Tt(Se[e]);
+			for (var e in Ce) Ce.hasOwnProperty(e) && (!1 === d || !0 === d && f.hasOwnProperty(e)) && Tt(Ce[e]);
 		}(), function() {
 			for (var e in et) et.hasOwnProperty(e) && nn(et[e]);
 		}(), function() {
@@ -30430,11 +30617,11 @@ function yC(e) {
 		}(e), it.publish("putResources"), e.forEach(rn), rn({
 			resourcesOid: vt,
 			objectOid: 2 ** 53 - 1
-		}), it.publish("postPutResources"), u !== null && (wn.oid = pt(), W("<<"), W("/Filter /Standard"), W("/V " + wn.v), W("/R " + wn.r), W("/U <" + wn.toHexString(wn.U) + ">"), W("/O <" + wn.toHexString(wn.O) + ">"), W("/P " + wn.P), W(">>"), W("endobj")), mn(), hn();
+		}), it.publish("postPutResources"), u !== null && (wn.oid = pt(), U("<<"), U("/Filter /Standard"), U("/V " + wn.v), U("/R " + wn.r), U("/U <" + wn.toHexString(wn.U) + ">"), U("/O <" + wn.toHexString(wn.O) + ">"), U("/P " + wn.P), U(">>"), U("endobj")), mn(), hn();
 		var t = V;
-		return _n(), X(), W("startxref"), W("" + t), W("%%EOF"), U(H[R]), re.join("\n");
+		return _n(), X(), U("startxref"), U("" + t), U("%%EOF"), H(ae[R]), re.join("\n");
 	}, yn = p.__private__.getBlob = function(e) {
-		return new Blob([ce(e)], { type: "application/pdf" });
+		return new Blob([le(e)], { type: "application/pdf" });
 	}, bn = function(e) {
 		for (; e.firstChild;) e.removeChild(e.firstChild);
 	}, xn = function(e) {
@@ -30449,7 +30636,7 @@ function yC(e) {
 			case "save":
 				p.save(t.filename);
 				break;
-			case "arraybuffer": return ce(vn());
+			case "arraybuffer": return le(vn());
 			case "blob": return yn(vn());
 			case "bloburi":
 			case "bloburl":
@@ -30519,30 +30706,30 @@ function yC(e) {
 	};
 	switch (r) {
 		case "pt":
-			ve = 1;
+			ye = 1;
 			break;
 		case "mm":
-			ve = 72 / 25.4;
+			ye = 72 / 25.4;
 			break;
 		case "cm":
-			ve = 72 / 2.54;
+			ye = 72 / 2.54;
 			break;
 		case "in":
-			ve = 72;
+			ye = 72;
 			break;
 		case "px":
-			ve = Cn("px_scaling") == 1 ? .75 : 96 / 72;
+			ye = Cn("px_scaling") == 1 ? .75 : 96 / 72;
 			break;
 		case "pc":
 		case "em":
-			ve = 12;
+			ye = 12;
 			break;
 		case "ex":
-			ve = 6;
+			ye = 6;
 			break;
 		default:
 			if (typeof r != "number") throw Error("Invalid unit: " + r);
-			ve = r;
+			ye = r;
 	}
 	var wn = null;
 	L(), P();
@@ -30567,19 +30754,19 @@ function yC(e) {
 	p.addPage = function() {
 		return ln.apply(this, arguments), this;
 	}, p.setPage = function() {
-		return dn.apply(this, arguments), U.call(this, H[R]), this;
+		return dn.apply(this, arguments), H.call(this, ae[R]), this;
 	}, p.insertPage = function(e) {
 		return this.addPage(), this.movePage(R, e), this;
 	}, p.movePage = function(e, t) {
 		var n, r;
 		if (e > t) {
-			n = H[e], r = J[e];
-			for (var i = e; i > t; i--) H[i] = H[i - 1], J[i] = J[i - 1];
-			H[t] = n, J[t] = r, this.setPage(t);
+			n = ae[e], r = J[e];
+			for (var i = e; i > t; i--) ae[i] = ae[i - 1], J[i] = J[i - 1];
+			ae[t] = n, J[t] = r, this.setPage(t);
 		} else if (e < t) {
-			n = H[e], r = J[e];
-			for (var a = e; a < t; a++) H[a] = H[a + 1], J[a] = J[a + 1];
-			H[t] = n, J[t] = r, this.setPage(t);
+			n = ae[e], r = J[e];
+			for (var a = e; a < t; a++) ae[a] = ae[a + 1], J[a] = J[a + 1];
+			ae[t] = n, J[t] = r, this.setPage(t);
 		}
 		return this;
 	}, p.deletePage = function() {
@@ -30628,7 +30815,7 @@ function yC(e) {
 		}
 		if (!1 === D) throw Error("Type of text must be string or Array. \"" + e + "\" is not recognized.");
 		typeof e == "string" && (e = e.match(/[\r?\n]/) ? e.split(/\r\n|\r|\n/g) : [e]);
-		var N = G / h.internal.scaleFactor, P = N * (x - 1);
+		var N = W / h.internal.scaleFactor, P = N * (x - 1);
 		switch (r.baseline) {
 			case "bottom":
 				n -= P;
@@ -30650,9 +30837,9 @@ function yC(e) {
 			options: r,
 			mutex: {
 				pdfEscape: sn,
-				activeFontKey: _e,
-				fonts: Se,
-				activeFontSize: G
+				activeFontKey: ve,
+				fonts: Ce,
+				activeFontSize: W
 			}
 		}, it.publish("preProcessText", a), e = a.text, s = (r = a.options).angle, m instanceof ct == 0 && s && typeof s == "number") {
 			s *= Math.PI / 180, r.rotationDirection === 0 && (s = -s), b === y && (s = -s);
@@ -30697,7 +30884,7 @@ function yC(e) {
 		}
 		var z = R.usedRenderingMode === void 0 ? -1 : R.usedRenderingMode;
 		L === -1 ? z !== -1 && (v += "0 Tr\n") : v += L + " Tr\n", L !== -1 && (R.usedRenderingMode = L), c = r.align || "left";
-		var B, te = G * x, ne = h.internal.pageSize.getWidth(), re = Se[_e];
+		var B, te = W * x, ne = h.internal.pageSize.getWidth(), re = Ce[ve];
 		l = r.charSpace || ri, u = r.maxWidth || 0, d = Object.assign({
 			autoencode: !0,
 			noBOM: !0
@@ -30706,76 +30893,76 @@ function yC(e) {
 			return h.getStringUnitWidth(e, {
 				font: re,
 				charSpace: l,
-				fontSize: G,
+				fontSize: W,
 				doKerning: !1
-			}) * G / S;
+			}) * W / S;
 		};
 		if (Object.prototype.toString.call(e) === "[object Array]") {
-			var H;
+			var ae;
 			o = C(e), c !== "left" && (B = o.map(ie));
-			var ae, oe = 0;
+			var oe, se = 0;
 			if (c === "right") {
 				t -= B[0], e = [], M = o.length;
-				for (var U = 0; U < M; U++) U === 0 ? (ae = Sr(t), H = Cr(n)) : (ae = k(oe - B[U]), H = -te), e.push([
-					o[U],
-					ae,
-					H
-				]), oe = B[U];
+				for (var H = 0; H < M; H++) H === 0 ? (oe = Sr(t), ae = Cr(n)) : (oe = k(se - B[H]), ae = -te), e.push([
+					o[H],
+					oe,
+					ae
+				]), se = B[H];
 			} else if (c === "center") {
 				t -= B[0] / 2, e = [], M = o.length;
-				for (var se = 0; se < M; se++) se === 0 ? (ae = Sr(t), H = Cr(n)) : (ae = k((oe - B[se]) / 2), H = -te), e.push([
-					o[se],
-					ae,
-					H
-				]), oe = B[se];
+				for (var ce = 0; ce < M; ce++) ce === 0 ? (oe = Sr(t), ae = Cr(n)) : (oe = k((se - B[ce]) / 2), ae = -te), e.push([
+					o[ce],
+					oe,
+					ae
+				]), se = B[ce];
 			} else if (c === "left") {
 				e = [], M = o.length;
-				for (var ce = 0; ce < M; ce++) e.push(o[ce]);
+				for (var le = 0; le < M; le++) e.push(o[le]);
 			} else if (c === "justify" && re.encoding === "Identity-H") {
 				e = [], M = o.length, u = u === 0 ? ne : u;
-				for (var le = 0, K = 0; K < M; K++) if (H = K === 0 ? Cr(n) : -te, ae = K === 0 ? Sr(t) : le, K < M - 1) {
-					var q = k((u - B[K]) / (o[K].split(" ").length - 1)), de = o[K].split(" ");
+				for (var ue = 0, G = 0; G < M; G++) if (ae = G === 0 ? Cr(n) : -te, oe = G === 0 ? Sr(t) : ue, G < M - 1) {
+					var K = k((u - B[G]) / (o[G].split(" ").length - 1)), fe = o[G].split(" ");
 					e.push([
-						de[0] + " ",
-						ae,
-						H
-					]), le = 0;
-					for (var fe = 1; fe < de.length; fe++) {
-						var pe = (ie(de[fe - 1] + " " + de[fe]) - ie(de[fe])) * S + q;
-						fe == de.length - 1 ? e.push([
-							de[fe],
-							pe,
+						fe[0] + " ",
+						oe,
+						ae
+					]), ue = 0;
+					for (var pe = 1; pe < fe.length; pe++) {
+						var me = (ie(fe[pe - 1] + " " + fe[pe]) - ie(fe[pe])) * S + K;
+						pe == fe.length - 1 ? e.push([
+							fe[pe],
+							me,
 							0
 						]) : e.push([
-							de[fe] + " ",
-							pe,
+							fe[pe] + " ",
+							me,
 							0
-						]), le -= pe;
+						]), ue -= me;
 					}
 				} else e.push([
-					o[K],
-					ae,
-					H
+					o[G],
+					oe,
+					ae
 				]);
 				e.push([
 					"",
-					le,
+					ue,
 					0
 				]);
 			} else {
 				if (c !== "justify") throw Error("Unrecognized alignment option, use \"left\", \"center\", \"right\" or \"justify\".");
-				for (e = [], M = o.length, u = u === 0 ? ne : u, K = 0; K < M; K++) {
-					H = K === 0 ? Cr(n) : -te, ae = K === 0 ? Sr(t) : 0;
-					var me = o[K].split(" ").length - 1, he = me > 0 ? (u - B[K]) / me : 0;
-					K < M - 1 ? V.push(w(k(he))) : V.push(0), e.push([
-						o[K],
-						ae,
-						H
+				for (e = [], M = o.length, u = u === 0 ? ne : u, G = 0; G < M; G++) {
+					ae = G === 0 ? Cr(n) : -te, oe = G === 0 ? Sr(t) : 0;
+					var he = o[G].split(" ").length - 1, ge = he > 0 ? (u - B[G]) / he : 0;
+					G < M - 1 ? V.push(w(k(ge))) : V.push(0), e.push([
+						o[G],
+						oe,
+						ae
 					]);
 				}
 			}
 		}
-		!0 === (typeof r.R2L == "boolean" ? r.R2L : ue) && (e = E(e, function(e, t, n) {
+		!0 === (typeof r.R2L == "boolean" ? r.R2L : de) && (e = E(e, function(e, t, n) {
 			return [
 				e.split("").reverse().join(""),
 				t,
@@ -30788,13 +30975,13 @@ function yC(e) {
 			options: r,
 			mutex: {
 				pdfEscape: sn,
-				activeFontKey: _e,
-				fonts: Se,
-				activeFontSize: G
+				activeFontKey: ve,
+				fonts: Ce,
+				activeFontSize: W
 			}
 		}, it.publish("postProcessText", a), e = a.text, _ = a.mutex.isHex || !1;
-		var ge = Se[_e].encoding;
-		ge !== "WinAnsiEncoding" && ge !== "StandardEncoding" || (e = E(e, function(e, t, n) {
+		var _e = Ce[ve].encoding;
+		_e !== "WinAnsiEncoding" && _e !== "StandardEncoding" || (e = E(e, function(e, t, n) {
 			return [
 				function(e) {
 					return e = e.split("	").join(Array(r.TabLen || 9).join(" ")), sn(e, d);
@@ -30803,29 +30990,29 @@ function yC(e) {
 				n
 			];
 		})), o = C(e), e = [];
-		for (var ve, ye, be, xe = +!!Array.isArray(o[0]), Ce = "", we = function(e, t, n) {
+		for (var ye, be, xe, Se = +!!Array.isArray(o[0]), q = "", we = function(e, t, n) {
 			var i = "";
 			return n instanceof ct ? (n = typeof r.angle == "number" ? lt(n, new ct(1, 0, 0, 1, e, t)) : lt(new ct(1, 0, 0, 1, e, t), n), b === y && (n = lt(new ct(1, 0, 0, -1, 0, 0), n)), i = n.join(" ") + " Tm\n") : i = w(e) + " " + w(t) + " Td\n", i;
 		}, Te = 0; Te < o.length; Te++) {
-			switch (Ce = "", xe) {
+			switch (q = "", Se) {
 				case 1:
-					be = (_ ? "<" : "(") + o[Te][0] + (_ ? ">" : ")"), ve = parseFloat(o[Te][1]), ye = parseFloat(o[Te][2]);
+					xe = (_ ? "<" : "(") + o[Te][0] + (_ ? ">" : ")"), ye = parseFloat(o[Te][1]), be = parseFloat(o[Te][2]);
 					break;
-				case 0: be = (_ ? "<" : "(") + o[Te] + (_ ? ">" : ")"), ve = Sr(t), ye = Cr(n);
+				case 0: xe = (_ ? "<" : "(") + o[Te] + (_ ? ">" : ")"), ye = Sr(t), be = Cr(n);
 			}
-			V !== void 0 && V[Te] !== void 0 && (Ce = V[Te] + " Tw\n"), Te === 0 ? e.push(Ce + we(ve, ye, m) + be) : xe === 0 ? e.push(Ce + be) : xe === 1 && e.push(Ce + we(ve, ye, m) + be);
+			V !== void 0 && V[Te] !== void 0 && (q = V[Te] + " Tw\n"), Te === 0 ? e.push(q + we(ye, be, m) + xe) : Se === 0 ? e.push(q + xe) : Se === 1 && e.push(q + we(ye, be, m) + xe);
 		}
-		e = xe === 0 ? e.join(" Tj\nT* ") : e.join(" Tj\n"), e += " Tj\n";
+		e = Se === 0 ? e.join(" Tj\nT* ") : e.join(" Tj\n"), e += " Tj\n";
 		var Ee = "BT\n/";
-		return Ee += _e + " " + G + " Tf\n", Ee += w(G * x) + " TL\n", Ee += ti + "\n", Ee += v, Ee += e, W(Ee += "ET"), f[_e] = !0, h;
+		return Ee += ve + " " + W + " Tf\n", Ee += w(W * x) + " TL\n", Ee += ti + "\n", Ee += v, Ee += e, U(Ee += "ET"), f[ve] = !0, h;
 	};
 	var tr = p.__private__.clip = p.clip = function(e) {
-		return W(e === "evenodd" ? "W*" : "W"), this;
+		return U(e === "evenodd" ? "W*" : "W"), this;
 	};
 	p.clipEvenOdd = function() {
 		return tr("evenodd");
 	}, p.__private__.discardPath = p.discardPath = function() {
-		return W("n"), this;
+		return U("n"), this;
 	};
 	var nr = p.__private__.isValidStyle = function(e) {
 		var t = !1;
@@ -30868,10 +31055,10 @@ function yC(e) {
 		}
 		return t;
 	}, ir = p.close = function() {
-		return W("h"), this;
+		return U("h"), this;
 	};
 	p.stroke = function() {
-		return W("S"), this;
+		return U("S"), this;
 	}, p.fill = function(e) {
 		return ar("f", e), this;
 	}, p.fillEvenOdd = function(e) {
@@ -30882,9 +31069,9 @@ function yC(e) {
 		return ar("B*", e), this;
 	};
 	var ar = function(e, t) {
-		vr(t) === "object" ? cr(t, e) : W(e);
+		vr(t) === "object" ? cr(t, e) : U(e);
 	}, or = function(e) {
-		e === null || b === y && e === void 0 || (e = rr(e), W(e));
+		e === null || b === y && e === void 0 || (e = rr(e), U(e));
 	};
 	function sr(e, t, n, r, i) {
 		var a = new vC(t || this.boundingBox, n || this.xStep, r || this.yStep, this.gState, i || this.matrix);
@@ -30892,10 +31079,10 @@ function yC(e) {
 	}
 	var cr = function(e, t) {
 		var n = Ee[e.key], r = Te[n];
-		if (r instanceof _C) W("q"), W(lr(t)), r.gState && p.setGState(r.gState), W(e.matrix.toString() + " cm"), W("/" + n + " sh"), W("Q");
+		if (r instanceof _C) U("q"), U(lr(t)), r.gState && p.setGState(r.gState), U(e.matrix.toString() + " cm"), U("/" + n + " sh"), U("Q");
 		else if (r instanceof vC) {
 			var i = new ct(1, 0, 0, -1, 0, yi());
-			e.matrix && (i = i.multiply(e.matrix || ut), n = sr.call(r, e.key, e.boundingBox, e.xStep, e.yStep, i).id), W("q"), W("/Pattern cs"), W("/" + n + " scn"), r.gState && p.setGState(r.gState), W(t), W("Q");
+			e.matrix && (i = i.multiply(e.matrix || ut), n = sr.call(r, e.key, e.boundingBox, e.xStep, e.yStep, i).id), U("q"), U("/Pattern cs"), U("/" + n + " scn"), r.gState && p.setGState(r.gState), U(t), U("Q");
 		}
 	}, lr = function(e) {
 		switch (e) {
@@ -30908,11 +31095,11 @@ function yC(e) {
 			case "B*": return "W* S";
 		}
 	}, ur = p.moveTo = function(e, t) {
-		return W(w(k(e)) + " " + w(A(t)) + " m"), this;
+		return U(w(k(e)) + " " + w(A(t)) + " m"), this;
 	}, dr = p.lineTo = function(e, t) {
-		return W(w(k(e)) + " " + w(A(t)) + " l"), this;
+		return U(w(k(e)) + " " + w(A(t)) + " l"), this;
 	}, fr = p.curveTo = function(e, t, n, r, i, a) {
-		return W([
+		return U([
 			w(k(e)),
 			w(A(t)),
 			w(k(n)),
@@ -30949,7 +31136,7 @@ function yC(e) {
 		return this;
 	}, p.__private__.rect = p.rect = function(e, t, n, r, i) {
 		if (isNaN(e) || isNaN(t) || isNaN(n) || isNaN(r) || !nr(i)) throw Error("Invalid arguments passed to jsPDF.rect");
-		return b === v && (r = -r), W([
+		return b === v && (r = -r), U([
 			w(k(e)),
 			w(A(t)),
 			w(k(n)),
@@ -31012,14 +31199,14 @@ function yC(e) {
 		if (isNaN(e) || isNaN(t) || isNaN(n) || !nr(r)) throw Error("Invalid arguments passed to jsPDF.circle");
 		return this.ellipse(e, t, n, n, r);
 	}, p.setFont = function(e, t, n) {
-		return n && (t = C(t, n)), _e = pn(e, t, { disableWarning: !1 }), this;
+		return n && (t = C(t, n)), ve = pn(e, t, { disableWarning: !1 }), this;
 	};
 	var pr = p.__private__.getFont = p.getFont = function() {
-		return Se[pn.apply(p, arguments)];
+		return Ce[pn.apply(p, arguments)];
 	};
 	p.__private__.getFontList = p.getFontList = function() {
 		var e, t, n = {};
-		for (e in Ce) if (Ce.hasOwnProperty(e)) for (t in n[e] = [], Ce[e]) Ce[e].hasOwnProperty(t) && n[e].push(t);
+		for (e in q) if (q.hasOwnProperty(e)) for (t in n[e] = [], q[e]) q[e].hasOwnProperty(t) && n[e].push(t);
 		return n;
 	}, p.addFont = function(e, t, n, r, i) {
 		var a = [
@@ -31033,19 +31220,19 @@ function yC(e) {
 	var mr, hr = e.lineWidth || .200025, gr = p.__private__.getLineWidth = p.getLineWidth = function() {
 		return hr;
 	}, _r = p.__private__.setLineWidth = p.setLineWidth = function(e) {
-		return hr = e, W(w(k(e)) + " w"), this;
+		return hr = e, U(w(k(e)) + " w"), this;
 	};
 	p.__private__.setLineDash = yC.API.setLineDash = yC.API.setLineDashPattern = function(e, t) {
 		if (e ||= [], t ||= 0, isNaN(t) || !Array.isArray(e)) throw Error("Invalid arguments passed to jsPDF.setLineDash");
 		return e = e.map(function(e) {
 			return w(k(e));
-		}).join(" "), t = w(k(t)), W("[" + e + "] " + t + " d"), this;
+		}).join(" "), t = w(k(t)), U("[" + e + "] " + t + " d"), this;
 	};
 	var yr = p.__private__.getLineHeight = p.getLineHeight = function() {
-		return G * mr;
+		return W * mr;
 	};
 	p.__private__.getLineHeight = p.getLineHeight = function() {
-		return G * mr;
+		return W * mr;
 	};
 	var br = p.__private__.setLineHeightFactor = p.setLineHeightFactor = function(e) {
 		return typeof (e ||= 1.15) == "number" && (mr = e), this;
@@ -31072,7 +31259,7 @@ function yC(e) {
 			ch4: r,
 			pdfColorType: "draw",
 			precision: 2
-		}), W(Er), this;
+		}), U(Er), this;
 	};
 	var ei = e.fillColor || "0 g";
 	p.__private__.getFillColor = p.getFillColor = function() {
@@ -31085,7 +31272,7 @@ function yC(e) {
 			ch4: r,
 			pdfColorType: "fill",
 			precision: 2
-		}), W(ei), this;
+		}), U(ei), this;
 	};
 	var ti = e.textColor || "0 g", ni = p.__private__.getTextColor = p.getTextColor = function() {
 		return yt(ti);
@@ -31125,18 +31312,18 @@ function yC(e) {
 	}, p.__private__.setLineCap = p.setLineCap = function(e) {
 		var t = p.CapJoinStyles[e];
 		if (t === void 0) throw Error("Line cap style of '" + e + "' is not recognized. See or extend .CapJoinStyles property for valid styles");
-		return ai = t, W(t + " J"), this;
+		return ai = t, U(t + " J"), this;
 	};
 	var oi = 0;
 	p.__private__.setLineJoin = p.setLineJoin = function(e) {
 		var t = p.CapJoinStyles[e];
 		if (t === void 0) throw Error("Line join style of '" + e + "' is not recognized. See or extend .CapJoinStyles property for valid styles");
-		return oi = t, W(t + " j"), this;
+		return oi = t, U(t + " j"), this;
 	}, p.__private__.setLineMiterLimit = p.__private__.setMiterLimit = p.setLineMiterLimit = p.setMiterLimit = function(e) {
 		if (e ||= 0, isNaN(e)) throw Error("Invalid argument passed to jsPDF.setLineMiterLimit");
-		return W(w(k(e)) + " M"), this;
+		return U(w(k(e)) + " M"), this;
 	}, p.GState = hC, p.setGState = function(e) {
-		(e = typeof e == "string" ? et[tt[e]] : si(null, e)).equals(nt) || (W("/" + e.id + " gs"), nt = e);
+		(e = typeof e == "string" ? et[tt[e]] : si(null, e)).equals(nt) || (U("/" + e.id + " gs"), nt = e);
 	};
 	var si = function(e, t) {
 		if (!e || !tt[e]) {
@@ -31156,19 +31343,19 @@ function yC(e) {
 	p.addGState = function(e, t) {
 		return si(e, t), this;
 	}, p.saveGraphicsState = function() {
-		return W("q"), we.push({
-			key: _e,
-			size: G,
+		return U("q"), we.push({
+			key: ve,
+			size: W,
 			color: ti
 		}), this;
 	}, p.restoreGraphicsState = function() {
-		W("Q");
+		U("Q");
 		var e = we.pop();
-		return _e = e.key, G = e.size, ti = e.color, nt = null, this;
+		return ve = e.key, W = e.size, ti = e.color, nt = null, this;
 	}, p.setCurrentTransformationMatrix = function(e) {
-		return W(e.toString() + " cm"), this;
+		return U(e.toString() + " cm"), this;
 	}, p.comment = function(e) {
-		return W("#" + e), this;
+		return U("#" + e), this;
 	};
 	var ci = function(e, t) {
 		var n = e || 0;
@@ -31224,13 +31411,13 @@ function yC(e) {
 			}
 		}), this;
 	}, ui = function() {
-		this.page = rt, this.currentPage = R, this.pages = H.slice(0), this.pagesContext = J.slice(0), this.x = ye, this.y = be, this.matrix = xe, this.width = pi(R), this.height = hi(R), this.outputDestination = oe, this.id = "", this.objectNumber = -1;
+		this.page = rt, this.currentPage = R, this.pages = ae.slice(0), this.pagesContext = J.slice(0), this.x = be, this.y = xe, this.matrix = Se, this.width = pi(R), this.height = hi(R), this.outputDestination = se, this.id = "", this.objectNumber = -1;
 	};
 	ui.prototype.restore = function() {
-		rt = this.page, R = this.currentPage, J = this.pagesContext, H = this.pages, ye = this.x, be = this.y, xe = this.matrix, mi(R, this.width), gi(R, this.height), oe = this.outputDestination;
+		rt = this.page, R = this.currentPage, J = this.pagesContext, ae = this.pages, be = this.x, xe = this.y, Se = this.matrix, mi(R, this.width), gi(R, this.height), se = this.outputDestination;
 	};
 	var di = function(e, t, n, r, i) {
-		st.push(new ui()), rt = R = 0, H = [], ye = e, be = t, xe = i, cn([n, r]);
+		st.push(new ui()), rt = R = 0, ae = [], be = e, xe = t, Se = i, cn([n, r]);
 	};
 	for (var fi in p.beginFormObject = function(e, t, n, r, i) {
 		return di(e, t, n, r, i), this;
@@ -31244,7 +31431,7 @@ function yC(e) {
 		}(e), this;
 	}, p.doFormObject = function(e, t) {
 		var n = Y[ot[e]];
-		return W("q"), W(t.toString() + " cm"), W("/" + n.id + " Do"), W("Q"), this;
+		return U("q"), U(t.toString() + " cm"), U("/" + n.id + " Do"), U("Q"), this;
 	}, p.getFormObject = function(e) {
 		var t = Y[ot[e]];
 		return {
@@ -31279,25 +31466,25 @@ function yC(e) {
 		J[e].mediaBox.topRightY = t + J[e].mediaBox.bottomLeftY;
 	}
 	var _i = p.getPageWidth = function(e) {
-		return pi(e ||= R) / ve;
+		return pi(e ||= R) / ye;
 	}, vi = p.setPageWidth = function(e, t) {
-		mi(e, t * ve);
+		mi(e, t * ye);
 	}, yi = p.getPageHeight = function(e) {
-		return hi(e ||= R) / ve;
+		return hi(e ||= R) / ye;
 	}, bi = p.setPageHeight = function(e, t) {
-		gi(e, t * ve);
+		gi(e, t * ye);
 	};
 	return p.internal = {
 		pdfEscape: sn,
 		getStyle: rr,
 		getFont: pr,
-		getFontSize: q,
+		getFontSize: K,
 		getCharSpace: ii,
 		getTextColor: ni,
 		getLineHeight: yr,
 		getLineHeightFactor: xr,
 		getLineWidth: gr,
-		write: se,
+		write: ce,
 		getHorizontalCoordinate: Sr,
 		getVerticalCoordinate: Cr,
 		getCoordinateString: wr,
@@ -31310,7 +31497,7 @@ function yC(e) {
 		getFilters: xt,
 		putStream: St,
 		events: it,
-		scaleFactor: ve,
+		scaleFactor: ye,
 		pageSize: {
 			getWidth: function() {
 				return _i(R);
@@ -31335,9 +31522,9 @@ function yC(e) {
 		output: Sn,
 		getNumberOfPages: fn,
 		get pages() {
-			return H;
+			return ae;
 		},
-		out: W,
+		out: U,
 		f2: D,
 		f3: O,
 		getPageInfo: Tn,
@@ -31367,8 +31554,8 @@ function yC(e) {
 		enumerable: !0,
 		configurable: !0
 	}), function(e) {
-		for (var t = 0, n = le.length; t < n; t++) {
-			var r = on.call(this, e[t][0], e[t][1], e[t][2], le[t][3], !0);
+		for (var t = 0, n = ue.length; t < n; t++) {
+			var r = on.call(this, e[t][0], e[t][1], e[t][2], ue[t][3], !0);
 			!1 === d && (f[r] = !0);
 			var i = e[t][0].split("-");
 			an({
@@ -31378,10 +31565,10 @@ function yC(e) {
 			});
 		}
 		it.publish("addFonts", {
-			fonts: Se,
-			dictionary: Ce
+			fonts: Ce,
+			dictionary: q
 		});
-	}.call(p, le), _e = "F1", ln(i, n), it.publish("initialized"), p;
+	}.call(p, ue), ve = "F1", ln(i, n), it.publish("initialized"), p;
 }
 fC.prototype.lsbFirstWord = function(e) {
 	return String.fromCharCode(255 & e, e >> 8 & 255, e >> 16 & 255, e >> 24 & 255);
@@ -34709,8 +34896,8 @@ function mE(e) {
 				e[f] = B + ne, e[f + 32] = B - ne;
 				var V = .707106781 * (re + te);
 				e[f + 16] = te + V, e[f + 48] = te - V;
-				var ie = .382683433 * ((B = z + ee) - (re = I + P)), H = .5411961 * B + ie, ae = 1.306562965 * re + ie, oe = .707106781 * (ne = ee + I), U = P + oe, W = P - oe;
-				e[f + 40] = W + H, e[f + 24] = W - H, e[f + 8] = U + ae, e[f + 56] = U - ae, f++;
+				var ie = .382683433 * ((B = z + ee) - (re = I + P)), ae = .5411961 * B + ie, oe = 1.306562965 * re + ie, se = .707106781 * (ne = ee + I), H = P + se, U = P - se;
+				e[f + 40] = U + ae, e[f + 24] = U - ae, e[f + 8] = H + oe, e[f + 56] = H - oe, f++;
 			}
 			for (u = 0; u < 64; ++u) d = e[u] * t[u], p[u] = d > 0 ? d + .5 | 0 : d - .5 | 0;
 			return p;
@@ -34915,8 +35102,8 @@ function mE(e) {
 			ie += 8;
 		}
 		if (_ >= 0) {
-			var H = [];
-			H[1] = _ + 1, H[0] = (1 << _ + 1) - 1, N(H);
+			var ae = [];
+			ae[1] = _ + 1, ae[0] = (1 << _ + 1) - 1, N(ae);
 		}
 		return F(65497), new Uint8Array(h);
 	}, e ||= 50, function() {
@@ -35147,16 +35334,16 @@ function gE(e) {
 				r[i + a] = (0xff00ff00 & o) + c >>> 0;
 			}
 		}
-		function H(e, t) {
+		function ae(e, t) {
 			t.jd = 255 & e, t.hd = e >> 8 & 255, t.ud = e >> 16 & 255;
 		}
-		function ae(e, t, n, r, i, a) {
+		function oe(e, t, n, r, i, a) {
 			for (var o = 0; o < r; ++o) {
 				var s = t[n + o], c = s >>> 8, l = s, u = 255 & (u = (u = s >>> 16) + ((e.jd << 24 >> 24) * (c << 24 >> 24) >>> 5));
 				l = 255 & (l = (l += (e.hd << 24 >> 24) * (c << 24 >> 24) >>> 5) + ((e.ud << 24 >> 24) * (u << 24 >> 24) >>> 5)), i[a + o] = (0xff00ff00 & s) + (u << 16) + l;
 			}
 		}
-		function oe(t, n, r, i, a) {
+		function se(t, n, r, i, a) {
 			e[n] = function(e, t, n, r, o, s, c, l, u) {
 				for (r = c; r < l; ++r) for (c = 0; c < u; ++c) o[s++] = a(n[i(e[t++])]);
 			}, e[t] = function(t, n, o, s, c, l, u) {
@@ -35168,70 +35355,70 @@ function gE(e) {
 				else e["VP8LMapColor" + r](s, c, p, m, l, u, n, o, f);
 			};
 		}
-		function U(e, t, n, r, i) {
+		function H(e, t, n, r, i) {
 			for (n = t + n; t < n;) {
 				var a = e[t++];
 				r[i++] = a >> 16 & 255, r[i++] = a >> 8 & 255, r[i++] = 255 & a;
 			}
 		}
-		function W(e, t, n, r, i) {
+		function U(e, t, n, r, i) {
 			for (n = t + n; t < n;) {
 				var a = e[t++];
 				r[i++] = a >> 16 & 255, r[i++] = a >> 8 & 255, r[i++] = 255 & a, r[i++] = a >> 24 & 255;
 			}
 		}
-		function se(e, t, n, r, i) {
+		function ce(e, t, n, r, i) {
 			for (n = t + n; t < n;) {
 				var a = (o = e[t++]) >> 16 & 240 | o >> 12 & 15, o = 240 & o | o >> 28 & 15;
 				r[i++] = a, r[i++] = o;
 			}
 		}
-		function ce(e, t, n, r, i) {
+		function le(e, t, n, r, i) {
 			for (n = t + n; t < n;) {
 				var a = (o = e[t++]) >> 16 & 248 | o >> 13 & 7, o = o >> 5 & 224 | o >> 3 & 31;
 				r[i++] = a, r[i++] = o;
 			}
 		}
-		function le(e, t, n, r, i) {
+		function ue(e, t, n, r, i) {
 			for (n = t + n; t < n;) {
 				var a = e[t++];
 				r[i++] = 255 & a, r[i++] = a >> 8 & 255, r[i++] = a >> 16 & 255;
 			}
 		}
-		function G(e, t, n, i, a, o) {
+		function W(e, t, n, i, a, o) {
 			if (o == 0) for (n = t + n; t < n;) k(i, ((o = e[t++])[0] >> 24 | o[1] >> 8 & 65280 | o[2] << 8 & 0xff0000 | o[3] << 24) >>> 0), a += 32;
 			else r(i, a, e, t, n);
 		}
-		function K(t, n) {
+		function G(t, n) {
 			e[n][0] = e[t + "0"], e[n][1] = e[t + "1"], e[n][2] = e[t + "2"], e[n][3] = e[t + "3"], e[n][4] = e[t + "4"], e[n][5] = e[t + "5"], e[n][6] = e[t + "6"], e[n][7] = e[t + "7"], e[n][8] = e[t + "8"], e[n][9] = e[t + "9"], e[n][10] = e[t + "10"], e[n][11] = e[t + "11"], e[n][12] = e[t + "12"], e[n][13] = e[t + "13"], e[n][14] = e[t + "0"], e[n][15] = e[t + "0"];
 		}
-		function q(e) {
+		function K(e) {
 			return e == ys || e == bs || e == xs || e == Ss;
 		}
-		function ue() {
+		function de() {
 			this.eb = [], this.size = this.A = this.fb = 0;
 		}
-		function de() {
+		function fe() {
 			this.y = [], this.f = [], this.ea = [], this.F = [], this.Tc = this.Ed = this.Cd = this.Fd = this.lb = this.Db = this.Ab = this.fa = this.J = this.W = this.N = this.O = 0;
 		}
-		function fe() {
-			this.Rd = this.height = this.width = this.S = 0, this.f = {}, this.f.RGBA = new ue(), this.f.kb = new de(), this.sd = null;
-		}
 		function pe() {
-			this.width = [0], this.height = [0], this.Pd = [0], this.Qd = [0], this.format = [0];
+			this.Rd = this.height = this.width = this.S = 0, this.f = {}, this.f.RGBA = new de(), this.f.kb = new fe(), this.sd = null;
 		}
 		function me() {
+			this.width = [0], this.height = [0], this.Pd = [0], this.Qd = [0], this.format = [0];
+		}
+		function he() {
 			this.Id = this.fd = this.Md = this.hb = this.ib = this.da = this.bd = this.cd = this.j = this.v = this.Da = this.Sd = this.ob = 0;
 		}
-		function he(e) {
+		function ge(e) {
 			return alert("todo:WebPSamplerProcessPlane"), e.T;
 		}
-		function ge(e, t) {
+		function _e(e, t) {
 			var n = e.T, i = t.ba.f.RGBA, a = i.eb, o = i.fb + e.ka * i.A, s = bc[t.ba.S], c = e.y, l = e.O, u = e.f, d = e.N, f = e.ea, p = e.W, m = t.cc, h = t.dc, g = t.Mc, _ = t.Nc, v = e.ka, y = e.ka + e.T, b = e.U, x = b + 1 >> 1;
 			for (v == 0 ? s(c, l, null, null, u, d, f, p, u, d, f, p, a, o, null, null, b) : (s(t.ec, t.fc, c, l, m, h, g, _, u, d, f, p, a, o - i.A, a, o, b), ++n); v + 2 < y; v += 2) m = u, h = d, g = f, _ = p, d += e.Rc, p += e.Rc, o += 2 * i.A, s(c, (l += 2 * e.fa) - e.fa, c, l, m, h, g, _, u, d, f, p, a, o - i.A, a, o, b);
 			return l += e.fa, e.j + y < e.o ? (r(t.ec, t.fc, c, l, b), r(t.cc, t.dc, u, d, x), r(t.Mc, t.Nc, f, p, x), n--) : 1 & y || s(c, l, null, null, u, d, f, p, u, d, f, p, a, o + i.A, null, null, b), n;
 		}
-		function _e(e, n, r) {
+		function ve(e, n, r) {
 			var i = e.F, a = [e.J];
 			if (i != null) {
 				var o = e.U, s = n.ba.S, c = s == gs || s == xs;
@@ -35239,22 +35426,22 @@ function gE(e) {
 				var l = [0], u = e.ka;
 				l[0] = e.T, e.Kb && (u == 0 ? --l[0] : (--u, a[0] -= e.width), e.j + e.ka + e.T == e.o && (l[0] = e.o - e.j - u));
 				var d = n.eb;
-				u = n.fb + u * n.A, e = ts(i, a[0], e.width, o, l, d, u + (c ? 0 : 3), n.A), t(r == l), e && q(s) && Eo(d, u, c, o, l, n.A);
+				u = n.fb + u * n.A, e = ts(i, a[0], e.width, o, l, d, u + (c ? 0 : 3), n.A), t(r == l), e && K(s) && Eo(d, u, c, o, l, n.A);
 			}
 			return 0;
 		}
-		function ve(e) {
-			var t = e.ma, n = t.ba.S, r = 11 > n, i = n == ps || n == hs || n == gs || n == _s || n == 12 || q(n);
+		function ye(e) {
+			var t = e.ma, n = t.ba.S, r = 11 > n, i = n == ps || n == hs || n == gs || n == _s || n == 12 || K(n);
 			if (t.memory = null, t.Ib = null, t.Jb = null, t.Nd = null, !da(t.Oa, e, i ? 11 : 12)) return 0;
-			if (i && q(n) && xi(), e.da) alert("todo:use_scaling");
+			if (i && K(n) && xi(), e.da) alert("todo:use_scaling");
 			else {
 				if (r) {
-					if (t.Ib = he, e.Kb) {
+					if (t.Ib = ge, e.Kb) {
 						if (n = e.U + 1 >> 1, t.memory = a(e.U + 2 * n), t.memory == null) return 0;
-						t.ec = t.memory, t.fc = 0, t.cc = t.ec, t.dc = t.fc + e.U, t.Mc = t.cc, t.Nc = t.dc + n, t.Ib = ge, xi();
+						t.ec = t.memory, t.fc = 0, t.cc = t.ec, t.dc = t.fc + e.U, t.Mc = t.cc, t.Nc = t.dc + n, t.Ib = _e, xi();
 					}
 				} else alert("todo:EmitYUV");
-				i && (t.Jb = _e, r && yi());
+				i && (t.Jb = ve, r && yi());
 			}
 			if (r && !sl) {
 				for (e = 0; 256 > e; ++e) cl[e] = 89858 * (e - 128) + nl >> tl, dl[e] = -22014 * (e - 128) + nl, ul[e] = -45773 * (e - 128), ll[e] = 113618 * (e - 128) + nl >> tl;
@@ -35263,22 +35450,22 @@ function gE(e) {
 			}
 			return 1;
 		}
-		function ye(e) {
+		function be(e) {
 			var n = e.ma, r = e.U, i = e.T;
 			return t(!(1 & e.ka)), 0 >= r || 0 >= i ? 0 : (r = n.Ib(e, n), n.Jb != null && n.Jb(e, n, r), n.Dc += r, 1);
 		}
-		function be(e) {
+		function xe(e) {
 			e.ma.memory = null;
 		}
-		function xe(e, t, n, r) {
+		function Se(e, t, n, r) {
 			return y(e, 8) == 47 ? (t[0] = y(e, 14) + 1, n[0] = y(e, 14) + 1, r[0] = y(e, 1), y(e, 3) == 0 ? !e.h : 0) : 0;
 		}
-		function Se(e, t) {
+		function Ce(e, t) {
 			if (4 > e) return e + 1;
 			var n = e - 2 >> 1;
 			return (2 + (1 & e) << n) + y(t, n) + 1;
 		}
-		function Ce(e, t) {
+		function q(e, t) {
 			return 120 < t ? t - 120 : 1 <= (n = ((n = tc[t - 1]) >> 4) * e + (8 - (15 & n))) ? n : 1;
 			var n;
 		}
@@ -35318,8 +35505,8 @@ function gE(e) {
 						break;
 					case 1:
 						for (g = m, v = h, x = (m = d.Ea) - (b = m & ~(y = (h = 1 << d.b) - 1)), _ = L(m, d.b), S = d.K, d = d.w + (f >> d.b) * _; f < p;) {
-							for (C = S, w = d, T = new z(), E = v + b, D = v + m; v < E;) H(C[w++], T), to(T, g, v, h, u, l), v += h, l += h;
-							v < D && (H(C[w++], T), to(T, g, v, x, u, l), v += x, l += x), ++f & y || (d += _);
+							for (C = S, w = d, T = new z(), E = v + b, D = v + m; v < E;) ae(C[w++], T), to(T, g, v, h, u, l), v += h, l += h;
+							v < D && (ae(C[w++], T), to(T, g, v, x, u, l), v += x, l += x), ++f & y || (d += _);
 						}
 						break;
 					case 3: if (m == u && h == l && 0 < d.b) {
@@ -35359,16 +35546,16 @@ function gE(e) {
 									oo(m, h, g, _, v);
 									break;
 								case hs:
-									G(m, h, g, _, v, 1);
+									W(m, h, g, _, v, 1);
 									break;
 								case bs:
-									G(m, h, g, _, v, 1), Eo(_, v, 0, g, 1, 0);
+									W(m, h, g, _, v, 1), Eo(_, v, 0, g, 1, 0);
 									break;
 								case gs:
-									G(m, h, g, _, v, 0);
+									W(m, h, g, _, v, 0);
 									break;
 								case xs:
-									G(m, h, g, _, v, 0), Eo(_, v, 1, g, 1, 0);
+									W(m, h, g, _, v, 0), Eo(_, v, 1, g, 1, 0);
 									break;
 								case _s:
 									io(m, h, g, _, v);
@@ -35445,7 +35632,7 @@ function gE(e) {
 						}
 						if (b = !1, ++f, ++l >= i && (l = 0, ++c, s != null && c <= o && !(c % 16) && s(e, c), _ != null)) for (; p < f;) x = n[p++], _.X[(506832829 * x | 0) >>> _.Mb] = x;
 					} else if (280 > x) {
-						if (x = Se(x - 256, u), E = we(y.G[4], y.H[4], u), T(u), E = Ce(i, E = Se(E, u)), u.h) break;
+						if (x = Ce(x - 256, u), E = we(y.G[4], y.H[4], u), T(u), E = q(i, E = Ce(E, u)), u.h) break;
 						if (f - r < E || a - f < x) break e;
 						for (D = 0; D < x; ++D) n[f + D] = n[f + D - E];
 						for (f += x, l += x; l >= i;) l -= i, ++c, s != null && c <= o && !(c % 16) && s(e, c);
@@ -35473,7 +35660,7 @@ function gE(e) {
 		}
 		function Y() {
 			var t = new li();
-			return t == null ? null : (t.a = 0, t.xb = vc, K("Predictor", "VP8LPredictors"), K("Predictor", "VP8LPredictors_C"), K("PredictorAdd", "VP8LPredictorsAdd"), K("PredictorAdd", "VP8LPredictorsAdd_C"), Sa = ie, to = ae, no = U, ro = W, io = se, ao = ce, oo = le, e.VP8LMapColor32b = wa, e.VP8LMapColor8b = Ea, t);
+			return t == null ? null : (t.a = 0, t.xb = vc, G("Predictor", "VP8LPredictors"), G("Predictor", "VP8LPredictors_C"), G("PredictorAdd", "VP8LPredictorsAdd"), G("PredictorAdd", "VP8LPredictorsAdd_C"), Sa = ie, to = oe, no = H, ro = U, io = ce, ao = le, oo = ue, e.VP8LMapColor32b = wa, e.VP8LMapColor8b = Ea, t);
 		}
 		function ot(e, n, r, s, c) {
 			for (var l = 1, f = [e], m = [n], h = s.m, g = s.s, _ = null, v = 0;;) {
@@ -35512,36 +35699,36 @@ function gE(e) {
 				}
 				var ne;
 				if (ne = l) e: {
-					var re, V, ie, H = s, ae = f, oe = m, U = v, W = r, se = H.m, ce = H.s, le = [null], G = 1, K = 0, q = nc[U];
+					var re, V, ie, ae = s, oe = f, se = m, H = v, U = r, ce = ae.m, le = ae.s, ue = [null], W = 1, G = 0, K = nc[H];
 					t: for (;;) {
-						if (W && y(se, 1)) {
-							var ue = y(se, 3) + 2, de = L(ae, ue), fe = L(oe, ue), pe = de * fe;
-							if (!ot(de, fe, 0, H, le)) break;
-							for (le = le[0], ce.xc = ue, re = 0; re < pe; ++re) {
-								var me = le[re] >> 8 & 65535;
-								le[re] = me, me >= G && (G = me + 1);
+						if (U && y(ce, 1)) {
+							var de = y(ce, 3) + 2, fe = L(oe, de), pe = L(se, de), me = fe * pe;
+							if (!ot(fe, pe, 0, ae, ue)) break;
+							for (ue = ue[0], le.xc = de, re = 0; re < me; ++re) {
+								var he = ue[re] >> 8 & 65535;
+								ue[re] = he, he >= W && (W = he + 1);
 							}
 						}
-						if (se.h) break;
+						if (ce.h) break;
 						for (V = 0; 5 > V; ++V) {
-							var he = Ts[V];
-							!V && 0 < U && (he += 1 << U), K < he && (K = he);
+							var ge = Ts[V];
+							!V && 0 < H && (ge += 1 << H), G < ge && (G = ge);
 						}
-						var ge = o(G * q, d), _e = G, ve = o(_e, p);
-						if (ve == null) var ye = null;
-						else t(65536 >= _e), ye = ve;
-						var be = a(K);
-						if (ye == null || be == null || ge == null) {
-							H.a = 1;
+						var _e = o(W * K, d), ve = W, ye = o(ve, p);
+						if (ye == null) var be = null;
+						else t(65536 >= ve), be = ye;
+						var xe = a(G);
+						if (be == null || xe == null || _e == null) {
+							ae.a = 1;
 							break;
 						}
-						var xe = ge;
-						for (re = ie = 0; re < G; ++re) {
-							var Se = ye[re], Ce = Se.G, we = Se.H, Ee = 0, et = 1, tt = 0;
+						var Se = _e;
+						for (re = ie = 0; re < W; ++re) {
+							var Ce = be[re], q = Ce.G, we = Ce.H, Ee = 0, et = 1, tt = 0;
 							for (V = 0; 5 > V; ++V) {
-								he = Ts[V], Ce[V] = xe, we[V] = ie, !V && 0 < U && (he += 1 << U);
+								ge = Ts[V], q[V] = Se, we[V] = ie, !V && 0 < H && (ge += 1 << H);
 								n: {
-									var nt, rt = he, J = H, Y = be, st = xe, ct = ie, lt = 0, ut = J.m, dt = y(ut, 1);
+									var nt, rt = ge, J = ae, Y = xe, st = Se, ct = ie, lt = 0, ut = J.m, dt = y(ut, 1);
 									if (i(Y, 0, 0, rt), dt) {
 										var ft = y(ut, 1) + 1, pt = y(ut, y(ut, 1) == 0 ? 1 : 8);
 										Y[pt] = 1, ft == 2 && (Y[pt = y(ut, 8)] = 1);
@@ -35579,21 +35766,21 @@ function gE(e) {
 									(mt &&= !ut.h) && (lt = u(st, ct, 8, Y, rt)), mt && lt != 0 ? _t = lt : (J.a = 3, _t = 0);
 								}
 								if (_t == 0) break t;
-								if (et && Es[V] == 1 && (et = xe[ie].g == 0), Ee += xe[ie].g, ie += _t, 3 >= V) {
-									var ln, un = be[0];
-									for (ln = 1; ln < he; ++ln) be[ln] > un && (un = be[ln]);
+								if (et && Es[V] == 1 && (et = Se[ie].g == 0), Ee += Se[ie].g, ie += _t, 3 >= V) {
+									var ln, un = xe[0];
+									for (ln = 1; ln < ge; ++ln) xe[ln] > un && (un = xe[ln]);
 									tt += un;
 								}
 							}
-							if (Se.nd = et, Se.Qb = 0, et && (Se.qb = (Ce[3][we[3] + 0].value << 24 | Ce[1][we[1] + 0].value << 16 | Ce[2][we[2] + 0].value) >>> 0, Ee == 0 && 256 > Ce[0][we[0] + 0].value && (Se.Qb = 1, Se.qb += Ce[0][we[0] + 0].value << 8)), Se.jc = !Se.Qb && 6 > tt, Se.jc) {
-								var dn, fn = Se;
+							if (Ce.nd = et, Ce.Qb = 0, et && (Ce.qb = (q[3][we[3] + 0].value << 24 | q[1][we[1] + 0].value << 16 | q[2][we[2] + 0].value) >>> 0, Ee == 0 && 256 > q[0][we[0] + 0].value && (Ce.Qb = 1, Ce.qb += q[0][we[0] + 0].value << 8)), Ce.jc = !Ce.Qb && 6 > tt, Ce.jc) {
+								var dn, fn = Ce;
 								for (dn = 0; dn < ma; ++dn) {
 									var pn = dn, mn = fn.pd[pn], hn = fn.G[0][fn.H[0] + pn];
 									256 <= hn.value ? (mn.g = hn.g + 256, mn.value = hn.value) : (mn.g = 0, mn.value = 0, pn >>= Te(hn, 8, mn), pn >>= Te(fn.G[1][fn.H[1] + pn], 16, mn), pn >>= Te(fn.G[2][fn.H[2] + pn], 0, mn), Te(fn.G[3][fn.H[3] + pn], 24, mn));
 								}
 							}
 						}
-						ce.vc = le, ce.Wb = G, ce.Ya = ye, ce.yc = ge, ne = 1;
+						le.vc = ue, le.Wb = W, le.Ya = be, le.yc = _e, ne = 1;
 						break e;
 					}
 					ne = 0;
@@ -36023,7 +36210,7 @@ function gE(e) {
 			Cr(e, t + 4, 1, i, 8, a, o, s), Cr(n, r + 4, 1, i, 8, a, o, s);
 		}
 		function ai() {
-			this.ba = new fe(), this.ec = [], this.cc = [], this.Mc = [], this.Dc = this.Nc = this.dc = this.fc = 0, this.Oa = new me(), this.memory = 0, this.Ib = "OutputFunc", this.Jb = "OutputAlphaFunc", this.Nd = "OutputRowFunc";
+			this.ba = new pe(), this.ec = [], this.cc = [], this.Mc = [], this.Dc = this.Nc = this.dc = this.fc = 0, this.Oa = new he(), this.memory = 0, this.Ib = "OutputFunc", this.Jb = "OutputAlphaFunc", this.Nd = "OutputRowFunc";
 		}
 		function oi() {
 			this.data = [], this.offset = this.kd = this.ha = this.w = 0, this.na = [], this.xa = this.gb = this.Ja = this.Sa = this.P = 0;
@@ -36035,7 +36222,7 @@ function gE(e) {
 			this.ua = 0, this.Wa = new F(), this.vb = new F(), this.md = this.xc = this.wc = 0, this.vc = [], this.Wb = 0, this.Ya = new p(), this.yc = new d();
 		}
 		function li() {
-			this.xb = this.a = 0, this.l = new Ct(), this.ca = new fe(), this.V = [], this.Ba = 0, this.Ta = [], this.Ua = 0, this.m = new x(), this.Pb = 0, this.wd = new x(), this.Ma = this.$ = this.C = this.i = this.c = this.xd = 0, this.s = new ci(), this.ab = 0, this.gc = o(4, si), this.Oc = 0;
+			this.xb = this.a = 0, this.l = new Ct(), this.ca = new pe(), this.V = [], this.Ba = 0, this.Ta = [], this.Ua = 0, this.m = new x(), this.Pb = 0, this.wd = new x(), this.Ma = this.$ = this.C = this.i = this.c = this.xd = 0, this.s = new ci(), this.ab = 0, this.gc = o(4, si), this.Oc = 0;
 		}
 		function ui() {
 			this.Lc = this.Z = this.$a = this.i = this.c = 0, this.l = new Ct(), this.ic = 0, this.ca = [], this.tb = 0, this.qd = null, this.rd = 0;
@@ -36066,7 +36253,7 @@ function gE(e) {
 						var u = e.Fa, d = e.P, f = e.qc, p = e.mb, m = e.nb, h = d + 1, g = f - 1, v = l.l;
 						if (t(u != null && p != null && n != null), yc[0] = null, yc[1] = di, yc[2] = fi, yc[3] = pi, l.ca = p, l.tb = m, l.c = n.width, l.i = n.height, t(0 < l.c && 0 < l.i), 1 >= f) n = 0;
 						else if (l.$a = 3 & u[d + 0], l.Z = u[d + 0] >> 2 & 3, l.Lc = u[d + 0] >> 4 & 3, d = u[d + 0] >> 6 & 3, 0 > l.$a || 1 < l.$a || 4 <= l.Z || 1 < l.Lc || d) n = 0;
-						else if (v.put = ye, v.ac = ve, v.bc = be, v.ma = l, v.width = n.width, v.height = n.height, v.Da = n.Da, v.v = n.v, v.va = n.va, v.j = n.j, v.o = n.o, l.$a) e: {
+						else if (v.put = be, v.ac = ye, v.bc = xe, v.ma = l, v.width = n.width, v.height = n.height, v.Da = n.Da, v.v = n.v, v.va = n.va, v.j = n.j, v.o = n.o, l.$a) e: {
 							for (t(l.$a == 1), n = Y();;) {
 								if (n == null) {
 									n = 0;
@@ -36104,9 +36291,9 @@ function gE(e) {
 											v = 0;
 											break t;
 										}
-										y = Se(y - 256, p);
+										y = Ce(y - 256, p);
 										var D, O = we(E.G[4], E.H[4], p);
-										if (T(p), !(b >= (O = Ce(g, O = Se(O, p))) && x - b >= y)) {
+										if (T(p), !(b >= (O = q(g, O = Ce(O, p))) && x - b >= y)) {
 											v = 0;
 											break t;
 										}
@@ -36378,7 +36565,7 @@ function gE(e) {
 						y = 7;
 						break;
 					}
-					l = c, m = g, v = s, e == null || 5 > i ? e = 0 : 5 <= i && e[r + 0] == 47 && !(e[r + 4] >> 5) ? (b = [0], O = [0], C = [0], _(w = new x(), e, r, i), xe(w, b, O, C) ? (l != null && (l[0] = b[0]), m != null && (m[0] = O[0]), v != null && (v[0] = C[0]), e = 1) : e = 0) : e = 0;
+					l = c, m = g, v = s, e == null || 5 > i ? e = 0 : 5 <= i && e[r + 0] == 47 && !(e[r + 4] >> 5) ? (b = [0], O = [0], C = [0], _(w = new x(), e, r, i), Se(w, b, O, C) ? (l != null && (l[0] = b[0]), m != null && (m[0] = O[0]), v != null && (v[0] = C[0]), e = 1) : e = 0) : e = 0;
 				} else {
 					if (10 > i) {
 						y = 7;
@@ -36768,11 +36955,11 @@ function gE(e) {
 		var ba = e.PredictorAdd0;
 		e.PredictorAdd1 = V, R("Predictor2", "PredictorAdd2"), R("Predictor3", "PredictorAdd3"), R("Predictor4", "PredictorAdd4"), R("Predictor5", "PredictorAdd5"), R("Predictor6", "PredictorAdd6"), R("Predictor7", "PredictorAdd7"), R("Predictor8", "PredictorAdd8"), R("Predictor9", "PredictorAdd9"), R("Predictor10", "PredictorAdd10"), R("Predictor11", "PredictorAdd11"), R("Predictor12", "PredictorAdd12"), R("Predictor13", "PredictorAdd13");
 		var xa = e.PredictorAdd2;
-		oe("ColorIndexInverseTransform", "MapARGB", "32b", function(e) {
+		se("ColorIndexInverseTransform", "MapARGB", "32b", function(e) {
 			return e >> 8 & 255;
 		}, function(e) {
 			return e;
-		}), oe("VP8LColorIndexInverseTransformAlpha", "MapAlpha", "8b", function(e) {
+		}), se("VP8LColorIndexInverseTransformAlpha", "MapAlpha", "8b", function(e) {
 			return e;
 		}, function(e) {
 			return e >> 8 & 255;
@@ -41104,16 +41291,16 @@ function gE(e) {
 			1
 		], _l = 1;
 		this.WebPDecodeRGBA = function(e, n, s, c, l) {
-			var u = ps, d = new ai(), f = new fe();
+			var u = ps, d = new ai(), f = new pe();
 			d.ba = f, f.S = u, f.width = [f.width], f.height = [f.height];
-			var p = f.width, m = f.height, h = new pe();
+			var p = f.width, m = f.height, h = new me();
 			if (h == null || e == null) var g = 2;
 			else t(h != null), g = ua(e, n, s, h.width, h.height, h.Pd, h.Qd, h.format, null);
 			if (g == 0 ? (p != null && (p[0] = h.width[0]), m != null && (m[0] = h.height[0]), p = 1) : p = 0, p) {
 				f.width = f.width[0], f.height = f.height[0], c != null && (c[0] = f.width), l != null && (l[0] = f.height);
 				e: {
 					if (c = new Ct(), (l = new oi()).data = e, l.w = n, l.ha = s, l.kd = 1, n = [0], t(l != null), ((e = ua(l.data, l.w, l.ha, null, null, null, n, null, l)) == 0 || e == 7) && n[0] && (e = 4), (n = e) == 0) {
-						if (t(d != null), c.data = l.data, c.w = l.w + l.offset, c.ha = l.ha - l.offset, c.put = ye, c.ac = ve, c.bc = be, c.ma = d, l.xa) {
+						if (t(d != null), c.data = l.data, c.w = l.w + l.offset, c.ha = l.ha - l.offset, c.put = be, c.ac = ye, c.bc = xe, c.ma = d, l.xa) {
 							if ((e = Y()) == null) {
 								d = 1;
 								break e;
@@ -41122,7 +41309,7 @@ function gE(e) {
 								for (var r = [0], i = [0], a = [0];;) {
 									if (e == null) return 0;
 									if (n == null) return e.a = 2, 0;
-									if (e.l = n, e.a = 0, _(e.m, n.data, n.w, n.ha), !xe(e.m, r, i, a)) {
+									if (e.l = n, e.a = 0, _(e.m, n.data, n.w, n.ha), !Se(e.m, r, i, a)) {
 										e.a = 3;
 										break;
 									}
@@ -41144,7 +41331,7 @@ function gE(e) {
 													break;
 												}
 												if (!st(c, s.width) || s.da) break;
-												if ((s.da || q(c.ca.S)) && yi(), 11 > c.ca.S || (alert("todo:WebPInitConvertARGBToYUV"), c.ca.f.kb.F != null && yi()), c.Pb && 0 < c.s.ua && c.s.vb.X == null && !N(c.s.vb, c.s.Wa.Xa)) {
+												if ((s.da || K(c.ca.S)) && yi(), 11 > c.ca.S || (alert("todo:WebPInitConvertARGBToYUV"), c.ca.f.kb.F != null && yi()), c.Pb && 0 < c.s.ua && c.s.vb.X == null && !N(c.s.vb, c.s.Wa.Xa)) {
 													c.a = 1;
 													break;
 												}
@@ -44293,7 +44480,7 @@ var wE = function() {
 		e.pos = u;
 	}
 	return e.encode = function(e, t) {
-		var n, r, i, a, o, s, c, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k = new bE(), A, j, M, N, P, F, I, L, ee, R, z, B, te, ne, re, V, ie, H;
+		var n, r, i, a, o, s, c, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k = new bE(), A, j, M, N, P, F, I, L, ee, R, z, B, te, ne, re, V, ie, ae;
 		switch (a = Object.keys(e).sort(function(e, t) {
 			return e - t;
 		}), t) {
@@ -44328,7 +44515,7 @@ var wE = function() {
 				for (k.writeUInt16(0), ne = 0, ee = D.length; ne < ee; ne++) r = D[ne], k.writeUInt16(r);
 				for (V = 0, R = s.length; V < R; V++) o = s[V], k.writeUInt16(o);
 				for (ie = 0, z = x.length; ie < z; ie++) y = x[ie], k.writeUInt16(y);
-				for (H = 0, B = f.length; H < B; H++) m = f[H], k.writeUInt16(m);
+				for (ae = 0, B = f.length; ae < B; ae++) m = f[ae], k.writeUInt16(m);
 				return {
 					charMap: n,
 					subtable: k.data,
@@ -44700,7 +44887,7 @@ var mD = ({ events: e, onClearEvents: t }) => {
 						disabled: e.length === 0,
 						onClick: m,
 						className: "min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer",
-						children: [/* @__PURE__ */ X.jsx(K, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: n("journal.exportPdf") })]
+						children: [/* @__PURE__ */ X.jsx(G, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: n("journal.exportPdf") })]
 					}),
 					/* @__PURE__ */ X.jsxs("button", {
 						type: "button",
@@ -44905,7 +45092,7 @@ var _D = ({ system: e }) => {
 					className: "flex items-start gap-3 min-w-0",
 					children: [/* @__PURE__ */ X.jsx("div", {
 						className: "w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0",
-						children: /* @__PURE__ */ X.jsx(q, { className: "w-5 h-5" })
+						children: /* @__PURE__ */ X.jsx(K, { className: "w-5 h-5" })
 					}), /* @__PURE__ */ X.jsxs("div", {
 						className: "min-w-0",
 						children: [
@@ -44919,7 +45106,7 @@ var _D = ({ system: e }) => {
 							}),
 							o && /* @__PURE__ */ X.jsxs("div", {
 								className: "inline-flex items-center gap-1.5 mt-2 text-[11px] font-mono text-slate-600 bg-slate-100 border border-slate-200 rounded-md px-2 py-0.5",
-								children: [/* @__PURE__ */ X.jsx(fe, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ X.jsx("span", {
+								children: [/* @__PURE__ */ X.jsx(pe, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ X.jsx("span", {
 									className: "truncate max-w-[320px]",
 									children: t("medias.folderLabel", { folder: o })
 								})]
@@ -44959,8 +45146,8 @@ var _D = ({ system: e }) => {
 						onClick: () => h(e),
 						className: `min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium border inline-flex items-center gap-2 transition-colors cursor-pointer ${r ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"}`,
 						children: [
-							e === "video" && /* @__PURE__ */ X.jsx(q, { className: "w-3.5 h-3.5" }),
-							e === "snapshot" && /* @__PURE__ */ X.jsx(ge, { className: "w-3.5 h-3.5" }),
+							e === "video" && /* @__PURE__ */ X.jsx(K, { className: "w-3.5 h-3.5" }),
+							e === "snapshot" && /* @__PURE__ */ X.jsx(_e, { className: "w-3.5 h-3.5" }),
 							/* @__PURE__ */ X.jsx("span", { children: t }),
 							/* @__PURE__ */ X.jsx("span", {
 								className: `px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums ${r ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`,
@@ -44987,7 +45174,7 @@ var _D = ({ system: e }) => {
 					className: "flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-900 border-b border-slate-800",
 					children: [/* @__PURE__ */ X.jsxs("div", {
 						className: "flex items-center gap-2.5 min-w-0",
-						children: [g.type === "video" ? /* @__PURE__ */ X.jsx(q, { className: "w-4 h-4 text-red-400 shrink-0" }) : /* @__PURE__ */ X.jsx(ge, { className: "w-4 h-4 text-sky-400 shrink-0" }), /* @__PURE__ */ X.jsxs("div", {
+						children: [g.type === "video" ? /* @__PURE__ */ X.jsx(K, { className: "w-4 h-4 text-red-400 shrink-0" }) : /* @__PURE__ */ X.jsx(_e, { className: "w-4 h-4 text-sky-400 shrink-0" }), /* @__PURE__ */ X.jsxs("div", {
 							className: "min-w-0",
 							children: [/* @__PURE__ */ X.jsx("div", {
 								className: "text-sm font-semibold truncate",
@@ -45022,7 +45209,7 @@ var _D = ({ system: e }) => {
 					className: "p-4 flex items-center justify-center min-h-[220px] bg-black",
 					children: b ? /* @__PURE__ */ X.jsxs("div", {
 						className: "flex items-center gap-2 text-xs text-slate-300",
-						children: [/* @__PURE__ */ X.jsx(Se, { className: "w-4 h-4 animate-spin" }), /* @__PURE__ */ X.jsx("span", { children: t("medias.loading") })]
+						children: [/* @__PURE__ */ X.jsx(Ce, { className: "w-4 h-4 animate-spin" }), /* @__PURE__ */ X.jsx("span", { children: t("medias.loading") })]
 					}) : S ? /* @__PURE__ */ X.jsx("div", {
 						className: "text-xs text-red-300 px-4 py-6 text-center",
 						children: S
@@ -45041,7 +45228,7 @@ var _D = ({ system: e }) => {
 			}),
 			u && i.length === 0 ? /* @__PURE__ */ X.jsxs("div", {
 				className: "py-14 flex items-center justify-center gap-2 text-sm text-slate-500",
-				children: [/* @__PURE__ */ X.jsx(Se, { className: "w-4 h-4 animate-spin" }), /* @__PURE__ */ X.jsx("span", { children: t("medias.loading") })]
+				children: [/* @__PURE__ */ X.jsx(Ce, { className: "w-4 h-4 animate-spin" }), /* @__PURE__ */ X.jsx("span", { children: t("medias.loading") })]
 			}) : F.length === 0 ? /* @__PURE__ */ X.jsxs("div", {
 				className: "rounded-xl border border-dashed border-slate-300 p-10 text-center space-y-2",
 				children: [
@@ -45097,7 +45284,7 @@ var _D = ({ system: e }) => {
 											className: "group inline-flex items-center gap-2.5 text-left cursor-pointer min-w-0 max-w-full",
 											children: [/* @__PURE__ */ X.jsx("span", {
 												className: `w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${e.type === "video" ? "bg-red-50 border-red-200 text-red-700" : "bg-sky-50 border-sky-200 text-sky-700"}`,
-												children: e.type === "video" ? /* @__PURE__ */ X.jsx(J, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ X.jsx(ge, { className: "w-3.5 h-3.5" })
+												children: e.type === "video" ? /* @__PURE__ */ X.jsx(J, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ X.jsx(_e, { className: "w-3.5 h-3.5" })
 											}), /* @__PURE__ */ X.jsxs("span", {
 												className: "min-w-0",
 												children: [/* @__PURE__ */ X.jsx("span", {
@@ -45127,7 +45314,7 @@ var _D = ({ system: e }) => {
 											"aria-label": t("medias.deleteAria", { name: e.name }),
 											title: t("medias.deleteAria", { name: e.name }),
 											className: "min-h-[34px] min-w-[34px] px-2.5 rounded-lg border border-slate-200 bg-white hover:border-red-300 hover:bg-red-50 text-slate-500 hover:text-red-600 disabled:opacity-50 inline-flex items-center justify-center transition-colors cursor-pointer",
-											children: r ? /* @__PURE__ */ X.jsx(Se, { className: "w-3.5 h-3.5 animate-spin" }) : /* @__PURE__ */ X.jsx(vt, { className: "w-3.5 h-3.5" })
+											children: r ? /* @__PURE__ */ X.jsx(Ce, { className: "w-3.5 h-3.5 animate-spin" }) : /* @__PURE__ */ X.jsx(vt, { className: "w-3.5 h-3.5" })
 										})
 									})
 								]
@@ -45750,7 +45937,7 @@ var _D = ({ system: e }) => {
 	180,
 	300
 ], wD = ({ system: e, onToggleSiren: t, onUpdateSirenDuration: n, onSilenceAllSirens: r, onAddCamera: i, onUpdateCamera: a, onDeleteCamera: o, onTestCameraRecording: s, onAddSiren: c, onUpdateSiren: l, onDeleteSiren: u, availableCameras: d = [], availableSirens: f = [], availableMotionSensors: p = [] }) => {
-	let { t: m } = Cn(), h = e.sirens.some((e) => e.active), [g, _] = E.useState(!1), [v, y] = E.useState(null), [b, x] = E.useState(""), [S, C] = E.useState(""), [w, T] = E.useState("Domicile"), [D, O] = E.useState(""), [k, A] = E.useState(!1), [j, M] = E.useState(null), [N, P] = E.useState({}), [F, ee] = E.useState(null), [R, z] = E.useState(!1), [ne, V] = E.useState(null), [ie, H] = E.useState(""), [ae, oe] = E.useState(""), [U, W] = E.useState("interior"), [se, ce] = E.useState(180), [le, G] = E.useState(95), [K, q] = E.useState(!1), ue = E.useMemo(() => new Set(e.cameras.map((e) => e.entityId)), [e.cameras]), de = E.useMemo(() => d.filter((e) => !ue.has(e.entityId)), [d, ue]), fe = E.useMemo(() => new Set(e.sirens.map((e) => e.entityId)), [e.sirens]), pe = E.useMemo(() => f.filter((e) => !fe.has(e.entityId)), [f, fe]), me = E.useMemo(() => {
+	let { t: m } = Cn(), h = e.sirens.some((e) => e.active), [g, _] = E.useState(!1), [v, y] = E.useState(null), [b, x] = E.useState(""), [S, C] = E.useState(""), [w, T] = E.useState("Domicile"), [D, O] = E.useState(""), [k, A] = E.useState(!1), [j, M] = E.useState(null), [N, P] = E.useState({}), [F, ee] = E.useState(null), [R, z] = E.useState(!1), [ne, V] = E.useState(null), [ie, ae] = E.useState(""), [oe, se] = E.useState(""), [H, U] = E.useState("interior"), [ce, le] = E.useState(180), [ue, W] = E.useState(95), [G, K] = E.useState(!1), de = E.useMemo(() => new Set(e.cameras.map((e) => e.entityId)), [e.cameras]), fe = E.useMemo(() => d.filter((e) => !de.has(e.entityId)), [d, de]), pe = E.useMemo(() => new Set(e.sirens.map((e) => e.entityId)), [e.sirens]), me = E.useMemo(() => f.filter((e) => !pe.has(e.entityId)), [f, pe]), he = E.useMemo(() => {
 		let t = /* @__PURE__ */ new Set();
 		for (let n of e.haZones || []) n.name?.trim() && t.add(n.name.trim());
 		for (let n of e.sensors || []) n.room?.trim() && t.add(n.room.trim());
@@ -45768,7 +45955,7 @@ var _D = ({ system: e }) => {
 		e.cameras,
 		d,
 		w
-	]), he = E.useMemo(() => {
+	]), ge = E.useMemo(() => {
 		let t = /* @__PURE__ */ new Map();
 		for (let n of e.sensors || []) (n.category === "motion" || n.entityId.toLowerCase().includes("motion") || n.entityId.toLowerCase().includes("mouvement")) && t.set(n.entityId, `${n.name} (${n.entityId}${n.room ? ` · ${n.room}` : ""})`);
 		for (let e of p) t.has(e.entityId) || t.set(e.entityId, `${e.name} (${e.entityId}${e.room ? ` · ${e.room}` : ""})`);
@@ -45780,7 +45967,7 @@ var _D = ({ system: e }) => {
 		e.sensors,
 		p,
 		D
-	]), ge = [
+	]), _e = [
 		{
 			key: "armed_home",
 			label: m("camerasSirens.recModeArmed")
@@ -45793,7 +45980,7 @@ var _D = ({ system: e }) => {
 			key: "armed_night",
 			label: m("camerasSirens.recModeNight")
 		}
-	], _e = async (e, t) => {
+	], ve = async (e, t) => {
 		if (!a) return;
 		let n = e.recordingModes || {
 			armed_home: !1,
@@ -45805,7 +45992,7 @@ var _D = ({ system: e }) => {
 			...n,
 			[t]: !n[t]
 		} });
-	}, ve = async (e) => {
+	}, ye = async (e) => {
 		if (s && !j) {
 			M(e.id), P((t) => {
 				let n = { ...t };
@@ -45832,15 +46019,15 @@ var _D = ({ system: e }) => {
 				M(null);
 			}
 		}
-	}, ye = () => {
-		if (y(null), de.length > 0) {
-			let e = de[0];
+	}, be = () => {
+		if (y(null), fe.length > 0) {
+			let e = fe[0];
 			C(e.entityId), x(e.name || e.entityId), T(e.room || "Domicile");
 		} else C(""), x(""), T("Domicile");
 		O(""), _(!0);
-	}, be = (e) => {
+	}, xe = (e) => {
 		y(e.id), x(e.name), C(e.entityId), T(e.zone || "Domicile"), O(e.motionSensorEntityId || ""), _(!0);
-	}, xe = async (e) => {
+	}, Se = async (e) => {
 		if (e.preventDefault(), S.trim()) {
 			A(!0);
 			try {
@@ -45859,35 +46046,35 @@ var _D = ({ system: e }) => {
 				A(!1);
 			}
 		}
-	}, Ce = async (e) => {
+	}, q = async (e) => {
 		o && await o(e);
 	}, we = () => {
-		if (V(null), pe.length > 0) {
-			let e = pe[0];
-			oe(e.entityId), H(e.name || e.entityId);
-		} else oe(""), H("");
-		W("interior"), ce(180), G(95), z(!0);
+		if (V(null), me.length > 0) {
+			let e = me[0];
+			se(e.entityId), ae(e.name || e.entityId);
+		} else se(""), ae("");
+		U("interior"), le(180), W(95), z(!0);
 	}, Ee = (e) => {
-		V(e.id), H(e.name), oe(e.entityId), W(e.location), ce(e.durationSec || 180), G(e.volumeDb || (e.location === "interior" ? 95 : 110)), z(!0);
+		V(e.id), ae(e.name), se(e.entityId), U(e.location), le(e.durationSec || 180), W(e.volumeDb || (e.location === "interior" ? 95 : 110)), z(!0);
 	}, et = async (e) => {
-		if (e.preventDefault(), ae.trim()) {
-			q(!0);
+		if (e.preventDefault(), oe.trim()) {
+			K(!0);
 			try {
 				ne ? l && await l(ne, {
-					name: ie.trim() || ae.trim(),
-					entityId: ae.trim(),
-					location: U,
-					durationSec: se,
-					volumeDb: le
+					name: ie.trim() || oe.trim(),
+					entityId: oe.trim(),
+					location: H,
+					durationSec: ce,
+					volumeDb: ue
 				}) : c && await c({
-					name: ie.trim() || ae.trim(),
-					entityId: ae.trim(),
-					location: U,
-					durationSec: se,
-					volumeDb: le
+					name: ie.trim() || oe.trim(),
+					entityId: oe.trim(),
+					location: H,
+					durationSec: ce,
+					volumeDb: ue
 				}), z(!1);
 			} finally {
-				q(!1);
+				K(!1);
 			}
 		}
 	}, tt = async (e) => {
@@ -45904,7 +46091,7 @@ var _D = ({ system: e }) => {
 					icon: /* @__PURE__ */ X.jsx(I, { className: "w-5 h-5" }),
 					actions: i ? /* @__PURE__ */ X.jsxs("button", {
 						type: "button",
-						onClick: ye,
+						onClick: be,
 						className: "min-h-[38px] px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shadow-xs",
 						children: [/* @__PURE__ */ X.jsx(it, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: m("camerasSirens.addCamera") })]
 					}) : void 0
@@ -45924,7 +46111,7 @@ var _D = ({ system: e }) => {
 						})] }),
 						i && /* @__PURE__ */ X.jsxs("button", {
 							type: "button",
-							onClick: ye,
+							onClick: be,
 							className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition-colors cursor-pointer",
 							children: [/* @__PURE__ */ X.jsx(it, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: m("camerasSirens.addCamera") })]
 						})
@@ -45962,7 +46149,7 @@ var _D = ({ system: e }) => {
 												a && /* @__PURE__ */ X.jsx("button", {
 													type: "button",
 													onClick: (e) => {
-														e.stopPropagation(), be(t);
+														e.stopPropagation(), xe(t);
 													},
 													title: m("camerasSirens.editCamera"),
 													className: "p-1 rounded text-slate-300 hover:text-white hover:bg-white/20 transition-colors cursor-pointer",
@@ -45971,7 +46158,7 @@ var _D = ({ system: e }) => {
 												o && /* @__PURE__ */ X.jsx("button", {
 													type: "button",
 													onClick: (e) => {
-														e.stopPropagation(), Ce(t.id);
+														e.stopPropagation(), q(t.id);
 													},
 													title: m("camerasSirens.deleteCamera"),
 													className: "p-1 rounded text-rose-300 hover:text-white hover:bg-rose-600 transition-colors cursor-pointer",
@@ -46011,7 +46198,7 @@ var _D = ({ system: e }) => {
 								}),
 								/* @__PURE__ */ X.jsx("div", {
 									className: "grid grid-cols-1 sm:grid-cols-3 gap-2",
-									children: ge.map(({ key: e, label: n }) => {
+									children: _e.map(({ key: e, label: n }) => {
 										let r = !!(t.recordingModes || {
 											armed_home: !1,
 											armed_away: !0,
@@ -46023,7 +46210,7 @@ var _D = ({ system: e }) => {
 											role: "switch",
 											"aria-checked": r,
 											disabled: !a,
-											onClick: () => void _e(t, e),
+											onClick: () => void ve(t, e),
 											className: `min-h-[38px] px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${r ? "bg-slate-900 border-slate-900 text-white" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"}`,
 											children: [/* @__PURE__ */ X.jsx("span", {
 												className: "truncate font-medium",
@@ -46040,9 +46227,9 @@ var _D = ({ system: e }) => {
 									children: [/* @__PURE__ */ X.jsx("button", {
 										type: "button",
 										disabled: j === t.id || !!j,
-										onClick: () => void ve(t),
+										onClick: () => void ye(t),
 										className: "w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 text-xs font-medium hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
-										children: j === t.id ? /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(Se, { className: "w-3.5 h-3.5 animate-spin" }), /* @__PURE__ */ X.jsx("span", { children: m("camerasSirens.testingRecording") })] }) : /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(Ct, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: m("camerasSirens.testRecording") })] })
+										children: j === t.id ? /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(Ce, { className: "w-3.5 h-3.5 animate-spin" }), /* @__PURE__ */ X.jsx("span", { children: m("camerasSirens.testingRecording") })] }) : /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsx(Ct, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: m("camerasSirens.testRecording") })] })
 									}), N[t.id] && /* @__PURE__ */ X.jsxs("div", {
 										className: `flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] leading-snug ${N[t.id].ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-rose-50 border-rose-200 text-rose-800"}`,
 										children: [N[t.id].ok ? /* @__PURE__ */ X.jsx(te, { className: "w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-600" }) : /* @__PURE__ */ X.jsx(B, { className: "w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-600" }), /* @__PURE__ */ X.jsx("span", {
@@ -46238,23 +46425,23 @@ var _D = ({ system: e }) => {
 							children: /* @__PURE__ */ X.jsx(an, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ X.jsxs("form", {
-						onSubmit: xe,
+						onSubmit: Se,
 						className: "p-5 space-y-4",
 						children: [
-							!v && de.length > 0 && /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+							!v && fe.length > 0 && /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
 								className: "block text-xs font-medium text-slate-700 mb-1",
 								children: m("camerasSirens.pickFromHa")
 							}), /* @__PURE__ */ X.jsx(yD, {
 								value: S,
 								onChange: (e) => {
 									C(e);
-									let t = de.find((t) => t.entityId === e);
+									let t = fe.find((t) => t.entityId === e);
 									t && (x(t.name || t.entityId), t.room && T(t.room));
 								},
 								placeholder: `-- ${m("camerasSirens.customEntity")} --`,
 								searchPlaceholder: m("common.searchPlaceholder"),
 								emptyText: m("common.noResults"),
-								options: de.map((e) => ({
+								options: fe.map((e) => ({
 									value: e.entityId,
 									label: `${e.name} (${e.entityId})`
 								})),
@@ -46292,7 +46479,7 @@ var _D = ({ system: e }) => {
 								onChange: (e) => T(e),
 								searchPlaceholder: m("common.searchPlaceholder"),
 								emptyText: m("common.noResults"),
-								options: me,
+								options: he,
 								className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
 							})] }),
 							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
@@ -46305,7 +46492,7 @@ var _D = ({ system: e }) => {
 								placeholder: `-- ${m("camerasSirens.noMotionSensor")} --`,
 								searchPlaceholder: m("common.searchPlaceholder"),
 								emptyText: m("common.noResults"),
-								options: he,
+								options: ge,
 								className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
 							})] }),
 							/* @__PURE__ */ X.jsxs("div", {
@@ -46351,20 +46538,20 @@ var _D = ({ system: e }) => {
 						onSubmit: et,
 						className: "p-5 space-y-4",
 						children: [
-							!ne && pe.length > 0 && /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+							!ne && me.length > 0 && /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
 								className: "block text-xs font-medium text-slate-700 mb-1",
 								children: m("camerasSirens.pickFromHa")
 							}), /* @__PURE__ */ X.jsx(yD, {
-								value: ae,
+								value: oe,
 								onChange: (e) => {
-									oe(e);
-									let t = pe.find((t) => t.entityId === e);
-									t && H(t.name || t.entityId);
+									se(e);
+									let t = me.find((t) => t.entityId === e);
+									t && ae(t.name || t.entityId);
 								},
 								placeholder: `-- ${m("camerasSirens.customEntity")} --`,
 								searchPlaceholder: m("common.searchPlaceholder"),
 								emptyText: m("common.noResults"),
-								options: pe.map((e) => ({
+								options: me.map((e) => ({
 									value: e.entityId,
 									label: `${e.name} (${e.entityId})`
 								})),
@@ -46377,8 +46564,8 @@ var _D = ({ system: e }) => {
 								type: "text",
 								required: !0,
 								placeholder: "siren.sirene_interieure",
-								value: ae,
-								onChange: (e) => oe(e.target.value),
+								value: oe,
+								onChange: (e) => se(e.target.value),
 								disabled: !!ne,
 								className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
 							})] }),
@@ -46390,7 +46577,7 @@ var _D = ({ system: e }) => {
 								required: !0,
 								placeholder: "Sirène Principale",
 								value: ie,
-								onChange: (e) => H(e.target.value),
+								onChange: (e) => ae(e.target.value),
 								className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500"
 							})] }),
 							/* @__PURE__ */ X.jsxs("div", {
@@ -46399,10 +46586,10 @@ var _D = ({ system: e }) => {
 									className: "block text-xs font-medium text-slate-700 mb-1",
 									children: m("camerasSirens.sirenLocation")
 								}), /* @__PURE__ */ X.jsx(yD, {
-									value: U,
+									value: H,
 									onChange: (e) => {
 										let t = e;
-										W(t), ne || G(t === "interior" ? 95 : 110);
+										U(t), ne || W(t === "interior" ? 95 : 110);
 									},
 									searchPlaceholder: m("common.searchPlaceholder"),
 									emptyText: m("common.noResults"),
@@ -46422,8 +46609,8 @@ var _D = ({ system: e }) => {
 									min: 70,
 									max: 130,
 									step: 1,
-									value: le,
-									onChange: (e) => G(Number(e.target.value) || 95),
+									value: ue,
+									onChange: (e) => W(Number(e.target.value) || 95),
 									className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
 								})] })]
 							}),
@@ -46435,8 +46622,8 @@ var _D = ({ system: e }) => {
 								min: 5,
 								max: 900,
 								step: 5,
-								value: se,
-								onChange: (e) => ce(Math.max(5, Math.min(900, Number(e.target.value) || 180))),
+								value: ce,
+								onChange: (e) => le(Math.max(5, Math.min(900, Number(e.target.value) || 180))),
 								className: "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
 							})] }),
 							/* @__PURE__ */ X.jsxs("div", {
@@ -46448,9 +46635,9 @@ var _D = ({ system: e }) => {
 									children: m("common.cancel")
 								}), /* @__PURE__ */ X.jsxs("button", {
 									type: "submit",
-									disabled: K || !ae.trim(),
+									disabled: G || !oe.trim(),
 									className: "px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors disabled:opacity-50 inline-flex items-center gap-1.5",
-									children: [/* @__PURE__ */ X.jsx(L, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: m(K ? "common.saving" : "common.save") })]
+									children: [/* @__PURE__ */ X.jsx(L, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: m(G ? "common.saving" : "common.save") })]
 								})]
 							})
 						]
@@ -46505,7 +46692,7 @@ var _D = ({ system: e }) => {
 			"aria-label": r ? "Masquer le mot de passe" : "Afficher le mot de passe",
 			title: r ? "Masquer" : "Afficher",
 			className: "absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-slate-700 transition-colors cursor-pointer",
-			children: r ? /* @__PURE__ */ X.jsx(ce, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ X.jsx(le, { className: "w-3.5 h-3.5" })
+			children: r ? /* @__PURE__ */ X.jsx(le, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ X.jsx(ue, { className: "w-3.5 h-3.5" })
 		})]
 	});
 }, ED = [
@@ -46971,99 +47158,130 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 	"/share",
 	"/backup"
 ], iO = ({ system: e, onSaveStorage: t, onTestStorage: n }) => {
-	let { t: r } = Cn(), i = e.storageConfig, [a, o] = E.useState(null), [s, c] = E.useState(!!i?.local?.enabled), [l, u] = E.useState(i?.local?.folder || "/media/sentinelle"), [d, f] = E.useState(String(i?.local?.maxFiles ?? 200)), [p, m] = E.useState(String(i?.local?.maxSizeMb ?? 1024)), [h, g] = E.useState(String(i?.local?.maxTriggerMinutes ?? 10)), [_, v] = E.useState(!!i?.webdav?.enabled), [y, b] = E.useState(i?.webdav?.url || ""), [x, S] = E.useState(i?.webdav?.username || ""), [C, w] = E.useState(""), [T, D] = E.useState(i?.webdav?.remoteFolder || "/sentinelle"), [O, k] = E.useState(i?.webdav?.verifySsl !== !1), [A, j] = E.useState(!!i?.ftp?.enabled), [M, N] = E.useState(i?.ftp?.host || ""), [P, F] = E.useState(String(i?.ftp?.port || 21)), [I, R] = E.useState(i?.ftp?.username || ""), [z, B] = E.useState(""), [re, ie] = E.useState(i?.ftp?.remoteFolder || "/sentinelle"), [H, ae] = E.useState(!!i?.samba?.enabled), [oe, U] = E.useState(i?.samba?.host || ""), [W, se] = E.useState(String(i?.samba?.port || 445)), [ce, le] = E.useState(i?.samba?.share || ""), [G, K] = E.useState(i?.samba?.domain || ""), [q, ue] = E.useState(i?.samba?.username || ""), [de, pe] = E.useState(""), [me, ge] = E.useState(i?.samba?.remoteFolder || "/sentinelle"), [_e, ve] = E.useState(!1), [ye, be] = E.useState(!1), [xe, Ce] = E.useState(null), [we, Te] = E.useState({}), Ee = E.useRef(!1);
+	let { t: r } = Cn(), i = e.storageConfig, [a, o] = E.useState(null), s = (e) => ({
+		maxFiles: String(e?.maxFiles ?? 200),
+		maxSizeMb: String(e?.maxSizeMb ?? 1024),
+		maxTriggerMinutes: String(e?.maxTriggerMinutes ?? 10),
+		maxRetentionDays: String(e?.maxRetentionDays ?? 30)
+	}), [c, l] = E.useState(!!i?.local?.enabled), [u, d] = E.useState(i?.local?.folder || "/media/sentinelle"), [f, p] = E.useState({
+		local: s(i?.local),
+		webdav: s(i?.webdav),
+		ftp: s(i?.ftp),
+		samba: s(i?.samba)
+	}), [m, h] = E.useState(!!i?.webdav?.enabled), [g, _] = E.useState(i?.webdav?.url || ""), [v, y] = E.useState(i?.webdav?.username || ""), [b, x] = E.useState(""), [S, C] = E.useState(i?.webdav?.remoteFolder || "/sentinelle"), [w, T] = E.useState(i?.webdav?.verifySsl !== !1), [D, O] = E.useState(!!i?.ftp?.enabled), [k, A] = E.useState(i?.ftp?.host || ""), [j, M] = E.useState(String(i?.ftp?.port || 21)), [N, P] = E.useState(i?.ftp?.username || ""), [F, I] = E.useState(""), [R, z] = E.useState(i?.ftp?.remoteFolder || "/sentinelle"), [B, re] = E.useState(!!i?.samba?.enabled), [ie, ae] = E.useState(i?.samba?.host || ""), [oe, se] = E.useState(String(i?.samba?.port || 445)), [H, U] = E.useState(i?.samba?.share || ""), [ce, le] = E.useState(i?.samba?.domain || ""), [ue, W] = E.useState(i?.samba?.username || ""), [G, K] = E.useState(""), [de, fe] = E.useState(i?.samba?.remoteFolder || "/sentinelle"), [me, he] = E.useState(!1), [_e, ve] = E.useState(!1), [ye, be] = E.useState(null), [xe, Se] = E.useState({}), q = E.useRef(!1);
 	E.useEffect(() => {
 		let t = e.storageConfig;
-		t && !Ee.current && (c(!!t.local?.enabled), t.local?.folder && u(t.local.folder), f(String(t.local?.maxFiles ?? 200)), m(String(t.local?.maxSizeMb ?? 1024)), g(String(t.local?.maxTriggerMinutes ?? 10)), v(!!t.webdav?.enabled), b(t.webdav?.url || ""), S(t.webdav?.username || ""), D(t.webdav?.remoteFolder || "/sentinelle"), k(t.webdav?.verifySsl !== !1), j(!!t.ftp?.enabled), N(t.ftp?.host || ""), F(String(t.ftp?.port || 21)), R(t.ftp?.username || ""), ie(t.ftp?.remoteFolder || "/sentinelle"), ae(!!t.samba?.enabled), U(t.samba?.host || ""), se(String(t.samba?.port || 445)), le(t.samba?.share || ""), K(t.samba?.domain || ""), ue(t.samba?.username || ""), ge(t.samba?.remoteFolder || "/sentinelle"));
+		t && !q.current && (l(!!t.local?.enabled), t.local?.folder && d(t.local.folder), p({
+			local: s(t.local),
+			webdav: s(t.webdav),
+			ftp: s(t.ftp),
+			samba: s(t.samba)
+		}), h(!!t.webdav?.enabled), _(t.webdav?.url || ""), y(t.webdav?.username || ""), C(t.webdav?.remoteFolder || "/sentinelle"), T(t.webdav?.verifySsl !== !1), O(!!t.ftp?.enabled), A(t.ftp?.host || ""), M(String(t.ftp?.port || 21)), P(t.ftp?.username || ""), z(t.ftp?.remoteFolder || "/sentinelle"), re(!!t.samba?.enabled), ae(t.samba?.host || ""), se(String(t.samba?.port || 445)), U(t.samba?.share || ""), le(t.samba?.domain || ""), W(t.samba?.username || ""), fe(t.samba?.remoteFolder || "/sentinelle"));
 	}, [e.storageConfig]);
-	let et = E.useMemo(() => {
+	let we = E.useMemo(() => {
 		let t = e.availableStorageFolders && e.availableStorageFolders.length > 0 ? e.availableStorageFolders : rO, n = new Set(t);
-		return l && !n.has(l) && n.add(l), Array.from(n).map((e) => ({
+		return u && !n.has(u) && n.add(u), Array.from(n).map((e) => ({
 			value: e,
 			label: e
 		}));
-	}, [e.availableStorageFolders, l]), tt = (e) => {
-		let t = Math.max(1, Math.min(65535, Number(P) || 21)), n = Math.max(1, Math.min(65535, Number(W) || 445)), r = Math.max(20, Math.min(5e3, Math.round(Number(d) || 200))), i = Math.max(50, Math.min(51200, Math.round(Number(p) || 1024))), a = Math.max(1, Math.min(120, Math.round(Number(h) || 10)));
+	}, [e.availableStorageFolders, u]), Te = (e) => {
+		let t = f[e], n = Number(t.maxRetentionDays);
+		return {
+			maxFiles: Math.max(20, Math.min(5e3, Math.round(Number(t.maxFiles) || 200))),
+			maxSizeMb: Math.max(50, Math.min(51200, Math.round(Number(t.maxSizeMb) || 1024))),
+			maxTriggerMinutes: Math.max(1, Math.min(120, Math.round(Number(t.maxTriggerMinutes) || 10))),
+			maxRetentionDays: Number.isFinite(n) ? Math.max(0, Math.min(3650, Math.round(n))) : 30
+		};
+	}, Ee = (e) => {
+		let t = Te(e), n = t.maxRetentionDays === 0 ? r("settings.storageSection.retentionDaysUnlimited") : `${t.maxRetentionDays} j`;
+		return `${t.maxFiles} fich. · ${t.maxSizeMb} Mo · ${t.maxTriggerMinutes} min · ${n}`;
+	}, et = (e) => {
+		let t = Math.max(1, Math.min(65535, Number(j) || 21)), n = Math.max(1, Math.min(65535, Number(oe) || 445));
 		return {
 			local: {
-				enabled: e?.local?.enabled ?? s,
-				folder: (e?.local?.folder ?? l).trim() || "/media/sentinelle",
-				maxFiles: e?.local?.maxFiles ?? r,
-				maxSizeMb: e?.local?.maxSizeMb ?? i,
-				maxTriggerMinutes: e?.local?.maxTriggerMinutes ?? a
+				enabled: e?.local?.enabled ?? c,
+				folder: (e?.local?.folder ?? u).trim() || "/media/sentinelle",
+				...Te("local"),
+				...e?.local?.maxFiles === void 0 ? {} : { maxFiles: e.local.maxFiles },
+				...e?.local?.maxSizeMb === void 0 ? {} : { maxSizeMb: e.local.maxSizeMb },
+				...e?.local?.maxTriggerMinutes === void 0 ? {} : { maxTriggerMinutes: e.local.maxTriggerMinutes },
+				...e?.local?.maxRetentionDays === void 0 ? {} : { maxRetentionDays: e.local.maxRetentionDays }
 			},
 			webdav: {
-				enabled: e?.webdav?.enabled ?? _,
-				url: (e?.webdav?.url ?? y).trim(),
-				username: (e?.webdav?.username ?? x).trim(),
-				...C ? { password: C } : {},
-				remoteFolder: (e?.webdav?.remoteFolder ?? T).trim() || "/sentinelle",
-				verifySsl: e?.webdav?.verifySsl ?? O
+				enabled: e?.webdav?.enabled ?? m,
+				url: (e?.webdav?.url ?? g).trim(),
+				username: (e?.webdav?.username ?? v).trim(),
+				...b ? { password: b } : {},
+				remoteFolder: (e?.webdav?.remoteFolder ?? S).trim() || "/sentinelle",
+				verifySsl: e?.webdav?.verifySsl ?? w,
+				...Te("webdav")
 			},
 			ftp: {
-				enabled: e?.ftp?.enabled ?? A,
-				host: (e?.ftp?.host ?? M).trim(),
+				enabled: e?.ftp?.enabled ?? D,
+				host: (e?.ftp?.host ?? k).trim(),
 				port: e?.ftp?.port ?? t,
-				username: (e?.ftp?.username ?? I).trim(),
-				...z ? { password: z } : {},
-				remoteFolder: (e?.ftp?.remoteFolder ?? re).trim() || "/sentinelle"
+				username: (e?.ftp?.username ?? N).trim(),
+				...F ? { password: F } : {},
+				remoteFolder: (e?.ftp?.remoteFolder ?? R).trim() || "/sentinelle",
+				...Te("ftp")
 			},
 			samba: {
-				enabled: e?.samba?.enabled ?? H,
-				host: (e?.samba?.host ?? oe).trim(),
+				enabled: e?.samba?.enabled ?? B,
+				host: (e?.samba?.host ?? ie).trim(),
 				port: e?.samba?.port ?? n,
-				share: (e?.samba?.share ?? ce).trim(),
-				domain: (e?.samba?.domain ?? G).trim(),
-				username: (e?.samba?.username ?? q).trim(),
-				...de ? { password: de } : {},
-				remoteFolder: (e?.samba?.remoteFolder ?? me).trim() || "/sentinelle"
+				share: (e?.samba?.share ?? H).trim(),
+				domain: (e?.samba?.domain ?? ce).trim(),
+				username: (e?.samba?.username ?? ue).trim(),
+				...G ? { password: G } : {},
+				remoteFolder: (e?.samba?.remoteFolder ?? de).trim() || "/sentinelle",
+				...Te("samba")
 			}
 		};
-	}, rt = async (e) => {
-		e && e.preventDefault(), ve(!0), be(!1);
+	}, tt = async (e) => {
+		e && e.preventDefault(), he(!0), ve(!1);
 		try {
-			await t(tt()), Ee.current = !1, w(""), B(""), pe(""), be(!0), window.setTimeout(() => be(!1), 2500);
+			await t(et()), q.current = !1, x(""), I(""), K(""), ve(!0), window.setTimeout(() => ve(!1), 2500);
 		} finally {
-			ve(!1);
+			he(!1);
 		}
-	}, J = async (e, n) => {
-		e === "local" && c(n), e === "webdav" && v(n), e === "ftp" && j(n), e === "samba" && ae(n), await t(tt({
+	}, rt = async (e, n) => {
+		e === "local" && l(n), e === "webdav" && h(n), e === "ftp" && O(n), e === "samba" && re(n), await t(et({
 			local: e === "local" ? {
 				enabled: n,
-				folder: l
+				folder: u
 			} : void 0,
 			webdav: e === "webdav" ? {
 				enabled: n,
-				url: y,
-				username: x,
-				remoteFolder: T,
-				verifySsl: O
+				url: g,
+				username: v,
+				remoteFolder: S,
+				verifySsl: w
 			} : void 0,
 			ftp: e === "ftp" ? {
 				enabled: n,
-				host: M,
-				port: Math.max(1, Math.min(65535, Number(P) || 21)),
-				username: I,
-				remoteFolder: re
+				host: k,
+				port: Math.max(1, Math.min(65535, Number(j) || 21)),
+				username: N,
+				remoteFolder: R
 			} : void 0,
 			samba: e === "samba" ? {
 				enabled: n,
-				host: oe,
-				port: Math.max(1, Math.min(65535, Number(W) || 445)),
-				share: ce,
-				domain: G,
-				username: q,
-				remoteFolder: me
+				host: ie,
+				port: Math.max(1, Math.min(65535, Number(oe) || 445)),
+				share: H,
+				domain: ce,
+				username: ue,
+				remoteFolder: de
 			} : void 0
-		})), Ee.current = !1;
-	}, it = async (e, t) => {
-		Ce(e), Te((t) => ({
+		})), q.current = !1;
+	}, J = async (e, t) => {
+		be(e), Se((t) => ({
 			...t,
 			[e]: void 0
 		}));
 		try {
 			let i = await n(e, t);
-			Te((t) => ({
+			Se((t) => ({
 				...t,
 				[e]: {
 					ok: !!i.ok,
@@ -47071,7 +47289,7 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 				}
 			}));
 		} catch (t) {
-			Te((n) => ({
+			Se((n) => ({
 				...n,
 				[e]: {
 					ok: !1,
@@ -47079,9 +47297,9 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 				}
 			}));
 		} finally {
-			Ce(null);
+			be(null);
 		}
-	}, at = (e, t, n) => /* @__PURE__ */ X.jsx("button", {
+	}, it = (e, t, n) => /* @__PURE__ */ X.jsx("button", {
 		type: "button",
 		role: "switch",
 		"aria-checked": e,
@@ -47091,8 +47309,8 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 		},
 		className: `relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${e ? "bg-emerald-600" : "bg-slate-300"}`,
 		children: /* @__PURE__ */ X.jsx("span", { className: `inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${e ? "translate-x-[18px]" : "translate-x-[3px]"}` })
-	}), ot = (e, t, n, r) => {
-		let i = we[e], a = xe === e;
+	}), at = (e, t, n, r) => {
+		let i = xe[e], a = ye === e;
 		return /* @__PURE__ */ X.jsxs("div", {
 			className: "flex flex-col sm:flex-row sm:items-center gap-2.5 pt-2 border-t border-slate-100",
 			children: [/* @__PURE__ */ X.jsxs("button", {
@@ -47100,7 +47318,7 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 				disabled: a || n,
 				onClick: r,
 				className: "min-h-[34px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-medium text-slate-800 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap",
-				children: [a && /* @__PURE__ */ X.jsx(Se, { className: "w-3.5 h-3.5 animate-spin" }), /* @__PURE__ */ X.jsx("span", { children: t })]
+				children: [a && /* @__PURE__ */ X.jsx(Ce, { className: "w-3.5 h-3.5 animate-spin" }), /* @__PURE__ */ X.jsx("span", { children: t })]
 			}), i && /* @__PURE__ */ X.jsxs("div", {
 				className: `flex-1 min-w-0 rounded-lg border px-2.5 py-1.5 text-[11px] flex items-start gap-1.5 ${i.ok ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-red-50 border-red-200 text-red-900"}`,
 				children: [i.ok ? /* @__PURE__ */ X.jsx(te, { className: "w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" }) : /* @__PURE__ */ X.jsx(ne, { className: "w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" }), /* @__PURE__ */ X.jsx("span", {
@@ -47109,86 +47327,108 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 				})]
 			})]
 		});
-	}, st = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500", lt = `${st} font-mono`, dt = "block text-[11px] font-medium text-slate-700 mb-1", ft = [
+	}, ot = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-500", st = `${ot} font-mono`, lt = "block text-[11px] font-medium text-slate-700 mb-1", dt = (e, t, n) => {
+		q.current = !0, p((r) => ({
+			...r,
+			[e]: {
+				...r[e],
+				[t]: n
+			}
+		}));
+	}, ft = (e) => {
+		let t = f[e];
+		return /* @__PURE__ */ X.jsxs("div", {
+			className: "pt-2.5 border-t border-slate-200/80 space-y-2",
+			children: [/* @__PURE__ */ X.jsxs("div", {
+				className: "grid grid-cols-2 lg:grid-cols-4 gap-3",
+				children: [
+					/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+						className: lt,
+						children: r("settings.storageSection.maxFilesLabel")
+					}), /* @__PURE__ */ X.jsx("input", {
+						type: "number",
+						min: 20,
+						max: 5e3,
+						value: t.maxFiles,
+						onChange: (t) => dt(e, "maxFiles", t.target.value),
+						className: st
+					})] }),
+					/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+						className: lt,
+						children: r("settings.storageSection.maxSizeMbLabel")
+					}), /* @__PURE__ */ X.jsx("input", {
+						type: "number",
+						min: 50,
+						max: 51200,
+						value: t.maxSizeMb,
+						onChange: (t) => dt(e, "maxSizeMb", t.target.value),
+						className: st
+					})] }),
+					/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+						className: lt,
+						children: r("settings.storageSection.maxTriggerMinutesLabel")
+					}), /* @__PURE__ */ X.jsx("input", {
+						type: "number",
+						min: 1,
+						max: 120,
+						value: t.maxTriggerMinutes,
+						onChange: (t) => dt(e, "maxTriggerMinutes", t.target.value),
+						className: st
+					})] }),
+					/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+						className: lt,
+						children: r("settings.storageSection.maxRetentionDaysLabel")
+					}), /* @__PURE__ */ X.jsx("input", {
+						type: "number",
+						min: 0,
+						max: 3650,
+						value: t.maxRetentionDays,
+						onChange: (t) => dt(e, "maxRetentionDays", t.target.value),
+						className: st
+					})] })
+				]
+			}), /* @__PURE__ */ X.jsx("p", {
+				className: "text-[11px] text-slate-500",
+				children: r("settings.storageSection.retentionHint")
+			})]
+		});
+	}, pt = [
 		{
 			id: "local",
 			title: r("settings.storageSection.localTitle"),
 			description: r("settings.storageSection.localDesc"),
-			icon: /* @__PURE__ */ X.jsx(he, { className: "w-4 h-4" }),
-			enabled: s,
-			summary: `${l || "/media/sentinelle"} · ${d || 200} fich. · ${p || 1024} Mo · ${h || 10} min`,
+			icon: /* @__PURE__ */ X.jsx(ge, { className: "w-4 h-4" }),
+			enabled: c,
+			summary: `${u || "/media/sentinelle"} · ${Ee("local")}`,
 			renderContent: () => /* @__PURE__ */ X.jsxs("div", {
 				className: "space-y-3",
-				children: [/* @__PURE__ */ X.jsxs("div", {
-					className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3",
-					children: [
-						/* @__PURE__ */ X.jsxs("div", {
-							className: "md:col-span-2",
-							children: [/* @__PURE__ */ X.jsxs("label", {
-								className: "flex items-center gap-1.5 text-[11px] font-medium text-slate-700 mb-1",
-								children: [/* @__PURE__ */ X.jsx(fe, { className: "w-3.5 h-3.5 text-slate-500" }), /* @__PURE__ */ X.jsx("span", { children: r("settings.storageSection.localFolderLabel") })]
-							}), /* @__PURE__ */ X.jsx(yD, {
-								ariaLabel: r("settings.storageSection.localFolderLabel"),
-								value: l,
-								onChange: (e) => {
-									let n = e.trim() || "/media/sentinelle";
-									Ee.current = !0, u(n), t(tt({ local: {
-										enabled: s,
-										folder: n
-									} })).then(() => {
-										Ee.current = !1;
-									});
-								},
-								options: et,
-								searchPlaceholder: r("common.searchPlaceholder"),
-								emptyText: r("common.noResults"),
-								className: lt
-							})]
-						}),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.maxFilesLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "number",
-							min: 20,
-							max: 5e3,
-							value: d,
-							onChange: (e) => {
-								Ee.current = !0, f(e.target.value);
-							},
-							className: lt
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.maxSizeMbLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "number",
-							min: 50,
-							max: 51200,
-							value: p,
-							onChange: (e) => {
-								Ee.current = !0, m(e.target.value);
-							},
-							className: lt
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.maxTriggerMinutesLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "number",
-							min: 1,
-							max: 120,
-							value: h,
-							onChange: (e) => {
-								Ee.current = !0, g(e.target.value);
-							},
-							className: lt
-						})] })
-					]
-				}), /* @__PURE__ */ X.jsx("p", {
-					className: "text-[11px] text-slate-500",
-					children: r("settings.storageSection.localFolderHint")
-				})]
+				children: [
+					/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsxs("label", {
+						className: "flex items-center gap-1.5 text-[11px] font-medium text-slate-700 mb-1",
+						children: [/* @__PURE__ */ X.jsx(pe, { className: "w-3.5 h-3.5 text-slate-500" }), /* @__PURE__ */ X.jsx("span", { children: r("settings.storageSection.localFolderLabel") })]
+					}), /* @__PURE__ */ X.jsx(yD, {
+						ariaLabel: r("settings.storageSection.localFolderLabel"),
+						value: u,
+						onChange: (e) => {
+							let n = e.trim() || "/media/sentinelle";
+							q.current = !0, d(n), t(et({ local: {
+								enabled: c,
+								folder: n
+							} })).then(() => {
+								q.current = !1;
+							});
+						},
+						options: we,
+						searchPlaceholder: r("common.searchPlaceholder"),
+						emptyText: r("common.noResults"),
+						className: st
+					})] }),
+					/* @__PURE__ */ X.jsx("p", {
+						className: "text-[11px] text-slate-500",
+						children: r("settings.storageSection.localFolderHint")
+					}),
+					ft("local")
+				]
 			})
 		},
 		{
@@ -47196,8 +47436,8 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 			title: r("settings.storageSection.webdavTitle"),
 			description: r("settings.storageSection.webdavDesc"),
 			icon: /* @__PURE__ */ X.jsx(V, { className: "w-4 h-4" }),
-			enabled: _,
-			summary: y.trim() ? `${y.trim()} → ${T || "/sentinelle"}` : r("settings.storageSection.notConfigured"),
+			enabled: m,
+			summary: g.trim() ? `${g.trim()} → ${S || "/sentinelle"} · ${Ee("webdav")}` : r("settings.storageSection.notConfigured"),
 			renderContent: () => /* @__PURE__ */ X.jsxs("div", {
 				className: "space-y-3",
 				children: [
@@ -47207,29 +47447,29 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 							/* @__PURE__ */ X.jsxs("div", {
 								className: "md:col-span-2",
 								children: [/* @__PURE__ */ X.jsx("label", {
-									className: dt,
+									className: lt,
 									children: r("settings.storageSection.webdavUrlLabel")
 								}), /* @__PURE__ */ X.jsx("input", {
 									type: "text",
-									value: y,
+									value: g,
 									onChange: (e) => {
-										Ee.current = !0, b(e.target.value);
+										q.current = !0, _(e.target.value);
 									},
 									placeholder: "https://cloud.exemple.fr/remote.php/dav/files/utilisateur/",
-									className: lt
+									className: st
 								})]
 							}),
 							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-								className: dt,
+								className: lt,
 								children: r("settings.storageSection.remoteFolderLabel")
 							}), /* @__PURE__ */ X.jsx("input", {
 								type: "text",
-								value: T,
+								value: S,
 								onChange: (e) => {
-									Ee.current = !0, D(e.target.value);
+									q.current = !0, C(e.target.value);
 								},
 								placeholder: "/sentinelle",
-								className: lt
+								className: st
 							})] }),
 							/* @__PURE__ */ X.jsx("div", {
 								className: "flex items-end",
@@ -47238,9 +47478,9 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 									children: [
 										/* @__PURE__ */ X.jsx("input", {
 											type: "checkbox",
-											checked: O,
+											checked: w,
 											onChange: (e) => {
-												Ee.current = !0, k(e.target.checked);
+												q.current = !0, T(e.target.checked);
 											},
 											className: "rounded border-slate-300 text-slate-900 focus:ring-0"
 										}),
@@ -47255,32 +47495,32 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 							/* @__PURE__ */ X.jsxs("div", {
 								className: "md:col-span-2",
 								children: [/* @__PURE__ */ X.jsx("label", {
-									className: dt,
+									className: lt,
 									children: r("settings.storageSection.usernameLabel")
 								}), /* @__PURE__ */ X.jsx("input", {
 									type: "text",
 									autoComplete: "off",
-									value: x,
+									value: v,
 									onChange: (e) => {
-										Ee.current = !0, S(e.target.value);
+										q.current = !0, y(e.target.value);
 									},
 									placeholder: "utilisateur",
-									className: st
+									className: ot
 								})]
 							}),
 							/* @__PURE__ */ X.jsxs("div", {
 								className: "md:col-span-2",
 								children: [/* @__PURE__ */ X.jsx("label", {
-									className: dt,
+									className: lt,
 									children: r("settings.storageSection.passwordLabel")
 								}), /* @__PURE__ */ X.jsx(TD, {
 									autoComplete: "new-password",
-									value: C,
+									value: b,
 									onChange: (e) => {
-										Ee.current = !0, w(e.target.value);
+										q.current = !0, x(e.target.value);
 									},
 									placeholder: e.storageConfig?.webdav?.hasPassword ? r("settings.storageSection.passwordSavedPlaceholder") : "••••••••",
-									className: st
+									className: ot
 								})]
 							})
 						]
@@ -47289,12 +47529,13 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 						className: "text-[11px] text-slate-500",
 						children: r("settings.storageSection.nextcloudHint")
 					}),
-					ot("webdav", r("settings.storageSection.testWebdavBtn"), !y.trim(), () => void it("webdav", {
-						url: y.trim(),
-						username: x.trim(),
-						...C ? { password: C } : {},
-						remoteFolder: T.trim() || "/sentinelle",
-						verifySsl: O
+					ft("webdav"),
+					at("webdav", r("settings.storageSection.testWebdavBtn"), !g.trim(), () => void J("webdav", {
+						url: g.trim(),
+						username: v.trim(),
+						...b ? { password: b } : {},
+						remoteFolder: S.trim() || "/sentinelle",
+						verifySsl: w
 					}))
 				]
 			})
@@ -47304,92 +47545,96 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 			title: r("settings.storageSection.ftpTitle"),
 			description: r("settings.storageSection.ftpDesc"),
 			icon: /* @__PURE__ */ X.jsx(ct, { className: "w-4 h-4" }),
-			enabled: A,
-			summary: M.trim() ? `${M.trim()}:${P || 21} → ${re || "/sentinelle"}` : r("settings.storageSection.notConfigured"),
+			enabled: D,
+			summary: k.trim() ? `${k.trim()}:${j || 21} → ${R || "/sentinelle"} · ${Ee("ftp")}` : r("settings.storageSection.notConfigured"),
 			renderContent: () => /* @__PURE__ */ X.jsxs("div", {
 				className: "space-y-3",
-				children: [/* @__PURE__ */ X.jsxs("div", {
-					className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3",
-					children: [
-						/* @__PURE__ */ X.jsxs("div", {
-							className: "lg:col-span-2",
-							children: [/* @__PURE__ */ X.jsx("label", {
-								className: dt,
-								children: r("settings.storageSection.ftpHostLabel")
+				children: [
+					/* @__PURE__ */ X.jsxs("div", {
+						className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3",
+						children: [
+							/* @__PURE__ */ X.jsxs("div", {
+								className: "lg:col-span-2",
+								children: [/* @__PURE__ */ X.jsx("label", {
+									className: lt,
+									children: r("settings.storageSection.ftpHostLabel")
+								}), /* @__PURE__ */ X.jsx("input", {
+									type: "text",
+									value: k,
+									onChange: (e) => {
+										q.current = !0, A(e.target.value);
+									},
+									placeholder: "ftp.exemple.fr",
+									className: st
+								})]
+							}),
+							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+								className: lt,
+								children: r("settings.storageSection.ftpPortLabel")
 							}), /* @__PURE__ */ X.jsx("input", {
 								type: "text",
-								value: M,
+								inputMode: "numeric",
+								value: j,
 								onChange: (e) => {
-									Ee.current = !0, N(e.target.value);
+									q.current = !0, M(e.target.value.replace(/[^0-9]/g, ""));
 								},
-								placeholder: "ftp.exemple.fr",
-								className: lt
-							})]
-						}),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.ftpPortLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "text",
-							inputMode: "numeric",
-							value: P,
-							onChange: (e) => {
-								Ee.current = !0, F(e.target.value.replace(/[^0-9]/g, ""));
-							},
-							placeholder: "21",
-							className: lt
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.ftpFolderLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "text",
-							value: re,
-							onChange: (e) => {
-								Ee.current = !0, ie(e.target.value);
-							},
-							placeholder: "/sentinelle",
-							className: lt
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", {
-							className: "md:col-span-2",
-							children: [/* @__PURE__ */ X.jsx("label", {
-								className: dt,
-								children: r("settings.storageSection.usernameLabel")
+								placeholder: "21",
+								className: st
+							})] }),
+							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+								className: lt,
+								children: r("settings.storageSection.ftpFolderLabel")
 							}), /* @__PURE__ */ X.jsx("input", {
 								type: "text",
-								autoComplete: "off",
-								value: I,
+								value: R,
 								onChange: (e) => {
-									Ee.current = !0, R(e.target.value);
+									q.current = !0, z(e.target.value);
 								},
-								placeholder: "utilisateur",
+								placeholder: "/sentinelle",
 								className: st
-							})]
-						}),
-						/* @__PURE__ */ X.jsxs("div", {
-							className: "md:col-span-2",
-							children: [/* @__PURE__ */ X.jsx("label", {
-								className: dt,
-								children: r("settings.storageSection.passwordLabel")
-							}), /* @__PURE__ */ X.jsx(TD, {
-								autoComplete: "new-password",
-								value: z,
-								onChange: (e) => {
-									Ee.current = !0, B(e.target.value);
-								},
-								placeholder: e.storageConfig?.ftp?.hasPassword ? r("settings.storageSection.passwordSavedPlaceholder") : "••••••••",
-								className: st
-							})]
-						})
-					]
-				}), ot("ftp", r("settings.storageSection.testFtpBtn"), !M.trim(), () => void it("ftp", {
-					host: M.trim(),
-					port: Math.max(1, Math.min(65535, Number(P) || 21)),
-					username: I.trim(),
-					...z ? { password: z } : {},
-					remoteFolder: re.trim() || "/sentinelle"
-				}))]
+							})] }),
+							/* @__PURE__ */ X.jsxs("div", {
+								className: "md:col-span-2",
+								children: [/* @__PURE__ */ X.jsx("label", {
+									className: lt,
+									children: r("settings.storageSection.usernameLabel")
+								}), /* @__PURE__ */ X.jsx("input", {
+									type: "text",
+									autoComplete: "off",
+									value: N,
+									onChange: (e) => {
+										q.current = !0, P(e.target.value);
+									},
+									placeholder: "utilisateur",
+									className: ot
+								})]
+							}),
+							/* @__PURE__ */ X.jsxs("div", {
+								className: "md:col-span-2",
+								children: [/* @__PURE__ */ X.jsx("label", {
+									className: lt,
+									children: r("settings.storageSection.passwordLabel")
+								}), /* @__PURE__ */ X.jsx(TD, {
+									autoComplete: "new-password",
+									value: F,
+									onChange: (e) => {
+										q.current = !0, I(e.target.value);
+									},
+									placeholder: e.storageConfig?.ftp?.hasPassword ? r("settings.storageSection.passwordSavedPlaceholder") : "••••••••",
+									className: ot
+								})]
+							})
+						]
+					}),
+					ft("ftp"),
+					at("ftp", r("settings.storageSection.testFtpBtn"), !k.trim(), () => void J("ftp", {
+						host: k.trim(),
+						port: Math.max(1, Math.min(65535, Number(j) || 21)),
+						username: N.trim(),
+						...F ? { password: F } : {},
+						remoteFolder: R.trim() || "/sentinelle"
+					}))
+				]
 			})
 		},
 		{
@@ -47397,143 +47642,147 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 			title: r("settings.storageSection.sambaTitle"),
 			description: r("settings.storageSection.sambaDesc"),
 			icon: /* @__PURE__ */ X.jsx(nt, { className: "w-4 h-4" }),
-			enabled: H,
-			summary: oe.trim() && ce.trim() ? `//${oe.trim()}:${W || 445}/${ce.trim()}${me.trim() ? `/${me.trim().replace(/^\/+/, "")}` : ""}` : r("settings.storageSection.notConfigured"),
+			enabled: B,
+			summary: ie.trim() && H.trim() ? `//${ie.trim()}:${oe || 445}/${H.trim()}${de.trim() ? `/${de.trim().replace(/^\/+/, "")}` : ""} · ${Ee("samba")}` : r("settings.storageSection.notConfigured"),
 			renderContent: () => /* @__PURE__ */ X.jsxs("div", {
 				className: "space-y-3",
-				children: [/* @__PURE__ */ X.jsxs("div", {
-					className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3",
-					children: [
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.sambaHostLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "text",
-							value: oe,
-							onChange: (e) => {
-								Ee.current = !0, U(e.target.value);
-							},
-							placeholder: "192.168.1.50",
-							className: lt
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.sambaPortLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "text",
-							inputMode: "numeric",
-							value: W,
-							onChange: (e) => {
-								Ee.current = !0, se(e.target.value.replace(/[^0-9]/g, ""));
-							},
-							placeholder: "445",
-							className: lt
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.sambaShareLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "text",
-							value: ce,
-							onChange: (e) => {
-								Ee.current = !0, le(e.target.value);
-							},
-							placeholder: "camera",
-							className: lt
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.remoteFolderLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "text",
-							value: me,
-							onChange: (e) => {
-								Ee.current = !0, ge(e.target.value);
-							},
-							placeholder: "/sentinelle",
-							className: lt
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.sambaDomainLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "text",
-							autoComplete: "off",
-							value: G,
-							onChange: (e) => {
-								Ee.current = !0, K(e.target.value);
-							},
-							placeholder: "WORKGROUP",
-							className: st
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-							className: dt,
-							children: r("settings.storageSection.usernameLabel")
-						}), /* @__PURE__ */ X.jsx("input", {
-							type: "text",
-							autoComplete: "off",
-							value: q,
-							onChange: (e) => {
-								Ee.current = !0, ue(e.target.value);
-							},
-							placeholder: "utilisateur",
-							className: st
-						})] }),
-						/* @__PURE__ */ X.jsxs("div", {
-							className: "md:col-span-2",
-							children: [/* @__PURE__ */ X.jsx("label", {
-								className: dt,
-								children: r("settings.storageSection.passwordLabel")
-							}), /* @__PURE__ */ X.jsx(TD, {
-								autoComplete: "new-password",
+				children: [
+					/* @__PURE__ */ X.jsxs("div", {
+						className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3",
+						children: [
+							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+								className: lt,
+								children: r("settings.storageSection.sambaHostLabel")
+							}), /* @__PURE__ */ X.jsx("input", {
+								type: "text",
+								value: ie,
+								onChange: (e) => {
+									q.current = !0, ae(e.target.value);
+								},
+								placeholder: "192.168.1.50",
+								className: st
+							})] }),
+							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+								className: lt,
+								children: r("settings.storageSection.sambaPortLabel")
+							}), /* @__PURE__ */ X.jsx("input", {
+								type: "text",
+								inputMode: "numeric",
+								value: oe,
+								onChange: (e) => {
+									q.current = !0, se(e.target.value.replace(/[^0-9]/g, ""));
+								},
+								placeholder: "445",
+								className: st
+							})] }),
+							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+								className: lt,
+								children: r("settings.storageSection.sambaShareLabel")
+							}), /* @__PURE__ */ X.jsx("input", {
+								type: "text",
+								value: H,
+								onChange: (e) => {
+									q.current = !0, U(e.target.value);
+								},
+								placeholder: "camera",
+								className: st
+							})] }),
+							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+								className: lt,
+								children: r("settings.storageSection.remoteFolderLabel")
+							}), /* @__PURE__ */ X.jsx("input", {
+								type: "text",
 								value: de,
 								onChange: (e) => {
-									Ee.current = !0, pe(e.target.value);
+									q.current = !0, fe(e.target.value);
 								},
-								placeholder: e.storageConfig?.samba?.hasPassword ? r("settings.storageSection.passwordSavedPlaceholder") : "••••••••",
+								placeholder: "/sentinelle",
 								className: st
-							})]
-						})
-					]
-				}), ot("samba", r("settings.storageSection.testSambaBtn"), !oe.trim() || !ce.trim(), () => void it("samba", {
-					host: oe.trim(),
-					port: Math.max(1, Math.min(65535, Number(W) || 445)),
-					share: ce.trim(),
-					domain: G.trim(),
-					username: q.trim(),
-					...de ? { password: de } : {},
-					remoteFolder: me.trim() || "/sentinelle"
-				}))]
+							})] }),
+							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+								className: lt,
+								children: r("settings.storageSection.sambaDomainLabel")
+							}), /* @__PURE__ */ X.jsx("input", {
+								type: "text",
+								autoComplete: "off",
+								value: ce,
+								onChange: (e) => {
+									q.current = !0, le(e.target.value);
+								},
+								placeholder: "WORKGROUP",
+								className: ot
+							})] }),
+							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+								className: lt,
+								children: r("settings.storageSection.usernameLabel")
+							}), /* @__PURE__ */ X.jsx("input", {
+								type: "text",
+								autoComplete: "off",
+								value: ue,
+								onChange: (e) => {
+									q.current = !0, W(e.target.value);
+								},
+								placeholder: "utilisateur",
+								className: ot
+							})] }),
+							/* @__PURE__ */ X.jsxs("div", {
+								className: "md:col-span-2",
+								children: [/* @__PURE__ */ X.jsx("label", {
+									className: lt,
+									children: r("settings.storageSection.passwordLabel")
+								}), /* @__PURE__ */ X.jsx(TD, {
+									autoComplete: "new-password",
+									value: G,
+									onChange: (e) => {
+										q.current = !0, K(e.target.value);
+									},
+									placeholder: e.storageConfig?.samba?.hasPassword ? r("settings.storageSection.passwordSavedPlaceholder") : "••••••••",
+									className: ot
+								})]
+							})
+						]
+					}),
+					ft("samba"),
+					at("samba", r("settings.storageSection.testSambaBtn"), !ie.trim() || !H.trim(), () => void J("samba", {
+						host: ie.trim(),
+						port: Math.max(1, Math.min(65535, Number(oe) || 445)),
+						share: H.trim(),
+						domain: ce.trim(),
+						username: ue.trim(),
+						...G ? { password: G } : {},
+						remoteFolder: de.trim() || "/sentinelle"
+					}))
+				]
 			})
 		}
-	], pt = ft.filter((e) => e.enabled).length;
+	], mt = pt.filter((e) => e.enabled).length;
 	return /* @__PURE__ */ X.jsxs("form", {
-		onSubmit: rt,
+		onSubmit: tt,
 		className: "space-y-4",
 		children: [
 			/* @__PURE__ */ X.jsx(bD, {
 				title: r("settings.storageSection.title"),
 				subtitle: r("settings.storageSection.subtitle"),
-				icon: /* @__PURE__ */ X.jsx(he, { className: "w-5 h-5" }),
+				icon: /* @__PURE__ */ X.jsx(ge, { className: "w-5 h-5" }),
 				actions: /* @__PURE__ */ X.jsxs("div", {
 					className: "flex items-center gap-2.5 shrink-0",
 					children: [/* @__PURE__ */ X.jsx("span", {
 						className: "hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700 tabular-nums",
 						children: r("settings.storageSection.activeSummary", {
-							active: pt,
-							total: ft.length
+							active: mt,
+							total: pt.length
 						})
 					}), /* @__PURE__ */ X.jsxs("button", {
 						type: "submit",
-						disabled: _e,
+						disabled: me,
 						className: "min-h-[38px] px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer shrink-0",
-						children: [_e ? /* @__PURE__ */ X.jsx(Se, { className: "w-4 h-4 animate-spin" }) : ye ? /* @__PURE__ */ X.jsx(L, { className: "w-4 h-4 text-emerald-400" }) : /* @__PURE__ */ X.jsx(Y, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: r(ye ? "settings.storageSection.saved" : "settings.storageSection.saveBtn") })]
+						children: [me ? /* @__PURE__ */ X.jsx(Ce, { className: "w-4 h-4 animate-spin" }) : _e ? /* @__PURE__ */ X.jsx(L, { className: "w-4 h-4 text-emerald-400" }) : /* @__PURE__ */ X.jsx(Y, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: r(_e ? "settings.storageSection.saved" : "settings.storageSection.saveBtn") })]
 					})]
 				})
 			}),
 			/* @__PURE__ */ X.jsx("section", {
 				className: "rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100 overflow-hidden",
-				children: ft.map((e) => {
+				children: pt.map((e) => {
 					let t = a === e.id;
 					return /* @__PURE__ */ X.jsxs("div", {
 						className: "transition-colors",
@@ -47569,7 +47818,7 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 								})]
 							}), /* @__PURE__ */ X.jsxs("div", {
 								className: "flex items-center gap-2.5 shrink-0",
-								children: [at(e.enabled, e.title, () => void J(e.id, !e.enabled)), /* @__PURE__ */ X.jsx(ee, { className: `w-4 h-4 text-slate-400 transition-transform duration-200 ${t ? "rotate-180 text-slate-700" : ""}` })]
+								children: [it(e.enabled, e.title, () => void rt(e.id, !e.enabled)), /* @__PURE__ */ X.jsx(ee, { className: `w-4 h-4 text-slate-400 transition-transform duration-200 ${t ? "rotate-180 text-slate-700" : ""}` })]
 							})]
 						}), t && /* @__PURE__ */ X.jsxs("div", {
 							className: "px-4 pb-4 pt-3 bg-slate-50/70 border-t border-slate-100",
@@ -47597,12 +47846,12 @@ var nO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 	instant: "bg-slate-900 text-white border-slate-900"
 };
 function sO(e) {
-	return e === "armed_home" ? /* @__PURE__ */ X.jsx(Ce, { className: "w-4 h-4 text-slate-700" }) : e === "armed_night" ? /* @__PURE__ */ X.jsx(tt, { className: "w-4 h-4 text-slate-700" }) : /* @__PURE__ */ X.jsx(ft, { className: "w-4 h-4 text-slate-700" });
+	return e === "armed_home" ? /* @__PURE__ */ X.jsx(q, { className: "w-4 h-4 text-slate-700" }) : e === "armed_night" ? /* @__PURE__ */ X.jsx(tt, { className: "w-4 h-4 text-slate-700" }) : /* @__PURE__ */ X.jsx(ft, { className: "w-4 h-4 text-slate-700" });
 }
 function cO(e) {
-	return e.category === "opening" ? /* @__PURE__ */ X.jsx(W, { className: "w-4 h-4 text-slate-600" }) : e.category === "motion" ? /* @__PURE__ */ X.jsx(pe, { className: "w-4 h-4 text-slate-600" }) : e.category === "tamper" ? /* @__PURE__ */ X.jsx(rn, { className: "w-4 h-4 text-amber-600" }) : e.technicalSubtype === "flood" ? /* @__PURE__ */ X.jsx(se, { className: "w-4 h-4 text-sky-600" }) : e.technicalSubtype === "gas" || e.technicalSubtype === "no_co" ? /* @__PURE__ */ X.jsx(tn, { className: "w-4 h-4 text-amber-600" }) : /* @__PURE__ */ X.jsx(ue, { className: "w-4 h-4 text-red-600" });
+	return e.category === "opening" ? /* @__PURE__ */ X.jsx(U, { className: "w-4 h-4 text-slate-600" }) : e.category === "motion" ? /* @__PURE__ */ X.jsx(me, { className: "w-4 h-4 text-slate-600" }) : e.category === "tamper" ? /* @__PURE__ */ X.jsx(rn, { className: "w-4 h-4 text-amber-600" }) : e.technicalSubtype === "flood" ? /* @__PURE__ */ X.jsx(ce, { className: "w-4 h-4 text-sky-600" }) : e.technicalSubtype === "gas" || e.technicalSubtype === "no_co" ? /* @__PURE__ */ X.jsx(tn, { className: "w-4 h-4 text-amber-600" }) : /* @__PURE__ */ X.jsx(de, { className: "w-4 h-4 text-red-600" });
 }
-var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = null, audioEnabled: r, onToggleAudio: i, onTogglePushMobile: a, onUpdateNotifyServices: o, onUpdatePushConfig: s, onTestPush: c, onUpdateDelays: l, onUpdateModeConfig: u, onApplyCategoryRule: d, onTriggerSensor: f, onBypassSensor: p, onAddSensor: m, onDeleteSensor: h, onPollSensors: g, onToggleSensorOnline: _, onUpdateSensorModeRules: v, onUpdateSensorZone: y, onUpdateKeypadsConfig: b, onAddPin: x, onUpdatePin: S, onTogglePin: C, onDeletePin: w, onAddGuest: T, onUpdateGuest: D, onDeleteGuest: O, onUpdateGuestRecipients: k, onUpdateDuressConfig: j, onAddRfid: M, onUpdateRfid: F, onToggleRfid: ee, onDeleteRfid: R, onAddSpeaker: z, onUpdateSpeaker: B, onDeleteSpeaker: te, onUpdateRule: ne, onAnnounce: V, onToggleCamera: ie, onAddCamera: oe, onUpdateCamera: U, onDeleteCamera: se, onTestCameraRecording: ce, onToggleSiren: le, onUpdateSirenDuration: K, onAddSiren: q, onUpdateSiren: ue, onDeleteSiren: de, onSilenceAllSirens: fe, onUpdateZonesPersons: pe, onSimulatePerson: ge, onResetPersonSimulation: be, onUpdateLogics: xe, onTestTriggerAction: Se, onUpdateStorage: Ce, onTestStorage: Te, onSelectLanguage: et }) => {
+var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = null, audioEnabled: r, onToggleAudio: i, onTogglePushMobile: a, onUpdateNotifyServices: o, onUpdatePushConfig: s, onTestPush: c, onUpdateDelays: l, onUpdateModeConfig: u, onApplyCategoryRule: d, onTriggerSensor: f, onBypassSensor: p, onAddSensor: m, onDeleteSensor: h, onPollSensors: g, onToggleSensorOnline: _, onUpdateSensorModeRules: v, onUpdateSensorZone: y, onUpdateKeypadsConfig: b, onAddPin: x, onUpdatePin: S, onTogglePin: C, onDeletePin: w, onAddGuest: T, onUpdateGuest: D, onDeleteGuest: O, onUpdateGuestRecipients: k, onUpdateDuressConfig: j, onAddRfid: M, onUpdateRfid: F, onToggleRfid: ee, onDeleteRfid: R, onAddSpeaker: z, onUpdateSpeaker: B, onDeleteSpeaker: te, onUpdateRule: ne, onAnnounce: V, onToggleCamera: ie, onAddCamera: se, onUpdateCamera: H, onDeleteCamera: ce, onTestCameraRecording: le, onToggleSiren: ue, onUpdateSirenDuration: G, onAddSiren: K, onUpdateSiren: de, onDeleteSiren: fe, onSilenceAllSirens: pe, onUpdateZonesPersons: me, onSimulatePerson: _e, onResetPersonSimulation: xe, onUpdateLogics: Se, onTestTriggerAction: Ce, onUpdateStorage: q, onTestStorage: Te, onSelectLanguage: et }) => {
 	let { language: tt, languageMeta: nt, t: Y, formatDateTime: ct } = Cn(), ut = er(), [dt, pt] = E.useState(t), [ht, _t] = E.useState(e.exitDelaySec), [yt, xt] = E.useState(e.entryDelaySec);
 	E.useEffect(() => {
 		pt(t);
@@ -47818,21 +48067,21 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 		if (!e) return;
 		let t = e.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), n = `zone_${t || Date.now()}`, r = 2;
 		for (; ts.some((e) => e.id === n);) n = `zone_${t}_${r}`, r += 1;
-		pe({ alarmZones: [...ts, {
+		me({ alarmZones: [...ts, {
 			id: n,
 			name: e
 		}] }), dr("");
 	}, rs = (e) => {
 		let t = mr.trim();
-		t && (pe({ alarmZones: ts.map((n) => n.id === e ? {
+		t && (me({ alarmZones: ts.map((n) => n.id === e ? {
 			...n,
 			name: t
 		} : n) }), pr(null), hr(""));
 	}, is = (e) => {
-		ts.length <= 1 || pe({ alarmZones: ts.filter((t) => t.id !== e) });
+		ts.length <= 1 || me({ alarmZones: ts.filter((t) => t.id !== e) });
 	}, as = (t) => {
 		let n = e.zonesAndPersons?.selectedPersons || [];
-		pe({ selectedPersons: n.includes(t) ? n.filter((e) => e !== t) : [...n, t] });
+		me({ selectedPersons: n.includes(t) ? n.filter((e) => e !== t) : [...n, t] });
 	}, os = e.pushMobileEnabled !== !1, ss = dt === "modes", cs = dt === "sensors", ls = dt === "broadcasters", us = dt === "users", ds = dt === "cameras", fs = dt === "storage", ps = dt === "zones_persons", ms = dt === "logics", hs = dt === "interface";
 	return /* @__PURE__ */ X.jsxs("div", {
 		className: "space-y-6",
@@ -47859,7 +48108,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 					[
 						"sensors",
 						Y("settings.tabs.sensors"),
-						/* @__PURE__ */ X.jsx(W, { className: "w-3.5 h-3.5 shrink-0" }, "s")
+						/* @__PURE__ */ X.jsx(U, { className: "w-3.5 h-3.5 shrink-0" }, "s")
 					],
 					[
 						"cameras",
@@ -47874,7 +48123,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 					[
 						"storage",
 						Y("settings.tabs.storage"),
-						/* @__PURE__ */ X.jsx(he, { className: "w-3.5 h-3.5 shrink-0" }, "st")
+						/* @__PURE__ */ X.jsx(ge, { className: "w-3.5 h-3.5 shrink-0" }, "st")
 					],
 					[
 						"users",
@@ -47889,12 +48138,12 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 					[
 						"logics",
 						Y("settings.tabs.logics"),
-						/* @__PURE__ */ X.jsx(H, { className: "w-3.5 h-3.5 shrink-0" }, "l")
+						/* @__PURE__ */ X.jsx(ae, { className: "w-3.5 h-3.5 shrink-0" }, "l")
 					],
 					[
 						"interface",
 						Y("settings.tabs.interface"),
-						/* @__PURE__ */ X.jsx(me, { className: "w-3.5 h-3.5 shrink-0" }, "i")
+						/* @__PURE__ */ X.jsx(he, { className: "w-3.5 h-3.5 shrink-0" }, "i")
 					]
 				].map(([e, t, n]) => /* @__PURE__ */ X.jsxs("button", {
 					type: "button",
@@ -47952,7 +48201,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 										className: "text-xs text-slate-600 leading-relaxed",
 										children: o
 									}),
-									t !== "armed_night" && /* @__PURE__ */ X.jsxs("div", {
+									/* @__PURE__ */ X.jsxs("div", {
 										className: "grid grid-cols-2 gap-3 pt-1",
 										children: [/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
 											className: "block text-[11px] font-medium text-slate-600 mb-1",
@@ -48102,7 +48351,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 				children: [/* @__PURE__ */ X.jsx(bD, {
 					title: Y("settings.sensorsSection.title"),
 					subtitle: Y("settings.sensorsSection.subtitle"),
-					icon: /* @__PURE__ */ X.jsx(W, { className: "w-5 h-5" }),
+					icon: /* @__PURE__ */ X.jsx(U, { className: "w-5 h-5" }),
 					actions: /* @__PURE__ */ X.jsxs(X.Fragment, { children: [/* @__PURE__ */ X.jsxs("button", {
 						type: "button",
 						disabled: vi,
@@ -48175,7 +48424,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 										})
 									] }), /* @__PURE__ */ X.jsx("div", {
 										className: "w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0",
-										children: /* @__PURE__ */ X.jsx(ye, { className: "w-4 h-4 text-slate-700" })
+										children: /* @__PURE__ */ X.jsx(be, { className: "w-4 h-4 text-slate-700" })
 									})]
 								}),
 								/* @__PURE__ */ X.jsxs("div", {
@@ -48580,7 +48829,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 										className: "flex items-start gap-2.5 min-w-0",
 										children: [/* @__PURE__ */ X.jsx("div", {
 											className: "w-8 h-8 rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-center shrink-0",
-											children: /* @__PURE__ */ X.jsx(ve, { className: "w-4 h-4 text-slate-800" })
+											children: /* @__PURE__ */ X.jsx(ye, { className: "w-4 h-4 text-slate-800" })
 										}), /* @__PURE__ */ X.jsxs("div", {
 											className: "min-w-0",
 											children: [/* @__PURE__ */ X.jsx("h3", {
@@ -48657,7 +48906,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 											title: t,
 											className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-medium",
 											children: [
-												/* @__PURE__ */ X.jsx(ve, { className: "w-3 h-3 text-slate-300 shrink-0" }),
+												/* @__PURE__ */ X.jsx(ye, { className: "w-3 h-3 text-slate-300 shrink-0" }),
 												/* @__PURE__ */ X.jsx("span", { children: n ? n.name : t }),
 												n && /* @__PURE__ */ X.jsxs("span", {
 													className: "text-[10px] font-mono text-slate-300 hidden sm:inline",
@@ -48864,7 +49113,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 										children: [
 											/* @__PURE__ */ X.jsxs("div", {
 												className: "flex items-center gap-2 text-xs font-semibold text-slate-800",
-												children: [/* @__PURE__ */ X.jsx(G, { className: "w-4 h-4 text-slate-700" }), /* @__PURE__ */ X.jsx("span", { children: Y("settings.broadcastersSection.customScriptSelectLabel") })]
+												children: [/* @__PURE__ */ X.jsx(W, { className: "w-4 h-4 text-slate-700" }), /* @__PURE__ */ X.jsx("span", { children: Y("settings.broadcastersSection.customScriptSelectLabel") })]
 											}),
 											/* @__PURE__ */ X.jsxs("div", {
 												className: "flex flex-wrap items-center gap-2",
@@ -49044,7 +49293,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 								/* @__PURE__ */ X.jsx(xD, {
 									title: Y("settings.usersSection.pinTitle"),
 									subtitle: Y("settings.usersSection.pinSubtitle"),
-									icon: /* @__PURE__ */ X.jsx(_e, { className: "w-4 h-4" })
+									icon: /* @__PURE__ */ X.jsx(ve, { className: "w-4 h-4" })
 								}),
 								/* @__PURE__ */ X.jsxs("form", {
 									onSubmit: (e) => {
@@ -49156,7 +49405,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 												className: "flex items-center gap-2.5",
 												children: [/* @__PURE__ */ X.jsx("div", {
 													className: "w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center",
-													children: /* @__PURE__ */ X.jsx(_e, { className: "w-4 h-4" })
+													children: /* @__PURE__ */ X.jsx(ve, { className: "w-4 h-4" })
 												}), /* @__PURE__ */ X.jsx("h3", {
 													className: "text-sm font-semibold text-slate-900",
 													children: Y("settings.usersSection.editPin")
@@ -49246,7 +49495,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 								/* @__PURE__ */ X.jsx(xD, {
 									title: Y("settings.usersSection.rfidTitle"),
 									subtitle: Y("settings.usersSection.rfidSubtitle"),
-									icon: /* @__PURE__ */ X.jsx(ae, { className: "w-4 h-4" })
+									icon: /* @__PURE__ */ X.jsx(oe, { className: "w-4 h-4" })
 								}),
 								/* @__PURE__ */ X.jsxs("form", {
 									onSubmit: (e) => {
@@ -49452,16 +49701,16 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 			ds && /* @__PURE__ */ X.jsx(wD, {
 				system: e,
 				onToggleCamera: ie,
-				onAddCamera: oe,
-				onUpdateCamera: U,
-				onDeleteCamera: se,
-				onTestCameraRecording: ce,
-				onToggleSiren: le,
-				onUpdateSirenDuration: K,
-				onAddSiren: q,
-				onUpdateSiren: ue,
-				onDeleteSiren: de,
-				onSilenceAllSirens: fe,
+				onAddCamera: se,
+				onUpdateCamera: H,
+				onDeleteCamera: ce,
+				onTestCameraRecording: le,
+				onToggleSiren: ue,
+				onUpdateSirenDuration: G,
+				onAddSiren: K,
+				onUpdateSiren: de,
+				onDeleteSiren: fe,
+				onSilenceAllSirens: pe,
 				availableCameras: cn,
 				availableSirens: un,
 				availableMotionSensors: Ct.filter((e) => e.category === "motion" || e.deviceClass === "motion" || e.deviceClass === "occupancy" || e.deviceClass === "presence" || e.entityId.toLowerCase().includes("motion") || e.entityId.toLowerCase().includes("mouvement"))
@@ -49487,7 +49736,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 								children: Y("settings.zonesPersonsSection.homeZoneLabel")
 							}), /* @__PURE__ */ X.jsx(yD, {
 								value: e.zonesAndPersons?.homeZoneId || "zone.home",
-								onChange: (e) => void pe({ homeZoneId: e }),
+								onChange: (e) => void me({ homeZoneId: e }),
 								searchPlaceholder: Y("common.searchPlaceholder"),
 								emptyText: Y("common.noResults"),
 								options: (e.haZones || []).map((e) => ({
@@ -49699,7 +49948,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 													type: "button",
 													disabled: i,
 													onClick: async (e) => {
-														e.stopPropagation(), a(await ge(t.entityId, !1));
+														e.stopPropagation(), a(await _e(t.entityId, !1));
 													},
 													className: `px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors ${i ? "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed" : "bg-white border-slate-300 text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800 cursor-pointer"}`,
 													children: Y("settings.zonesPersonsSection.simHome")
@@ -49708,15 +49957,15 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 													type: "button",
 													disabled: !i,
 													onClick: async (e) => {
-														e.stopPropagation(), a(await ge(t.entityId, !0));
+														e.stopPropagation(), a(await _e(t.entityId, !0));
 													},
 													className: `px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors ${i ? "bg-white border-slate-300 text-slate-700 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-800 cursor-pointer" : "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed"}`,
 													children: Y("settings.zonesPersonsSection.simAway")
 												}),
-												t.simulated && be && /* @__PURE__ */ X.jsx("button", {
+												t.simulated && xe && /* @__PURE__ */ X.jsx("button", {
 													type: "button",
 													onClick: async (e) => {
-														e.stopPropagation(), a(await be(t.entityId));
+														e.stopPropagation(), a(await xe(t.entityId));
 													},
 													className: "px-2.5 py-1 rounded-md border border-slate-300 bg-white text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors",
 													children: "État réel"
@@ -49735,7 +49984,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 				children: [/* @__PURE__ */ X.jsx(bD, {
 					title: Y("settings.logicsTab.title"),
 					subtitle: Y("settings.logicsTab.subtitle"),
-					icon: /* @__PURE__ */ X.jsx(H, { className: "w-5 h-5" })
+					icon: /* @__PURE__ */ X.jsx(ae, { className: "w-5 h-5" })
 				}), /* @__PURE__ */ X.jsxs("div", {
 					className: "grid grid-cols-1 lg:grid-cols-2 gap-6",
 					children: [
@@ -49761,7 +50010,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 											type: "button",
 											role: "switch",
 											"aria-checked": !!e.logics?.intrusionConfirmationEnabled,
-											onClick: () => void xe({ intrusionConfirmationEnabled: !e.logics?.intrusionConfirmationEnabled }),
+											onClick: () => void Se({ intrusionConfirmationEnabled: !e.logics?.intrusionConfirmationEnabled }),
 											className: `min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${e.logics?.intrusionConfirmationEnabled ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-600"}`,
 											children: e.logics?.intrusionConfirmationEnabled ? "ON" : "OFF"
 										})]
@@ -49776,7 +50025,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 												inputMode: "numeric",
 												value: po,
 												onChange: (e) => mo(e.target.value.replace(/\D/g, "")),
-												onBlur: () => void xe({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(po) || 30)) }),
+												onBlur: () => void Se({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(po) || 30)) }),
 												className: "w-28 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono tabular-nums text-slate-900"
 											}),
 											/* @__PURE__ */ X.jsx("span", {
@@ -49785,7 +50034,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 											}),
 											/* @__PURE__ */ X.jsx("button", {
 												type: "button",
-												onClick: () => void xe({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(po) || 30)) }),
+												onClick: () => void Se({ intrusionConfirmationDelaySec: Math.max(1, Math.min(300, Number(po) || 30)) }),
 												className: "px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer",
 												children: Y("settings.logicsSection.applyBtn")
 											})
@@ -49804,7 +50053,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 										type: "button",
 										role: "switch",
 										"aria-checked": !!e.logics?.bypassOpenSensors,
-										onClick: () => void xe({ bypassOpenSensors: !e.logics?.bypassOpenSensors }),
+										onClick: () => void Se({ bypassOpenSensors: !e.logics?.bypassOpenSensors }),
 										className: `min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${e.logics?.bypassOpenSensors ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-600"}`,
 										children: e.logics?.bypassOpenSensors ? "ON" : "OFF"
 									})]
@@ -49833,7 +50082,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 											type: "button",
 											role: "switch",
 											"aria-checked": !!e.logics?.geoAutoArmEnabled,
-											onClick: () => void xe({ geoAutoArmEnabled: !e.logics?.geoAutoArmEnabled }),
+											onClick: () => void Se({ geoAutoArmEnabled: !e.logics?.geoAutoArmEnabled }),
 											className: `min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${e.logics?.geoAutoArmEnabled ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-600"}`,
 											children: e.logics?.geoAutoArmEnabled ? "ON" : "OFF"
 										})]
@@ -49848,7 +50097,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 												inputMode: "numeric",
 												value: ho,
 												onChange: (e) => go(e.target.value.replace(/\D/g, "")),
-												onBlur: () => void xe({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(ho) || 250)) }),
+												onBlur: () => void Se({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(ho) || 250)) }),
 												className: "w-28 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono tabular-nums text-slate-900"
 											}),
 											/* @__PURE__ */ X.jsx("span", {
@@ -49857,7 +50106,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 											}),
 											/* @__PURE__ */ X.jsx("button", {
 												type: "button",
-												onClick: () => void xe({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(ho) || 250)) }),
+												onClick: () => void Se({ geoReminderDistanceMeters: Math.max(10, Math.min(5e4, Number(ho) || 250)) }),
 												className: "px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer",
 												children: Y("settings.logicsSection.applyBtn")
 											})
@@ -49876,7 +50125,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 										type: "button",
 										role: "switch",
 										"aria-checked": !!e.logics?.geoAutoDisarmEnabled,
-										onClick: () => void xe({ geoAutoDisarmEnabled: !e.logics?.geoAutoDisarmEnabled }),
+										onClick: () => void Se({ geoAutoDisarmEnabled: !e.logics?.geoAutoDisarmEnabled }),
 										className: `min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${e.logics?.geoAutoDisarmEnabled ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-600"}`,
 										children: e.logics?.geoAutoDisarmEnabled ? "ON" : "OFF"
 									})]
@@ -49893,7 +50142,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 										type: "button",
 										role: "switch",
 										"aria-checked": !!e.logics?.geoLeaveNotifyEnabled,
-										onClick: () => void xe({ geoLeaveNotifyEnabled: !e.logics?.geoLeaveNotifyEnabled }),
+										onClick: () => void Se({ geoLeaveNotifyEnabled: !e.logics?.geoLeaveNotifyEnabled }),
 										className: `min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${e.logics?.geoLeaveNotifyEnabled ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-600"}`,
 										children: e.logics?.geoLeaveNotifyEnabled ? "ON" : "OFF"
 									})]
@@ -49902,483 +50151,483 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 						}),
 						/* @__PURE__ */ X.jsxs("section", {
 							className: "lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5",
-							children: [
-								/* @__PURE__ */ X.jsx(xD, {
-									title: Y("settings.logicsSection.scheduleTitle"),
-									subtitle: Y("settings.logicsSection.scheduleSubtitle"),
-									icon: /* @__PURE__ */ X.jsx(P, { className: "w-4 h-4" })
-								}),
-								/* @__PURE__ */ X.jsx("div", {
-									className: "grid grid-cols-1 lg:grid-cols-3 gap-4 items-start",
-									children: aO.map((t) => {
-										let n = {
-											armed_home: {
-												armTime: "22:00",
-												disarmTime: "07:00",
-												days: [
-													1,
-													2,
-													3,
-													4,
-													5,
-													6,
-													0
-												]
-											},
-											armed_away: {
-												armTime: "08:30",
-												disarmTime: "18:00",
-												days: [
-													1,
-													2,
-													3,
-													4,
-													5
-												]
-											},
-											armed_night: {
-												armTime: "23:00",
-												disarmTime: "06:30",
-												days: [
-													1,
-													2,
-													3,
-													4,
-													5
-												]
-											}
-										}, r = (e, t) => {
-											if (Array.isArray(e)) return e.map((e, r) => {
-												let i = e && typeof e == "object" ? e : {};
-												return {
-													id: typeof i.id == "string" && i.id ? i.id : `${t}_${r + 1}`,
-													enabled: !!i.enabled,
-													armTime: typeof i.armTime == "string" && /^\d{2}:\d{2}$/.test(i.armTime) ? i.armTime : n[t].armTime,
-													disarmTime: typeof i.disarmTime == "string" && /^\d{2}:\d{2}$/.test(i.disarmTime) ? i.disarmTime : n[t].disarmTime,
-													days: Array.isArray(i.days) ? i.days.filter((e) => typeof e == "number" && e >= 0 && e <= 6) : [...n[t].days]
-												};
-											});
-											if (e && typeof e == "object") {
-												let r = e;
-												return [{
-													id: typeof r.id == "string" && r.id ? r.id : `${t}_1`,
-													enabled: !!r.enabled,
-													armTime: typeof r.armTime == "string" && /^\d{2}:\d{2}$/.test(r.armTime) ? r.armTime : n[t].armTime,
-													disarmTime: typeof r.disarmTime == "string" && /^\d{2}:\d{2}$/.test(r.disarmTime) ? r.disarmTime : n[t].disarmTime,
-													days: Array.isArray(r.days) ? r.days.filter((e) => typeof e == "number" && e >= 0 && e <= 6) : [...n[t].days]
-												}];
-											}
-											return [{
-												id: `${t}_1`,
-												enabled: !1,
-												...n[t]
-											}];
-										}, i = r(e.logics?.schedules?.[t], t), a = (n) => {
-											xe({ schedules: {
-												armed_home: r(e.logics?.schedules?.armed_home, "armed_home"),
-												armed_away: r(e.logics?.schedules?.armed_away, "armed_away"),
-												armed_night: r(e.logics?.schedules?.armed_night, "armed_night"),
-												[t]: n
-											} });
-										}, o = (e, t) => {
-											let n = i.map((n, r) => r === e ? {
-												...n,
-												...t
-											} : n);
-											a(n);
-										}, s = () => {
-											let e = t === "armed_night" && i.length === 1, r = {
-												id: `${t}_${Date.now()}`,
-												enabled: !0,
-												armTime: e ? "00:00" : n[t].armTime,
-												disarmTime: e ? "08:00" : n[t].disarmTime,
-												days: i.some((e) => e.days.includes(1) && !e.days.includes(6)) ? [6, 0] : [
-													1,
-													2,
-													3,
-													4,
-													5,
-													6,
-													0
-												]
+							children: [/* @__PURE__ */ X.jsx(xD, {
+								title: Y("settings.logicsSection.scheduleTitle"),
+								subtitle: Y("settings.logicsSection.scheduleSubtitle"),
+								icon: /* @__PURE__ */ X.jsx(P, { className: "w-4 h-4" })
+							}), /* @__PURE__ */ X.jsx("div", {
+								className: "grid grid-cols-1 lg:grid-cols-3 gap-4 items-start",
+								children: aO.map((t) => {
+									let n = {
+										armed_home: {
+											armTime: "22:00",
+											disarmTime: "07:00",
+											days: [
+												1,
+												2,
+												3,
+												4,
+												5,
+												6,
+												0
+											]
+										},
+										armed_away: {
+											armTime: "08:30",
+											disarmTime: "18:00",
+											days: [
+												1,
+												2,
+												3,
+												4,
+												5
+											]
+										},
+										armed_night: {
+											armTime: "23:00",
+											disarmTime: "06:30",
+											days: [
+												1,
+												2,
+												3,
+												4,
+												5
+											]
+										}
+									}, r = (e, t) => {
+										if (Array.isArray(e)) return e.map((e, r) => {
+											let i = e && typeof e == "object" ? e : {};
+											return {
+												id: typeof i.id == "string" && i.id ? i.id : `${t}_${r + 1}`,
+												enabled: !!i.enabled,
+												armTime: typeof i.armTime == "string" && /^\d{2}:\d{2}$/.test(i.armTime) ? i.armTime : n[t].armTime,
+												disarmTime: typeof i.disarmTime == "string" && /^\d{2}:\d{2}$/.test(i.disarmTime) ? i.disarmTime : n[t].disarmTime,
+												days: Array.isArray(i.days) ? i.days.filter((e) => typeof e == "number" && e >= 0 && e <= 6) : [...n[t].days]
 											};
-											a([...i, r]);
-										}, c = (e) => {
-											a(i.filter((t, n) => n !== e));
-										}, l = [
-											{
-												day: 1,
-												label: Y("settings.logicsSection.days.mon")
-											},
-											{
-												day: 2,
-												label: Y("settings.logicsSection.days.tue")
-											},
-											{
-												day: 3,
-												label: Y("settings.logicsSection.days.wed")
-											},
-											{
-												day: 4,
-												label: Y("settings.logicsSection.days.thu")
-											},
-											{
-												day: 5,
-												label: Y("settings.logicsSection.days.fri")
-											},
-											{
-												day: 6,
-												label: Y("settings.logicsSection.days.sat")
-											},
-											{
-												day: 0,
-												label: Y("settings.logicsSection.days.sun")
-											}
-										], u = i.some((e) => e.enabled);
-										return /* @__PURE__ */ X.jsxs("div", {
-											className: `rounded-xl border p-4 space-y-3 transition-colors ${u ? "bg-white border-slate-900/20 shadow-xs" : "bg-slate-50/80 border-slate-200"}`,
+										});
+										if (e && typeof e == "object") {
+											let r = e;
+											return [{
+												id: typeof r.id == "string" && r.id ? r.id : `${t}_1`,
+												enabled: !!r.enabled,
+												armTime: typeof r.armTime == "string" && /^\d{2}:\d{2}$/.test(r.armTime) ? r.armTime : n[t].armTime,
+												disarmTime: typeof r.disarmTime == "string" && /^\d{2}:\d{2}$/.test(r.disarmTime) ? r.disarmTime : n[t].disarmTime,
+												days: Array.isArray(r.days) ? r.days.filter((e) => typeof e == "number" && e >= 0 && e <= 6) : [...n[t].days]
+											}];
+										}
+										return [{
+											id: `${t}_1`,
+											enabled: !1,
+											...n[t]
+										}];
+									}, i = r(e.logics?.schedules?.[t], t), a = (n) => {
+										Se({ schedules: {
+											armed_home: r(e.logics?.schedules?.armed_home, "armed_home"),
+											armed_away: r(e.logics?.schedules?.armed_away, "armed_away"),
+											armed_night: r(e.logics?.schedules?.armed_night, "armed_night"),
+											[t]: n
+										} });
+									}, o = (e, t) => {
+										let n = i.map((n, r) => r === e ? {
+											...n,
+											...t
+										} : n);
+										a(n);
+									}, s = () => {
+										let e = t === "armed_night" && i.length === 1, r = {
+											id: `${t}_${Date.now()}`,
+											enabled: !0,
+											armTime: e ? "00:00" : n[t].armTime,
+											disarmTime: e ? "08:00" : n[t].disarmTime,
+											days: i.some((e) => e.days.includes(1) && !e.days.includes(6)) ? [6, 0] : [
+												1,
+												2,
+												3,
+												4,
+												5,
+												6,
+												0
+											]
+										};
+										a([...i, r]);
+									}, c = (e) => {
+										a(i.filter((t, n) => n !== e));
+									}, l = [
+										{
+											day: 1,
+											label: Y("settings.logicsSection.days.mon")
+										},
+										{
+											day: 2,
+											label: Y("settings.logicsSection.days.tue")
+										},
+										{
+											day: 3,
+											label: Y("settings.logicsSection.days.wed")
+										},
+										{
+											day: 4,
+											label: Y("settings.logicsSection.days.thu")
+										},
+										{
+											day: 5,
+											label: Y("settings.logicsSection.days.fri")
+										},
+										{
+											day: 6,
+											label: Y("settings.logicsSection.days.sat")
+										},
+										{
+											day: 0,
+											label: Y("settings.logicsSection.days.sun")
+										}
+									], u = i.some((e) => e.enabled);
+									return /* @__PURE__ */ X.jsxs("div", {
+										className: `rounded-xl border p-4 space-y-3 transition-colors ${u ? "bg-white border-slate-900/20 shadow-xs" : "bg-slate-50/80 border-slate-200"}`,
+										children: [/* @__PURE__ */ X.jsxs("div", {
+											className: "flex items-center justify-between gap-2 pb-2 border-b border-slate-100",
 											children: [/* @__PURE__ */ X.jsxs("div", {
-												className: "flex items-center justify-between gap-2 pb-2 border-b border-slate-100",
-												children: [/* @__PURE__ */ X.jsxs("div", {
-													className: "flex items-center gap-2 min-w-0",
-													children: [/* @__PURE__ */ X.jsx("div", {
-														className: "w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0",
-														children: sO(t)
-													}), /* @__PURE__ */ X.jsx("div", {
-														className: "min-w-0",
-														children: /* @__PURE__ */ X.jsx("div", {
-															className: "text-xs font-semibold text-slate-900 truncate",
-															children: Y("settings.modesSection.modeTitle", { label: Y(`modes.${t}.label`) })
-														})
-													})]
-												}), /* @__PURE__ */ X.jsxs("button", {
-													type: "button",
-													onClick: s,
-													className: "min-h-[30px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-800 inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors",
-													children: [/* @__PURE__ */ X.jsx(it, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: Y("settings.logicsSection.scheduleAddBtn") })]
+												className: "flex items-center gap-2 min-w-0",
+												children: [/* @__PURE__ */ X.jsx("div", {
+													className: "w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0",
+													children: sO(t)
+												}), /* @__PURE__ */ X.jsx("div", {
+													className: "min-w-0",
+													children: /* @__PURE__ */ X.jsx("div", {
+														className: "text-xs font-semibold text-slate-900 truncate",
+														children: Y("settings.modesSection.modeTitle", { label: Y(`modes.${t}.label`) })
+													})
 												})]
-											}), i.length === 0 ? /* @__PURE__ */ X.jsx("div", {
-												className: "rounded-lg border border-dashed border-slate-300 p-4 text-center text-[11px] text-slate-500",
-												children: Y("settings.logicsSection.scheduleEmpty")
-											}) : /* @__PURE__ */ X.jsx("div", {
-												className: "space-y-3",
-												children: i.map((e, n) => /* @__PURE__ */ X.jsxs("div", {
-													className: `rounded-lg border p-3 space-y-3 transition-colors ${e.enabled ? "bg-slate-50/60 border-slate-300" : "bg-white border-slate-200 opacity-80"}`,
-													children: [
-														/* @__PURE__ */ X.jsxs("div", {
-															className: "flex items-center justify-between gap-2",
-															children: [/* @__PURE__ */ X.jsx("span", {
-																className: "text-[11px] font-semibold text-slate-700",
-																children: Y("settings.logicsSection.scheduleItemTitle", { index: n + 1 })
+											}), /* @__PURE__ */ X.jsxs("button", {
+												type: "button",
+												onClick: s,
+												className: "min-h-[30px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-800 inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors",
+												children: [/* @__PURE__ */ X.jsx(it, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: Y("settings.logicsSection.scheduleAddBtn") })]
+											})]
+										}), i.length === 0 ? /* @__PURE__ */ X.jsx("div", {
+											className: "rounded-lg border border-dashed border-slate-300 p-4 text-center text-[11px] text-slate-500",
+											children: Y("settings.logicsSection.scheduleEmpty")
+										}) : /* @__PURE__ */ X.jsx("div", {
+											className: "space-y-3",
+											children: i.map((e, n) => /* @__PURE__ */ X.jsxs("div", {
+												className: `rounded-lg border p-3 space-y-3 transition-colors ${e.enabled ? "bg-slate-50/60 border-slate-300" : "bg-white border-slate-200 opacity-80"}`,
+												children: [
+													/* @__PURE__ */ X.jsxs("div", {
+														className: "flex items-center justify-between gap-2",
+														children: [/* @__PURE__ */ X.jsx("span", {
+															className: "text-[11px] font-semibold text-slate-700",
+															children: Y("settings.logicsSection.scheduleItemTitle", { index: n + 1 })
+														}), /* @__PURE__ */ X.jsxs("div", {
+															className: "flex items-center gap-1.5",
+															children: [/* @__PURE__ */ X.jsx("button", {
+																type: "button",
+																role: "switch",
+																"aria-checked": e.enabled,
+																onClick: () => o(n, { enabled: !e.enabled }),
+																className: `min-h-[26px] px-2 py-0.5 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${e.enabled ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-600"}`,
+																children: e.enabled ? "ON" : "OFF"
+															}), /* @__PURE__ */ X.jsx("button", {
+																type: "button",
+																"aria-label": Y("settings.logicsSection.scheduleDeleteAria", { index: n + 1 }),
+																title: Y("settings.logicsSection.scheduleDeleteAria", { index: n + 1 }),
+																onClick: () => c(n),
+																className: "p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer",
+																children: /* @__PURE__ */ X.jsx(vt, { className: "w-3.5 h-3.5" })
+															})]
+														})]
+													}),
+													/* @__PURE__ */ X.jsxs("div", {
+														className: "grid grid-cols-2 gap-2.5",
+														children: [/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+															className: "block text-[11px] font-medium text-slate-600 mb-1",
+															children: Y("settings.logicsSection.scheduleArmTime")
+														}), /* @__PURE__ */ X.jsx("input", {
+															type: "time",
+															value: e.armTime,
+															disabled: !e.enabled,
+															onChange: (e) => o(n, { armTime: e.target.value }),
+															className: "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+														})] }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+															className: "block text-[11px] font-medium text-slate-600 mb-1",
+															children: Y("settings.logicsSection.scheduleDisarmTime")
+														}), /* @__PURE__ */ X.jsx("input", {
+															type: "time",
+															value: e.disarmTime,
+															disabled: !e.enabled,
+															onChange: (e) => o(n, { disarmTime: e.target.value }),
+															className: "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+														})] })]
+													}),
+													/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("div", {
+														className: "text-[11px] font-medium text-slate-600 mb-1.5",
+														children: Y("settings.logicsSection.scheduleDaysLabel")
+													}), /* @__PURE__ */ X.jsx("div", {
+														className: "grid grid-cols-7 gap-1",
+														children: l.map(({ day: t, label: r }) => {
+															let i = e.days.includes(t);
+															return /* @__PURE__ */ X.jsx("button", {
+																type: "button",
+																disabled: !e.enabled,
+																onClick: () => {
+																	let r = i ? e.days.filter((e) => e !== t) : [...e.days, t];
+																	o(n, { days: r });
+																},
+																className: `min-h-[28px] rounded-md text-[10px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${i ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-300 text-slate-600 hover:bg-slate-100"}`,
+																children: r
+															}, t);
+														})
+													})] })
+												]
+											}, e.id || `${t}_${n}`))
+										})]
+									}, t);
+								})
+							})]
+						}),
+						/* @__PURE__ */ X.jsx("section", {
+							className: "lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5",
+							children: (() => {
+								let t = [
+									"armed",
+									"disarmed",
+									"triggered",
+									"trigger_cleared",
+									"arm_failed",
+									"exit_delay",
+									"entry_delay"
+								], n = Array.isArray(e.logics?.triggerActions) ? e.logics.triggerActions : [], r = wr.map((e) => ({
+									value: e.entityId,
+									label: `[${e.type === "automation" ? Y("settings.logicsSection.triggerActionsTypeAutomation") : Y("settings.logicsSection.triggerActionsTypeScript")}] ${e.name} (${e.entityId})`
+								})), i = (e) => {
+									Se({ triggerActions: e });
+								}, a = (e) => {
+									tr((t) => t.includes(e) ? t.filter((t) => t !== e) : [...t, e]);
+								}, o = (e) => {
+									rr((t) => t.includes(e) ? t.filter((t) => t !== e) : [...t, e]);
+								}, s = () => {
+									let e = wr.find((e) => e.entityId === xn);
+									e && (i([...n, {
+										id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+										event: wn,
+										zoneIds: [...En].sort(),
+										modes: [...nr].sort(),
+										entityId: e.entityId,
+										name: e.name,
+										type: e.type,
+										enabled: !0
+									}]), Sn(""));
+								}, c = async (e, t) => {
+									if (Ce) {
+										ar(e), sr(null);
+										try {
+											let n = await Ce(t);
+											sr({
+												id: e,
+												ok: n.ok,
+												text: n.ok ? n.message || "OK" : n.error || Y("nav.actionImpossible")
+											});
+										} finally {
+											ar(null);
+										}
+									}
+								}, l = (e) => e === "global" ? Y("settings.logicsSection.triggerActionsGlobalZone") : ts.find((t) => t.id === e)?.name || e;
+								return /* @__PURE__ */ X.jsxs("div", {
+									className: "space-y-4",
+									children: [
+										/* @__PURE__ */ X.jsx(xD, {
+											title: Y("settings.logicsSection.triggerActionsTitle"),
+											subtitle: Y("settings.logicsSection.triggerActionsSubtitle"),
+											icon: /* @__PURE__ */ X.jsx(on, { className: "w-4 h-4" })
+										}),
+										/* @__PURE__ */ X.jsxs("div", {
+											className: "rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3",
+											children: [
+												/* @__PURE__ */ X.jsxs("div", {
+													className: "grid grid-cols-1 md:grid-cols-2 gap-3",
+													children: [/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+														className: "block text-[11px] font-medium text-slate-700 mb-1",
+														children: Y("settings.logicsSection.triggerActionsEventLabel")
+													}), /* @__PURE__ */ X.jsx(yD, {
+														value: wn,
+														onChange: (e) => Tn(e),
+														searchPlaceholder: Y("common.searchPlaceholder"),
+														emptyText: Y("common.noResults"),
+														options: t.map((e) => ({
+															value: e,
+															label: Y(`settings.logicsSection.triggerActionsEvents.${e}`)
+														})),
+														className: "w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+													})] }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
+														className: "block text-[11px] font-medium text-slate-700 mb-1",
+														children: Y("settings.logicsSection.triggerActionsPlaceholder")
+													}), /* @__PURE__ */ X.jsx(yD, {
+														value: xn,
+														onChange: Sn,
+														placeholder: r.length === 0 ? Y("settings.logicsSection.triggerActionsNoOptions") : Y("settings.logicsSection.triggerActionsPlaceholder"),
+														searchPlaceholder: Y("common.searchPlaceholder"),
+														emptyText: Y("common.noResults"),
+														options: r,
+														disabled: r.length === 0,
+														className: "w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+													})] })]
+												}),
+												/* @__PURE__ */ X.jsxs("div", {
+													className: "grid grid-cols-1 md:grid-cols-2 gap-3",
+													children: [/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("span", {
+														className: "block text-[11px] font-medium text-slate-700 mb-1.5",
+														children: Y("settings.logicsSection.triggerActionsZonesLabel")
+													}), /* @__PURE__ */ X.jsxs("div", {
+														className: "flex flex-wrap gap-1.5",
+														children: [
+															/* @__PURE__ */ X.jsx("button", {
+																type: "button",
+																onClick: () => tr([]),
+																className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${En.length === 0 ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
+																children: Y("settings.logicsSection.triggerActionsAllZones")
+															}),
+															/* @__PURE__ */ X.jsx("button", {
+																type: "button",
+																onClick: () => a("global"),
+																className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${En.includes("global") ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
+																children: Y("settings.logicsSection.triggerActionsGlobalZone")
+															}),
+															ts.map((e) => {
+																let t = En.includes(e.id);
+																return /* @__PURE__ */ X.jsx("button", {
+																	type: "button",
+																	onClick: () => a(e.id),
+																	className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${t ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
+																	children: e.name
+																}, e.id);
+															})
+														]
+													})] }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("span", {
+														className: "block text-[11px] font-medium text-slate-700 mb-1.5",
+														children: Y("settings.logicsSection.triggerActionsModesLabel")
+													}), /* @__PURE__ */ X.jsxs("div", {
+														className: "flex flex-wrap gap-1.5",
+														children: [/* @__PURE__ */ X.jsx("button", {
+															type: "button",
+															onClick: () => rr([]),
+															className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${nr.length === 0 ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
+															children: Y("settings.logicsSection.triggerActionsAllModes")
+														}), [
+															"armed_away",
+															"armed_home",
+															"armed_night"
+														].map((e) => {
+															let t = nr.includes(e);
+															return /* @__PURE__ */ X.jsx("button", {
+																type: "button",
+																onClick: () => o(e),
+																className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${t ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
+																children: Y(`modes.${e}.label`)
+															}, e);
+														})]
+													})] })]
+												}),
+												/* @__PURE__ */ X.jsx("div", {
+													className: "flex justify-end",
+													children: /* @__PURE__ */ X.jsxs("button", {
+														type: "button",
+														disabled: !xn,
+														onClick: s,
+														className: "min-h-[36px] px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors",
+														children: [/* @__PURE__ */ X.jsx(it, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: Y("settings.logicsSection.triggerActionsAddBtn") })]
+													})
+												})
+											]
+										}),
+										n.length === 0 ? /* @__PURE__ */ X.jsx("div", {
+											className: "rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4 text-center text-xs text-slate-500",
+											children: Y("settings.logicsSection.triggerActionsEmpty")
+										}) : /* @__PURE__ */ X.jsx("div", {
+											className: "space-y-2",
+											children: n.map((e) => {
+												let t = e.type === "automation", r = e.id || e.entityId, a = or?.id === r ? or : null, o = e.event || "triggered", s = Array.isArray(e.zoneIds) ? e.zoneIds : [], u = Array.isArray(e.modes) ? e.modes : [];
+												return /* @__PURE__ */ X.jsxs("div", {
+													className: `rounded-xl border px-3.5 py-2.5 transition-colors ${e.enabled ? "bg-white border-slate-200" : "bg-slate-50/70 border-slate-200 opacity-80"}`,
+													children: [/* @__PURE__ */ X.jsxs("div", {
+														className: "flex flex-wrap items-center justify-between gap-2.5",
+														children: [/* @__PURE__ */ X.jsxs("div", {
+															className: "flex items-center gap-2.5 min-w-0",
+															children: [/* @__PURE__ */ X.jsx("div", {
+																className: `w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${t ? "bg-sky-50 text-sky-700 border border-sky-200" : "bg-amber-50 text-amber-700 border border-amber-200"}`,
+																children: t ? /* @__PURE__ */ X.jsx(nn, { className: "w-4 h-4" }) : /* @__PURE__ */ X.jsx(ot, { className: "w-4 h-4" })
 															}), /* @__PURE__ */ X.jsxs("div", {
-																className: "flex items-center gap-1.5",
-																children: [/* @__PURE__ */ X.jsx("button", {
+																className: "min-w-0",
+																children: [/* @__PURE__ */ X.jsxs("div", {
+																	className: "flex flex-wrap items-center gap-1.5",
+																	children: [/* @__PURE__ */ X.jsx("span", {
+																		className: "text-xs font-semibold text-slate-900 truncate",
+																		children: e.name
+																	}), /* @__PURE__ */ X.jsx("span", {
+																		className: `px-1.5 py-0.5 rounded text-[10px] font-medium ${t ? "bg-sky-100 text-sky-800" : "bg-amber-100 text-amber-800"}`,
+																		children: Y(t ? "settings.logicsSection.triggerActionsTypeAutomation" : "settings.logicsSection.triggerActionsTypeScript")
+																	})]
+																}), /* @__PURE__ */ X.jsxs("div", {
+																	className: "mt-1 flex flex-wrap items-center gap-1.5 text-[10px]",
+																	children: [
+																		/* @__PURE__ */ X.jsx("span", {
+																			className: "px-1.5 py-0.5 rounded bg-slate-900 text-white font-medium",
+																			children: Y(`settings.logicsSection.triggerActionsEvents.${o}`)
+																		}),
+																		/* @__PURE__ */ X.jsx("span", {
+																			className: "px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200",
+																			children: s.length === 0 ? Y("settings.logicsSection.triggerActionsAllZones") : s.map(l).join(", ")
+																		}),
+																		/* @__PURE__ */ X.jsx("span", {
+																			className: "px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200",
+																			children: u.length === 0 ? Y("settings.logicsSection.triggerActionsAllModes") : u.map((e) => Y(`modes.${e}.label`)).join(", ")
+																		}),
+																		/* @__PURE__ */ X.jsx("span", {
+																			className: "font-mono text-slate-400 truncate",
+																			children: e.entityId
+																		})
+																	]
+																})]
+															})]
+														}), /* @__PURE__ */ X.jsxs("div", {
+															className: "flex items-center gap-1.5 shrink-0",
+															children: [
+																Ce && /* @__PURE__ */ X.jsxs("button", {
+																	type: "button",
+																	disabled: ir === r,
+																	onClick: () => void c(r, e.entityId),
+																	className: "min-h-[30px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors",
+																	children: [/* @__PURE__ */ X.jsx(J, { className: "w-3 h-3" }), /* @__PURE__ */ X.jsx("span", { children: Y("settings.logicsSection.triggerActionsTestBtn") })]
+																}),
+																/* @__PURE__ */ X.jsx("button", {
 																	type: "button",
 																	role: "switch",
 																	"aria-checked": e.enabled,
-																	onClick: () => o(n, { enabled: !e.enabled }),
-																	className: `min-h-[26px] px-2 py-0.5 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${e.enabled ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-600"}`,
+																	onClick: () => i(n.map((e) => (e.id || e.entityId) === r ? {
+																		...e,
+																		enabled: !e.enabled
+																	} : e)),
+																	className: `min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${e.enabled ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-600"}`,
 																	children: e.enabled ? "ON" : "OFF"
-																}), /* @__PURE__ */ X.jsx("button", {
+																}),
+																/* @__PURE__ */ X.jsx("button", {
 																	type: "button",
-																	"aria-label": Y("settings.logicsSection.scheduleDeleteAria", { index: n + 1 }),
-																	title: Y("settings.logicsSection.scheduleDeleteAria", { index: n + 1 }),
-																	onClick: () => c(n),
-																	className: "p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer",
+																	"aria-label": Y("settings.logicsSection.triggerActionsDeleteAria", { name: e.name }),
+																	title: Y("settings.logicsSection.triggerActionsDeleteAria", { name: e.name }),
+																	onClick: () => i(n.filter((e) => (e.id || e.entityId) !== r)),
+																	className: "min-h-[30px] min-w-[30px] rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center transition-colors cursor-pointer",
 																	children: /* @__PURE__ */ X.jsx(vt, { className: "w-3.5 h-3.5" })
-																})]
-															})]
-														}),
-														/* @__PURE__ */ X.jsxs("div", {
-															className: "grid grid-cols-2 gap-2.5",
-															children: [/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-																className: "block text-[11px] font-medium text-slate-600 mb-1",
-																children: Y("settings.logicsSection.scheduleArmTime")
-															}), /* @__PURE__ */ X.jsx("input", {
-																type: "time",
-																value: e.armTime,
-																disabled: !e.enabled,
-																onChange: (e) => o(n, { armTime: e.target.value }),
-																className: "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
-															})] }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-																className: "block text-[11px] font-medium text-slate-600 mb-1",
-																children: Y("settings.logicsSection.scheduleDisarmTime")
-															}), /* @__PURE__ */ X.jsx("input", {
-																type: "time",
-																value: e.disarmTime,
-																disabled: !e.enabled,
-																onChange: (e) => o(n, { disarmTime: e.target.value }),
-																className: "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
-															})] })]
-														}),
-														/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("div", {
-															className: "text-[11px] font-medium text-slate-600 mb-1.5",
-															children: Y("settings.logicsSection.scheduleDaysLabel")
-														}), /* @__PURE__ */ X.jsx("div", {
-															className: "grid grid-cols-7 gap-1",
-															children: l.map(({ day: t, label: r }) => {
-																let i = e.days.includes(t);
-																return /* @__PURE__ */ X.jsx("button", {
-																	type: "button",
-																	disabled: !e.enabled,
-																	onClick: () => {
-																		let r = i ? e.days.filter((e) => e !== t) : [...e.days, t];
-																		o(n, { days: r });
-																	},
-																	className: `min-h-[28px] rounded-md text-[10px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${i ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-300 text-slate-600 hover:bg-slate-100"}`,
-																	children: r
-																}, t);
-															})
-														})] })
-													]
-												}, e.id || `${t}_${n}`))
-											})]
-										}, t);
-									})
-								}),
-								(() => {
-									let t = [
-										"armed",
-										"disarmed",
-										"triggered",
-										"trigger_cleared",
-										"arm_failed",
-										"exit_delay",
-										"entry_delay"
-									], n = Array.isArray(e.logics?.triggerActions) ? e.logics.triggerActions : [], r = wr.map((e) => ({
-										value: e.entityId,
-										label: `[${e.type === "automation" ? Y("settings.logicsSection.triggerActionsTypeAutomation") : Y("settings.logicsSection.triggerActionsTypeScript")}] ${e.name} (${e.entityId})`
-									})), i = (e) => {
-										xe({ triggerActions: e });
-									}, a = (e) => {
-										tr((t) => t.includes(e) ? t.filter((t) => t !== e) : [...t, e]);
-									}, o = (e) => {
-										rr((t) => t.includes(e) ? t.filter((t) => t !== e) : [...t, e]);
-									}, s = () => {
-										let e = wr.find((e) => e.entityId === xn);
-										e && (i([...n, {
-											id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-											event: wn,
-											zoneIds: [...En].sort(),
-											modes: [...nr].sort(),
-											entityId: e.entityId,
-											name: e.name,
-											type: e.type,
-											enabled: !0
-										}]), Sn(""));
-									}, c = async (e, t) => {
-										if (Se) {
-											ar(e), sr(null);
-											try {
-												let n = await Se(t);
-												sr({
-													id: e,
-													ok: n.ok,
-													text: n.ok ? n.message || "OK" : n.error || Y("nav.actionImpossible")
-												});
-											} finally {
-												ar(null);
-											}
-										}
-									}, l = (e) => e === "global" ? Y("settings.logicsSection.triggerActionsGlobalZone") : ts.find((t) => t.id === e)?.name || e;
-									return /* @__PURE__ */ X.jsxs("div", {
-										className: "pt-5 border-t border-slate-200 space-y-4",
-										children: [
-											/* @__PURE__ */ X.jsx(xD, {
-												title: Y("settings.logicsSection.triggerActionsTitle"),
-												subtitle: Y("settings.logicsSection.triggerActionsSubtitle"),
-												icon: /* @__PURE__ */ X.jsx(on, { className: "w-4 h-4" })
-											}),
-											/* @__PURE__ */ X.jsxs("div", {
-												className: "rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3",
-												children: [
-													/* @__PURE__ */ X.jsxs("div", {
-														className: "grid grid-cols-1 md:grid-cols-2 gap-3",
-														children: [/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-															className: "block text-[11px] font-medium text-slate-700 mb-1",
-															children: Y("settings.logicsSection.triggerActionsEventLabel")
-														}), /* @__PURE__ */ X.jsx(yD, {
-															value: wn,
-															onChange: (e) => Tn(e),
-															searchPlaceholder: Y("common.searchPlaceholder"),
-															emptyText: Y("common.noResults"),
-															options: t.map((e) => ({
-																value: e,
-																label: Y(`settings.logicsSection.triggerActionsEvents.${e}`)
-															})),
-															className: "w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-														})] }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
-															className: "block text-[11px] font-medium text-slate-700 mb-1",
-															children: Y("settings.logicsSection.triggerActionsPlaceholder")
-														}), /* @__PURE__ */ X.jsx(yD, {
-															value: xn,
-															onChange: Sn,
-															placeholder: r.length === 0 ? Y("settings.logicsSection.triggerActionsNoOptions") : Y("settings.logicsSection.triggerActionsPlaceholder"),
-															searchPlaceholder: Y("common.searchPlaceholder"),
-															emptyText: Y("common.noResults"),
-															options: r,
-															disabled: r.length === 0,
-															className: "w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
-														})] })]
-													}),
-													/* @__PURE__ */ X.jsxs("div", {
-														className: "grid grid-cols-1 md:grid-cols-2 gap-3",
-														children: [/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("span", {
-															className: "block text-[11px] font-medium text-slate-700 mb-1.5",
-															children: Y("settings.logicsSection.triggerActionsZonesLabel")
-														}), /* @__PURE__ */ X.jsxs("div", {
-															className: "flex flex-wrap gap-1.5",
-															children: [
-																/* @__PURE__ */ X.jsx("button", {
-																	type: "button",
-																	onClick: () => tr([]),
-																	className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${En.length === 0 ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
-																	children: Y("settings.logicsSection.triggerActionsAllZones")
-																}),
-																/* @__PURE__ */ X.jsx("button", {
-																	type: "button",
-																	onClick: () => a("global"),
-																	className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${En.includes("global") ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
-																	children: Y("settings.logicsSection.triggerActionsGlobalZone")
-																}),
-																ts.map((e) => {
-																	let t = En.includes(e.id);
-																	return /* @__PURE__ */ X.jsx("button", {
-																		type: "button",
-																		onClick: () => a(e.id),
-																		className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${t ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
-																		children: e.name
-																	}, e.id);
 																})
 															]
-														})] }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("span", {
-															className: "block text-[11px] font-medium text-slate-700 mb-1.5",
-															children: Y("settings.logicsSection.triggerActionsModesLabel")
-														}), /* @__PURE__ */ X.jsxs("div", {
-															className: "flex flex-wrap gap-1.5",
-															children: [/* @__PURE__ */ X.jsx("button", {
-																type: "button",
-																onClick: () => rr([]),
-																className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${nr.length === 0 ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
-																children: Y("settings.logicsSection.triggerActionsAllModes")
-															}), [
-																"armed_away",
-																"armed_home",
-																"armed_night"
-															].map((e) => {
-																let t = nr.includes(e);
-																return /* @__PURE__ */ X.jsx("button", {
-																	type: "button",
-																	onClick: () => o(e),
-																	className: `px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${t ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"}`,
-																	children: Y(`modes.${e}.label`)
-																}, e);
-															})]
-														})] })]
-													}),
-													/* @__PURE__ */ X.jsx("div", {
-														className: "flex justify-end",
-														children: /* @__PURE__ */ X.jsxs("button", {
-															type: "button",
-															disabled: !xn,
-															onClick: s,
-															className: "min-h-[36px] px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors",
-															children: [/* @__PURE__ */ X.jsx(it, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: Y("settings.logicsSection.triggerActionsAddBtn") })]
-														})
-													})
-												]
-											}),
-											n.length === 0 ? /* @__PURE__ */ X.jsx("div", {
-												className: "rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4 text-center text-xs text-slate-500",
-												children: Y("settings.logicsSection.triggerActionsEmpty")
-											}) : /* @__PURE__ */ X.jsx("div", {
-												className: "space-y-2",
-												children: n.map((e) => {
-													let t = e.type === "automation", r = e.id || e.entityId, a = or?.id === r ? or : null, o = e.event || "triggered", s = Array.isArray(e.zoneIds) ? e.zoneIds : [], u = Array.isArray(e.modes) ? e.modes : [];
-													return /* @__PURE__ */ X.jsxs("div", {
-														className: `rounded-xl border px-3.5 py-2.5 transition-colors ${e.enabled ? "bg-white border-slate-200" : "bg-slate-50/70 border-slate-200 opacity-80"}`,
-														children: [/* @__PURE__ */ X.jsxs("div", {
-															className: "flex flex-wrap items-center justify-between gap-2.5",
-															children: [/* @__PURE__ */ X.jsxs("div", {
-																className: "flex items-center gap-2.5 min-w-0",
-																children: [/* @__PURE__ */ X.jsx("div", {
-																	className: `w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${t ? "bg-sky-50 text-sky-700 border border-sky-200" : "bg-amber-50 text-amber-700 border border-amber-200"}`,
-																	children: t ? /* @__PURE__ */ X.jsx(nn, { className: "w-4 h-4" }) : /* @__PURE__ */ X.jsx(ot, { className: "w-4 h-4" })
-																}), /* @__PURE__ */ X.jsxs("div", {
-																	className: "min-w-0",
-																	children: [/* @__PURE__ */ X.jsxs("div", {
-																		className: "flex flex-wrap items-center gap-1.5",
-																		children: [/* @__PURE__ */ X.jsx("span", {
-																			className: "text-xs font-semibold text-slate-900 truncate",
-																			children: e.name
-																		}), /* @__PURE__ */ X.jsx("span", {
-																			className: `px-1.5 py-0.5 rounded text-[10px] font-medium ${t ? "bg-sky-100 text-sky-800" : "bg-amber-100 text-amber-800"}`,
-																			children: Y(t ? "settings.logicsSection.triggerActionsTypeAutomation" : "settings.logicsSection.triggerActionsTypeScript")
-																		})]
-																	}), /* @__PURE__ */ X.jsxs("div", {
-																		className: "mt-1 flex flex-wrap items-center gap-1.5 text-[10px]",
-																		children: [
-																			/* @__PURE__ */ X.jsx("span", {
-																				className: "px-1.5 py-0.5 rounded bg-slate-900 text-white font-medium",
-																				children: Y(`settings.logicsSection.triggerActionsEvents.${o}`)
-																			}),
-																			/* @__PURE__ */ X.jsx("span", {
-																				className: "px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200",
-																				children: s.length === 0 ? Y("settings.logicsSection.triggerActionsAllZones") : s.map(l).join(", ")
-																			}),
-																			/* @__PURE__ */ X.jsx("span", {
-																				className: "px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200",
-																				children: u.length === 0 ? Y("settings.logicsSection.triggerActionsAllModes") : u.map((e) => Y(`modes.${e}.label`)).join(", ")
-																			}),
-																			/* @__PURE__ */ X.jsx("span", {
-																				className: "font-mono text-slate-400 truncate",
-																				children: e.entityId
-																			})
-																		]
-																	})]
-																})]
-															}), /* @__PURE__ */ X.jsxs("div", {
-																className: "flex items-center gap-1.5 shrink-0",
-																children: [
-																	Se && /* @__PURE__ */ X.jsxs("button", {
-																		type: "button",
-																		disabled: ir === r,
-																		onClick: () => void c(r, e.entityId),
-																		className: "min-h-[30px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors",
-																		children: [/* @__PURE__ */ X.jsx(J, { className: "w-3 h-3" }), /* @__PURE__ */ X.jsx("span", { children: Y("settings.logicsSection.triggerActionsTestBtn") })]
-																	}),
-																	/* @__PURE__ */ X.jsx("button", {
-																		type: "button",
-																		role: "switch",
-																		"aria-checked": e.enabled,
-																		onClick: () => i(n.map((e) => (e.id || e.entityId) === r ? {
-																			...e,
-																			enabled: !e.enabled
-																		} : e)),
-																		className: `min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${e.enabled ? "bg-emerald-600 border-emerald-700 text-white" : "bg-white border-slate-300 text-slate-600"}`,
-																		children: e.enabled ? "ON" : "OFF"
-																	}),
-																	/* @__PURE__ */ X.jsx("button", {
-																		type: "button",
-																		"aria-label": Y("settings.logicsSection.triggerActionsDeleteAria", { name: e.name }),
-																		title: Y("settings.logicsSection.triggerActionsDeleteAria", { name: e.name }),
-																		onClick: () => i(n.filter((e) => (e.id || e.entityId) !== r)),
-																		className: "min-h-[30px] min-w-[30px] rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center transition-colors cursor-pointer",
-																		children: /* @__PURE__ */ X.jsx(vt, { className: "w-3.5 h-3.5" })
-																	})
-																]
-															})]
-														}), a && /* @__PURE__ */ X.jsx("div", {
-															className: `mt-2 rounded-lg px-2.5 py-1.5 text-[11px] ${a.ok ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200"}`,
-															children: a.text
 														})]
-													}, r);
-												})
+													}), a && /* @__PURE__ */ X.jsx("div", {
+														className: `mt-2 rounded-lg px-2.5 py-1.5 text-[11px] ${a.ok ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200"}`,
+														children: a.text
+													})]
+												}, r);
 											})
-										]
-									});
-								})()
-							]
+										})
+									]
+								});
+							})()
 						})
 					]
 				})]
@@ -50388,7 +50637,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 				children: [/* @__PURE__ */ X.jsx(bD, {
 					title: Y("settings.interfaceSection.title"),
 					subtitle: Y("settings.interfaceSection.subtitle"),
-					icon: /* @__PURE__ */ X.jsx(me, { className: "w-5 h-5" }),
+					icon: /* @__PURE__ */ X.jsx(he, { className: "w-5 h-5" }),
 					actions: /* @__PURE__ */ X.jsxs("div", {
 						className: "rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2 text-right",
 						children: [/* @__PURE__ */ X.jsx("div", {
@@ -50607,7 +50856,7 @@ var lO = ({ system: e, initialSection: t = "modes", initialSensorCategory: n = n
 			fs && /* @__PURE__ */ X.jsx(iO, {
 				system: e,
 				onSaveStorage: async (e) => {
-					Ce && await Ce(e);
+					q && await q(e);
 				},
 				onTestStorage: async (e, t) => Te ? Te(e, t) : {
 					ok: !1,
@@ -50876,7 +51125,7 @@ ${r}
 								type: "submit",
 								disabled: d,
 								className: "min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer",
-								children: [/* @__PURE__ */ X.jsx(xe, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: r(d ? "ha.connecting" : "ha.saveAndTest") })]
+								children: [/* @__PURE__ */ X.jsx(Se, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: r(d ? "ha.connecting" : "ha.saveAndTest") })]
 							}), /* @__PURE__ */ X.jsxs("button", {
 								type: "button",
 								disabled: p || !e.haConfig.hasToken,
@@ -50938,7 +51187,7 @@ ${r}
 					className: "flex-wrap items-start justify-between gap-4 flex",
 					children: [/* @__PURE__ */ X.jsxs("div", {
 						className: "flex items-start gap-3",
-						children: [/* @__PURE__ */ X.jsx(de, { className: "w-5 h-5 text-slate-800 mt-0.5 shrink-0" }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("h2", {
+						children: [/* @__PURE__ */ X.jsx(fe, { className: "w-5 h-5 text-slate-800 mt-0.5 shrink-0" }), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("h2", {
 							className: "text-lg font-semibold text-slate-900",
 							children: r("ha.integrationTitle")
 						}), /* @__PURE__ */ X.jsx("p", {
@@ -50949,7 +51198,7 @@ ${r}
 						href: "/api/ha/export-integration.zip",
 						download: "sentinelle_integration.zip",
 						className: "min-h-[42px] px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-2 shrink-0",
-						children: [/* @__PURE__ */ X.jsx(U, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: r("ha.downloadZip") })]
+						children: [/* @__PURE__ */ X.jsx(H, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: r("ha.downloadZip") })]
 					})]
 				}), /* @__PURE__ */ X.jsxs("div", {
 					className: "grid grid-cols-1 lg:grid-cols-12 gap-4",
@@ -50963,7 +51212,7 @@ ${r}
 								className: `w-full text-left px-3 py-2 rounded-lg text-xs font-mono flex items-center justify-between gap-2 transition-colors cursor-pointer ${t ? "bg-slate-900 text-white font-medium" : "text-slate-700 hover:bg-slate-200/70"}`,
 								children: [/* @__PURE__ */ X.jsxs("span", {
 									className: "truncate flex items-center gap-2",
-									children: [/* @__PURE__ */ X.jsx(G, { className: "w-3.5 h-3.5 shrink-0 opacity-75" }), /* @__PURE__ */ X.jsx("span", {
+									children: [/* @__PURE__ */ X.jsx(W, { className: "w-3.5 h-3.5 shrink-0 opacity-75" }), /* @__PURE__ */ X.jsx("span", {
 										className: "truncate",
 										children: n
 									})]
@@ -51151,10 +51400,10 @@ function dO() {
 		}) : null)), r(e));
 	}, [b]), R = (e) => {
 		switch (e) {
-			case "dashboard": return /* @__PURE__ */ X.jsx(be, { className: "w-5 h-5" });
+			case "dashboard": return /* @__PURE__ */ X.jsx(xe, { className: "w-5 h-5" });
 			case "equipments": return /* @__PURE__ */ X.jsx(ht, { className: "w-5 h-5" });
 			case "journal": return /* @__PURE__ */ X.jsx(ot, { className: "w-5 h-5" });
-			case "medias": return /* @__PURE__ */ X.jsx(q, { className: "w-5 h-5" });
+			case "medias": return /* @__PURE__ */ X.jsx(K, { className: "w-5 h-5" });
 			case "settings": return /* @__PURE__ */ X.jsx(mt, { className: "w-5 h-5" });
 			case "ha": return /* @__PURE__ */ X.jsx(ct, { className: "w-5 h-5" });
 		}
@@ -51245,13 +51494,39 @@ function dO() {
 						onToggleAudio: () => w((e) => !e),
 						pushPermission: S,
 						onRequestPush: () => void O(),
+						onTogglePushMobile: (e) => I(() => N("/api/push/config", { pushMobileEnabled: e })),
 						onPinAction: P,
 						onRfidScan: F,
 						onSilenceSirens: () => I(() => N("/api/sirens/silence-all", {})),
 						onPanic: () => I(() => N("/api/alarm/panic", {})),
 						onTriggerSensor: (e, t) => I(() => N(`/api/sensors/${e}/trigger`, { active: t })),
-						onArmZone: (e, t) => I(() => N(`/api/zones/${encodeURIComponent(e)}/arm`, { mode: t })),
-						onDisarmZone: (e) => I(() => N(`/api/zones/${encodeURIComponent(e)}/disarm`, {})),
+						onArmZone: async (e, t, n) => {
+							try {
+								return await N(`/api/zones/${encodeURIComponent(e)}/arm`, {
+									mode: t,
+									...n?.code ? { code: n.code } : {},
+									...n?.rfidUid ? { rfidUid: n.rfidUid } : {}
+								}), { ok: !0 };
+							} catch (e) {
+								return {
+									ok: !1,
+									error: e instanceof Error ? e.message : g("nav.actionImpossible")
+								};
+							}
+						},
+						onDisarmZone: async (e, t) => {
+							try {
+								return await N(`/api/zones/${encodeURIComponent(e)}/disarm`, {
+									...t?.code ? { code: t.code } : {},
+									...t?.rfidUid ? { rfidUid: t.rfidUid } : {}
+								}), { ok: !0 };
+							} catch (e) {
+								return {
+									ok: !1,
+									error: e instanceof Error ? e.message : g("nav.actionImpossible")
+								};
+							}
+						},
 						onNavigateTab: ee,
 						busy: c,
 						keypadError: u
@@ -51511,7 +51786,7 @@ function dO() {
 	});
 }
 // src/index.css?inline
-var fO = "/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */\n@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:block))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-translate-x:0;--tw-translate-y:0;--tw-translate-z:0;--tw-rotate-x:initial;--tw-rotate-y:initial;--tw-rotate-z:initial;--tw-skew-x:initial;--tw-skew-y:initial;--tw-space-y-reverse:0;--tw-divide-y-reverse:0;--tw-border-style:solid;--tw-gradient-position:initial;--tw-gradient-from:#0000;--tw-gradient-via:#0000;--tw-gradient-to:#0000;--tw-gradient-stops:initial;--tw-gradient-via-stops:initial;--tw-gradient-from-position:0%;--tw-gradient-via-position:50%;--tw-gradient-to-position:100%;--tw-leading:initial;--tw-font-weight:initial;--tw-tracking:initial;--tw-ordinal:initial;--tw-slashed-zero:initial;--tw-numeric-figure:initial;--tw-numeric-spacing:initial;--tw-numeric-fraction:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000;--tw-outline-style:solid;--tw-blur:initial;--tw-brightness:initial;--tw-contrast:initial;--tw-grayscale:initial;--tw-hue-rotate:initial;--tw-invert:initial;--tw-opacity:initial;--tw-saturate:initial;--tw-sepia:initial;--tw-drop-shadow:initial;--tw-drop-shadow-color:initial;--tw-drop-shadow-alpha:100%;--tw-drop-shadow-size:initial;--tw-backdrop-blur:initial;--tw-backdrop-brightness:initial;--tw-backdrop-contrast:initial;--tw-backdrop-grayscale:initial;--tw-backdrop-hue-rotate:initial;--tw-backdrop-invert:initial;--tw-backdrop-opacity:initial;--tw-backdrop-saturate:initial;--tw-backdrop-sepia:initial;--tw-duration:initial}}}@layer theme{:root,:host{--font-sans:\"DM Sans\", system-ui, sans-serif;--font-mono:\"JetBrains Mono\", ui-monospace, monospace;--color-red-50:oklch(97.1% .013 17.38);--color-red-100:oklch(93.6% .032 17.717);--color-red-200:oklch(88.5% .062 18.334);--color-red-300:oklch(80.8% .114 19.571);--color-red-400:oklch(70.4% .191 22.216);--color-red-500:oklch(63.7% .237 25.331);--color-red-600:oklch(57.7% .245 27.325);--color-red-700:oklch(50.5% .213 27.518);--color-red-800:oklch(44.4% .177 26.899);--color-red-900:oklch(39.6% .141 25.723);--color-red-950:oklch(25.8% .092 26.042);--color-amber-50:oklch(98.7% .022 95.277);--color-amber-100:oklch(96.2% .059 95.617);--color-amber-200:oklch(92.4% .12 95.746);--color-amber-300:oklch(87.9% .169 91.605);--color-amber-400:oklch(82.8% .189 84.429);--color-amber-500:oklch(76.9% .188 70.08);--color-amber-600:oklch(66.6% .179 58.318);--color-amber-700:oklch(55.5% .163 48.998);--color-amber-800:oklch(47.3% .137 46.201);--color-amber-900:oklch(41.4% .112 45.904);--color-amber-950:oklch(27.9% .077 45.635);--color-emerald-50:oklch(97.9% .021 166.113);--color-emerald-100:oklch(95% .052 163.051);--color-emerald-200:oklch(90.5% .093 164.15);--color-emerald-300:oklch(84.5% .143 164.978);--color-emerald-400:oklch(76.5% .177 163.223);--color-emerald-500:oklch(69.6% .17 162.48);--color-emerald-600:oklch(59.6% .145 163.225);--color-emerald-700:oklch(50.8% .118 165.612);--color-emerald-800:oklch(43.2% .095 166.913);--color-emerald-900:oklch(37.8% .077 168.94);--color-emerald-950:oklch(26.2% .051 172.552);--color-sky-50:oklch(97.7% .013 236.62);--color-sky-100:oklch(95.1% .026 236.824);--color-sky-200:oklch(90.1% .058 230.902);--color-sky-400:oklch(74.6% .16 232.661);--color-sky-600:oklch(58.8% .158 241.966);--color-sky-700:oklch(50% .134 242.749);--color-sky-800:oklch(44.3% .11 240.79);--color-indigo-400:oklch(67.3% .182 276.935);--color-violet-400:oklch(70.2% .183 293.541);--color-rose-50:oklch(96.9% .015 12.422);--color-rose-100:oklch(94.1% .03 12.58);--color-rose-200:oklch(89.2% .058 10.001);--color-rose-300:oklch(81% .117 11.638);--color-rose-400:oklch(71.2% .194 13.428);--color-rose-600:oklch(58.6% .253 17.585);--color-rose-700:oklch(51.4% .222 16.935);--color-rose-800:oklch(45.5% .188 13.697);--color-rose-900:oklch(41% .159 10.272);--color-rose-950:oklch(27.1% .105 12.094);--color-slate-50:oklch(98.4% .003 247.858);--color-slate-100:oklch(96.8% .007 247.896);--color-slate-200:oklch(92.9% .013 255.508);--color-slate-300:oklch(86.9% .022 252.894);--color-slate-400:oklch(70.4% .04 256.788);--color-slate-500:oklch(55.4% .046 257.417);--color-slate-600:oklch(44.6% .043 257.281);--color-slate-700:oklch(37.2% .044 257.287);--color-slate-800:oklch(27.9% .041 260.031);--color-slate-900:oklch(20.8% .042 265.755);--color-slate-950:oklch(12.9% .042 264.695);--color-black:#000;--color-white:#fff;--spacing:.25rem;--container-xs:20rem;--container-sm:24rem;--container-md:28rem;--container-lg:32rem;--container-xl:36rem;--container-3xl:48rem;--container-4xl:56rem;--text-xs:.75rem;--text-xs--line-height:calc(1 / .75);--text-sm:.875rem;--text-sm--line-height:calc(1.25 / .875);--text-base:1rem;--text-base--line-height:calc(1.5 / 1);--text-lg:1.125rem;--text-lg--line-height:calc(1.75 / 1.125);--text-xl:1.25rem;--text-xl--line-height:calc(1.75 / 1.25);--text-2xl:1.5rem;--text-2xl--line-height:calc(2 / 1.5);--text-3xl:1.875rem;--text-3xl--line-height:calc(2.25 / 1.875);--font-weight-medium:500;--font-weight-semibold:600;--font-weight-bold:700;--tracking-tight:-.025em;--tracking-wide:.025em;--leading-tight:1.25;--leading-snug:1.375;--leading-relaxed:1.625;--radius-md:.375rem;--radius-lg:.5rem;--radius-xl:.75rem;--radius-2xl:1rem;--animate-spin:spin 1s linear infinite;--animate-pulse:pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;--blur-xs:4px;--blur-sm:8px;--blur-md:12px;--aspect-video:16 / 9;--default-transition-duration:.15s;--default-transition-timing-function:cubic-bezier(.4, 0, .2, 1);--default-font-family:var(--font-sans);--default-mono-font-family:var(--font-mono);--font-display:\"Plus Jakarta Sans\", system-ui, sans-serif}}@layer base{*,:after,:before,::backdrop{box-sizing:border-box;border:0 solid;margin:0;padding:0}::file-selector-button{box-sizing:border-box;border:0 solid;margin:0;padding:0}html,:host{-webkit-text-size-adjust:100%;tab-size:4;line-height:1.5;font-family:var(--default-font-family,-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");font-feature-settings:var(--default-font-feature-settings,normal);font-variation-settings:var(--default-font-variation-settings,normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family,ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);font-feature-settings:var(--default-mono-font-feature-settings,normal);font-variation-settings:var(--default-mono-font-variation-settings,normal);font-size:1em}small{font-size:80%}sub,sup{vertical-align:baseline;font-size:75%;line-height:0;position:relative}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{vertical-align:middle;display:block}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px){::placeholder{color:currentColor}@supports (color:color-mix(in lab, red, red)){::placeholder{color:color-mix(in oklab, currentcolor 50%, transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit{padding-block:0}::-webkit-datetime-edit-year-field{padding-block:0}::-webkit-datetime-edit-month-field{padding-block:0}::-webkit-datetime-edit-day-field{padding-block:0}::-webkit-datetime-edit-hour-field{padding-block:0}::-webkit-datetime-edit-minute-field{padding-block:0}::-webkit-datetime-edit-second-field{padding-block:0}::-webkit-datetime-edit-millisecond-field{padding-block:0}::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]){appearance:button}::file-selector-button{appearance:button}::-webkit-inner-spin-button{height:auto}::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}html{font-family:var(--font-sans);-webkit-tap-highlight-color:transparent}h1,h2,h3,h4{font-family:var(--font-display)}}@layer components;@layer utilities{.pointer-events-auto{pointer-events:auto}.pointer-events-none{pointer-events:none}.collapse{visibility:collapse}.invisible{visibility:hidden}.visible{visibility:visible}.sr-only{clip-path:inset(50%);white-space:nowrap;border-width:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.absolute{position:absolute}.fixed{position:fixed}.relative{position:relative}.static{position:static}.sticky{position:sticky}.inset-0{inset:0}.top-0{top:0}.top-1{top:var(--spacing)}.top-1\\/2{top:50%}.top-13{top:calc(var(--spacing) * 13)}.right-0{right:0}.right-2{right:calc(var(--spacing) * 2)}.bottom-0{bottom:0}.bottom-20{bottom:calc(var(--spacing) * 20)}.left-0{left:0}.left-3{left:calc(var(--spacing) * 3)}.left-4{left:calc(var(--spacing) * 4)}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.z-\\[15\\]{z-index:15}.order-1{order:1}.order-2{order:2}.order-3{order:3}.order-4{order:4}.col-span-2{grid-column:span 2/span 2}.container{width:100%}@media (width>=40rem){.container{max-width:40rem}}@media (width>=48rem){.container{max-width:48rem}}@media (width>=64rem){.container{max-width:64rem}}@media (width>=80rem){.container{max-width:80rem}}@media (width>=96rem){.container{max-width:96rem}}.-mx-5{margin-inline:calc(var(--spacing) * -5)}.mx-auto{margin-inline:auto}.my-4{margin-block:calc(var(--spacing) * 4)}.my-5{margin-block:calc(var(--spacing) * 5)}.-mt-5{margin-top:calc(var(--spacing) * -5)}.mt-0{margin-top:0}.mt-0\\.5{margin-top:calc(var(--spacing) * .5)}.mt-1{margin-top:var(--spacing)}.mt-1\\.5{margin-top:calc(var(--spacing) * 1.5)}.mt-2{margin-top:calc(var(--spacing) * 2)}.mt-3{margin-top:calc(var(--spacing) * 3)}.mt-5{margin-top:calc(var(--spacing) * 5)}.mt-6{margin-top:calc(var(--spacing) * 6)}.mt-8{margin-top:calc(var(--spacing) * 8)}.mb-1{margin-bottom:var(--spacing)}.mb-1\\.5{margin-bottom:calc(var(--spacing) * 1.5)}.mb-2{margin-bottom:calc(var(--spacing) * 2)}.mb-2\\.5{margin-bottom:calc(var(--spacing) * 2.5)}.mb-3{margin-bottom:calc(var(--spacing) * 3)}.mb-4{margin-bottom:calc(var(--spacing) * 4)}.mb-5{margin-bottom:calc(var(--spacing) * 5)}.-ml-2{margin-left:calc(var(--spacing) * -2)}.ml-1{margin-left:var(--spacing)}.ml-2{margin-left:calc(var(--spacing) * 2)}.line-clamp-2{-webkit-line-clamp:2;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden}.block{display:block}.contents{display:contents}.flex{display:flex}.flow-root{display:flow-root}.grid{display:grid}.hidden{display:none}.inline{display:inline}.inline-block{display:inline-block}.inline-flex{display:inline-flex}.inline-grid{display:inline-grid}.inline-table{display:inline-table}.list-item{display:list-item}.table{display:table}.table-caption{display:table-caption}.table-cell{display:table-cell}.table-column{display:table-column}.table-column-group{display:table-column-group}.table-footer-group{display:table-footer-group}.table-header-group{display:table-header-group}.table-row{display:table-row}.table-row-group{display:table-row-group}.aspect-video{aspect-ratio:var(--aspect-video)}.h-1{height:var(--spacing)}.h-1\\.5{height:calc(var(--spacing) * 1.5)}.h-2\\.5{height:calc(var(--spacing) * 2.5)}.h-3{height:calc(var(--spacing) * 3)}.h-3\\.5{height:calc(var(--spacing) * 3.5)}.h-4{height:calc(var(--spacing) * 4)}.h-5{height:calc(var(--spacing) * 5)}.h-6{height:calc(var(--spacing) * 6)}.h-7{height:calc(var(--spacing) * 7)}.h-8{height:calc(var(--spacing) * 8)}.h-9{height:calc(var(--spacing) * 9)}.h-10{height:calc(var(--spacing) * 10)}.h-12{height:calc(var(--spacing) * 12)}.h-13{height:calc(var(--spacing) * 13)}.h-14{height:calc(var(--spacing) * 14)}.h-24{height:calc(var(--spacing) * 24)}.h-44{height:calc(var(--spacing) * 44)}.h-96{height:calc(var(--spacing) * 96)}.h-\\[19px\\]{height:19px}.h-auto{height:auto}.h-full{height:100%}.max-h-60{max-height:calc(var(--spacing) * 60)}.max-h-\\[60vh\\]{max-height:60vh}.max-h-\\[65vh\\]{max-height:65vh}.max-h-\\[85vh\\]{max-height:85vh}.max-h-\\[92vh\\]{max-height:92vh}.max-h-\\[290px\\]{max-height:290px}.max-h-\\[330px\\]{max-height:330px}.max-h-\\[380px\\]{max-height:380px}.max-h-\\[calc\\(92vh-56px\\)\\]{max-height:calc(92vh - 56px)}.min-h-\\[26px\\]{min-height:26px}.min-h-\\[28px\\]{min-height:28px}.min-h-\\[30px\\]{min-height:30px}.min-h-\\[32px\\]{min-height:32px}.min-h-\\[34px\\]{min-height:34px}.min-h-\\[36px\\]{min-height:36px}.min-h-\\[38px\\]{min-height:38px}.min-h-\\[40px\\]{min-height:40px}.min-h-\\[42px\\]{min-height:42px}.min-h-\\[44px\\]{min-height:44px}.min-h-\\[48px\\]{min-height:48px}.min-h-\\[200px\\]{min-height:200px}.min-h-\\[220px\\]{min-height:220px}.min-h-screen{min-height:100vh}.w-1{width:var(--spacing)}.w-1\\.5{width:calc(var(--spacing) * 1.5)}.w-2{width:calc(var(--spacing) * 2)}.w-2\\.5{width:calc(var(--spacing) * 2.5)}.w-3{width:calc(var(--spacing) * 3)}.w-3\\.5{width:calc(var(--spacing) * 3.5)}.w-4{width:calc(var(--spacing) * 4)}.w-5{width:calc(var(--spacing) * 5)}.w-6{width:calc(var(--spacing) * 6)}.w-7{width:calc(var(--spacing) * 7)}.w-8{width:calc(var(--spacing) * 8)}.w-9{width:calc(var(--spacing) * 9)}.w-10{width:calc(var(--spacing) * 10)}.w-11{width:calc(var(--spacing) * 11)}.w-12{width:calc(var(--spacing) * 12)}.w-20{width:calc(var(--spacing) * 20)}.w-28{width:calc(var(--spacing) * 28)}.w-\\[19px\\]{width:19px}.w-auto{width:auto}.w-fit{width:fit-content}.w-full{width:100%}.max-w-3xl{max-width:var(--container-3xl)}.max-w-4xl{max-width:var(--container-4xl)}.max-w-\\[95vw\\]{max-width:95vw}.max-w-\\[320px\\]{max-width:320px}.max-w-full{max-width:100%}.max-w-lg{max-width:var(--container-lg)}.max-w-md{max-width:var(--container-md)}.max-w-sm{max-width:var(--container-sm)}.max-w-xl{max-width:var(--container-xl)}.max-w-xs{max-width:var(--container-xs)}.min-w-0{min-width:0}.min-w-\\[30px\\]{min-width:30px}.min-w-\\[34px\\]{min-width:34px}.min-w-\\[36px\\]{min-width:36px}.min-w-\\[38px\\]{min-width:38px}.min-w-\\[40px\\]{min-width:40px}.min-w-\\[44px\\]{min-width:44px}.min-w-\\[115px\\]{min-width:115px}.min-w-\\[130px\\]{min-width:130px}.min-w-\\[145px\\]{min-width:145px}.min-w-\\[220px\\]{min-width:220px}.min-w-\\[320px\\]{min-width:320px}.flex-1{flex:1}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.translate-x-0{--tw-translate-x:0px;translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-0\\.5{--tw-translate-x:calc(var(--spacing) * .5);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-1{--tw-translate-x:var(--spacing);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-3{--tw-translate-x:calc(var(--spacing) * 3);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-3\\.5{--tw-translate-x:calc(var(--spacing) * 3.5);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-6{--tw-translate-x:calc(var(--spacing) * 6);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-\\[3px\\]{--tw-translate-x:3px;translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-\\[18px\\]{--tw-translate-x:18px;translate:var(--tw-translate-x) var(--tw-translate-y)}.-translate-y-1{--tw-translate-y:calc(var(--spacing) * -1);translate:var(--tw-translate-x) var(--tw-translate-y)}.-translate-y-1\\/2{--tw-translate-y:calc(calc(1 / 2 * 100%) * -1);translate:var(--tw-translate-x) var(--tw-translate-y)}.-rotate-90{rotate:-90deg}.rotate-0{rotate:0deg}.rotate-180{rotate:180deg}.transform{transform:var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, )}.animate-pulse{animation:var(--animate-pulse)}.animate-spin{animation:var(--animate-spin)}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.resize{resize:both}.list-inside{list-style-position:inside}.list-decimal{list-style-type:decimal}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.items-end{align-items:flex-end}.items-start{align-items:flex-start}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}.gap-0{gap:0}.gap-0\\.5{gap:calc(var(--spacing) * .5)}.gap-1{gap:var(--spacing)}.gap-1\\.5{gap:calc(var(--spacing) * 1.5)}.gap-2{gap:calc(var(--spacing) * 2)}.gap-2\\.5{gap:calc(var(--spacing) * 2.5)}.gap-3{gap:calc(var(--spacing) * 3)}.gap-4{gap:calc(var(--spacing) * 4)}.gap-5{gap:calc(var(--spacing) * 5)}.gap-6{gap:calc(var(--spacing) * 6)}:where(.space-y-1>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(var(--spacing) * var(--tw-space-y-reverse));margin-block-end:calc(var(--spacing) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-1\\.5>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 1.5) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 1.5) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-2>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 2) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 2) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-2\\.5>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 2.5) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 2.5) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-3>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-3\\.5>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 3.5) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 3.5) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-4>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-5>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 5) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 5) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-6>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 6) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 6) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-8>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 8) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 8) * calc(1 - var(--tw-space-y-reverse)))}.gap-x-2{column-gap:calc(var(--spacing) * 2)}.gap-x-3{column-gap:calc(var(--spacing) * 3)}.gap-y-0{row-gap:0}.gap-y-0\\.5{row-gap:calc(var(--spacing) * .5)}.gap-y-1{row-gap:var(--spacing)}:where(.divide-y>:not(:last-child)){--tw-divide-y-reverse:0;border-bottom-style:var(--tw-border-style);border-top-style:var(--tw-border-style);border-top-width:calc(1px * var(--tw-divide-y-reverse));border-bottom-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)))}:where(.divide-slate-100>:not(:last-child)){border-color:var(--color-slate-100)}.self-end{align-self:flex-end}.self-start{align-self:flex-start}.truncate{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-visible{overflow:visible}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:var(--radius-2xl)}.rounded-full{border-radius:2147483647px}.rounded-lg{border-radius:var(--radius-lg)}.rounded-md{border-radius:var(--radius-md)}.rounded-xl{border-radius:var(--radius-xl)}.rounded-t-2xl{border-top-left-radius:var(--radius-2xl);border-top-right-radius:var(--radius-2xl)}.border{border-style:var(--tw-border-style);border-width:1px}.border-t{border-top-style:var(--tw-border-style);border-top-width:1px}.border-b{border-bottom-style:var(--tw-border-style);border-bottom-width:1px}.border-l-4{border-left-style:var(--tw-border-style);border-left-width:4px}.border-dashed{--tw-border-style:dashed;border-style:dashed}.border-amber-200{border-color:var(--color-amber-200)}.border-amber-300{border-color:var(--color-amber-300)}.border-amber-400{border-color:var(--color-amber-400)}.border-amber-700{border-color:var(--color-amber-700)}.border-current,.border-current\\/15{border-color:currentColor}@supports (color:color-mix(in lab, red, red)){.border-current\\/15{border-color:color-mix(in oklab, currentcolor 15%, transparent)}}.border-emerald-200{border-color:var(--color-emerald-200)}.border-emerald-400{border-color:var(--color-emerald-400)}.border-emerald-400\\/40{border-color:#00d29466}@supports (color:color-mix(in lab, red, red)){.border-emerald-400\\/40{border-color:color-mix(in oklab, var(--color-emerald-400) 40%, transparent)}}.border-emerald-700{border-color:var(--color-emerald-700)}.border-red-100{border-color:var(--color-red-100)}.border-red-200{border-color:var(--color-red-200)}.border-red-300{border-color:var(--color-red-300)}.border-red-400{border-color:var(--color-red-400)}.border-red-700{border-color:var(--color-red-700)}.border-red-800{border-color:var(--color-red-800)}.border-red-800\\/70{border-color:#9f0712b3}@supports (color:color-mix(in lab, red, red)){.border-red-800\\/70{border-color:color-mix(in oklab, var(--color-red-800) 70%, transparent)}}.border-rose-200{border-color:var(--color-rose-200)}.border-rose-800{border-color:var(--color-rose-800)}.border-rose-800\\/60{border-color:#a3003799}@supports (color:color-mix(in lab, red, red)){.border-rose-800\\/60{border-color:color-mix(in oklab, var(--color-rose-800) 60%, transparent)}}.border-sky-200{border-color:var(--color-sky-200)}.border-slate-100{border-color:var(--color-slate-100)}.border-slate-200{border-color:var(--color-slate-200)}.border-slate-200\\/80{border-color:#e2e8f0cc}@supports (color:color-mix(in lab, red, red)){.border-slate-200\\/80{border-color:color-mix(in oklab, var(--color-slate-200) 80%, transparent)}}.border-slate-300{border-color:var(--color-slate-300)}.border-slate-400{border-color:var(--color-slate-400)}.border-slate-700{border-color:var(--color-slate-700)}.border-slate-700\\/60{border-color:#31415899}@supports (color:color-mix(in lab, red, red)){.border-slate-700\\/60{border-color:color-mix(in oklab, var(--color-slate-700) 60%, transparent)}}.border-slate-700\\/70{border-color:#314158b3}@supports (color:color-mix(in lab, red, red)){.border-slate-700\\/70{border-color:color-mix(in oklab, var(--color-slate-700) 70%, transparent)}}.border-slate-800{border-color:var(--color-slate-800)}.border-slate-900{border-color:var(--color-slate-900)}.border-slate-900\\/20{border-color:#0f172b33}@supports (color:color-mix(in lab, red, red)){.border-slate-900\\/20{border-color:color-mix(in oklab, var(--color-slate-900) 20%, transparent)}}.border-white{border-color:var(--color-white)}.border-white\\/15{border-color:#ffffff26}@supports (color:color-mix(in lab, red, red)){.border-white\\/15{border-color:color-mix(in oklab, var(--color-white) 15%, transparent)}}.border-white\\/30{border-color:#ffffff4d}@supports (color:color-mix(in lab, red, red)){.border-white\\/30{border-color:color-mix(in oklab, var(--color-white) 30%, transparent)}}.border-l-amber-400{border-left-color:var(--color-amber-400)}.border-l-amber-500{border-left-color:var(--color-amber-500)}.border-l-emerald-400{border-left-color:var(--color-emerald-400)}.border-l-indigo-400{border-left-color:var(--color-indigo-400)}.border-l-red-400{border-left-color:var(--color-red-400)}.border-l-red-600{border-left-color:var(--color-red-600)}.border-l-rose-400{border-left-color:var(--color-rose-400)}.border-l-sky-400{border-left-color:var(--color-sky-400)}.border-l-slate-300{border-left-color:var(--color-slate-300)}.border-l-slate-900{border-left-color:var(--color-slate-900)}.border-l-violet-400{border-left-color:var(--color-violet-400)}.bg-amber-50{background-color:var(--color-amber-50)}.bg-amber-50\\/40{background-color:#fffbeb66}@supports (color:color-mix(in lab, red, red)){.bg-amber-50\\/40{background-color:color-mix(in oklab, var(--color-amber-50) 40%, transparent)}}.bg-amber-50\\/60{background-color:#fffbeb99}@supports (color:color-mix(in lab, red, red)){.bg-amber-50\\/60{background-color:color-mix(in oklab, var(--color-amber-50) 60%, transparent)}}.bg-amber-50\\/70{background-color:#fffbebb3}@supports (color:color-mix(in lab, red, red)){.bg-amber-50\\/70{background-color:color-mix(in oklab, var(--color-amber-50) 70%, transparent)}}.bg-amber-100{background-color:var(--color-amber-100)}.bg-amber-500{background-color:var(--color-amber-500)}.bg-amber-600{background-color:var(--color-amber-600)}.bg-black{background-color:var(--color-black)}.bg-black\\/10{background-color:#0000001a}@supports (color:color-mix(in lab, red, red)){.bg-black\\/10{background-color:color-mix(in oklab, var(--color-black) 10%, transparent)}}.bg-black\\/15{background-color:#00000026}@supports (color:color-mix(in lab, red, red)){.bg-black\\/15{background-color:color-mix(in oklab, var(--color-black) 15%, transparent)}}.bg-black\\/40{background-color:#0006}@supports (color:color-mix(in lab, red, red)){.bg-black\\/40{background-color:color-mix(in oklab, var(--color-black) 40%, transparent)}}.bg-black\\/50{background-color:#00000080}@supports (color:color-mix(in lab, red, red)){.bg-black\\/50{background-color:color-mix(in oklab, var(--color-black) 50%, transparent)}}.bg-black\\/60{background-color:#0009}@supports (color:color-mix(in lab, red, red)){.bg-black\\/60{background-color:color-mix(in oklab, var(--color-black) 60%, transparent)}}.bg-black\\/75{background-color:#000000bf}@supports (color:color-mix(in lab, red, red)){.bg-black\\/75{background-color:color-mix(in oklab, var(--color-black) 75%, transparent)}}.bg-emerald-50{background-color:var(--color-emerald-50)}.bg-emerald-100{background-color:var(--color-emerald-100)}.bg-emerald-400{background-color:var(--color-emerald-400)}.bg-emerald-500{background-color:var(--color-emerald-500)}.bg-emerald-500\\/20{background-color:#00bb7f33}@supports (color:color-mix(in lab, red, red)){.bg-emerald-500\\/20{background-color:color-mix(in oklab, var(--color-emerald-500) 20%, transparent)}}.bg-emerald-600{background-color:var(--color-emerald-600)}.bg-red-50{background-color:var(--color-red-50)}.bg-red-50\\/40{background-color:#fef2f266}@supports (color:color-mix(in lab, red, red)){.bg-red-50\\/40{background-color:color-mix(in oklab, var(--color-red-50) 40%, transparent)}}.bg-red-50\\/70{background-color:#fef2f2b3}@supports (color:color-mix(in lab, red, red)){.bg-red-50\\/70{background-color:color-mix(in oklab, var(--color-red-50) 70%, transparent)}}.bg-red-100{background-color:var(--color-red-100)}.bg-red-100\\/80{background-color:#ffe2e2cc}@supports (color:color-mix(in lab, red, red)){.bg-red-100\\/80{background-color:color-mix(in oklab, var(--color-red-100) 80%, transparent)}}.bg-red-400{background-color:var(--color-red-400)}.bg-red-500{background-color:var(--color-red-500)}.bg-red-600{background-color:var(--color-red-600)}.bg-red-950{background-color:var(--color-red-950)}.bg-red-950\\/80{background-color:#460809cc}@supports (color:color-mix(in lab, red, red)){.bg-red-950\\/80{background-color:color-mix(in oklab, var(--color-red-950) 80%, transparent)}}.bg-rose-50{background-color:var(--color-rose-50)}.bg-rose-600{background-color:var(--color-rose-600)}.bg-rose-950{background-color:var(--color-rose-950)}.bg-rose-950\\/70{background-color:#4d0218b3}@supports (color:color-mix(in lab, red, red)){.bg-rose-950\\/70{background-color:color-mix(in oklab, var(--color-rose-950) 70%, transparent)}}.bg-sky-50{background-color:var(--color-sky-50)}.bg-sky-100{background-color:var(--color-sky-100)}.bg-slate-50{background-color:var(--color-slate-50)}.bg-slate-50\\/60{background-color:#f8fafc99}@supports (color:color-mix(in lab, red, red)){.bg-slate-50\\/60{background-color:color-mix(in oklab, var(--color-slate-50) 60%, transparent)}}.bg-slate-50\\/70{background-color:#f8fafcb3}@supports (color:color-mix(in lab, red, red)){.bg-slate-50\\/70{background-color:color-mix(in oklab, var(--color-slate-50) 70%, transparent)}}.bg-slate-50\\/80{background-color:#f8fafccc}@supports (color:color-mix(in lab, red, red)){.bg-slate-50\\/80{background-color:color-mix(in oklab, var(--color-slate-50) 80%, transparent)}}.bg-slate-100{background-color:var(--color-slate-100)}.bg-slate-100\\/80{background-color:#f1f5f9cc}@supports (color:color-mix(in lab, red, red)){.bg-slate-100\\/80{background-color:color-mix(in oklab, var(--color-slate-100) 80%, transparent)}}.bg-slate-200{background-color:var(--color-slate-200)}.bg-slate-300{background-color:var(--color-slate-300)}.bg-slate-700{background-color:var(--color-slate-700)}.bg-slate-800{background-color:var(--color-slate-800)}.bg-slate-800\\/60{background-color:#1d293d99}@supports (color:color-mix(in lab, red, red)){.bg-slate-800\\/60{background-color:color-mix(in oklab, var(--color-slate-800) 60%, transparent)}}.bg-slate-800\\/70{background-color:#1d293db3}@supports (color:color-mix(in lab, red, red)){.bg-slate-800\\/70{background-color:color-mix(in oklab, var(--color-slate-800) 70%, transparent)}}.bg-slate-800\\/80{background-color:#1d293dcc}@supports (color:color-mix(in lab, red, red)){.bg-slate-800\\/80{background-color:color-mix(in oklab, var(--color-slate-800) 80%, transparent)}}.bg-slate-900{background-color:var(--color-slate-900)}.bg-slate-900\\/45{background-color:#0f172b73}@supports (color:color-mix(in lab, red, red)){.bg-slate-900\\/45{background-color:color-mix(in oklab, var(--color-slate-900) 45%, transparent)}}.bg-slate-950{background-color:var(--color-slate-950)}.bg-slate-950\\/60{background-color:#02061899}@supports (color:color-mix(in lab, red, red)){.bg-slate-950\\/60{background-color:color-mix(in oklab, var(--color-slate-950) 60%, transparent)}}.bg-slate-950\\/80{background-color:#020618cc}@supports (color:color-mix(in lab, red, red)){.bg-slate-950\\/80{background-color:color-mix(in oklab, var(--color-slate-950) 80%, transparent)}}.bg-transparent{background-color:#0000}.bg-white{background-color:var(--color-white)}.bg-white\\/10{background-color:#ffffff1a}@supports (color:color-mix(in lab, red, red)){.bg-white\\/10{background-color:color-mix(in oklab, var(--color-white) 10%, transparent)}}.bg-white\\/12{background-color:#ffffff1f}@supports (color:color-mix(in lab, red, red)){.bg-white\\/12{background-color:color-mix(in oklab, var(--color-white) 12%, transparent)}}.bg-white\\/15{background-color:#ffffff26}@supports (color:color-mix(in lab, red, red)){.bg-white\\/15{background-color:color-mix(in oklab, var(--color-white) 15%, transparent)}}.bg-white\\/20{background-color:#fff3}@supports (color:color-mix(in lab, red, red)){.bg-white\\/20{background-color:color-mix(in oklab, var(--color-white) 20%, transparent)}}.bg-white\\/95{background-color:#fffffff2}@supports (color:color-mix(in lab, red, red)){.bg-white\\/95{background-color:color-mix(in oklab, var(--color-white) 95%, transparent)}}.bg-gradient-to-t{--tw-gradient-position:to top in oklab;background-image:linear-gradient(var(--tw-gradient-stops))}.from-black{--tw-gradient-from:var(--color-black);--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.from-black\\/80{--tw-gradient-from:#000c}@supports (color:color-mix(in lab, red, red)){.from-black\\/80{--tw-gradient-from:color-mix(in oklab, var(--color-black) 80%, transparent)}}.from-black\\/80{--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.from-black\\/85{--tw-gradient-from:#000000d9}@supports (color:color-mix(in lab, red, red)){.from-black\\/85{--tw-gradient-from:color-mix(in oklab, var(--color-black) 85%, transparent)}}.from-black\\/85{--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.via-black{--tw-gradient-via:var(--color-black);--tw-gradient-via-stops:var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-via-stops)}.via-black\\/20{--tw-gradient-via:#0003}@supports (color:color-mix(in lab, red, red)){.via-black\\/20{--tw-gradient-via:color-mix(in oklab, var(--color-black) 20%, transparent)}}.via-black\\/20{--tw-gradient-via-stops:var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-via-stops)}.to-black{--tw-gradient-to:var(--color-black);--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.to-black\\/30{--tw-gradient-to:#0000004d}@supports (color:color-mix(in lab, red, red)){.to-black\\/30{--tw-gradient-to:color-mix(in oklab, var(--color-black) 30%, transparent)}}.to-black\\/30{--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.to-transparent{--tw-gradient-to:transparent;--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.object-contain{object-fit:contain}.object-cover{object-fit:cover}.p-0{padding:0}.p-0\\.5{padding:calc(var(--spacing) * .5)}.p-1{padding:var(--spacing)}.p-1\\.5{padding:calc(var(--spacing) * 1.5)}.p-2{padding:calc(var(--spacing) * 2)}.p-3{padding:calc(var(--spacing) * 3)}.p-3\\.5{padding:calc(var(--spacing) * 3.5)}.p-4{padding:calc(var(--spacing) * 4)}.p-5{padding:calc(var(--spacing) * 5)}.p-6{padding:calc(var(--spacing) * 6)}.p-8{padding:calc(var(--spacing) * 8)}.p-10{padding:calc(var(--spacing) * 10)}.px-0{padding-inline:0}.px-0\\.5{padding-inline:calc(var(--spacing) * .5)}.px-1{padding-inline:var(--spacing)}.px-1\\.5{padding-inline:calc(var(--spacing) * 1.5)}.px-2{padding-inline:calc(var(--spacing) * 2)}.px-2\\.5{padding-inline:calc(var(--spacing) * 2.5)}.px-3{padding-inline:calc(var(--spacing) * 3)}.px-3\\.5{padding-inline:calc(var(--spacing) * 3.5)}.px-4{padding-inline:calc(var(--spacing) * 4)}.px-5{padding-inline:calc(var(--spacing) * 5)}.py-0{padding-block:0}.py-0\\.5{padding-block:calc(var(--spacing) * .5)}.py-1{padding-block:var(--spacing)}.py-1\\.5{padding-block:calc(var(--spacing) * 1.5)}.py-2{padding-block:calc(var(--spacing) * 2)}.py-2\\.5{padding-block:calc(var(--spacing) * 2.5)}.py-3{padding-block:calc(var(--spacing) * 3)}.py-3\\.5{padding-block:calc(var(--spacing) * 3.5)}.py-4{padding-block:calc(var(--spacing) * 4)}.py-6{padding-block:calc(var(--spacing) * 6)}.py-10{padding-block:calc(var(--spacing) * 10)}.py-14{padding-block:calc(var(--spacing) * 14)}.pt-0{padding-top:0}.pt-0\\.5{padding-top:calc(var(--spacing) * .5)}.pt-1{padding-top:var(--spacing)}.pt-2{padding-top:calc(var(--spacing) * 2)}.pt-3{padding-top:calc(var(--spacing) * 3)}.pt-4{padding-top:calc(var(--spacing) * 4)}.pt-5{padding-top:calc(var(--spacing) * 5)}.pt-6{padding-top:calc(var(--spacing) * 6)}.pr-1{padding-right:var(--spacing)}.pr-3{padding-right:calc(var(--spacing) * 3)}.pr-9{padding-right:calc(var(--spacing) * 9)}.pb-2{padding-bottom:calc(var(--spacing) * 2)}.pb-3{padding-bottom:calc(var(--spacing) * 3)}.pb-4{padding-bottom:calc(var(--spacing) * 4)}.pb-5{padding-bottom:calc(var(--spacing) * 5)}.pb-24{padding-bottom:calc(var(--spacing) * 24)}.pl-5{padding-left:calc(var(--spacing) * 5)}.pl-9{padding-left:calc(var(--spacing) * 9)}.text-center{text-align:center}.text-left{text-align:left}.text-right{text-align:right}.font-mono{font-family:var(--font-mono)}.text-2xl{font-size:var(--text-2xl);line-height:var(--tw-leading,var(--text-2xl--line-height))}.text-3xl{font-size:var(--text-3xl);line-height:var(--tw-leading,var(--text-3xl--line-height))}.text-base{font-size:var(--text-base);line-height:var(--tw-leading,var(--text-base--line-height))}.text-lg{font-size:var(--text-lg);line-height:var(--tw-leading,var(--text-lg--line-height))}.text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}.text-xl{font-size:var(--text-xl);line-height:var(--tw-leading,var(--text-xl--line-height))}.text-xs{font-size:var(--text-xs);line-height:var(--tw-leading,var(--text-xs--line-height))}.text-\\[10px\\]{font-size:10px}.text-\\[11px\\]{font-size:11px}.leading-relaxed{--tw-leading:var(--leading-relaxed);line-height:var(--leading-relaxed)}.leading-snug{--tw-leading:var(--leading-snug);line-height:var(--leading-snug)}.leading-tight{--tw-leading:var(--leading-tight);line-height:var(--leading-tight)}.font-bold{--tw-font-weight:var(--font-weight-bold);font-weight:var(--font-weight-bold)}.font-medium{--tw-font-weight:var(--font-weight-medium);font-weight:var(--font-weight-medium)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.tracking-tight{--tw-tracking:var(--tracking-tight);letter-spacing:var(--tracking-tight)}.tracking-wide{--tw-tracking:var(--tracking-wide);letter-spacing:var(--tracking-wide)}.text-balance{text-wrap:balance}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.whitespace-nowrap{white-space:nowrap}.text-amber-300{color:var(--color-amber-300)}.text-amber-600{color:var(--color-amber-600)}.text-amber-700{color:var(--color-amber-700)}.text-amber-800{color:var(--color-amber-800)}.text-amber-900{color:var(--color-amber-900)}.text-amber-950{color:var(--color-amber-950)}.text-current,.text-current\\/70{color:currentColor}@supports (color:color-mix(in lab, red, red)){.text-current\\/70{color:color-mix(in oklab, currentcolor 70%, transparent)}}.text-emerald-200{color:var(--color-emerald-200)}.text-emerald-300{color:var(--color-emerald-300)}.text-emerald-400{color:var(--color-emerald-400)}.text-emerald-600{color:var(--color-emerald-600)}.text-emerald-700{color:var(--color-emerald-700)}.text-emerald-800{color:var(--color-emerald-800)}.text-emerald-900{color:var(--color-emerald-900)}.text-emerald-950{color:var(--color-emerald-950)}.text-red-200{color:var(--color-red-200)}.text-red-300{color:var(--color-red-300)}.text-red-400{color:var(--color-red-400)}.text-red-600{color:var(--color-red-600)}.text-red-700{color:var(--color-red-700)}.text-red-800{color:var(--color-red-800)}.text-red-900{color:var(--color-red-900)}.text-red-950{color:var(--color-red-950)}.text-rose-200{color:var(--color-rose-200)}.text-rose-300{color:var(--color-rose-300)}.text-rose-600{color:var(--color-rose-600)}.text-rose-700{color:var(--color-rose-700)}.text-rose-800{color:var(--color-rose-800)}.text-sky-400{color:var(--color-sky-400)}.text-sky-600{color:var(--color-sky-600)}.text-sky-700{color:var(--color-sky-700)}.text-sky-800{color:var(--color-sky-800)}.text-slate-50{color:var(--color-slate-50)}.text-slate-100{color:var(--color-slate-100)}.text-slate-200{color:var(--color-slate-200)}.text-slate-300{color:var(--color-slate-300)}.text-slate-400{color:var(--color-slate-400)}.text-slate-500{color:var(--color-slate-500)}.text-slate-600{color:var(--color-slate-600)}.text-slate-700{color:var(--color-slate-700)}.text-slate-800{color:var(--color-slate-800)}.text-slate-900{color:var(--color-slate-900)}.text-slate-950{color:var(--color-slate-950)}.text-white{color:var(--color-white)}.text-white\\/80{color:#fffc}@supports (color:color-mix(in lab, red, red)){.text-white\\/80{color:color-mix(in oklab, var(--color-white) 80%, transparent)}}.capitalize{text-transform:capitalize}.lowercase{text-transform:lowercase}.uppercase{text-transform:uppercase}.italic{font-style:italic}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal, ) var(--tw-slashed-zero, ) var(--tw-numeric-figure, ) var(--tw-numeric-spacing, ) var(--tw-numeric-fraction, )}.line-through{text-decoration-line:line-through}.overline{text-decoration-line:overline}.underline{text-decoration-line:underline}.decoration-slate-900{-webkit-text-decoration-color:var(--color-slate-900);-webkit-text-decoration-color:var(--color-slate-900);-webkit-text-decoration-color:var(--color-slate-900);text-decoration-color:var(--color-slate-900)}.decoration-2{text-decoration-thickness:2px}.underline-offset-4{text-underline-offset:4px}.underline-offset-8{text-underline-offset:8px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-emerald-500{accent-color:var(--color-emerald-500)}.accent-slate-900{accent-color:var(--color-slate-900)}.opacity-0{opacity:0}.opacity-60{opacity:.6}.opacity-75{opacity:.75}.opacity-80{opacity:.8}.opacity-85{opacity:.85}.opacity-90{opacity:.9}.opacity-100{opacity:1}.shadow{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px var(--tw-shadow-color,#00000040);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-2xs{--tw-shadow:0 1px var(--tw-shadow-color,#0000000d);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px var(--tw-shadow-color,#0000001a), 0 4px 6px -4px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px var(--tw-shadow-color,#0000001a), 0 8px 10px -6px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-xs{--tw-shadow:0 1px 2px 0 var(--tw-shadow-color,#0000000d);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-1{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-2{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-emerald-300{--tw-ring-color:var(--color-emerald-300)}.ring-emerald-300\\/70{--tw-ring-color:#5ee9b5b3}@supports (color:color-mix(in lab, red, red)){.ring-emerald-300\\/70{--tw-ring-color:color-mix(in oklab, var(--color-emerald-300) 70%, transparent)}}.ring-emerald-400{--tw-ring-color:var(--color-emerald-400)}.ring-emerald-400\\/60{--tw-ring-color:#00d29499}@supports (color:color-mix(in lab, red, red)){.ring-emerald-400\\/60{--tw-ring-color:color-mix(in oklab, var(--color-emerald-400) 60%, transparent)}}.ring-red-400\\/60{--tw-ring-color:#ff656899}@supports (color:color-mix(in lab, red, red)){.ring-red-400\\/60{--tw-ring-color:color-mix(in oklab, var(--color-red-400) 60%, transparent)}}.ring-red-500{--tw-ring-color:var(--color-red-500)}.ring-red-500\\/15{--tw-ring-color:#fb2c3626}@supports (color:color-mix(in lab, red, red)){.ring-red-500\\/15{--tw-ring-color:color-mix(in oklab, var(--color-red-500) 15%, transparent)}}.ring-slate-400{--tw-ring-color:var(--color-slate-400)}.ring-slate-400\\/50{--tw-ring-color:#90a1b980}@supports (color:color-mix(in lab, red, red)){.ring-slate-400\\/50{--tw-ring-color:color-mix(in oklab, var(--color-slate-400) 50%, transparent)}}.outline{outline-style:var(--tw-outline-style);outline-width:1px}.blur{--tw-blur:blur(8px);filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.contrast-105{--tw-contrast:contrast(105%);filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.filter{filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.backdrop-blur-md{--tw-backdrop-blur:blur(var(--blur-md));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.backdrop-blur-sm{--tw-backdrop-blur:blur(var(--blur-sm));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.backdrop-blur-xs{--tw-backdrop-blur:blur(var(--blur-xs));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.transition{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to,opacity,box-shadow,transform,translate,scale,rotate,filter,-webkit-backdrop-filter,backdrop-filter,display,content-visibility,overlay,pointer-events;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-all{transition-property:all;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-colors{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-opacity{transition-property:opacity;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-transform{transition-property:transform,translate,scale,rotate;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.duration-150{--tw-duration:.15s;transition-duration:.15s}.duration-200{--tw-duration:.2s;transition-duration:.2s}.duration-300{--tw-duration:.3s;transition-duration:.3s}.select-none{-webkit-user-select:none;user-select:none}@media (hover:hover){:is(:where(.group):hover .group-hover\\:scale-\\[1\\.02\\]){scale:1.02}:is(:where(.group):hover .group-hover\\:underline){text-decoration-line:underline}:is(:where(.group):hover .group-hover\\:opacity-100){opacity:1}}.placeholder\\:text-slate-400::placeholder{color:var(--color-slate-400)}.placeholder\\:text-slate-500::placeholder{color:var(--color-slate-500)}@media (hover:hover){.hover\\:border-amber-300:hover{border-color:var(--color-amber-300)}.hover\\:border-emerald-300:hover{border-color:var(--color-emerald-300)}.hover\\:border-red-200:hover{border-color:var(--color-red-200)}.hover\\:border-red-300:hover{border-color:var(--color-red-300)}.hover\\:border-slate-300:hover{border-color:var(--color-slate-300)}.hover\\:bg-amber-50:hover{background-color:var(--color-amber-50)}.hover\\:bg-black\\/10:hover{background-color:#0000001a}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-black\\/10:hover{background-color:color-mix(in oklab, var(--color-black) 10%, transparent)}}.hover\\:bg-black\\/20:hover{background-color:#0003}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-black\\/20:hover{background-color:color-mix(in oklab, var(--color-black) 20%, transparent)}}.hover\\:bg-black\\/85:hover{background-color:#000000d9}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-black\\/85:hover{background-color:color-mix(in oklab, var(--color-black) 85%, transparent)}}.hover\\:bg-emerald-50:hover{background-color:var(--color-emerald-50)}.hover\\:bg-emerald-100:hover{background-color:var(--color-emerald-100)}.hover\\:bg-emerald-400:hover{background-color:var(--color-emerald-400)}.hover\\:bg-emerald-500:hover{background-color:var(--color-emerald-500)}.hover\\:bg-red-50:hover{background-color:var(--color-red-50)}.hover\\:bg-red-50\\/40:hover{background-color:#fef2f266}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-red-50\\/40:hover{background-color:color-mix(in oklab, var(--color-red-50) 40%, transparent)}}.hover\\:bg-red-100:hover{background-color:var(--color-red-100)}.hover\\:bg-red-500:hover{background-color:var(--color-red-500)}.hover\\:bg-red-700:hover{background-color:var(--color-red-700)}.hover\\:bg-rose-50:hover{background-color:var(--color-rose-50)}.hover\\:bg-rose-100:hover{background-color:var(--color-rose-100)}.hover\\:bg-rose-600:hover{background-color:var(--color-rose-600)}.hover\\:bg-rose-900:hover{background-color:var(--color-rose-900)}.hover\\:bg-slate-50:hover{background-color:var(--color-slate-50)}.hover\\:bg-slate-50\\/80:hover{background-color:#f8fafccc}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-slate-50\\/80:hover{background-color:color-mix(in oklab, var(--color-slate-50) 80%, transparent)}}.hover\\:bg-slate-100:hover{background-color:var(--color-slate-100)}.hover\\:bg-slate-100\\/70:hover{background-color:#f1f5f9b3}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-slate-100\\/70:hover{background-color:color-mix(in oklab, var(--color-slate-100) 70%, transparent)}}.hover\\:bg-slate-200:hover{background-color:var(--color-slate-200)}.hover\\:bg-slate-200\\/60:hover{background-color:#e2e8f099}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-slate-200\\/60:hover{background-color:color-mix(in oklab, var(--color-slate-200) 60%, transparent)}}.hover\\:bg-slate-200\\/70:hover{background-color:#e2e8f0b3}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-slate-200\\/70:hover{background-color:color-mix(in oklab, var(--color-slate-200) 70%, transparent)}}.hover\\:bg-slate-400:hover{background-color:var(--color-slate-400)}.hover\\:bg-slate-700:hover{background-color:var(--color-slate-700)}.hover\\:bg-slate-800:hover{background-color:var(--color-slate-800)}.hover\\:bg-white:hover{background-color:var(--color-white)}.hover\\:bg-white\\/20:hover{background-color:#fff3}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-white\\/20:hover{background-color:color-mix(in oklab, var(--color-white) 20%, transparent)}}.hover\\:bg-white\\/25:hover{background-color:#ffffff40}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-white\\/25:hover{background-color:color-mix(in oklab, var(--color-white) 25%, transparent)}}.hover\\:text-amber-800:hover{color:var(--color-amber-800)}.hover\\:text-current:hover{color:currentColor}.hover\\:text-emerald-300:hover{color:var(--color-emerald-300)}.hover\\:text-emerald-800:hover{color:var(--color-emerald-800)}.hover\\:text-red-600:hover{color:var(--color-red-600)}.hover\\:text-red-900:hover{color:var(--color-red-900)}.hover\\:text-rose-600:hover{color:var(--color-rose-600)}.hover\\:text-slate-600:hover{color:var(--color-slate-600)}.hover\\:text-slate-700:hover{color:var(--color-slate-700)}.hover\\:text-slate-800:hover{color:var(--color-slate-800)}.hover\\:text-slate-900:hover{color:var(--color-slate-900)}.hover\\:text-white:hover{color:var(--color-white)}.hover\\:underline:hover{text-decoration-line:underline}}.focus\\:border-slate-500:focus{border-color:var(--color-slate-500)}.focus\\:bg-white:focus{background-color:var(--color-white)}.focus\\:ring-0:focus{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.focus\\:ring-2:focus{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.focus\\:ring-slate-900:focus{--tw-ring-color:var(--color-slate-900)}.focus\\:outline-none:focus{--tw-outline-style:none;outline-style:none}.active\\:scale-\\[0\\.97\\]:active{scale:.97}.active\\:scale-\\[0\\.98\\]:active{scale:.98}.disabled\\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\\:bg-slate-100:disabled{background-color:var(--color-slate-100)}.disabled\\:text-slate-400:disabled{color:var(--color-slate-400)}.disabled\\:text-slate-500:disabled{color:var(--color-slate-500)}.disabled\\:opacity-30:disabled{opacity:.3}.disabled\\:opacity-40:disabled{opacity:.4}.disabled\\:opacity-50:disabled{opacity:.5}.disabled\\:opacity-60:disabled{opacity:.6}@media (width>=40rem){.sm\\:col-span-2{grid-column:span 2/span 2}.sm\\:ml-2{margin-left:calc(var(--spacing) * 2)}.sm\\:inline{display:inline}.sm\\:inline-flex{display:inline-flex}.sm\\:flex-initial{flex:0 auto}.sm\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.sm\\:flex-row{flex-direction:row}.sm\\:items-center{align-items:center}.sm\\:self-center{align-self:center}.sm\\:p-5{padding:calc(var(--spacing) * 5)}}@media (width>=48rem){.md\\:top-16{top:calc(var(--spacing) * 16)}.md\\:bottom-4{bottom:calc(var(--spacing) * 4)}.md\\:col-span-2{grid-column:span 2/span 2}.md\\:-mx-6{margin-inline:calc(var(--spacing) * -6)}.md\\:-mt-6{margin-top:calc(var(--spacing) * -6)}.md\\:flex{display:flex}.md\\:hidden{display:none}.md\\:h-16{height:calc(var(--spacing) * 16)}.md\\:w-72{width:calc(var(--spacing) * 72)}.md\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.md\\:flex-row{flex-direction:row}.md\\:items-center{align-items:center}.md\\:gap-6{gap:calc(var(--spacing) * 6)}.md\\:gap-8{gap:calc(var(--spacing) * 8)}.md\\:p-6{padding:calc(var(--spacing) * 6)}.md\\:px-6{padding-inline:calc(var(--spacing) * 6)}.md\\:px-8{padding-inline:calc(var(--spacing) * 8)}.md\\:py-4{padding-block:calc(var(--spacing) * 4)}.md\\:py-5{padding-block:calc(var(--spacing) * 5)}.md\\:pb-10{padding-bottom:calc(var(--spacing) * 10)}.md\\:text-3xl{font-size:var(--text-3xl);line-height:var(--tw-leading,var(--text-3xl--line-height))}.md\\:text-base{font-size:var(--text-base);line-height:var(--tw-leading,var(--text-base--line-height))}.md\\:text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}}@media (width>=64rem){.lg\\:order-1{order:1}.lg\\:order-2{order:2}.lg\\:order-3{order:3}.lg\\:order-none{order:0}.lg\\:col-span-1{grid-column:span 1/span 1}.lg\\:col-span-2{grid-column:span 2/span 2}.lg\\:col-span-4{grid-column:span 4/span 4}.lg\\:col-span-5{grid-column:span 5/span 5}.lg\\:col-span-7{grid-column:span 7/span 7}.lg\\:col-span-8{grid-column:span 8/span 8}.lg\\:flex{display:flex}.lg\\:grid{display:grid}.lg\\:hidden{display:none}.lg\\:w-72{width:calc(var(--spacing) * 72)}.lg\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.lg\\:grid-cols-9{grid-template-columns:repeat(9,minmax(0,1fr))}.lg\\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\\:flex-col{flex-direction:column}.lg\\:flex-row{flex-direction:row}.lg\\:items-center{align-items:center}.lg\\:justify-between{justify-content:space-between}.lg\\:gap-5{gap:calc(var(--spacing) * 5)}}@media (width>=80rem){.xl\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.xl\\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.xl\\:flex-row{flex-direction:row}.xl\\:items-center{align-items:center}.xl\\:self-center{align-self:center}}}.tabular-nums{font-variant-numeric:tabular-nums}.pb-safe{padding-bottom:max(.5rem, env(safe-area-inset-bottom))}@media (prefers-reduced-motion:reduce){*,:before,:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}@property --tw-translate-x{syntax:\"*\";inherits:false;initial-value:0}@property --tw-translate-y{syntax:\"*\";inherits:false;initial-value:0}@property --tw-translate-z{syntax:\"*\";inherits:false;initial-value:0}@property --tw-rotate-x{syntax:\"*\";inherits:false}@property --tw-rotate-y{syntax:\"*\";inherits:false}@property --tw-rotate-z{syntax:\"*\";inherits:false}@property --tw-skew-x{syntax:\"*\";inherits:false}@property --tw-skew-y{syntax:\"*\";inherits:false}@property --tw-space-y-reverse{syntax:\"*\";inherits:false;initial-value:0}@property --tw-divide-y-reverse{syntax:\"*\";inherits:false;initial-value:0}@property --tw-border-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-gradient-position{syntax:\"*\";inherits:false}@property --tw-gradient-from{syntax:\"<color>\";inherits:false;initial-value:#0000}@property --tw-gradient-via{syntax:\"<color>\";inherits:false;initial-value:#0000}@property --tw-gradient-to{syntax:\"<color>\";inherits:false;initial-value:#0000}@property --tw-gradient-stops{syntax:\"*\";inherits:false}@property --tw-gradient-via-stops{syntax:\"*\";inherits:false}@property --tw-gradient-from-position{syntax:\"<length-percentage>\";inherits:false;initial-value:0%}@property --tw-gradient-via-position{syntax:\"<length-percentage>\";inherits:false;initial-value:50%}@property --tw-gradient-to-position{syntax:\"<length-percentage>\";inherits:false;initial-value:100%}@property --tw-leading{syntax:\"*\";inherits:false}@property --tw-font-weight{syntax:\"*\";inherits:false}@property --tw-tracking{syntax:\"*\";inherits:false}@property --tw-ordinal{syntax:\"*\";inherits:false}@property --tw-slashed-zero{syntax:\"*\";inherits:false}@property --tw-numeric-figure{syntax:\"*\";inherits:false}@property --tw-numeric-spacing{syntax:\"*\";inherits:false}@property --tw-numeric-fraction{syntax:\"*\";inherits:false}@property --tw-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:\"*\";inherits:false}@property --tw-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:\"*\";inherits:false}@property --tw-inset-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:\"*\";inherits:false}@property --tw-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:\"*\";inherits:false}@property --tw-inset-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:\"*\";inherits:false}@property --tw-ring-offset-width{syntax:\"<length>\";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:\"*\";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-outline-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-blur{syntax:\"*\";inherits:false}@property --tw-brightness{syntax:\"*\";inherits:false}@property --tw-contrast{syntax:\"*\";inherits:false}@property --tw-grayscale{syntax:\"*\";inherits:false}@property --tw-hue-rotate{syntax:\"*\";inherits:false}@property --tw-invert{syntax:\"*\";inherits:false}@property --tw-opacity{syntax:\"*\";inherits:false}@property --tw-saturate{syntax:\"*\";inherits:false}@property --tw-sepia{syntax:\"*\";inherits:false}@property --tw-drop-shadow{syntax:\"*\";inherits:false}@property --tw-drop-shadow-color{syntax:\"*\";inherits:false}@property --tw-drop-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-drop-shadow-size{syntax:\"*\";inherits:false}@property --tw-backdrop-blur{syntax:\"*\";inherits:false}@property --tw-backdrop-brightness{syntax:\"*\";inherits:false}@property --tw-backdrop-contrast{syntax:\"*\";inherits:false}@property --tw-backdrop-grayscale{syntax:\"*\";inherits:false}@property --tw-backdrop-hue-rotate{syntax:\"*\";inherits:false}@property --tw-backdrop-invert{syntax:\"*\";inherits:false}@property --tw-backdrop-opacity{syntax:\"*\";inherits:false}@property --tw-backdrop-saturate{syntax:\"*\";inherits:false}@property --tw-backdrop-sepia{syntax:\"*\";inherits:false}@property --tw-duration{syntax:\"*\";inherits:false}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.5}}", pO = !1;
+var fO = "/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */\n@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:block))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-translate-x:0;--tw-translate-y:0;--tw-translate-z:0;--tw-rotate-x:initial;--tw-rotate-y:initial;--tw-rotate-z:initial;--tw-skew-x:initial;--tw-skew-y:initial;--tw-space-y-reverse:0;--tw-divide-y-reverse:0;--tw-border-style:solid;--tw-gradient-position:initial;--tw-gradient-from:#0000;--tw-gradient-via:#0000;--tw-gradient-to:#0000;--tw-gradient-stops:initial;--tw-gradient-via-stops:initial;--tw-gradient-from-position:0%;--tw-gradient-via-position:50%;--tw-gradient-to-position:100%;--tw-leading:initial;--tw-font-weight:initial;--tw-tracking:initial;--tw-ordinal:initial;--tw-slashed-zero:initial;--tw-numeric-figure:initial;--tw-numeric-spacing:initial;--tw-numeric-fraction:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000;--tw-outline-style:solid;--tw-blur:initial;--tw-brightness:initial;--tw-contrast:initial;--tw-grayscale:initial;--tw-hue-rotate:initial;--tw-invert:initial;--tw-opacity:initial;--tw-saturate:initial;--tw-sepia:initial;--tw-drop-shadow:initial;--tw-drop-shadow-color:initial;--tw-drop-shadow-alpha:100%;--tw-drop-shadow-size:initial;--tw-backdrop-blur:initial;--tw-backdrop-brightness:initial;--tw-backdrop-contrast:initial;--tw-backdrop-grayscale:initial;--tw-backdrop-hue-rotate:initial;--tw-backdrop-invert:initial;--tw-backdrop-opacity:initial;--tw-backdrop-saturate:initial;--tw-backdrop-sepia:initial;--tw-duration:initial}}}@layer theme{:root,:host{--font-sans:\"DM Sans\", system-ui, sans-serif;--font-mono:\"JetBrains Mono\", ui-monospace, monospace;--color-red-50:oklch(97.1% .013 17.38);--color-red-100:oklch(93.6% .032 17.717);--color-red-200:oklch(88.5% .062 18.334);--color-red-300:oklch(80.8% .114 19.571);--color-red-400:oklch(70.4% .191 22.216);--color-red-500:oklch(63.7% .237 25.331);--color-red-600:oklch(57.7% .245 27.325);--color-red-700:oklch(50.5% .213 27.518);--color-red-800:oklch(44.4% .177 26.899);--color-red-900:oklch(39.6% .141 25.723);--color-red-950:oklch(25.8% .092 26.042);--color-amber-50:oklch(98.7% .022 95.277);--color-amber-100:oklch(96.2% .059 95.617);--color-amber-200:oklch(92.4% .12 95.746);--color-amber-300:oklch(87.9% .169 91.605);--color-amber-400:oklch(82.8% .189 84.429);--color-amber-500:oklch(76.9% .188 70.08);--color-amber-600:oklch(66.6% .179 58.318);--color-amber-700:oklch(55.5% .163 48.998);--color-amber-800:oklch(47.3% .137 46.201);--color-amber-900:oklch(41.4% .112 45.904);--color-amber-950:oklch(27.9% .077 45.635);--color-emerald-50:oklch(97.9% .021 166.113);--color-emerald-100:oklch(95% .052 163.051);--color-emerald-200:oklch(90.5% .093 164.15);--color-emerald-300:oklch(84.5% .143 164.978);--color-emerald-400:oklch(76.5% .177 163.223);--color-emerald-500:oklch(69.6% .17 162.48);--color-emerald-600:oklch(59.6% .145 163.225);--color-emerald-700:oklch(50.8% .118 165.612);--color-emerald-800:oklch(43.2% .095 166.913);--color-emerald-900:oklch(37.8% .077 168.94);--color-emerald-950:oklch(26.2% .051 172.552);--color-sky-50:oklch(97.7% .013 236.62);--color-sky-100:oklch(95.1% .026 236.824);--color-sky-200:oklch(90.1% .058 230.902);--color-sky-400:oklch(74.6% .16 232.661);--color-sky-600:oklch(58.8% .158 241.966);--color-sky-700:oklch(50% .134 242.749);--color-sky-800:oklch(44.3% .11 240.79);--color-indigo-400:oklch(67.3% .182 276.935);--color-violet-400:oklch(70.2% .183 293.541);--color-rose-50:oklch(96.9% .015 12.422);--color-rose-100:oklch(94.1% .03 12.58);--color-rose-200:oklch(89.2% .058 10.001);--color-rose-300:oklch(81% .117 11.638);--color-rose-400:oklch(71.2% .194 13.428);--color-rose-600:oklch(58.6% .253 17.585);--color-rose-700:oklch(51.4% .222 16.935);--color-rose-800:oklch(45.5% .188 13.697);--color-rose-900:oklch(41% .159 10.272);--color-rose-950:oklch(27.1% .105 12.094);--color-slate-50:oklch(98.4% .003 247.858);--color-slate-100:oklch(96.8% .007 247.896);--color-slate-200:oklch(92.9% .013 255.508);--color-slate-300:oklch(86.9% .022 252.894);--color-slate-400:oklch(70.4% .04 256.788);--color-slate-500:oklch(55.4% .046 257.417);--color-slate-600:oklch(44.6% .043 257.281);--color-slate-700:oklch(37.2% .044 257.287);--color-slate-800:oklch(27.9% .041 260.031);--color-slate-900:oklch(20.8% .042 265.755);--color-slate-950:oklch(12.9% .042 264.695);--color-black:#000;--color-white:#fff;--spacing:.25rem;--container-xs:20rem;--container-sm:24rem;--container-md:28rem;--container-lg:32rem;--container-xl:36rem;--container-3xl:48rem;--container-4xl:56rem;--text-xs:.75rem;--text-xs--line-height:calc(1 / .75);--text-sm:.875rem;--text-sm--line-height:calc(1.25 / .875);--text-base:1rem;--text-base--line-height:calc(1.5 / 1);--text-lg:1.125rem;--text-lg--line-height:calc(1.75 / 1.125);--text-xl:1.25rem;--text-xl--line-height:calc(1.75 / 1.25);--text-2xl:1.5rem;--text-2xl--line-height:calc(2 / 1.5);--text-3xl:1.875rem;--text-3xl--line-height:calc(2.25 / 1.875);--font-weight-medium:500;--font-weight-semibold:600;--font-weight-bold:700;--tracking-tight:-.025em;--tracking-normal:0em;--tracking-wide:.025em;--leading-tight:1.25;--leading-snug:1.375;--leading-relaxed:1.625;--radius-md:.375rem;--radius-lg:.5rem;--radius-xl:.75rem;--radius-2xl:1rem;--animate-spin:spin 1s linear infinite;--animate-pulse:pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;--blur-xs:4px;--blur-sm:8px;--blur-md:12px;--aspect-video:16 / 9;--default-transition-duration:.15s;--default-transition-timing-function:cubic-bezier(.4, 0, .2, 1);--default-font-family:var(--font-sans);--default-mono-font-family:var(--font-mono);--font-display:\"Plus Jakarta Sans\", system-ui, sans-serif}}@layer base{*,:after,:before,::backdrop{box-sizing:border-box;border:0 solid;margin:0;padding:0}::file-selector-button{box-sizing:border-box;border:0 solid;margin:0;padding:0}html,:host{-webkit-text-size-adjust:100%;tab-size:4;line-height:1.5;font-family:var(--default-font-family,-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");font-feature-settings:var(--default-font-feature-settings,normal);font-variation-settings:var(--default-font-variation-settings,normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family,ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);font-feature-settings:var(--default-mono-font-feature-settings,normal);font-variation-settings:var(--default-mono-font-variation-settings,normal);font-size:1em}small{font-size:80%}sub,sup{vertical-align:baseline;font-size:75%;line-height:0;position:relative}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{vertical-align:middle;display:block}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px){::placeholder{color:currentColor}@supports (color:color-mix(in lab, red, red)){::placeholder{color:color-mix(in oklab, currentcolor 50%, transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit{padding-block:0}::-webkit-datetime-edit-year-field{padding-block:0}::-webkit-datetime-edit-month-field{padding-block:0}::-webkit-datetime-edit-day-field{padding-block:0}::-webkit-datetime-edit-hour-field{padding-block:0}::-webkit-datetime-edit-minute-field{padding-block:0}::-webkit-datetime-edit-second-field{padding-block:0}::-webkit-datetime-edit-millisecond-field{padding-block:0}::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]){appearance:button}::file-selector-button{appearance:button}::-webkit-inner-spin-button{height:auto}::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}html{font-family:var(--font-sans);-webkit-tap-highlight-color:transparent}h1,h2,h3,h4{font-family:var(--font-display)}}@layer components;@layer utilities{.pointer-events-auto{pointer-events:auto}.pointer-events-none{pointer-events:none}.collapse{visibility:collapse}.invisible{visibility:hidden}.visible{visibility:visible}.sr-only{clip-path:inset(50%);white-space:nowrap;border-width:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.absolute{position:absolute}.fixed{position:fixed}.relative{position:relative}.static{position:static}.sticky{position:sticky}.inset-0{inset:0}.top-0{top:0}.top-1{top:var(--spacing)}.top-1\\/2{top:50%}.top-13{top:calc(var(--spacing) * 13)}.right-0{right:0}.right-2{right:calc(var(--spacing) * 2)}.bottom-0{bottom:0}.bottom-20{bottom:calc(var(--spacing) * 20)}.left-0{left:0}.left-3{left:calc(var(--spacing) * 3)}.left-4{left:calc(var(--spacing) * 4)}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.z-\\[15\\]{z-index:15}.order-1{order:1}.order-2{order:2}.order-3{order:3}.order-4{order:4}.col-span-2{grid-column:span 2/span 2}.container{width:100%}@media (width>=40rem){.container{max-width:40rem}}@media (width>=48rem){.container{max-width:48rem}}@media (width>=64rem){.container{max-width:64rem}}@media (width>=80rem){.container{max-width:80rem}}@media (width>=96rem){.container{max-width:96rem}}.-mx-5{margin-inline:calc(var(--spacing) * -5)}.mx-auto{margin-inline:auto}.my-4{margin-block:calc(var(--spacing) * 4)}.my-5{margin-block:calc(var(--spacing) * 5)}.-mt-5{margin-top:calc(var(--spacing) * -5)}.mt-0{margin-top:0}.mt-0\\.5{margin-top:calc(var(--spacing) * .5)}.mt-1{margin-top:var(--spacing)}.mt-1\\.5{margin-top:calc(var(--spacing) * 1.5)}.mt-2{margin-top:calc(var(--spacing) * 2)}.mt-3{margin-top:calc(var(--spacing) * 3)}.mt-5{margin-top:calc(var(--spacing) * 5)}.mt-6{margin-top:calc(var(--spacing) * 6)}.mt-8{margin-top:calc(var(--spacing) * 8)}.mb-1{margin-bottom:var(--spacing)}.mb-1\\.5{margin-bottom:calc(var(--spacing) * 1.5)}.mb-2{margin-bottom:calc(var(--spacing) * 2)}.mb-2\\.5{margin-bottom:calc(var(--spacing) * 2.5)}.mb-3{margin-bottom:calc(var(--spacing) * 3)}.mb-4{margin-bottom:calc(var(--spacing) * 4)}.mb-5{margin-bottom:calc(var(--spacing) * 5)}.-ml-2{margin-left:calc(var(--spacing) * -2)}.ml-1{margin-left:var(--spacing)}.ml-2{margin-left:calc(var(--spacing) * 2)}.line-clamp-2{-webkit-line-clamp:2;-webkit-box-orient:vertical;display:-webkit-box;overflow:hidden}.block{display:block}.contents{display:contents}.flex{display:flex}.flow-root{display:flow-root}.grid{display:grid}.hidden{display:none}.inline{display:inline}.inline-block{display:inline-block}.inline-flex{display:inline-flex}.inline-grid{display:inline-grid}.inline-table{display:inline-table}.list-item{display:list-item}.table{display:table}.table-caption{display:table-caption}.table-cell{display:table-cell}.table-column{display:table-column}.table-column-group{display:table-column-group}.table-footer-group{display:table-footer-group}.table-header-group{display:table-header-group}.table-row{display:table-row}.table-row-group{display:table-row-group}.aspect-video{aspect-ratio:var(--aspect-video)}.h-1{height:var(--spacing)}.h-1\\.5{height:calc(var(--spacing) * 1.5)}.h-2{height:calc(var(--spacing) * 2)}.h-2\\.5{height:calc(var(--spacing) * 2.5)}.h-3{height:calc(var(--spacing) * 3)}.h-3\\.5{height:calc(var(--spacing) * 3.5)}.h-4{height:calc(var(--spacing) * 4)}.h-5{height:calc(var(--spacing) * 5)}.h-6{height:calc(var(--spacing) * 6)}.h-7{height:calc(var(--spacing) * 7)}.h-8{height:calc(var(--spacing) * 8)}.h-9{height:calc(var(--spacing) * 9)}.h-10{height:calc(var(--spacing) * 10)}.h-12{height:calc(var(--spacing) * 12)}.h-13{height:calc(var(--spacing) * 13)}.h-14{height:calc(var(--spacing) * 14)}.h-24{height:calc(var(--spacing) * 24)}.h-44{height:calc(var(--spacing) * 44)}.h-96{height:calc(var(--spacing) * 96)}.h-\\[19px\\]{height:19px}.h-auto{height:auto}.h-full{height:100%}.max-h-60{max-height:calc(var(--spacing) * 60)}.max-h-\\[60vh\\]{max-height:60vh}.max-h-\\[65vh\\]{max-height:65vh}.max-h-\\[85vh\\]{max-height:85vh}.max-h-\\[92vh\\]{max-height:92vh}.max-h-\\[290px\\]{max-height:290px}.max-h-\\[330px\\]{max-height:330px}.max-h-\\[380px\\]{max-height:380px}.max-h-\\[calc\\(92vh-56px\\)\\]{max-height:calc(92vh - 56px)}.min-h-\\[26px\\]{min-height:26px}.min-h-\\[28px\\]{min-height:28px}.min-h-\\[30px\\]{min-height:30px}.min-h-\\[32px\\]{min-height:32px}.min-h-\\[34px\\]{min-height:34px}.min-h-\\[36px\\]{min-height:36px}.min-h-\\[38px\\]{min-height:38px}.min-h-\\[40px\\]{min-height:40px}.min-h-\\[42px\\]{min-height:42px}.min-h-\\[44px\\]{min-height:44px}.min-h-\\[48px\\]{min-height:48px}.min-h-\\[200px\\]{min-height:200px}.min-h-\\[220px\\]{min-height:220px}.min-h-screen{min-height:100vh}.w-1{width:var(--spacing)}.w-1\\.5{width:calc(var(--spacing) * 1.5)}.w-2{width:calc(var(--spacing) * 2)}.w-2\\.5{width:calc(var(--spacing) * 2.5)}.w-3{width:calc(var(--spacing) * 3)}.w-3\\.5{width:calc(var(--spacing) * 3.5)}.w-4{width:calc(var(--spacing) * 4)}.w-5{width:calc(var(--spacing) * 5)}.w-6{width:calc(var(--spacing) * 6)}.w-7{width:calc(var(--spacing) * 7)}.w-8{width:calc(var(--spacing) * 8)}.w-9{width:calc(var(--spacing) * 9)}.w-10{width:calc(var(--spacing) * 10)}.w-11{width:calc(var(--spacing) * 11)}.w-12{width:calc(var(--spacing) * 12)}.w-20{width:calc(var(--spacing) * 20)}.w-28{width:calc(var(--spacing) * 28)}.w-\\[19px\\]{width:19px}.w-auto{width:auto}.w-fit{width:fit-content}.w-full{width:100%}.max-w-3xl{max-width:var(--container-3xl)}.max-w-4xl{max-width:var(--container-4xl)}.max-w-\\[95vw\\]{max-width:95vw}.max-w-\\[320px\\]{max-width:320px}.max-w-full{max-width:100%}.max-w-lg{max-width:var(--container-lg)}.max-w-md{max-width:var(--container-md)}.max-w-sm{max-width:var(--container-sm)}.max-w-xl{max-width:var(--container-xl)}.max-w-xs{max-width:var(--container-xs)}.min-w-0{min-width:0}.min-w-\\[30px\\]{min-width:30px}.min-w-\\[34px\\]{min-width:34px}.min-w-\\[36px\\]{min-width:36px}.min-w-\\[38px\\]{min-width:38px}.min-w-\\[40px\\]{min-width:40px}.min-w-\\[44px\\]{min-width:44px}.min-w-\\[115px\\]{min-width:115px}.min-w-\\[130px\\]{min-width:130px}.min-w-\\[145px\\]{min-width:145px}.min-w-\\[220px\\]{min-width:220px}.min-w-\\[320px\\]{min-width:320px}.flex-1{flex:1}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.translate-x-0{--tw-translate-x:0px;translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-0\\.5{--tw-translate-x:calc(var(--spacing) * .5);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-1{--tw-translate-x:var(--spacing);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-3{--tw-translate-x:calc(var(--spacing) * 3);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-3\\.5{--tw-translate-x:calc(var(--spacing) * 3.5);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-6{--tw-translate-x:calc(var(--spacing) * 6);translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-\\[3px\\]{--tw-translate-x:3px;translate:var(--tw-translate-x) var(--tw-translate-y)}.translate-x-\\[18px\\]{--tw-translate-x:18px;translate:var(--tw-translate-x) var(--tw-translate-y)}.-translate-y-1{--tw-translate-y:calc(var(--spacing) * -1);translate:var(--tw-translate-x) var(--tw-translate-y)}.-translate-y-1\\/2{--tw-translate-y:calc(calc(1 / 2 * 100%) * -1);translate:var(--tw-translate-x) var(--tw-translate-y)}.-rotate-90{rotate:-90deg}.rotate-0{rotate:0deg}.rotate-180{rotate:180deg}.transform{transform:var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, )}.animate-pulse{animation:var(--animate-pulse)}.animate-spin{animation:var(--animate-spin)}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.resize{resize:both}.list-inside{list-style-position:inside}.list-decimal{list-style-type:decimal}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.items-end{align-items:flex-end}.items-start{align-items:flex-start}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}.gap-0{gap:0}.gap-0\\.5{gap:calc(var(--spacing) * .5)}.gap-1{gap:var(--spacing)}.gap-1\\.5{gap:calc(var(--spacing) * 1.5)}.gap-2{gap:calc(var(--spacing) * 2)}.gap-2\\.5{gap:calc(var(--spacing) * 2.5)}.gap-3{gap:calc(var(--spacing) * 3)}.gap-4{gap:calc(var(--spacing) * 4)}.gap-5{gap:calc(var(--spacing) * 5)}.gap-6{gap:calc(var(--spacing) * 6)}:where(.space-y-1>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(var(--spacing) * var(--tw-space-y-reverse));margin-block-end:calc(var(--spacing) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-1\\.5>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 1.5) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 1.5) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-2>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 2) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 2) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-2\\.5>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 2.5) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 2.5) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-3>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-3\\.5>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 3.5) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 3.5) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-4>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-5>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 5) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 5) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-6>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 6) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 6) * calc(1 - var(--tw-space-y-reverse)))}:where(.space-y-8>:not(:last-child)){--tw-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 8) * var(--tw-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 8) * calc(1 - var(--tw-space-y-reverse)))}.gap-x-2{column-gap:calc(var(--spacing) * 2)}.gap-x-3{column-gap:calc(var(--spacing) * 3)}.gap-y-0{row-gap:0}.gap-y-0\\.5{row-gap:calc(var(--spacing) * .5)}.gap-y-1{row-gap:var(--spacing)}:where(.divide-y>:not(:last-child)){--tw-divide-y-reverse:0;border-bottom-style:var(--tw-border-style);border-top-style:var(--tw-border-style);border-top-width:calc(1px * var(--tw-divide-y-reverse));border-bottom-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)))}:where(.divide-slate-100>:not(:last-child)){border-color:var(--color-slate-100)}.self-end{align-self:flex-end}.self-start{align-self:flex-start}.truncate{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-visible{overflow:visible}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:var(--radius-2xl)}.rounded-full{border-radius:2147483647px}.rounded-lg{border-radius:var(--radius-lg)}.rounded-md{border-radius:var(--radius-md)}.rounded-xl{border-radius:var(--radius-xl)}.rounded-t-2xl{border-top-left-radius:var(--radius-2xl);border-top-right-radius:var(--radius-2xl)}.border{border-style:var(--tw-border-style);border-width:1px}.border-t{border-top-style:var(--tw-border-style);border-top-width:1px}.border-b{border-bottom-style:var(--tw-border-style);border-bottom-width:1px}.border-l-4{border-left-style:var(--tw-border-style);border-left-width:4px}.border-dashed{--tw-border-style:dashed;border-style:dashed}.border-amber-200{border-color:var(--color-amber-200)}.border-amber-300{border-color:var(--color-amber-300)}.border-amber-400{border-color:var(--color-amber-400)}.border-amber-700{border-color:var(--color-amber-700)}.border-current,.border-current\\/15{border-color:currentColor}@supports (color:color-mix(in lab, red, red)){.border-current\\/15{border-color:color-mix(in oklab, currentcolor 15%, transparent)}}.border-emerald-200{border-color:var(--color-emerald-200)}.border-emerald-400{border-color:var(--color-emerald-400)}.border-emerald-400\\/40{border-color:#00d29466}@supports (color:color-mix(in lab, red, red)){.border-emerald-400\\/40{border-color:color-mix(in oklab, var(--color-emerald-400) 40%, transparent)}}.border-emerald-700{border-color:var(--color-emerald-700)}.border-red-100{border-color:var(--color-red-100)}.border-red-200{border-color:var(--color-red-200)}.border-red-300{border-color:var(--color-red-300)}.border-red-400{border-color:var(--color-red-400)}.border-red-500\\/40{border-color:#fb2c3666}@supports (color:color-mix(in lab, red, red)){.border-red-500\\/40{border-color:color-mix(in oklab, var(--color-red-500) 40%, transparent)}}.border-red-700{border-color:var(--color-red-700)}.border-red-800{border-color:var(--color-red-800)}.border-red-800\\/70{border-color:#9f0712b3}@supports (color:color-mix(in lab, red, red)){.border-red-800\\/70{border-color:color-mix(in oklab, var(--color-red-800) 70%, transparent)}}.border-rose-200{border-color:var(--color-rose-200)}.border-rose-800{border-color:var(--color-rose-800)}.border-rose-800\\/60{border-color:#a3003799}@supports (color:color-mix(in lab, red, red)){.border-rose-800\\/60{border-color:color-mix(in oklab, var(--color-rose-800) 60%, transparent)}}.border-sky-200{border-color:var(--color-sky-200)}.border-slate-100{border-color:var(--color-slate-100)}.border-slate-200{border-color:var(--color-slate-200)}.border-slate-200\\/80{border-color:#e2e8f0cc}@supports (color:color-mix(in lab, red, red)){.border-slate-200\\/80{border-color:color-mix(in oklab, var(--color-slate-200) 80%, transparent)}}.border-slate-300{border-color:var(--color-slate-300)}.border-slate-400{border-color:var(--color-slate-400)}.border-slate-700{border-color:var(--color-slate-700)}.border-slate-700\\/60{border-color:#31415899}@supports (color:color-mix(in lab, red, red)){.border-slate-700\\/60{border-color:color-mix(in oklab, var(--color-slate-700) 60%, transparent)}}.border-slate-700\\/70{border-color:#314158b3}@supports (color:color-mix(in lab, red, red)){.border-slate-700\\/70{border-color:color-mix(in oklab, var(--color-slate-700) 70%, transparent)}}.border-slate-700\\/80{border-color:#314158cc}@supports (color:color-mix(in lab, red, red)){.border-slate-700\\/80{border-color:color-mix(in oklab, var(--color-slate-700) 80%, transparent)}}.border-slate-800{border-color:var(--color-slate-800)}.border-slate-900{border-color:var(--color-slate-900)}.border-slate-900\\/20{border-color:#0f172b33}@supports (color:color-mix(in lab, red, red)){.border-slate-900\\/20{border-color:color-mix(in oklab, var(--color-slate-900) 20%, transparent)}}.border-white{border-color:var(--color-white)}.border-white\\/15{border-color:#ffffff26}@supports (color:color-mix(in lab, red, red)){.border-white\\/15{border-color:color-mix(in oklab, var(--color-white) 15%, transparent)}}.border-white\\/30{border-color:#ffffff4d}@supports (color:color-mix(in lab, red, red)){.border-white\\/30{border-color:color-mix(in oklab, var(--color-white) 30%, transparent)}}.border-l-amber-400{border-left-color:var(--color-amber-400)}.border-l-amber-500{border-left-color:var(--color-amber-500)}.border-l-emerald-400{border-left-color:var(--color-emerald-400)}.border-l-indigo-400{border-left-color:var(--color-indigo-400)}.border-l-red-400{border-left-color:var(--color-red-400)}.border-l-red-600{border-left-color:var(--color-red-600)}.border-l-rose-400{border-left-color:var(--color-rose-400)}.border-l-sky-400{border-left-color:var(--color-sky-400)}.border-l-slate-300{border-left-color:var(--color-slate-300)}.border-l-slate-900{border-left-color:var(--color-slate-900)}.border-l-violet-400{border-left-color:var(--color-violet-400)}.bg-amber-50{background-color:var(--color-amber-50)}.bg-amber-50\\/40{background-color:#fffbeb66}@supports (color:color-mix(in lab, red, red)){.bg-amber-50\\/40{background-color:color-mix(in oklab, var(--color-amber-50) 40%, transparent)}}.bg-amber-50\\/60{background-color:#fffbeb99}@supports (color:color-mix(in lab, red, red)){.bg-amber-50\\/60{background-color:color-mix(in oklab, var(--color-amber-50) 60%, transparent)}}.bg-amber-50\\/70{background-color:#fffbebb3}@supports (color:color-mix(in lab, red, red)){.bg-amber-50\\/70{background-color:color-mix(in oklab, var(--color-amber-50) 70%, transparent)}}.bg-amber-100{background-color:var(--color-amber-100)}.bg-amber-500{background-color:var(--color-amber-500)}.bg-amber-600{background-color:var(--color-amber-600)}.bg-black{background-color:var(--color-black)}.bg-black\\/10{background-color:#0000001a}@supports (color:color-mix(in lab, red, red)){.bg-black\\/10{background-color:color-mix(in oklab, var(--color-black) 10%, transparent)}}.bg-black\\/15{background-color:#00000026}@supports (color:color-mix(in lab, red, red)){.bg-black\\/15{background-color:color-mix(in oklab, var(--color-black) 15%, transparent)}}.bg-black\\/40{background-color:#0006}@supports (color:color-mix(in lab, red, red)){.bg-black\\/40{background-color:color-mix(in oklab, var(--color-black) 40%, transparent)}}.bg-black\\/50{background-color:#00000080}@supports (color:color-mix(in lab, red, red)){.bg-black\\/50{background-color:color-mix(in oklab, var(--color-black) 50%, transparent)}}.bg-black\\/60{background-color:#0009}@supports (color:color-mix(in lab, red, red)){.bg-black\\/60{background-color:color-mix(in oklab, var(--color-black) 60%, transparent)}}.bg-black\\/75{background-color:#000000bf}@supports (color:color-mix(in lab, red, red)){.bg-black\\/75{background-color:color-mix(in oklab, var(--color-black) 75%, transparent)}}.bg-emerald-50{background-color:var(--color-emerald-50)}.bg-emerald-100{background-color:var(--color-emerald-100)}.bg-emerald-400{background-color:var(--color-emerald-400)}.bg-emerald-500{background-color:var(--color-emerald-500)}.bg-emerald-500\\/20{background-color:#00bb7f33}@supports (color:color-mix(in lab, red, red)){.bg-emerald-500\\/20{background-color:color-mix(in oklab, var(--color-emerald-500) 20%, transparent)}}.bg-emerald-600{background-color:var(--color-emerald-600)}.bg-red-50{background-color:var(--color-red-50)}.bg-red-50\\/40{background-color:#fef2f266}@supports (color:color-mix(in lab, red, red)){.bg-red-50\\/40{background-color:color-mix(in oklab, var(--color-red-50) 40%, transparent)}}.bg-red-50\\/70{background-color:#fef2f2b3}@supports (color:color-mix(in lab, red, red)){.bg-red-50\\/70{background-color:color-mix(in oklab, var(--color-red-50) 70%, transparent)}}.bg-red-100{background-color:var(--color-red-100)}.bg-red-100\\/80{background-color:#ffe2e2cc}@supports (color:color-mix(in lab, red, red)){.bg-red-100\\/80{background-color:color-mix(in oklab, var(--color-red-100) 80%, transparent)}}.bg-red-400{background-color:var(--color-red-400)}.bg-red-500{background-color:var(--color-red-500)}.bg-red-500\\/15{background-color:#fb2c3626}@supports (color:color-mix(in lab, red, red)){.bg-red-500\\/15{background-color:color-mix(in oklab, var(--color-red-500) 15%, transparent)}}.bg-red-600{background-color:var(--color-red-600)}.bg-red-950{background-color:var(--color-red-950)}.bg-red-950\\/80{background-color:#460809cc}@supports (color:color-mix(in lab, red, red)){.bg-red-950\\/80{background-color:color-mix(in oklab, var(--color-red-950) 80%, transparent)}}.bg-rose-50{background-color:var(--color-rose-50)}.bg-rose-600{background-color:var(--color-rose-600)}.bg-rose-950{background-color:var(--color-rose-950)}.bg-rose-950\\/70{background-color:#4d0218b3}@supports (color:color-mix(in lab, red, red)){.bg-rose-950\\/70{background-color:color-mix(in oklab, var(--color-rose-950) 70%, transparent)}}.bg-sky-50{background-color:var(--color-sky-50)}.bg-sky-100{background-color:var(--color-sky-100)}.bg-slate-50{background-color:var(--color-slate-50)}.bg-slate-50\\/60{background-color:#f8fafc99}@supports (color:color-mix(in lab, red, red)){.bg-slate-50\\/60{background-color:color-mix(in oklab, var(--color-slate-50) 60%, transparent)}}.bg-slate-50\\/70{background-color:#f8fafcb3}@supports (color:color-mix(in lab, red, red)){.bg-slate-50\\/70{background-color:color-mix(in oklab, var(--color-slate-50) 70%, transparent)}}.bg-slate-50\\/80{background-color:#f8fafccc}@supports (color:color-mix(in lab, red, red)){.bg-slate-50\\/80{background-color:color-mix(in oklab, var(--color-slate-50) 80%, transparent)}}.bg-slate-100{background-color:var(--color-slate-100)}.bg-slate-100\\/80{background-color:#f1f5f9cc}@supports (color:color-mix(in lab, red, red)){.bg-slate-100\\/80{background-color:color-mix(in oklab, var(--color-slate-100) 80%, transparent)}}.bg-slate-200{background-color:var(--color-slate-200)}.bg-slate-300{background-color:var(--color-slate-300)}.bg-slate-700{background-color:var(--color-slate-700)}.bg-slate-800{background-color:var(--color-slate-800)}.bg-slate-800\\/60{background-color:#1d293d99}@supports (color:color-mix(in lab, red, red)){.bg-slate-800\\/60{background-color:color-mix(in oklab, var(--color-slate-800) 60%, transparent)}}.bg-slate-800\\/70{background-color:#1d293db3}@supports (color:color-mix(in lab, red, red)){.bg-slate-800\\/70{background-color:color-mix(in oklab, var(--color-slate-800) 70%, transparent)}}.bg-slate-800\\/80{background-color:#1d293dcc}@supports (color:color-mix(in lab, red, red)){.bg-slate-800\\/80{background-color:color-mix(in oklab, var(--color-slate-800) 80%, transparent)}}.bg-slate-900{background-color:var(--color-slate-900)}.bg-slate-900\\/45{background-color:#0f172b73}@supports (color:color-mix(in lab, red, red)){.bg-slate-900\\/45{background-color:color-mix(in oklab, var(--color-slate-900) 45%, transparent)}}.bg-slate-950{background-color:var(--color-slate-950)}.bg-slate-950\\/60{background-color:#02061899}@supports (color:color-mix(in lab, red, red)){.bg-slate-950\\/60{background-color:color-mix(in oklab, var(--color-slate-950) 60%, transparent)}}.bg-slate-950\\/70{background-color:#020618b3}@supports (color:color-mix(in lab, red, red)){.bg-slate-950\\/70{background-color:color-mix(in oklab, var(--color-slate-950) 70%, transparent)}}.bg-slate-950\\/80{background-color:#020618cc}@supports (color:color-mix(in lab, red, red)){.bg-slate-950\\/80{background-color:color-mix(in oklab, var(--color-slate-950) 80%, transparent)}}.bg-transparent{background-color:#0000}.bg-white{background-color:var(--color-white)}.bg-white\\/10{background-color:#ffffff1a}@supports (color:color-mix(in lab, red, red)){.bg-white\\/10{background-color:color-mix(in oklab, var(--color-white) 10%, transparent)}}.bg-white\\/12{background-color:#ffffff1f}@supports (color:color-mix(in lab, red, red)){.bg-white\\/12{background-color:color-mix(in oklab, var(--color-white) 12%, transparent)}}.bg-white\\/15{background-color:#ffffff26}@supports (color:color-mix(in lab, red, red)){.bg-white\\/15{background-color:color-mix(in oklab, var(--color-white) 15%, transparent)}}.bg-white\\/20{background-color:#fff3}@supports (color:color-mix(in lab, red, red)){.bg-white\\/20{background-color:color-mix(in oklab, var(--color-white) 20%, transparent)}}.bg-white\\/95{background-color:#fffffff2}@supports (color:color-mix(in lab, red, red)){.bg-white\\/95{background-color:color-mix(in oklab, var(--color-white) 95%, transparent)}}.bg-gradient-to-t{--tw-gradient-position:to top in oklab;background-image:linear-gradient(var(--tw-gradient-stops))}.from-black{--tw-gradient-from:var(--color-black);--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.from-black\\/80{--tw-gradient-from:#000c}@supports (color:color-mix(in lab, red, red)){.from-black\\/80{--tw-gradient-from:color-mix(in oklab, var(--color-black) 80%, transparent)}}.from-black\\/80{--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.from-black\\/85{--tw-gradient-from:#000000d9}@supports (color:color-mix(in lab, red, red)){.from-black\\/85{--tw-gradient-from:color-mix(in oklab, var(--color-black) 85%, transparent)}}.from-black\\/85{--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.via-black{--tw-gradient-via:var(--color-black);--tw-gradient-via-stops:var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-via-stops)}.via-black\\/20{--tw-gradient-via:#0003}@supports (color:color-mix(in lab, red, red)){.via-black\\/20{--tw-gradient-via:color-mix(in oklab, var(--color-black) 20%, transparent)}}.via-black\\/20{--tw-gradient-via-stops:var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-via-stops)}.to-black{--tw-gradient-to:var(--color-black);--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.to-black\\/30{--tw-gradient-to:#0000004d}@supports (color:color-mix(in lab, red, red)){.to-black\\/30{--tw-gradient-to:color-mix(in oklab, var(--color-black) 30%, transparent)}}.to-black\\/30{--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.to-transparent{--tw-gradient-to:transparent;--tw-gradient-stops:var(--tw-gradient-via-stops,var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position))}.object-contain{object-fit:contain}.object-cover{object-fit:cover}.p-0{padding:0}.p-0\\.5{padding:calc(var(--spacing) * .5)}.p-1{padding:var(--spacing)}.p-1\\.5{padding:calc(var(--spacing) * 1.5)}.p-2{padding:calc(var(--spacing) * 2)}.p-3{padding:calc(var(--spacing) * 3)}.p-3\\.5{padding:calc(var(--spacing) * 3.5)}.p-4{padding:calc(var(--spacing) * 4)}.p-5{padding:calc(var(--spacing) * 5)}.p-6{padding:calc(var(--spacing) * 6)}.p-8{padding:calc(var(--spacing) * 8)}.p-10{padding:calc(var(--spacing) * 10)}.px-0{padding-inline:0}.px-0\\.5{padding-inline:calc(var(--spacing) * .5)}.px-1{padding-inline:var(--spacing)}.px-1\\.5{padding-inline:calc(var(--spacing) * 1.5)}.px-2{padding-inline:calc(var(--spacing) * 2)}.px-2\\.5{padding-inline:calc(var(--spacing) * 2.5)}.px-3{padding-inline:calc(var(--spacing) * 3)}.px-3\\.5{padding-inline:calc(var(--spacing) * 3.5)}.px-4{padding-inline:calc(var(--spacing) * 4)}.px-5{padding-inline:calc(var(--spacing) * 5)}.py-0{padding-block:0}.py-0\\.5{padding-block:calc(var(--spacing) * .5)}.py-1{padding-block:var(--spacing)}.py-1\\.5{padding-block:calc(var(--spacing) * 1.5)}.py-2{padding-block:calc(var(--spacing) * 2)}.py-2\\.5{padding-block:calc(var(--spacing) * 2.5)}.py-3{padding-block:calc(var(--spacing) * 3)}.py-3\\.5{padding-block:calc(var(--spacing) * 3.5)}.py-4{padding-block:calc(var(--spacing) * 4)}.py-6{padding-block:calc(var(--spacing) * 6)}.py-10{padding-block:calc(var(--spacing) * 10)}.py-14{padding-block:calc(var(--spacing) * 14)}.pt-0{padding-top:0}.pt-0\\.5{padding-top:calc(var(--spacing) * .5)}.pt-1{padding-top:var(--spacing)}.pt-2{padding-top:calc(var(--spacing) * 2)}.pt-2\\.5{padding-top:calc(var(--spacing) * 2.5)}.pt-3{padding-top:calc(var(--spacing) * 3)}.pt-4{padding-top:calc(var(--spacing) * 4)}.pt-5{padding-top:calc(var(--spacing) * 5)}.pt-6{padding-top:calc(var(--spacing) * 6)}.pr-1{padding-right:var(--spacing)}.pr-3{padding-right:calc(var(--spacing) * 3)}.pr-9{padding-right:calc(var(--spacing) * 9)}.pb-2{padding-bottom:calc(var(--spacing) * 2)}.pb-3{padding-bottom:calc(var(--spacing) * 3)}.pb-4{padding-bottom:calc(var(--spacing) * 4)}.pb-5{padding-bottom:calc(var(--spacing) * 5)}.pb-24{padding-bottom:calc(var(--spacing) * 24)}.pl-5{padding-left:calc(var(--spacing) * 5)}.pl-9{padding-left:calc(var(--spacing) * 9)}.text-center{text-align:center}.text-left{text-align:left}.text-right{text-align:right}.font-mono{font-family:var(--font-mono)}.text-2xl{font-size:var(--text-2xl);line-height:var(--tw-leading,var(--text-2xl--line-height))}.text-3xl{font-size:var(--text-3xl);line-height:var(--tw-leading,var(--text-3xl--line-height))}.text-base{font-size:var(--text-base);line-height:var(--tw-leading,var(--text-base--line-height))}.text-lg{font-size:var(--text-lg);line-height:var(--tw-leading,var(--text-lg--line-height))}.text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}.text-xl{font-size:var(--text-xl);line-height:var(--tw-leading,var(--text-xl--line-height))}.text-xs{font-size:var(--text-xs);line-height:var(--tw-leading,var(--text-xs--line-height))}.text-\\[10px\\]{font-size:10px}.text-\\[11px\\]{font-size:11px}.leading-relaxed{--tw-leading:var(--leading-relaxed);line-height:var(--leading-relaxed)}.leading-snug{--tw-leading:var(--leading-snug);line-height:var(--leading-snug)}.leading-tight{--tw-leading:var(--leading-tight);line-height:var(--leading-tight)}.font-bold{--tw-font-weight:var(--font-weight-bold);font-weight:var(--font-weight-bold)}.font-medium{--tw-font-weight:var(--font-weight-medium);font-weight:var(--font-weight-medium)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.tracking-\\[0\\.25em\\]{--tw-tracking:.25em;letter-spacing:.25em}.tracking-tight{--tw-tracking:var(--tracking-tight);letter-spacing:var(--tracking-tight)}.tracking-wide{--tw-tracking:var(--tracking-wide);letter-spacing:var(--tracking-wide)}.text-balance{text-wrap:balance}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.whitespace-nowrap{white-space:nowrap}.text-amber-300{color:var(--color-amber-300)}.text-amber-600{color:var(--color-amber-600)}.text-amber-700{color:var(--color-amber-700)}.text-amber-800{color:var(--color-amber-800)}.text-amber-900{color:var(--color-amber-900)}.text-amber-950{color:var(--color-amber-950)}.text-current,.text-current\\/70{color:currentColor}@supports (color:color-mix(in lab, red, red)){.text-current\\/70{color:color-mix(in oklab, currentcolor 70%, transparent)}}.text-emerald-200{color:var(--color-emerald-200)}.text-emerald-300{color:var(--color-emerald-300)}.text-emerald-400{color:var(--color-emerald-400)}.text-emerald-600{color:var(--color-emerald-600)}.text-emerald-700{color:var(--color-emerald-700)}.text-emerald-800{color:var(--color-emerald-800)}.text-emerald-900{color:var(--color-emerald-900)}.text-emerald-950{color:var(--color-emerald-950)}.text-red-200{color:var(--color-red-200)}.text-red-300{color:var(--color-red-300)}.text-red-400{color:var(--color-red-400)}.text-red-600{color:var(--color-red-600)}.text-red-700{color:var(--color-red-700)}.text-red-800{color:var(--color-red-800)}.text-red-900{color:var(--color-red-900)}.text-red-950{color:var(--color-red-950)}.text-rose-200{color:var(--color-rose-200)}.text-rose-300{color:var(--color-rose-300)}.text-rose-600{color:var(--color-rose-600)}.text-rose-700{color:var(--color-rose-700)}.text-rose-800{color:var(--color-rose-800)}.text-sky-400{color:var(--color-sky-400)}.text-sky-600{color:var(--color-sky-600)}.text-sky-700{color:var(--color-sky-700)}.text-sky-800{color:var(--color-sky-800)}.text-slate-50{color:var(--color-slate-50)}.text-slate-100{color:var(--color-slate-100)}.text-slate-200{color:var(--color-slate-200)}.text-slate-300{color:var(--color-slate-300)}.text-slate-400{color:var(--color-slate-400)}.text-slate-500{color:var(--color-slate-500)}.text-slate-600{color:var(--color-slate-600)}.text-slate-700{color:var(--color-slate-700)}.text-slate-800{color:var(--color-slate-800)}.text-slate-900{color:var(--color-slate-900)}.text-slate-950{color:var(--color-slate-950)}.text-white{color:var(--color-white)}.text-white\\/80{color:#fffc}@supports (color:color-mix(in lab, red, red)){.text-white\\/80{color:color-mix(in oklab, var(--color-white) 80%, transparent)}}.capitalize{text-transform:capitalize}.lowercase{text-transform:lowercase}.uppercase{text-transform:uppercase}.italic{font-style:italic}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal, ) var(--tw-slashed-zero, ) var(--tw-numeric-figure, ) var(--tw-numeric-spacing, ) var(--tw-numeric-fraction, )}.line-through{text-decoration-line:line-through}.overline{text-decoration-line:overline}.underline{text-decoration-line:underline}.decoration-slate-900{-webkit-text-decoration-color:var(--color-slate-900);-webkit-text-decoration-color:var(--color-slate-900);-webkit-text-decoration-color:var(--color-slate-900);text-decoration-color:var(--color-slate-900)}.decoration-2{text-decoration-thickness:2px}.underline-offset-4{text-underline-offset:4px}.underline-offset-8{text-underline-offset:8px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-emerald-500{accent-color:var(--color-emerald-500)}.accent-slate-900{accent-color:var(--color-slate-900)}.opacity-0{opacity:0}.opacity-60{opacity:.6}.opacity-75{opacity:.75}.opacity-80{opacity:.8}.opacity-85{opacity:.85}.opacity-90{opacity:.9}.opacity-100{opacity:1}.shadow{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px var(--tw-shadow-color,#00000040);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-2xs{--tw-shadow:0 1px var(--tw-shadow-color,#0000000d);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px var(--tw-shadow-color,#0000001a), 0 4px 6px -4px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 3px 0 var(--tw-shadow-color,#0000001a), 0 1px 2px -1px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px var(--tw-shadow-color,#0000001a), 0 8px 10px -6px var(--tw-shadow-color,#0000001a);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-xs{--tw-shadow:0 1px 2px 0 var(--tw-shadow-color,#0000000d);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-1{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-2{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-emerald-300{--tw-ring-color:var(--color-emerald-300)}.ring-emerald-300\\/70{--tw-ring-color:#5ee9b5b3}@supports (color:color-mix(in lab, red, red)){.ring-emerald-300\\/70{--tw-ring-color:color-mix(in oklab, var(--color-emerald-300) 70%, transparent)}}.ring-emerald-400{--tw-ring-color:var(--color-emerald-400)}.ring-emerald-400\\/60{--tw-ring-color:#00d29499}@supports (color:color-mix(in lab, red, red)){.ring-emerald-400\\/60{--tw-ring-color:color-mix(in oklab, var(--color-emerald-400) 60%, transparent)}}.ring-red-400{--tw-ring-color:var(--color-red-400)}.ring-red-400\\/60{--tw-ring-color:#ff656899}@supports (color:color-mix(in lab, red, red)){.ring-red-400\\/60{--tw-ring-color:color-mix(in oklab, var(--color-red-400) 60%, transparent)}}.ring-red-500{--tw-ring-color:var(--color-red-500)}.ring-red-500\\/15{--tw-ring-color:#fb2c3626}@supports (color:color-mix(in lab, red, red)){.ring-red-500\\/15{--tw-ring-color:color-mix(in oklab, var(--color-red-500) 15%, transparent)}}.ring-slate-400{--tw-ring-color:var(--color-slate-400)}.ring-slate-400\\/50{--tw-ring-color:#90a1b980}@supports (color:color-mix(in lab, red, red)){.ring-slate-400\\/50{--tw-ring-color:color-mix(in oklab, var(--color-slate-400) 50%, transparent)}}.outline{outline-style:var(--tw-outline-style);outline-width:1px}.blur{--tw-blur:blur(8px);filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.contrast-105{--tw-contrast:contrast(105%);filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.filter{filter:var(--tw-blur, ) var(--tw-brightness, ) var(--tw-contrast, ) var(--tw-grayscale, ) var(--tw-hue-rotate, ) var(--tw-invert, ) var(--tw-saturate, ) var(--tw-sepia, ) var(--tw-drop-shadow, )}.backdrop-blur-md{--tw-backdrop-blur:blur(var(--blur-md));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.backdrop-blur-sm{--tw-backdrop-blur:blur(var(--blur-sm));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.backdrop-blur-xs{--tw-backdrop-blur:blur(var(--blur-xs));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, )}.transition{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to,opacity,box-shadow,transform,translate,scale,rotate,filter,-webkit-backdrop-filter,backdrop-filter,display,content-visibility,overlay,pointer-events;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-all{transition-property:all;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-colors{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-opacity{transition-property:opacity;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-transform{transition-property:transform,translate,scale,rotate;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.duration-150{--tw-duration:.15s;transition-duration:.15s}.duration-200{--tw-duration:.2s;transition-duration:.2s}.duration-300{--tw-duration:.3s;transition-duration:.3s}.select-none{-webkit-user-select:none;user-select:none}@media (hover:hover){:is(:where(.group):hover .group-hover\\:scale-\\[1\\.02\\]){scale:1.02}:is(:where(.group):hover .group-hover\\:underline){text-decoration-line:underline}:is(:where(.group):hover .group-hover\\:opacity-100){opacity:1}}.placeholder\\:text-xs::placeholder{font-size:var(--text-xs);line-height:var(--tw-leading,var(--text-xs--line-height))}.placeholder\\:tracking-normal::placeholder{--tw-tracking:var(--tracking-normal);letter-spacing:var(--tracking-normal)}.placeholder\\:text-slate-400::placeholder{color:var(--color-slate-400)}.placeholder\\:text-slate-500::placeholder{color:var(--color-slate-500)}@media (hover:hover){.hover\\:border-amber-300:hover{border-color:var(--color-amber-300)}.hover\\:border-emerald-300:hover{border-color:var(--color-emerald-300)}.hover\\:border-red-200:hover{border-color:var(--color-red-200)}.hover\\:border-red-300:hover{border-color:var(--color-red-300)}.hover\\:border-slate-300:hover{border-color:var(--color-slate-300)}.hover\\:bg-amber-50:hover{background-color:var(--color-amber-50)}.hover\\:bg-black\\/10:hover{background-color:#0000001a}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-black\\/10:hover{background-color:color-mix(in oklab, var(--color-black) 10%, transparent)}}.hover\\:bg-black\\/20:hover{background-color:#0003}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-black\\/20:hover{background-color:color-mix(in oklab, var(--color-black) 20%, transparent)}}.hover\\:bg-black\\/25:hover{background-color:#00000040}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-black\\/25:hover{background-color:color-mix(in oklab, var(--color-black) 25%, transparent)}}.hover\\:bg-black\\/85:hover{background-color:#000000d9}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-black\\/85:hover{background-color:color-mix(in oklab, var(--color-black) 85%, transparent)}}.hover\\:bg-emerald-50:hover{background-color:var(--color-emerald-50)}.hover\\:bg-emerald-100:hover{background-color:var(--color-emerald-100)}.hover\\:bg-emerald-400:hover{background-color:var(--color-emerald-400)}.hover\\:bg-emerald-500:hover{background-color:var(--color-emerald-500)}.hover\\:bg-red-50:hover{background-color:var(--color-red-50)}.hover\\:bg-red-50\\/40:hover{background-color:#fef2f266}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-red-50\\/40:hover{background-color:color-mix(in oklab, var(--color-red-50) 40%, transparent)}}.hover\\:bg-red-100:hover{background-color:var(--color-red-100)}.hover\\:bg-red-500:hover{background-color:var(--color-red-500)}.hover\\:bg-red-700:hover{background-color:var(--color-red-700)}.hover\\:bg-rose-50:hover{background-color:var(--color-rose-50)}.hover\\:bg-rose-100:hover{background-color:var(--color-rose-100)}.hover\\:bg-rose-600:hover{background-color:var(--color-rose-600)}.hover\\:bg-rose-900:hover{background-color:var(--color-rose-900)}.hover\\:bg-slate-50:hover{background-color:var(--color-slate-50)}.hover\\:bg-slate-50\\/80:hover{background-color:#f8fafccc}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-slate-50\\/80:hover{background-color:color-mix(in oklab, var(--color-slate-50) 80%, transparent)}}.hover\\:bg-slate-100:hover{background-color:var(--color-slate-100)}.hover\\:bg-slate-100\\/70:hover{background-color:#f1f5f9b3}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-slate-100\\/70:hover{background-color:color-mix(in oklab, var(--color-slate-100) 70%, transparent)}}.hover\\:bg-slate-200:hover{background-color:var(--color-slate-200)}.hover\\:bg-slate-200\\/60:hover{background-color:#e2e8f099}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-slate-200\\/60:hover{background-color:color-mix(in oklab, var(--color-slate-200) 60%, transparent)}}.hover\\:bg-slate-200\\/70:hover{background-color:#e2e8f0b3}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-slate-200\\/70:hover{background-color:color-mix(in oklab, var(--color-slate-200) 70%, transparent)}}.hover\\:bg-slate-400:hover{background-color:var(--color-slate-400)}.hover\\:bg-slate-700:hover{background-color:var(--color-slate-700)}.hover\\:bg-slate-800:hover{background-color:var(--color-slate-800)}.hover\\:bg-white:hover{background-color:var(--color-white)}.hover\\:bg-white\\/20:hover{background-color:#fff3}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-white\\/20:hover{background-color:color-mix(in oklab, var(--color-white) 20%, transparent)}}.hover\\:bg-white\\/25:hover{background-color:#ffffff40}@supports (color:color-mix(in lab, red, red)){.hover\\:bg-white\\/25:hover{background-color:color-mix(in oklab, var(--color-white) 25%, transparent)}}.hover\\:text-amber-800:hover{color:var(--color-amber-800)}.hover\\:text-current:hover{color:currentColor}.hover\\:text-emerald-300:hover{color:var(--color-emerald-300)}.hover\\:text-emerald-800:hover{color:var(--color-emerald-800)}.hover\\:text-red-600:hover{color:var(--color-red-600)}.hover\\:text-red-900:hover{color:var(--color-red-900)}.hover\\:text-rose-600:hover{color:var(--color-rose-600)}.hover\\:text-slate-600:hover{color:var(--color-slate-600)}.hover\\:text-slate-700:hover{color:var(--color-slate-700)}.hover\\:text-slate-800:hover{color:var(--color-slate-800)}.hover\\:text-slate-900:hover{color:var(--color-slate-900)}.hover\\:text-white:hover{color:var(--color-white)}.hover\\:underline:hover{text-decoration-line:underline}}.focus\\:border-emerald-500:focus{border-color:var(--color-emerald-500)}.focus\\:border-slate-500:focus{border-color:var(--color-slate-500)}.focus\\:bg-white:focus{background-color:var(--color-white)}.focus\\:ring-0:focus{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.focus\\:ring-2:focus{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.focus\\:ring-slate-900:focus{--tw-ring-color:var(--color-slate-900)}.focus\\:outline-none:focus{--tw-outline-style:none;outline-style:none}.active\\:scale-\\[0\\.97\\]:active{scale:.97}.active\\:scale-\\[0\\.98\\]:active{scale:.98}.disabled\\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\\:bg-slate-100:disabled{background-color:var(--color-slate-100)}.disabled\\:text-slate-400:disabled{color:var(--color-slate-400)}.disabled\\:text-slate-500:disabled{color:var(--color-slate-500)}.disabled\\:opacity-30:disabled{opacity:.3}.disabled\\:opacity-40:disabled{opacity:.4}.disabled\\:opacity-50:disabled{opacity:.5}.disabled\\:opacity-60:disabled{opacity:.6}@media (width>=40rem){.sm\\:col-span-2{grid-column:span 2/span 2}.sm\\:ml-2{margin-left:calc(var(--spacing) * 2)}.sm\\:inline{display:inline}.sm\\:inline-flex{display:inline-flex}.sm\\:flex-initial{flex:0 auto}.sm\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.sm\\:flex-row{flex-direction:row}.sm\\:items-center{align-items:center}.sm\\:self-center{align-self:center}.sm\\:p-5{padding:calc(var(--spacing) * 5)}}@media (width>=48rem){.md\\:top-16{top:calc(var(--spacing) * 16)}.md\\:bottom-4{bottom:calc(var(--spacing) * 4)}.md\\:col-span-2{grid-column:span 2/span 2}.md\\:-mx-6{margin-inline:calc(var(--spacing) * -6)}.md\\:-mt-6{margin-top:calc(var(--spacing) * -6)}.md\\:flex{display:flex}.md\\:hidden{display:none}.md\\:h-16{height:calc(var(--spacing) * 16)}.md\\:w-72{width:calc(var(--spacing) * 72)}.md\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.md\\:flex-row{flex-direction:row}.md\\:items-center{align-items:center}.md\\:gap-6{gap:calc(var(--spacing) * 6)}.md\\:gap-8{gap:calc(var(--spacing) * 8)}.md\\:p-6{padding:calc(var(--spacing) * 6)}.md\\:px-6{padding-inline:calc(var(--spacing) * 6)}.md\\:px-8{padding-inline:calc(var(--spacing) * 8)}.md\\:py-4{padding-block:calc(var(--spacing) * 4)}.md\\:py-5{padding-block:calc(var(--spacing) * 5)}.md\\:pb-10{padding-bottom:calc(var(--spacing) * 10)}.md\\:text-3xl{font-size:var(--text-3xl);line-height:var(--tw-leading,var(--text-3xl--line-height))}.md\\:text-base{font-size:var(--text-base);line-height:var(--tw-leading,var(--text-base--line-height))}.md\\:text-sm{font-size:var(--text-sm);line-height:var(--tw-leading,var(--text-sm--line-height))}}@media (width>=64rem){.lg\\:order-1{order:1}.lg\\:order-2{order:2}.lg\\:order-3{order:3}.lg\\:order-none{order:0}.lg\\:col-span-1{grid-column:span 1/span 1}.lg\\:col-span-2{grid-column:span 2/span 2}.lg\\:col-span-4{grid-column:span 4/span 4}.lg\\:col-span-5{grid-column:span 5/span 5}.lg\\:col-span-7{grid-column:span 7/span 7}.lg\\:col-span-8{grid-column:span 8/span 8}.lg\\:flex{display:flex}.lg\\:grid{display:grid}.lg\\:hidden{display:none}.lg\\:w-72{width:calc(var(--spacing) * 72)}.lg\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.lg\\:grid-cols-9{grid-template-columns:repeat(9,minmax(0,1fr))}.lg\\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\\:flex-col{flex-direction:column}.lg\\:flex-row{flex-direction:row}.lg\\:items-center{align-items:center}.lg\\:justify-between{justify-content:space-between}.lg\\:gap-5{gap:calc(var(--spacing) * 5)}}@media (width>=80rem){.xl\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.xl\\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.xl\\:flex-row{flex-direction:row}.xl\\:items-center{align-items:center}.xl\\:self-center{align-self:center}}}.tabular-nums{font-variant-numeric:tabular-nums}.pb-safe{padding-bottom:max(.5rem, env(safe-area-inset-bottom))}@media (prefers-reduced-motion:reduce){*,:before,:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}@property --tw-translate-x{syntax:\"*\";inherits:false;initial-value:0}@property --tw-translate-y{syntax:\"*\";inherits:false;initial-value:0}@property --tw-translate-z{syntax:\"*\";inherits:false;initial-value:0}@property --tw-rotate-x{syntax:\"*\";inherits:false}@property --tw-rotate-y{syntax:\"*\";inherits:false}@property --tw-rotate-z{syntax:\"*\";inherits:false}@property --tw-skew-x{syntax:\"*\";inherits:false}@property --tw-skew-y{syntax:\"*\";inherits:false}@property --tw-space-y-reverse{syntax:\"*\";inherits:false;initial-value:0}@property --tw-divide-y-reverse{syntax:\"*\";inherits:false;initial-value:0}@property --tw-border-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-gradient-position{syntax:\"*\";inherits:false}@property --tw-gradient-from{syntax:\"<color>\";inherits:false;initial-value:#0000}@property --tw-gradient-via{syntax:\"<color>\";inherits:false;initial-value:#0000}@property --tw-gradient-to{syntax:\"<color>\";inherits:false;initial-value:#0000}@property --tw-gradient-stops{syntax:\"*\";inherits:false}@property --tw-gradient-via-stops{syntax:\"*\";inherits:false}@property --tw-gradient-from-position{syntax:\"<length-percentage>\";inherits:false;initial-value:0%}@property --tw-gradient-via-position{syntax:\"<length-percentage>\";inherits:false;initial-value:50%}@property --tw-gradient-to-position{syntax:\"<length-percentage>\";inherits:false;initial-value:100%}@property --tw-leading{syntax:\"*\";inherits:false}@property --tw-font-weight{syntax:\"*\";inherits:false}@property --tw-tracking{syntax:\"*\";inherits:false}@property --tw-ordinal{syntax:\"*\";inherits:false}@property --tw-slashed-zero{syntax:\"*\";inherits:false}@property --tw-numeric-figure{syntax:\"*\";inherits:false}@property --tw-numeric-spacing{syntax:\"*\";inherits:false}@property --tw-numeric-fraction{syntax:\"*\";inherits:false}@property --tw-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:\"*\";inherits:false}@property --tw-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:\"*\";inherits:false}@property --tw-inset-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:\"*\";inherits:false}@property --tw-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:\"*\";inherits:false}@property --tw-inset-ring-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:\"*\";inherits:false}@property --tw-ring-offset-width{syntax:\"<length>\";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:\"*\";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:\"*\";inherits:false;initial-value:0 0 #0000}@property --tw-outline-style{syntax:\"*\";inherits:false;initial-value:solid}@property --tw-blur{syntax:\"*\";inherits:false}@property --tw-brightness{syntax:\"*\";inherits:false}@property --tw-contrast{syntax:\"*\";inherits:false}@property --tw-grayscale{syntax:\"*\";inherits:false}@property --tw-hue-rotate{syntax:\"*\";inherits:false}@property --tw-invert{syntax:\"*\";inherits:false}@property --tw-opacity{syntax:\"*\";inherits:false}@property --tw-saturate{syntax:\"*\";inherits:false}@property --tw-sepia{syntax:\"*\";inherits:false}@property --tw-drop-shadow{syntax:\"*\";inherits:false}@property --tw-drop-shadow-color{syntax:\"*\";inherits:false}@property --tw-drop-shadow-alpha{syntax:\"<percentage>\";inherits:false;initial-value:100%}@property --tw-drop-shadow-size{syntax:\"*\";inherits:false}@property --tw-backdrop-blur{syntax:\"*\";inherits:false}@property --tw-backdrop-brightness{syntax:\"*\";inherits:false}@property --tw-backdrop-contrast{syntax:\"*\";inherits:false}@property --tw-backdrop-grayscale{syntax:\"*\";inherits:false}@property --tw-backdrop-hue-rotate{syntax:\"*\";inherits:false}@property --tw-backdrop-invert{syntax:\"*\";inherits:false}@property --tw-backdrop-opacity{syntax:\"*\";inherits:false}@property --tw-backdrop-saturate{syntax:\"*\";inherits:false}@property --tw-backdrop-sepia{syntax:\"*\";inherits:false}@property --tw-duration{syntax:\"*\";inherits:false}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.5}}", pO = !1;
 function mO() {
 	if (pO || typeof document > "u") return;
 	pO = !0;

@@ -146,7 +146,14 @@
     "always24h": "24/7",
     "modeConfigured": "Configurado por modo",
     "reset": "Restablecer",
-    "trigger": "Activar"
+    "trigger": "Activar",
+    "pushDisabled": "Push desactivado",
+    "zoneAuthModalTitleArm": "Armar zona « {zone} »",
+    "zoneAuthModalTitleDisarm": "Desarmar zona « {zone} »",
+    "zoneAuthPinPlaceholder": "Código PIN (4-8 dígitos)",
+    "zoneAuthRfidPlaceholder": "UID de tarjeta RFID (ej. 04:A3:...)",
+    "zoneAuthSubmit": "Confirmar",
+    "zoneAuthRequired": "Introduzca un código PIN o un UID RFID."
   },
   "keypad": {
     "title": "Teclado PIN & RFID",
@@ -530,7 +537,10 @@
       "notConfigured": "Sin configurar",
       "testSuccess": "¡Conexión correcta!",
       "testError": "Error de conexión.",
-      "multiDestNote": "Si varios destinos están activados, las grabaciones y capturas realizadas durante una alarma se enviarán automáticamente a cada uno hasta desarmar."
+      "multiDestNote": "Si varios destinos están activados, las grabaciones y capturas realizadas durante una alarma se enviarán automáticamente a cada uno hasta desarmar.",
+      "maxRetentionDaysLabel": "Retención máx. (días)",
+      "retentionDaysUnlimited": "Ilimitada",
+      "retentionHint": "0 días = retención ilimitada. Los archivos Sentinelle que superen la retención, el límite de archivos o el tamaño máximo se eliminan automáticamente."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zonas",

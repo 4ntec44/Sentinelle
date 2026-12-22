@@ -146,7 +146,14 @@
     "always24h": "24h/24",
     "modeConfigured": "Paramétré par mode",
     "reset": "Réinitialiser",
-    "trigger": "Déclencher"
+    "trigger": "Déclencher",
+    "pushDisabled": "Push désactivé",
+    "zoneAuthModalTitleArm": "Armer la zone « {zone} »",
+    "zoneAuthModalTitleDisarm": "Désarmer la zone « {zone} »",
+    "zoneAuthPinPlaceholder": "Code PIN (4-8 chiffres)",
+    "zoneAuthRfidPlaceholder": "UID du badge RFID (ex: 04:A3:...)",
+    "zoneAuthSubmit": "Valider",
+    "zoneAuthRequired": "Veuillez saisir un code PIN ou un UID RFID."
   },
   "keypad": {
     "title": "Clavier PIN & RFID",
@@ -530,7 +537,10 @@
       "notConfigured": "Non configuré",
       "testSuccess": "Connexion réussie !",
       "testError": "Échec de la connexion.",
-      "multiDestNote": "Si plusieurs emplacements de stockage sont activés, les enregistrements vidéo et captures effectués lors d’un déclenchement d’alarme sont envoyés automatiquement sur chacun d’eux jusqu’au désarmement."
+      "multiDestNote": "Si plusieurs emplacements de stockage sont activés, les enregistrements vidéo et captures effectués lors d’un déclenchement d’alarme sont envoyés automatiquement sur chacun d’eux jusqu’au désarmement.",
+      "maxRetentionDaysLabel": "Rétention max (jours)",
+      "retentionDaysUnlimited": "Illimité",
+      "retentionHint": "0 jour = conservation illimitée. Les fichiers Sentinelle dépassant la rétention, le nombre maximal ou le volume maximal sont supprimés automatiquement."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zones",
