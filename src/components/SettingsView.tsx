@@ -67,6 +67,7 @@ import type {
   StorageConfig,
   TechnicalSubtype,
   TriggerAction,
+  TriggerActionEvent,
   TtsRule,
   TtsSpeaker,
   ZonesAndPersonsConfig,
@@ -127,6 +128,7 @@ interface SettingsViewProps {
     id: string,
     modeRules: Partial<Record<ArmMode | 'disarmed', SensorModeBehavior>>
   ) => Promise<void>;
+  onUpdateSensorZone?: (id: string, zoneId: string) => Promise<void>;
   onUpdateKeypadsConfig: (patch: {
     physicalKeypadsEnabled?: boolean;
     selectedKeypads?: string[];
@@ -255,6 +257,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onPollSensors,
   onToggleSensorOnline,
   onUpdateSensorModeRules,
+  onUpdateSensorZone,
   onUpdateKeypadsConfig,
   onAddPin,
   onUpdatePin,
@@ -325,12 +328,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [haScriptsCatalog, setHaScriptsCatalog] = useState<HaScriptOption[]>([]);
   const [haAutomationsCatalog, setHaAutomationsCatalog] = useState<HaAvailableEntity[]>([]);
   const [selectedTriggerActionId, setSelectedTriggerActionId] = useState('');
+  const [selectedTriggerActionEvent, setSelectedTriggerActionEvent] =
+    useState<TriggerActionEvent>('triggered');
+  const [selectedTriggerActionZoneIds, setSelectedTriggerActionZoneIds] = useState<string[]>([]);
+  const [selectedTriggerActionModes, setSelectedTriggerActionModes] = useState<ArmMode[]>([]);
   const [testingTriggerActionId, setTestingTriggerActionId] = useState<string | null>(null);
   const [triggerActionFeedback, setTriggerActionFeedback] = useState<{
-    entityId: string;
+    id: string;
     ok: boolean;
     text: string;
   } | null>(null);
+  const [newSensorZoneId, setNewSensorZoneId] = useState('');
+  const [newAlarmZoneName, setNewAlarmZoneName] = useState('');
+  const [editingZoneId, setEditingZoneId] = useState<string | null>(null);
+  const [editingZoneName, setEditingZoneName] = useState('');
   const [loadingEntities, setLoadingEntities] = useState(false);
   const [customKeypadEntity, setCustomKeypadEntity] = useState('');
 
@@ -773,17 +784,57 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       technicalSubtype:
         newCat === 'technical' ? newTechType : undefined,
       modeRules: newModeRules,
+      zoneId: newSensorZoneId || undefined,
     });
     setSelectedSensorEntityId('');
+    setNewSensorZoneId('');
     setShowAddSensor(false);
   };
 
-  const handleToggleZoneSelection = (zoneEntityId: string) => {
-    const current = system.zonesAndPersons?.selectedZones || [];
-    const next = current.includes(zoneEntityId)
-      ? current.filter((z) => z !== zoneEntityId)
-      : [...current, zoneEntityId];
-    void onUpdateZonesPersons({ selectedZones: next });
+  const alarmZones = system.zonesAndPersons?.alarmZones && system.zonesAndPersons.alarmZones.length > 0
+    ? system.zonesAndPersons.alarmZones
+    : [
+        { id: 'zone_maison', name: 'Maison' },
+        { id: 'zone_garage', name: 'Garage' },
+        { id: 'zone_jardin', name: 'Jardin' },
+      ];
+
+  const handleAddAlarmZone = () => {
+    const cleanName = newAlarmZoneName.trim();
+    if (!cleanName) return;
+    const slug = cleanName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '');
+    let nextId = `zone_${slug || Date.now()}`;
+    let counter = 2;
+    while (alarmZones.some((z) => z.id === nextId)) {
+      nextId = `zone_${slug}_${counter}`;
+      counter += 1;
+    }
+    void onUpdateZonesPersons({
+      alarmZones: [...alarmZones, { id: nextId, name: cleanName }],
+    });
+    setNewAlarmZoneName('');
+  };
+
+  const handleRenameAlarmZone = (zoneId: string) => {
+    const cleanName = editingZoneName.trim();
+    if (!cleanName) return;
+    void onUpdateZonesPersons({
+      alarmZones: alarmZones.map((z) => (z.id === zoneId ? { ...z, name: cleanName } : z)),
+    });
+    setEditingZoneId(null);
+    setEditingZoneName('');
+  };
+
+  const handleDeleteAlarmZone = (zoneId: string) => {
+    if (alarmZones.length <= 1) return;
+    void onUpdateZonesPersons({
+      alarmZones: alarmZones.filter((z) => z.id !== zoneId),
+    });
   };
 
   const handleTogglePersonSelection = (personEntityId: string) => {
@@ -1292,6 +1343,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               </div>
 
+              <div className="max-w-xs">
+                <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                  {t('settings.logicsSection.sensorZoneLabel')}
+                </label>
+                <SearchableSelect
+                  value={newSensorZoneId}
+                  onChange={setNewSensorZoneId}
+                  searchPlaceholder={t('common.searchPlaceholder')}
+                  emptyText={t('common.noResults')}
+                  options={[
+                    { value: '', label: t('settings.logicsSection.unassignedZone') },
+                    ...alarmZones.map((z) => ({ value: z.id, label: z.name })),
+                  ]}
+                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                />
+              </div>
+
               {newCat === 'technical' || newCat === 'tamper' ? (
                 <div className="pt-1">
                   <div className="inline-flex items-center px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
@@ -1489,8 +1557,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </div>
                     </div>
 
-                    {/* Per-Detector Mode Behavior Controls */}
+                    {/* Per-Detector Zone & Mode Behavior Controls */}
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {onUpdateSensorZone && (
+                        <div className="flex flex-col gap-0.5 min-w-[130px]">
+                          <span className="text-[10px] font-medium text-slate-500 px-1">
+                            {t('settings.logicsSection.sensorZoneLabel')}
+                          </span>
+                          <SearchableSelect
+                            ariaLabel={`${sensor.name} — ${t('settings.logicsSection.sensorZoneLabel')}`}
+                            value={sensor.zoneId || ''}
+                            onChange={(nextZoneId) =>
+                              void onUpdateSensorZone(sensor.id, nextZoneId)
+                            }
+                            searchPlaceholder={t('common.searchPlaceholder')}
+                            emptyText={t('common.noResults')}
+                            options={[
+                              { value: '', label: t('settings.logicsSection.unassignedZone') },
+                              ...alarmZones.map((z) => ({ value: z.id, label: z.name })),
+                            ]}
+                            className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                          />
+                        </div>
+                      )}
                       {sensor.category === 'technical' ||
                       sensor.category === 'tamper' ||
                       sensor.always24h ? (
@@ -2706,64 +2795,133 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               />
             </div>
 
-            <div className="space-y-3">
-              <div className="text-xs font-medium text-slate-700">
-                {t('settings.zonesPersonsSection.monitoredZonesLabel')}
-              </div>
-              <div className="relative">
-                <SearchableSelect
-                  ariaLabel={t('settings.zonesPersonsSection.monitoredZonesLabel')}
-                  value=""
-                  onChange={(zoneId) => {
-                    if (!zoneId) return;
-                    const current = system.zonesAndPersons?.selectedZones || [];
-                    if (!current.includes(zoneId)) {
-                      void onUpdateZonesPersons({ selectedZones: [...current, zoneId] });
-                    }
-                  }}
-                  placeholder={`-- ${t('settings.zonesPersonsSection.addZoneOption')} --`}
-                  searchPlaceholder={t('common.searchPlaceholder')}
-                  emptyText={t('common.noResults')}
-                  options={(system.haZones || [])
-                    .filter(
-                      (zone) =>
-                        !(system.zonesAndPersons?.selectedZones || []).includes(zone.entityId)
-                    )
-                    .map((zone) => ({
-                      value: zone.entityId,
-                      label: `${zone.name} (${zone.entityId})`,
-                    }))}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
-                />
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <div>
+                <div className="text-xs font-semibold text-slate-800">
+                  {t('settings.logicsSection.customZonesTitle')}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {t('settings.logicsSection.customZonesHint')}
+                </p>
               </div>
 
-              {/* Selected Zones Chips */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {((system.zonesAndPersons?.selectedZones) || []).map((zoneId) => {
-                  const zoneMatch = (system.haZones || []).find((z) => z.entityId === zoneId);
-                  const zoneName = zoneMatch?.name || zoneId;
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={newAlarmZoneName}
+                  onChange={(e) => setNewAlarmZoneName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddAlarmZone();
+                    }
+                  }}
+                  placeholder={t('settings.logicsSection.addZonePlaceholder')}
+                  className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
+                />
+                <button
+                  type="button"
+                  disabled={!newAlarmZoneName.trim()}
+                  onClick={handleAddAlarmZone}
+                  className="min-h-[36px] px-3.5 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{t('settings.logicsSection.addZoneBtn')}</span>
+                </button>
+              </div>
+
+              <div className="space-y-1.5 pt-1">
+                {alarmZones.map((zone) => {
+                  const sensorCount = (system.sensors || []).filter(
+                    (s) => s.zoneId === zone.id
+                  ).length;
+                  const isEditing = editingZoneId === zone.id;
                   return (
-                    <span
-                      key={zoneId}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-medium"
+                    <div
+                      key={zone.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2"
                     >
-                      <span>{zoneName}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleZoneSelection(zoneId)}
-                        className="w-3.5 h-3.5 rounded-full hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
-                        title={t('common.remove')}
-                      >
-                        ×
-                      </button>
-                    </span>
+                      {isEditing ? (
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <input
+                            type="text"
+                            autoFocus
+                            value={editingZoneName}
+                            onChange={(e) => setEditingZoneName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleRenameAlarmZone(zone.id);
+                              } else if (e.key === 'Escape') {
+                                setEditingZoneId(null);
+                                setEditingZoneName('');
+                              }
+                            }}
+                            className="flex-1 min-w-0 rounded border border-slate-400 bg-white px-2 py-1 text-xs text-slate-900"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRenameAlarmZone(zone.id)}
+                            className="px-2 py-1 rounded bg-slate-900 text-white text-[11px] font-medium cursor-pointer"
+                          >
+                            {t('common.save')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingZoneId(null);
+                              setEditingZoneName('');
+                            }}
+                            className="px-2 py-1 rounded border border-slate-300 bg-white text-slate-600 text-[11px] cursor-pointer"
+                          >
+                            {t('common.cancel')}
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="min-w-0 flex items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-900 truncate">
+                              {zone.name}
+                            </span>
+                            <span className="text-[11px] text-slate-500 tabular-nums shrink-0">
+                              {t('settings.logicsSection.zoneSensorsCount', {
+                                count: sensorCount,
+                              })}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              aria-label={t('settings.logicsSection.renameZoneAria')}
+                              title={t('settings.logicsSection.renameZoneAria')}
+                              onClick={() => {
+                                setEditingZoneId(zone.id);
+                                setEditingZoneName(zone.name);
+                              }}
+                              className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={alarmZones.length <= 1}
+                              aria-label={t('settings.logicsSection.deleteZoneAria', {
+                                name: zone.name,
+                              })}
+                              title={t('settings.logicsSection.deleteZoneAria', {
+                                name: zone.name,
+                              })}
+                              onClick={() => handleDeleteAlarmZone(zone.id)}
+                              className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   );
                 })}
-                {(!system.zonesAndPersons?.selectedZones || system.zonesAndPersons.selectedZones.length === 0) && (
-                  <span className="text-xs text-slate-400 italic">
-                    {t('settings.zonesPersonsSection.noZonesSelected')}
-                  </span>
-                )}
               </div>
             </div>
           </section>
@@ -3456,36 +3614,57 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               })}
             </div>
 
-            {/* Actions sur déclenchement de l'alarme (Automatisations & Scripts HA) */}
+            {/* Actions automatiques (Évènement + Zones + Modes -> Automatisation/Script HA) */}
             {(() => {
+              const ALL_EVENTS: TriggerActionEvent[] = [
+                'armed',
+                'disarmed',
+                'triggered',
+                'trigger_cleared',
+                'arm_failed',
+                'exit_delay',
+                'entry_delay',
+              ];
               const currentActions: TriggerAction[] = Array.isArray(system.logics?.triggerActions)
                 ? system.logics.triggerActions
                 : [];
-              const configuredIds = new Set(currentActions.map((a) => a.entityId));
-              const selectableOptions = availableTriggerActionEntities
-                .filter((opt) => !configuredIds.has(opt.entityId))
-                .map((opt) => ({
-                  value: opt.entityId,
-                  label: `[${
-                    opt.type === 'automation'
-                      ? t('settings.logicsSection.triggerActionsTypeAutomation')
-                      : t('settings.logicsSection.triggerActionsTypeScript')
-                  }] ${opt.name} (${opt.entityId})`,
-                }));
+              const selectableOptions = availableTriggerActionEntities.map((opt) => ({
+                value: opt.entityId,
+                label: `[${
+                  opt.type === 'automation'
+                    ? t('settings.logicsSection.triggerActionsTypeAutomation')
+                    : t('settings.logicsSection.triggerActionsTypeScript')
+                }] ${opt.name} (${opt.entityId})`,
+              }));
 
               const saveActions = (nextActions: TriggerAction[]) => {
                 void onUpdateLogics({ triggerActions: nextActions });
+              };
+
+              const toggleDraftZone = (zid: string) => {
+                setSelectedTriggerActionZoneIds((prev) =>
+                  prev.includes(zid) ? prev.filter((z) => z !== zid) : [...prev, zid]
+                );
+              };
+
+              const toggleDraftMode = (m: ArmMode) => {
+                setSelectedTriggerActionModes((prev) =>
+                  prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]
+                );
               };
 
               const handleAddAction = () => {
                 const picked = availableTriggerActionEntities.find(
                   (opt) => opt.entityId === selectedTriggerActionId
                 );
-                if (!picked || configuredIds.has(picked.entityId)) return;
+                if (!picked) return;
                 saveActions([
                   ...currentActions,
                   {
-                    id: `act_${Date.now()}`,
+                    id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                    event: selectedTriggerActionEvent,
+                    zoneIds: [...selectedTriggerActionZoneIds].sort(),
+                    modes: [...selectedTriggerActionModes].sort() as ArmMode[],
                     entityId: picked.entityId,
                     name: picked.name,
                     type: picked.type,
@@ -3495,14 +3674,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 setSelectedTriggerActionId('');
               };
 
-              const handleTestAction = async (entityId: string) => {
+              const handleTestAction = async (ruleId: string, entityId: string) => {
                 if (!onTestTriggerAction) return;
-                setTestingTriggerActionId(entityId);
+                setTestingTriggerActionId(ruleId);
                 setTriggerActionFeedback(null);
                 try {
                   const res = await onTestTriggerAction(entityId);
                   setTriggerActionFeedback({
-                    entityId,
+                    id: ruleId,
                     ok: res.ok,
                     text: res.ok
                       ? res.message || 'OK'
@@ -3513,6 +3692,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 }
               };
 
+              const zoneDisplayName = (zid: string) => {
+                if (zid === 'global') return t('settings.logicsSection.triggerActionsGlobalZone');
+                return alarmZones.find((z) => z.id === zid)?.name || zid;
+              };
+
               return (
                 <div className="pt-5 border-t border-slate-200 space-y-4">
                   <SettingsCardHeader
@@ -3521,32 +3705,147 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     icon={<Zap className="w-4 h-4" />}
                   />
 
-                  <div className="flex flex-col sm:flex-row gap-2.5">
-                    <div className="flex-1 min-w-0">
-                      <SearchableSelect
-                        value={selectedTriggerActionId}
-                        onChange={setSelectedTriggerActionId}
-                        placeholder={
-                          selectableOptions.length === 0
-                            ? t('settings.logicsSection.triggerActionsNoOptions')
-                            : t('settings.logicsSection.triggerActionsPlaceholder')
-                        }
-                        searchPlaceholder={t('common.searchPlaceholder')}
-                        emptyText={t('common.noResults')}
-                        options={selectableOptions}
-                        disabled={selectableOptions.length === 0}
-                        className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
-                      />
+                  {/* Rule Builder */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                          {t('settings.logicsSection.triggerActionsEventLabel')}
+                        </label>
+                        <SearchableSelect
+                          value={selectedTriggerActionEvent}
+                          onChange={(val) =>
+                            setSelectedTriggerActionEvent(val as TriggerActionEvent)
+                          }
+                          searchPlaceholder={t('common.searchPlaceholder')}
+                          emptyText={t('common.noResults')}
+                          options={ALL_EVENTS.map((ev) => ({
+                            value: ev,
+                            label: t(`settings.logicsSection.triggerActionsEvents.${ev}`),
+                          }))}
+                          className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                          {t('settings.logicsSection.triggerActionsPlaceholder')}
+                        </label>
+                        <SearchableSelect
+                          value={selectedTriggerActionId}
+                          onChange={setSelectedTriggerActionId}
+                          placeholder={
+                            selectableOptions.length === 0
+                              ? t('settings.logicsSection.triggerActionsNoOptions')
+                              : t('settings.logicsSection.triggerActionsPlaceholder')
+                          }
+                          searchPlaceholder={t('common.searchPlaceholder')}
+                          emptyText={t('common.noResults')}
+                          options={selectableOptions}
+                          disabled={selectableOptions.length === 0}
+                          className="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+                        />
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={!selectedTriggerActionId}
-                      onClick={handleAddAction}
-                      className="min-h-[38px] px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>{t('settings.logicsSection.triggerActionsAddBtn')}</span>
-                    </button>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {/* Zones selection */}
+                      <div>
+                        <span className="block text-[11px] font-medium text-slate-700 mb-1.5">
+                          {t('settings.logicsSection.triggerActionsZonesLabel')}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTriggerActionZoneIds([])}
+                            className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
+                              selectedTriggerActionZoneIds.length === 0
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                            }`}
+                          >
+                            {t('settings.logicsSection.triggerActionsAllZones')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleDraftZone('global')}
+                            className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
+                              selectedTriggerActionZoneIds.includes('global')
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                            }`}
+                          >
+                            {t('settings.logicsSection.triggerActionsGlobalZone')}
+                          </button>
+                          {alarmZones.map((z) => {
+                            const active = selectedTriggerActionZoneIds.includes(z.id);
+                            return (
+                              <button
+                                key={z.id}
+                                type="button"
+                                onClick={() => toggleDraftZone(z.id)}
+                                className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
+                                  active
+                                    ? 'bg-slate-900 text-white border-slate-900'
+                                    : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                                }`}
+                              >
+                                {z.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Modes selection */}
+                      <div>
+                        <span className="block text-[11px] font-medium text-slate-700 mb-1.5">
+                          {t('settings.logicsSection.triggerActionsModesLabel')}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTriggerActionModes([])}
+                            className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
+                              selectedTriggerActionModes.length === 0
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                            }`}
+                          >
+                            {t('settings.logicsSection.triggerActionsAllModes')}
+                          </button>
+                          {(['armed_away', 'armed_home', 'armed_night'] as ArmMode[]).map((m) => {
+                            const active = selectedTriggerActionModes.includes(m);
+                            return (
+                              <button
+                                key={m}
+                                type="button"
+                                onClick={() => toggleDraftMode(m)}
+                                className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
+                                  active
+                                    ? 'bg-slate-900 text-white border-slate-900'
+                                    : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                                }`}
+                              >
+                                {t(`modes.${m}.label`)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={!selectedTriggerActionId}
+                        onClick={handleAddAction}
+                        className="min-h-[36px] px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{t('settings.logicsSection.triggerActionsAddBtn')}</span>
+                      </button>
+                    </div>
                   </div>
 
                   {currentActions.length === 0 ? (
@@ -3557,13 +3856,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <div className="space-y-2">
                       {currentActions.map((act) => {
                         const isAuto = act.type === 'automation';
+                        const ruleId = act.id || act.entityId;
                         const fb =
-                          triggerActionFeedback?.entityId === act.entityId
+                          triggerActionFeedback?.id === ruleId
                             ? triggerActionFeedback
                             : null;
+                        const actEvent = act.event || 'triggered';
+                        const actZones = Array.isArray(act.zoneIds) ? act.zoneIds : [];
+                        const actModes = Array.isArray(act.modes) ? act.modes : [];
                         return (
                           <div
-                            key={act.id || act.entityId}
+                            key={ruleId}
                             className={`rounded-xl border px-3.5 py-2.5 transition-colors ${
                               act.enabled
                                 ? 'bg-white border-slate-200'
@@ -3602,8 +3905,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                         : t('settings.logicsSection.triggerActionsTypeScript')}
                                     </span>
                                   </div>
-                                  <div className="text-[11px] font-mono text-slate-500 truncate">
-                                    {act.entityId}
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                                    <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-medium">
+                                      {t(`settings.logicsSection.triggerActionsEvents.${actEvent}`)}
+                                    </span>
+                                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                      {actZones.length === 0
+                                        ? t('settings.logicsSection.triggerActionsAllZones')
+                                        : actZones.map(zoneDisplayName).join(', ')}
+                                    </span>
+                                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                      {actModes.length === 0
+                                        ? t('settings.logicsSection.triggerActionsAllModes')
+                                        : actModes.map((m) => t(`modes.${m}.label`)).join(', ')}
+                                    </span>
+                                    <span className="font-mono text-slate-400 truncate">
+                                      {act.entityId}
+                                    </span>
                                   </div>
                                 </div>
                               </div>
@@ -3612,8 +3930,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                 {onTestTriggerAction && (
                                   <button
                                     type="button"
-                                    disabled={testingTriggerActionId === act.entityId}
-                                    onClick={() => void handleTestAction(act.entityId)}
+                                    disabled={testingTriggerActionId === ruleId}
+                                    onClick={() => void handleTestAction(ruleId, act.entityId)}
                                     className="min-h-[30px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
                                   >
                                     <Play className="w-3 h-3" />
@@ -3627,7 +3945,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                   onClick={() =>
                                     saveActions(
                                       currentActions.map((it) =>
-                                        it.entityId === act.entityId
+                                        (it.id || it.entityId) === ruleId
                                           ? { ...it, enabled: !it.enabled }
                                           : it
                                       )
@@ -3651,7 +3969,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                   })}
                                   onClick={() =>
                                     saveActions(
-                                      currentActions.filter((it) => it.entityId !== act.entityId)
+                                      currentActions.filter(
+                                        (it) => (it.id || it.entityId) !== ruleId
+                                      )
                                     )
                                   }
                                   className="min-h-[30px] min-w-[30px] rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center transition-colors cursor-pointer"

@@ -54,7 +54,7 @@ class SentinelleAlarmControlPanel(AlarmControlPanelEntity):
             name=coordinator.name,
             manufacturer="Sentinelle",
             model="Centrale Domotique Multi-Modes",
-            sw_version="1.4.15",
+            sw_version="1.4.16",
         )
 
     async def async_added_to_hass(self) -> None:
@@ -94,6 +94,9 @@ class SentinelleAlarmControlPanel(AlarmControlPanelEntity):
             "target_mode": self.coordinator.target_mode,
             "countdown_remaining": self.coordinator.countdown_remaining,
             "trigger_reason": self.coordinator.trigger_reason,
+            "trigger_zone_id": self.coordinator.trigger_zone_id,
+            "trigger_zone_name": self.coordinator.trigger_zone_name,
+            "zone_states": self.coordinator.zone_states,
             "bypassed_sensors": sorted(self.coordinator.bypassed_sensors),
             "mode_configs": self.coordinator.mode_configs,
             "logics": self.coordinator.logics,

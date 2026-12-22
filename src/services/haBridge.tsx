@@ -444,6 +444,7 @@ export function mapHaPayloadToAlarmState(
             armed_night: rules.armed_night || 'off',
           },
       always24h,
+      zoneId: s.zone_id ? String(s.zone_id) : s.zoneId ? String(s.zoneId) : undefined,
       battery:
         s.battery === null || s.battery === undefined || Number.isNaN(Number(s.battery))
           ? null
@@ -717,6 +718,35 @@ export function mapHaPayloadToAlarmState(
     entryDelaySec: armModeConfigs.armed_away.entryDelaySec,
     armModeConfigs,
     triggerReason: raw.trigger_reason ? String(raw.trigger_reason) : null,
+    triggerZoneId: raw.trigger_zone_id ? String(raw.trigger_zone_id) : null,
+    triggerZoneName: raw.trigger_zone_name ? String(raw.trigger_zone_name) : null,
+    zoneStates: (() => {
+      const out: Record<string, {
+        id: string;
+        name: string;
+        alarmState: AlarmState;
+        targetMode: ArmMode | null;
+        countdownRemaining: number;
+        triggerReason: string | null;
+        lastUpdatedAt: string;
+      }> = {};
+      const zsRaw = (raw.zone_states && typeof raw.zone_states === 'object'
+        ? (raw.zone_states as Record<string, Record<string, unknown>>)
+        : {});
+      for (const [zid, z] of Object.entries(zsRaw)) {
+        if (!z || typeof z !== 'object') continue;
+        out[zid] = {
+          id: String(z.id || zid),
+          name: String(z.name || zid),
+          alarmState: ((z.alarm_state || z.alarmState) as AlarmState) || 'disarmed',
+          targetMode: ((z.target_mode ?? z.targetMode) as ArmMode | null) || null,
+          countdownRemaining: Number(z.countdown_remaining ?? z.countdownRemaining ?? 0),
+          triggerReason: z.trigger_reason ? String(z.trigger_reason) : z.triggerReason ? String(z.triggerReason) : null,
+          lastUpdatedAt: String(z.last_updated_at || z.lastUpdatedAt || new Date().toISOString()),
+        };
+      }
+      return out;
+    })(),
     lastUpdatedAt: String(raw.last_updated_at || new Date().toISOString()),
     lastAuthBy: raw.last_auth_by ? String(raw.last_auth_by) : null,
     isAdmin:
@@ -848,6 +878,15 @@ export function mapHaPayloadToAlarmState(
     zonesAndPersons: {
       homeZoneId,
       selectedZones: Array.isArray(raw.zones) ? raw.zones.map(String) : [homeZoneId],
+      alarmZones: Array.isArray(raw.alarm_zones)
+        ? (raw.alarm_zones as Array<Record<string, unknown>>)
+            .map((z) => ({ id: String(z.id || '').trim(), name: String(z.name || '').trim() }))
+            .filter((z) => z.id && z.name)
+        : [
+            { id: 'zone_maison', name: 'Maison' },
+            { id: 'zone_garage', name: 'Garage' },
+            { id: 'zone_jardin', name: 'Jardin' },
+          ],
       selectedPersons: Array.isArray(raw.persons) ? raw.persons.map(String) : [],
     },
     logics: {
@@ -903,8 +942,27 @@ export function mapHaPayloadToAlarmState(
             .map((a, idx) => {
               const eid = String(a.entity_id || a.entityId || '').trim();
               if (!eid.startsWith('automation.') && !eid.startsWith('script.')) return null;
+              const rawEvent = String(a.event || 'triggered').trim();
+              const validEvents = ['armed', 'disarmed', 'triggered', 'trigger_cleared', 'arm_failed', 'exit_delay', 'entry_delay'];
+              const event = (validEvents.includes(rawEvent) ? rawEvent : 'triggered') as
+                | 'armed'
+                | 'disarmed'
+                | 'triggered'
+                | 'trigger_cleared'
+                | 'arm_failed'
+                | 'exit_delay'
+                | 'entry_delay';
+              const rawZones = a.zone_ids ?? a.zoneIds;
+              const zoneIds = Array.isArray(rawZones) ? rawZones.map(String).filter(Boolean) : [];
+              const rawModes = a.modes;
+              const modes = Array.isArray(rawModes)
+                ? rawModes.map(String).filter((m) => m === 'armed_home' || m === 'armed_away' || m === 'armed_night') as ArmMode[]
+                : [];
               return {
                 id: String(a.id || `act_${idx}`),
+                event,
+                zoneIds,
+                modes,
                 entityId: eid,
                 name: String(a.name || eid),
                 type: (eid.startsWith('automation.') ? 'automation' : 'script') as 'automation' | 'script',
@@ -986,6 +1044,18 @@ export async function dispatchHaApiCall(
     const m = url.match(/^\/api\/sensors\/(.+)\/mode-rules$/);
     action = 'update_sensor_mode_rules';
     payload = { id: decodeURIComponent(m![1]), ...obj };
+  } else if (url.match(/^\/api\/sensors\/(.+)\/zone$/)) {
+    const m = url.match(/^\/api\/sensors\/(.+)\/zone$/);
+    action = 'update_sensor_zone';
+    payload = { id: decodeURIComponent(m![1]), ...obj };
+  } else if (url.match(/^\/api\/zones\/([^/]+)\/arm$/)) {
+    const m = url.match(/^\/api\/zones\/([^/]+)\/arm$/);
+    action = 'arm_zone';
+    payload = { zoneId: decodeURIComponent(m![1]), ...obj };
+  } else if (url.match(/^\/api\/zones\/([^/]+)\/disarm$/)) {
+    const m = url.match(/^\/api\/zones\/([^/]+)\/disarm$/);
+    action = 'disarm_zone';
+    payload = { zoneId: decodeURIComponent(m![1]), ...obj };
   } else if (url.match(/^\/api\/sensors\/(.+)\/toggle-online$/)) {
     const raw = await hass.callWS<Record<string, unknown>>({ type: 'sentinelle/get_state' });
     return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };

@@ -11,6 +11,7 @@ import {
   Flame,
   Footprints,
   Lock,
+  MapPin,
   Maximize2,
   Moon,
   ShieldAlert,
@@ -45,6 +46,8 @@ interface DashboardViewProps {
   onSilenceSirens: () => Promise<void>;
   onPanic: () => Promise<void>;
   onTriggerSensor: (id: string, active: boolean) => Promise<void>;
+  onArmZone?: (zoneId: string, mode: ArmMode) => Promise<void>;
+  onDisarmZone?: (zoneId: string) => Promise<void>;
   onNavigateTab: (
     tab: 'dashboard' | 'equipments' | 'journal' | 'settings' | 'ha',
     section?: SettingsSection,
@@ -65,11 +68,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSilenceSirens,
   onPanic,
   onTriggerSensor,
+  onArmZone,
+  onDisarmZone,
   onNavigateTab,
   busy,
   keypadError,
 }) => {
   const { t, formatTime } = useI18n();
+  const [zoneTargetModes, setZoneTargetModes] = useState<Record<string, ArmMode>>({});
 
   const stateVisuals = (
     state: AlarmState
@@ -583,6 +589,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     ? t('dashboard.reasonPrefix', { reason: system.triggerReason })
                     : vis.subtitle}
                 </p>
+                {system.alarmState === 'triggered' && system.triggerZoneName && (
+                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white/20 border border-white/30 px-2.5 py-1 text-xs font-semibold text-white">
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {t('settings.logicsSection.originZoneBadge', {
+                        zone: system.triggerZoneName,
+                      })}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -660,6 +676,160 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Multi-Zone Alarm Strip */}
+        {(() => {
+          const alarmZones = system.zonesAndPersons?.alarmZones || [];
+          if (alarmZones.length === 0) return null;
+          const zoneStateLabel = (st: AlarmState) => {
+            if (st === 'armed_away') return t('modes.armed_away.label');
+            if (st === 'armed_home') return t('modes.armed_home.label');
+            if (st === 'armed_night') return t('modes.armed_night.label');
+            if (st === 'triggered') return t('states.triggered');
+            if (st === 'pending') return t('states.pending');
+            if (st === 'arming') return t('states.arming');
+            return t('states.disarmed');
+          };
+          const zoneTone = (st: AlarmState, isOrigin: boolean) => {
+            if (st === 'triggered') {
+              return isOrigin
+                ? 'bg-red-50 border-red-400 ring-1 ring-red-400/60'
+                : 'bg-red-50 border-red-300';
+            }
+            if (st === 'pending' || st === 'arming') return 'bg-amber-50/70 border-amber-300';
+            if (st === 'armed_away' || st === 'armed_home' || st === 'armed_night') {
+              return 'bg-slate-900 text-white border-slate-800';
+            }
+            return 'bg-white border-slate-200';
+          };
+          return (
+            <div className="w-full order-3 lg:order-none space-y-2">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                  <span>{t('settings.logicsSection.zonesPanelTitle')}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('settings', 'zones_persons')}
+                  className="text-[11px] font-medium text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+                >
+                  {t('dashboard.cameras.manage')}
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                {alarmZones.map((zone) => {
+                  const zs = system.zoneStates?.[zone.id];
+                  const zState: AlarmState = zs?.alarmState || 'disarmed';
+                  const isDark =
+                    zState === 'armed_away' || zState === 'armed_home' || zState === 'armed_night';
+                  const isOrigin =
+                    system.alarmState === 'triggered' && system.triggerZoneId === zone.id;
+                  const sensorCount = system.sensors.filter((s) => s.zoneId === zone.id).length;
+                  const selectedMode: ArmMode = zoneTargetModes[zone.id] || 'armed_away';
+                  return (
+                    <div
+                      key={zone.id}
+                      className={`rounded-xl border p-3 transition-colors flex flex-col gap-2 min-w-0 ${zoneTone(
+                        zState,
+                        isOrigin
+                      )}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div
+                            className={`text-xs font-semibold truncate ${
+                              isDark ? 'text-white' : 'text-slate-900'
+                            }`}
+                          >
+                            {zone.name}
+                          </div>
+                          <div
+                            className={`text-[11px] mt-0.5 tabular-nums ${
+                              isDark
+                                ? 'text-slate-300'
+                                : zState === 'triggered'
+                                ? 'text-red-700 font-medium'
+                                : 'text-slate-500'
+                            }`}
+                          >
+                            {zoneStateLabel(zState)}
+                            {(zState === 'arming' || zState === 'pending') &&
+                              zs?.countdownRemaining
+                              ? ` · ${zs.countdownRemaining}s`
+                              : ''}
+                            {' · '}
+                            {t('settings.logicsSection.zoneSensorsCount', {
+                              count: sensorCount,
+                            })}
+                          </div>
+                        </div>
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full shrink-0 mt-1 ${
+                            zState === 'triggered'
+                              ? 'bg-red-500 animate-pulse'
+                              : zState === 'pending' || zState === 'arming'
+                              ? 'bg-amber-500'
+                              : isDark
+                              ? 'bg-emerald-400'
+                              : 'bg-slate-300'
+                          }`}
+                        />
+                      </div>
+
+                      {(onArmZone || onDisarmZone) && (
+                        <div className="flex items-center gap-1.5 pt-0.5">
+                          {zState === 'disarmed' ? (
+                            <>
+                              <select
+                                aria-label={`${zone.name} — mode`}
+                                value={selectedMode}
+                                onChange={(e) =>
+                                  setZoneTargetModes((prev) => ({
+                                    ...prev,
+                                    [zone.id]: e.target.value as ArmMode,
+                                  }))
+                                }
+                                className="flex-1 min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-800"
+                              >
+                                <option value="armed_away">{t('modes.armed_away.label')}</option>
+                                <option value="armed_home">{t('modes.armed_home.label')}</option>
+                                <option value="armed_night">{t('modes.armed_night.label')}</option>
+                              </select>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void onArmZone?.(zone.id, selectedMode)}
+                                className="px-2.5 py-1 rounded-md bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-medium cursor-pointer disabled:opacity-50 shrink-0 transition-colors"
+                              >
+                                {t('settings.logicsSection.armZoneBtn')}
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void onDisarmZone?.(zone.id)}
+                              className={`w-full px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer disabled:opacity-50 transition-colors ${
+                                zState === 'triggered'
+                                  ? 'bg-red-600 text-white hover:bg-red-700'
+                                  : isDark
+                                  ? 'bg-white/15 text-white hover:bg-white/25'
+                                  : 'bg-slate-900 text-white hover:bg-slate-800'
+                              }`}
+                            >
+                              {t('settings.logicsSection.disarmZoneBtn')}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 5-Column Summary Strip */}
         <div className="w-full order-3 lg:order-none grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">

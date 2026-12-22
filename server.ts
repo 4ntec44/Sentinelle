@@ -15,6 +15,7 @@ import type {
   AlarmSensor,
   AlarmState,
   AlarmSystemState,
+  AlarmZone,
   ArmMode,
   ArmModeConfig,
   CameraDevice,
@@ -38,9 +39,12 @@ import type {
   SirenPolicy,
   StorageConfig,
   TechnicalSubtype,
+  TriggerAction,
+  TriggerActionEvent,
   TtsRule,
   TtsSpeaker,
   TtsTriggerEvent,
+  ZoneAlarmState,
   ZonesAndPersonsConfig,
 } from './src/types/alarm.ts';
 
@@ -259,10 +263,60 @@ function createDefaultDuressConfig(): DuressConfig {
   };
 }
 
+const DEFAULT_ALARM_ZONES: AlarmZone[] = [
+  { id: 'zone_maison', name: 'Maison' },
+  { id: 'zone_garage', name: 'Garage' },
+  { id: 'zone_jardin', name: 'Jardin' },
+];
+
+const VALID_TRIGGER_EVENTS: TriggerActionEvent[] = [
+  'armed',
+  'disarmed',
+  'triggered',
+  'trigger_cleared',
+  'arm_failed',
+  'exit_delay',
+  'entry_delay',
+];
+
+function normalizeAlarmZones(raw: unknown): AlarmZone[] {
+  if (!Array.isArray(raw)) return DEFAULT_ALARM_ZONES.map((z) => ({ ...z }));
+  const seen = new Set<string>();
+  const out: AlarmZone[] = [];
+  for (let idx = 0; idx < raw.length && out.length < 40; idx += 1) {
+    const item = raw[idx];
+    let id = '';
+    let name = '';
+    if (typeof item === 'string') {
+      const s = item.trim();
+      if (!s || s.startsWith('zone.')) continue;
+      name = s;
+      const slug = s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || `z${idx}`;
+      id = `zone_${slug}`;
+    } else if (item && typeof item === 'object') {
+      const obj = item as Record<string, unknown>;
+      name = String(obj.name || '').trim();
+      const rawId = String(obj.id || '').trim();
+      if (!name) continue;
+      if (rawId && !rawId.startsWith('zone.')) {
+        id = rawId;
+      } else {
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || `z${idx}`;
+        id = `zone_${slug}`;
+      }
+    }
+    if (!id || !name || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, name });
+  }
+  return out.length > 0 ? out : DEFAULT_ALARM_ZONES.map((z) => ({ ...z }));
+}
+
 function createDefaultZonesAndPersons(): ZonesAndPersonsConfig {
   return {
     homeZoneId: 'zone.home',
-    selectedZones: ['zone.home'],
+    selectedZones: [],
+    alarmZones: DEFAULT_ALARM_ZONES.map((z) => ({ ...z })),
     selectedPersons: ['person.xavier', 'person.camille'],
   };
 }
@@ -583,33 +637,38 @@ const SIMULATED_HA_AUTOMATIONS_CATALOG: HaAvailableEntity[] = [
   },
 ];
 
-function normalizeTriggerActions(raw: unknown): Array<{
-  id: string;
-  entityId: string;
-  name: string;
-  type: 'automation' | 'script';
-  enabled: boolean;
-}> {
+function normalizeTriggerActions(raw: unknown): TriggerAction[] {
   if (!Array.isArray(raw)) return [];
+  const validModes: ArmMode[] = ['armed_home', 'armed_away', 'armed_night'];
   const seen = new Set<string>();
-  const out: Array<{
-    id: string;
-    entityId: string;
-    name: string;
-    type: 'automation' | 'script';
-    enabled: boolean;
-  }> = [];
-  for (let idx = 0; idx < raw.length && out.length < 50; idx += 1) {
+  const out: TriggerAction[] = [];
+  for (let idx = 0; idx < raw.length && out.length < 100; idx += 1) {
     const item = raw[idx];
     if (!item || typeof item !== 'object') continue;
     const obj = item as Record<string, unknown>;
     const eid = String(obj.entityId || obj.entity_id || '').trim().toLowerCase();
     if (!eid.startsWith('automation.') && !eid.startsWith('script.')) continue;
     if (/[\s;"'\r\n\0]/.test(eid)) continue;
-    if (seen.has(eid)) continue;
-    seen.add(eid);
+    const rawEvt = String(obj.event || 'triggered').trim() as TriggerActionEvent;
+    const event: TriggerActionEvent = VALID_TRIGGER_EVENTS.includes(rawEvt) ? rawEvt : 'triggered';
+    const rawZones = obj.zoneIds ?? obj.zone_ids;
+    const zoneIds = Array.isArray(rawZones)
+      ? Array.from(new Set(rawZones.map((z) => String(z).trim()).filter(Boolean))).sort()
+      : [];
+    const rawModes = obj.modes;
+    const modes = Array.isArray(rawModes)
+      ? (Array.from(
+          new Set(rawModes.map((m) => String(m).trim()).filter((m) => validModes.includes(m as ArmMode)))
+        ).sort() as ArmMode[])
+      : [];
+    const dedupKey = `${event}|${eid}|${zoneIds.join(',')}|${modes.join(',')}`;
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
     out.push({
       id: typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : `act_${idx}_${Date.now()}`,
+      event,
+      zoneIds,
+      modes,
       entityId: eid,
       name: String(obj.name || eid).trim(),
       type: eid.startsWith('automation.') ? 'automation' : 'script',
@@ -1324,8 +1383,32 @@ function loadState(): AlarmSystemState {
 }
 
 function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
+  const alarmZones = normalizeAlarmZones(src.zonesAndPersons?.alarmZones);
+  const zoneStates: Record<string, ZoneAlarmState> = { ...(src.zoneStates || {}) };
+  for (const z of alarmZones) {
+    if (!zoneStates[z.id]) {
+      zoneStates[z.id] = {
+        id: z.id,
+        name: z.name,
+        alarmState: 'disarmed',
+        targetMode: null,
+        countdownRemaining: 0,
+        triggerReason: null,
+        lastUpdatedAt: src.lastUpdatedAt || nowIso(),
+      };
+    } else {
+      zoneStates[z.id] = { ...zoneStates[z.id], id: z.id, name: z.name };
+    }
+  }
   return {
     ...src,
+    triggerZoneId: src.triggerZoneId || null,
+    triggerZoneName: src.triggerZoneName || null,
+    zoneStates,
+    zonesAndPersons: {
+      ...src.zonesAndPersons,
+      alarmZones,
+    },
     pinUsers: src.pinUsers.map(({ codeEnc, ...u }) => ({
       ...u,
       code: '******',
@@ -1407,11 +1490,131 @@ function setHaToken(token: string): void {
 
 let state: AlarmSystemState = loadState();
 let countdownTimer: NodeJS.Timeout | null = null;
+const zoneTimers = new Map<string, NodeJS.Timeout>();
 let pendingIntrusionConfirmations: Array<{ sensorId: string; timestamp: number }> = [];
+const zonePendingConfirmations = new Map<string, Array<{ sensorId: string; timestamp: number }>>();
 const lastPersonAwayState = new Map<string, boolean>();
 const GEO_REARM_HOME_DELAY_MS = 5 * 60 * 1000;
 let geoDisarmedByAuto = false;
 let geoRearmTimer: NodeJS.Timeout | null = null;
+
+function ensureZoneStates(): Record<string, ZoneAlarmState> {
+  const zones = normalizeAlarmZones(state.zonesAndPersons?.alarmZones);
+  state.zonesAndPersons.alarmZones = zones;
+  if (!state.zoneStates || typeof state.zoneStates !== 'object') {
+    state.zoneStates = {};
+  }
+  const validIds = new Set(zones.map((z) => z.id));
+  for (const z of zones) {
+    if (!state.zoneStates[z.id]) {
+      state.zoneStates[z.id] = {
+        id: z.id,
+        name: z.name,
+        alarmState: 'disarmed',
+        targetMode: null,
+        countdownRemaining: 0,
+        triggerReason: null,
+        lastUpdatedAt: nowIso(),
+      };
+    } else {
+      state.zoneStates[z.id].id = z.id;
+      state.zoneStates[z.id].name = z.name;
+    }
+  }
+  for (const staleId of Object.keys(state.zoneStates)) {
+    if (!validIds.has(staleId)) {
+      delete state.zoneStates[staleId];
+      const t = zoneTimers.get(staleId);
+      if (t) clearInterval(t);
+      zoneTimers.delete(staleId);
+      zonePendingConfirmations.delete(staleId);
+    }
+  }
+  for (const s of state.sensors) {
+    if (s.zoneId && !validIds.has(s.zoneId)) {
+      s.zoneId = undefined;
+    }
+  }
+  return state.zoneStates;
+}
+
+function getZoneName(zoneId?: string | null): string {
+  if (!zoneId) return '';
+  const zones = ensureZoneStates();
+  return zones[zoneId]?.name || zoneId;
+}
+
+function clearZoneTimer(zoneId: string): void {
+  const t = zoneTimers.get(zoneId);
+  if (t) {
+    clearInterval(t);
+    zoneTimers.delete(zoneId);
+  }
+  if (state.zoneStates?.[zoneId]) {
+    state.zoneStates[zoneId].countdownRemaining = 0;
+  }
+}
+
+function clearAllZoneTimers(): void {
+  for (const zid of Array.from(zoneTimers.keys())) {
+    clearZoneTimer(zid);
+  }
+}
+
+function setAllZonesState(
+  alarmState: AlarmState,
+  targetMode: ArmMode | null,
+  countdownRemaining = 0,
+  triggerReason: string | null = null
+): void {
+  const zones = ensureZoneStates();
+  const ts = nowIso();
+  for (const zid of Object.keys(zones)) {
+    if (alarmState !== 'arming' && alarmState !== 'pending') {
+      clearZoneTimer(zid);
+    }
+    zones[zid].alarmState = alarmState;
+    zones[zid].targetMode = targetMode;
+    zones[zid].countdownRemaining = countdownRemaining;
+    zones[zid].triggerReason = triggerReason;
+    zones[zid].lastUpdatedAt = ts;
+  }
+}
+
+function executeAlarmActions(
+  event: TriggerActionEvent,
+  reason = '',
+  zoneId?: string | null,
+  mode?: ArmMode | null
+): void {
+  const actions = normalizeTriggerActions(state.logics?.triggerActions || []);
+  const matching = actions.filter((a) => {
+    if (!a.enabled) return false;
+    if (a.event !== event) return false;
+    if (a.zoneIds && a.zoneIds.length > 0) {
+      const effZone = zoneId || 'global';
+      if (!a.zoneIds.includes(effZone) && !(effZone !== 'global' && a.zoneIds.includes('global'))) {
+        return false;
+      }
+    }
+    if (a.modes && a.modes.length > 0 && (!mode || !a.modes.includes(mode))) {
+      return false;
+    }
+    return true;
+  });
+  if (matching.length === 0) return;
+  const zLbl = zoneId && zoneId !== 'global' ? ` · zone ${getZoneName(zoneId)}` : '';
+  appendEvent(
+    'info',
+    'state_change',
+    `Actions exécutées (${event})`,
+    `${matching.map((a) => a.name).join(', ')}${zLbl}${reason ? ` · ${reason}` : ''}.`,
+    'Logiques',
+    false
+  );
+}
+
+ensureZoneStates();
 
 function clearGeoRearmTimer(): void {
   if (geoRearmTimer) {
@@ -2134,9 +2337,24 @@ function triggerAlarmNow(
 ): void {
   clearCountdown();
   const prevState = state.alarmState;
+  const zId = sensor?.zoneId && sensor.zoneId !== 'global' ? sensor.zoneId : null;
+  const zName = zId ? getZoneName(zId) : null;
+  if (zId) {
+    const zones = ensureZoneStates();
+    if (zones[zId]) {
+      clearZoneTimer(zId);
+      zones[zId].alarmState = 'triggered';
+      zones[zId].countdownRemaining = 0;
+      zones[zId].triggerReason = reason;
+      zones[zId].lastUpdatedAt = nowIso();
+    }
+  }
+  const fullReason = zName && !reason.startsWith('[') ? `[${zName}] ${reason}` : reason;
   state.alarmState = 'triggered';
   state.countdownRemaining = 0;
-  state.triggerReason = reason;
+  state.triggerReason = fullReason;
+  state.triggerZoneId = zId;
+  state.triggerZoneName = zName;
 
   // Enable recording strictly on cameras configured for the active mode (or 24h alerts)
   const activeMode: ArmMode =
@@ -2205,17 +2423,7 @@ function triggerAlarmNow(
     delay: 0,
   });
 
-  const enabledTriggerActions = (state.logics?.triggerActions || []).filter((a) => a.enabled);
-  if (enabledTriggerActions.length > 0) {
-    appendEvent(
-      'info',
-      'state_change',
-      'Actions sur déclenchement exécutées',
-      `${enabledTriggerActions.map((a) => a.name).join(', ')} (motif : ${reason}).`,
-      'Logiques',
-      false
-    );
-  }
+  executeAlarmActions('triggered', fullReason, zId || 'global', activeMode);
 
   if (state.haConfig.connected && state.haConfig.hasToken) {
     void callHomeAssistantService('alarm_control_panel', 'alarm_trigger', {
@@ -2229,9 +2437,11 @@ function triggerAlarmNow(
 function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean }): void {
   const skipTts = Boolean(options?.skipTts);
   clearCountdown();
+  clearAllZoneTimers();
   clearGeoRearmTimer();
   geoDisarmedByAuto = false;
   pendingIntrusionConfirmations = [];
+  zonePendingConfirmations.clear();
   silenceSirens();
   const wasArmed =
     state.alarmState === 'armed_home' ||
@@ -2243,6 +2453,8 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
   state.targetMode = mode;
   state.lastAuthBy = actor;
   state.triggerReason = null;
+  state.triggerZoneId = null;
+  state.triggerZoneName = null;
 
   const offlineSensors = state.sensors.filter(
     (s) => s.online === false && !s.bypassed && (s.always24h || s.modeRules[mode] !== 'off')
@@ -2325,6 +2537,8 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
       true,
       'user'
     );
+    setAllZonesState(mode, mode, 0, null);
+    executeAlarmActions('armed', `Armement immédiat (${modeLabel(mode)})`, 'global', mode);
     if (!skipTts) {
       void dispatchTts('armed', { mode: modeLabel(mode), actor });
     }
@@ -2334,6 +2548,7 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
 
   state.alarmState = 'arming';
   state.countdownRemaining = exitDelay;
+  setAllZonesState('arming', mode, exitDelay, null);
   appendEvent(
     'info',
     'state_change',
@@ -2343,6 +2558,7 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
     false,
     'user'
   );
+  executeAlarmActions('exit_delay', `Délai de sortie ${exitDelay}s (${modeLabel(mode)})`, 'global', mode);
   if (!skipTts) {
     void dispatchTts('arming', { delay: exitDelay, mode: modeLabel(mode), actor });
   }
@@ -2357,6 +2573,7 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
       clearCountdown();
       const finalMode = state.targetMode || 'armed_away';
       state.alarmState = finalMode;
+      setAllZonesState(finalMode, finalMode, 0, null);
       syncCameraRecordingForState();
       appendEvent(
         'info',
@@ -2366,6 +2583,7 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
         'Centrale HA',
         true
       );
+      executeAlarmActions('armed', `Protection active (${modeLabel(finalMode)})`, 'global', finalMode);
       if (!skipTts) {
         void dispatchTts('armed', { mode: modeLabel(finalMode), actor });
       }
@@ -2389,18 +2607,31 @@ function beginArming(mode: ArmMode, actor: string, options?: { skipTts?: boolean
 }
 
 function disarmSystem(actor: string, options?: { byGeo?: boolean }): void {
+  const wasTriggered = state.alarmState === 'triggered';
+  const prevMode: ArmMode | null =
+    state.targetMode ||
+    (state.alarmState === 'armed_home' ||
+    state.alarmState === 'armed_away' ||
+    state.alarmState === 'armed_night'
+      ? state.alarmState
+      : null);
   clearCountdown();
+  clearAllZoneTimers();
   if (!options?.byGeo) {
     clearGeoRearmTimer();
     geoDisarmedByAuto = false;
   }
   pendingIntrusionConfirmations = [];
+  zonePendingConfirmations.clear();
   state.alarmState = 'disarmed';
   syncCameraRecordingForState();
   state.targetMode = null;
   state.countdownRemaining = 0;
   state.triggerReason = null;
+  state.triggerZoneId = null;
+  state.triggerZoneName = null;
   state.lastAuthBy = actor;
+  setAllZonesState('disarmed', null, 0, null);
 
   // Reset triggered sensors, temporary bypasses & camera motion flags cleanly
   for (const s of state.sensors) {
@@ -2421,6 +2652,10 @@ function disarmSystem(actor: string, options?: { byGeo?: boolean }): void {
     true,
     'user'
   );
+  if (wasTriggered) {
+    executeAlarmActions('trigger_cleared', `Alarme désarmée par ${actor}`, 'global', prevMode);
+  }
+  executeAlarmActions('disarmed', `Désarmement par ${actor}`, 'global', prevMode);
   void dispatchTts('disarmed', { actor });
 
   if (state.haConfig.connected && state.haConfig.hasToken) {
@@ -2628,13 +2863,19 @@ function handleSensorActivation(sensorId: string, active: boolean): AlarmSensor 
     return sensor;
   }
 
+  const zones = ensureZoneStates();
+  const sensorZoneId = sensor.zoneId && zones[sensor.zoneId] ? sensor.zoneId : null;
+  const sensorZoneObj = sensorZoneId ? zones[sensorZoneId] : null;
+  const sensorZoneName = sensorZoneObj?.name || null;
+  const effectiveState: AlarmState = sensorZoneObj ? sensorZoneObj.alarmState : state.alarmState;
+
   // Disarmed state -> optional TTS door chime / info
-  if (state.alarmState === 'disarmed') {
+  if (effectiveState === 'disarmed') {
     appendEvent(
       'info',
       'sensor_trigger',
       `${sensor.name} activé`,
-      `Détection en mode désarmé (${sensor.room}).`,
+      `Détection en mode désarmé (${sensorZoneName || sensor.room}).`,
       sensor.entityId,
       false
     );
@@ -2649,11 +2890,11 @@ function handleSensorActivation(sensorId: string, active: boolean): AlarmSensor 
 
   // Armed states -> check sensor behavior for current mode
   if (
-    state.alarmState === 'armed_home' ||
-    state.alarmState === 'armed_night' ||
-    state.alarmState === 'armed_away'
+    effectiveState === 'armed_home' ||
+    effectiveState === 'armed_night' ||
+    effectiveState === 'armed_away'
   ) {
-    const currentMode: ArmMode = state.alarmState;
+    const currentMode: ArmMode = effectiveState;
     const behavior = sensorBehaviorInMode(sensor, currentMode);
     if (behavior === 'off') {
       appendEvent(
@@ -2675,24 +2916,34 @@ function handleSensorActivation(sensorId: string, active: boolean): AlarmSensor 
     if (state.logics?.intrusionConfirmationEnabled) {
       const windowSec = Math.max(1, Number(state.logics.intrusionConfirmationDelaySec) || 30);
       const nowMs = Date.now();
-      pendingIntrusionConfirmations = pendingIntrusionConfirmations.filter(
-        (entry) => nowMs - entry.timestamp <= windowSec * 1000
-      );
-      if (!pendingIntrusionConfirmations.some((entry) => entry.sensorId === sensor.id)) {
-        pendingIntrusionConfirmations.push({ sensorId: sensor.id, timestamp: nowMs });
+      let bucket = sensorZoneId
+        ? (zonePendingConfirmations.get(sensorZoneId) || [])
+        : pendingIntrusionConfirmations;
+      bucket = bucket.filter((entry) => nowMs - entry.timestamp <= windowSec * 1000);
+      if (!bucket.some((entry) => entry.sensorId === sensor.id)) {
+        bucket.push({ sensorId: sensor.id, timestamp: nowMs });
       }
-      if (pendingIntrusionConfirmations.length < 2) {
+      if (sensorZoneId) {
+        zonePendingConfirmations.set(sensorZoneId, bucket);
+      } else {
+        pendingIntrusionConfirmations = bucket;
+      }
+      if (bucket.length < 2) {
         appendEvent(
           'warning',
           'sensor_trigger',
-          `Pré-alerte confirmation d'intrusion (${pendingIntrusionConfirmations.length}/2) — ${sensor.name}`,
+          `Pré-alerte confirmation d'intrusion (${bucket.length}/2) — ${sensor.name}`,
           `Un 2e capteur doit s'activer en moins de ${windowSec}s pour confirmer l'intrusion.`,
           sensor.entityId,
           false
         );
         return sensor;
       }
-      pendingIntrusionConfirmations = [];
+      if (sensorZoneId) {
+        zonePendingConfirmations.delete(sensorZoneId);
+      } else {
+        pendingIntrusionConfirmations = [];
+      }
       appendEvent(
         'critical',
         'sensor_trigger',
@@ -2704,44 +2955,89 @@ function handleSensorActivation(sensorId: string, active: boolean): AlarmSensor 
     }
 
     if (behavior === 'delayed' && entryDelay > 0) {
-      clearCountdown();
-      state.alarmState = 'pending';
-      state.countdownRemaining = entryDelay;
-      state.triggerReason = `Entrée détectée (${sensor.name} · Mode ${modeLabel(currentMode)})`;
-
-      appendEvent(
-        'warning',
-        'sensor_trigger',
-        `Délai d'entrée déclenché (${sensor.name})`,
-        `Mode ${modeLabel(currentMode)} : saisissez le code PIN ou badgez sous ${entryDelay}s.`,
-        sensor.entityId,
-        true
-      );
-      void dispatchTts('entry_delay', {
-        sensor: sensor.name,
-        room: sensor.room,
-        delay: entryDelay,
-      });
-
-      countdownTimer = setInterval(() => {
-        if (state.alarmState !== 'pending') {
-          clearCountdown();
-          return;
+      if (sensorZoneObj && sensorZoneId) {
+        clearZoneTimer(sensorZoneId);
+        sensorZoneObj.alarmState = 'pending';
+        sensorZoneObj.countdownRemaining = entryDelay;
+        sensorZoneObj.triggerReason = `Entrée détectée (${sensor.name})`;
+        sensorZoneObj.lastUpdatedAt = nowIso();
+        if (state.alarmState !== 'triggered') {
+          state.alarmState = 'pending';
+          state.triggerReason = `[${sensorZoneName}] Entrée détectée (${sensor.name})`;
         }
-        state.countdownRemaining = Math.max(0, state.countdownRemaining - 1);
-        if (state.countdownRemaining === 0) {
-          triggerAlarmNow(
-            `Délai d'entrée expiré (${sensor.name})`,
-            sensor.entityId,
-            'intrusion',
-            sensor,
-            sirenPolicy
-          );
-        } else {
-          saveState(state);
-          broadcastSse('state_update', state);
-        }
-      }, 1000);
+        appendEvent(
+          'warning',
+          'sensor_trigger',
+          `Délai d'entrée déclenché (${sensorZoneName} · ${sensor.name})`,
+          `Mode ${modeLabel(currentMode)} : saisissez le code PIN ou badgez sous ${entryDelay}s.`,
+          sensor.entityId,
+          true
+        );
+        executeAlarmActions('entry_delay', `Délai d'entrée (${sensor.name})`, sensorZoneId, currentMode);
+        void dispatchTts('entry_delay', { sensor: sensor.name, room: sensor.room, delay: entryDelay });
+        const t = setInterval(() => {
+          const cur = ensureZoneStates()[sensorZoneId];
+          if (!cur || cur.alarmState !== 'pending') {
+            clearZoneTimer(sensorZoneId);
+            return;
+          }
+          cur.countdownRemaining = Math.max(0, cur.countdownRemaining - 1);
+          if (cur.countdownRemaining === 0) {
+            clearZoneTimer(sensorZoneId);
+            triggerAlarmNow(
+              `Délai d'entrée expiré (${sensor.name})`,
+              sensor.entityId,
+              'intrusion',
+              sensor,
+              sirenPolicy
+            );
+          } else {
+            saveState(state);
+            broadcastSse('state_update', state);
+          }
+        }, 1000);
+        zoneTimers.set(sensorZoneId, t);
+      } else {
+        clearCountdown();
+        state.alarmState = 'pending';
+        state.countdownRemaining = entryDelay;
+        state.triggerReason = `Entrée détectée (${sensor.name} · Mode ${modeLabel(currentMode)})`;
+
+        appendEvent(
+          'warning',
+          'sensor_trigger',
+          `Délai d'entrée déclenché (${sensor.name})`,
+          `Mode ${modeLabel(currentMode)} : saisissez le code PIN ou badgez sous ${entryDelay}s.`,
+          sensor.entityId,
+          true
+        );
+        executeAlarmActions('entry_delay', `Délai d'entrée (${sensor.name})`, 'global', currentMode);
+        void dispatchTts('entry_delay', {
+          sensor: sensor.name,
+          room: sensor.room,
+          delay: entryDelay,
+        });
+
+        countdownTimer = setInterval(() => {
+          if (state.alarmState !== 'pending') {
+            clearCountdown();
+            return;
+          }
+          state.countdownRemaining = Math.max(0, state.countdownRemaining - 1);
+          if (state.countdownRemaining === 0) {
+            triggerAlarmNow(
+              `Délai d'entrée expiré (${sensor.name})`,
+              sensor.entityId,
+              'intrusion',
+              sensor,
+              sirenPolicy
+            );
+          } else {
+            saveState(state);
+            broadcastSse('state_update', state);
+          }
+        }, 1000);
+      }
     } else {
       triggerAlarmNow(
         `Intrusion (${modeLabel(currentMode)}) — ${sensor.name}`,
@@ -2993,8 +3289,10 @@ async function startServer() {
       (s) => s.triggered && !s.bypassed && !s.always24h && sensorAppliesToState(s, chosenMode)
     );
     if (openBlocking.length > 0 && !allowBypass) {
+      const errMsg = `Capteur(s) ouvert(s) : ${openBlocking.map((s) => s.name).join(', ')}. Fermez ou contournez avant armement.`;
+      executeAlarmActions('arm_failed', errMsg, 'global', chosenMode);
       res.status(409).json({
-        error: `Capteur(s) ouvert(s) : ${openBlocking.map((s) => s.name).join(', ')}. Fermez ou contournez avant armement.`,
+        error: errMsg,
         blockingSensors: openBlocking,
       });
       return;
@@ -3449,6 +3747,7 @@ async function startServer() {
       armedInAway: defaultRules.armed_away !== 'off',
       modeRules: defaultRules,
       always24h: is24h,
+      zoneId: typeof body.zoneId === 'string' && body.zoneId.trim() ? body.zoneId.trim() : undefined,
       battery: 100,
       signalStrength: -55,
       lastChanged: nowIso(),
@@ -3466,6 +3765,151 @@ async function startServer() {
       'user'
     );
     res.status(201).json({ ok: true, sensor: created, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/sensors/:id/zone', (req: Request, res: Response) => {
+    const sensor = state.sensors.find((s) => s.id === req.params.id || s.entityId === req.params.id);
+    if (!sensor) {
+      res.status(404).json({ error: 'Capteur introuvable.' });
+      return;
+    }
+    const { zoneId } = req.body as { zoneId?: string | null };
+    const clean = typeof zoneId === 'string' ? zoneId.trim() : '';
+    const zones = ensureZoneStates();
+    if (clean && !zones[clean]) {
+      res.status(404).json({ error: 'Zone introuvable.' });
+      return;
+    }
+    sensor.zoneId = clean || undefined;
+    appendEvent(
+      'info',
+      'ha_sync',
+      `Zone capteur mise à jour : ${sensor.name}`,
+      `Assigné à : ${clean ? zones[clean].name : 'Aucune zone'}.`,
+      'Capteurs',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, sensor, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/zones/:zoneId/arm', (req: Request, res: Response) => {
+    const zones = ensureZoneStates();
+    const zid = req.params.zoneId;
+    const zObj = zones[zid];
+    if (!zObj) {
+      res.status(404).json({ error: 'Zone introuvable.' });
+      return;
+    }
+    const { mode = 'armed_away' } = req.body as { mode?: ArmMode };
+    const chosenMode: ArmMode = ['armed_home', 'armed_away', 'armed_night'].includes(mode)
+      ? mode
+      : 'armed_away';
+    const modeCfg = state.armModeConfigs[chosenMode];
+    const allowBypass = Boolean(state.logics?.bypassOpenSensors || modeCfg?.autoBypassOpen);
+    const blocking = state.sensors.filter(
+      (s) => s.zoneId === zid && s.triggered && !s.bypassed && !s.always24h && sensorAppliesToState(s, chosenMode)
+    );
+    if (blocking.length > 0 && !allowBypass) {
+      const errMsg = `Capteur(s) ouvert(s) (${zObj.name}) : ${blocking.map((s) => s.name).join(', ')}.`;
+      executeAlarmActions('arm_failed', errMsg, zid, chosenMode);
+      res.status(409).json({ error: errMsg });
+      return;
+    }
+    const wasArmed =
+      zObj.alarmState === 'armed_home' ||
+      zObj.alarmState === 'armed_away' ||
+      zObj.alarmState === 'armed_night';
+    const exitDelay = chosenMode === 'armed_night' || wasArmed ? 0 : modeCfg?.exitDelaySec ?? state.exitDelaySec;
+    clearZoneTimer(zid);
+    zonePendingConfirmations.delete(zid);
+    zObj.targetMode = chosenMode;
+    zObj.triggerReason = null;
+    zObj.lastUpdatedAt = nowIso();
+    if (exitDelay <= 0) {
+      zObj.alarmState = chosenMode;
+      zObj.countdownRemaining = 0;
+      executeAlarmActions('armed', `Zone ${zObj.name} armée (${modeLabel(chosenMode)})`, zid, chosenMode);
+    } else {
+      zObj.alarmState = 'arming';
+      zObj.countdownRemaining = exitDelay;
+      executeAlarmActions('exit_delay', `Délai de sortie ${exitDelay}s (${zObj.name})`, zid, chosenMode);
+      const t = setInterval(() => {
+        const cur = ensureZoneStates()[zid];
+        if (!cur || cur.alarmState !== 'arming') {
+          clearZoneTimer(zid);
+          return;
+        }
+        cur.countdownRemaining = Math.max(0, cur.countdownRemaining - 1);
+        if (cur.countdownRemaining === 0) {
+          clearZoneTimer(zid);
+          cur.alarmState = chosenMode;
+          cur.lastUpdatedAt = nowIso();
+          executeAlarmActions('armed', `Zone ${cur.name} armée (${modeLabel(chosenMode)})`, zid, chosenMode);
+        }
+        saveState(state);
+        broadcastSse('state_update', state);
+      }, 1000);
+      zoneTimers.set(zid, t);
+    }
+    appendEvent('info', 'state_change', `Zone ${zObj.name} armée (${modeLabel(chosenMode)})`, `Armement indépendant de la zone ${zObj.name}.`, 'Tableau de bord', false, 'user');
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, zone: zObj, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/zones/:zoneId/disarm', (req: Request, res: Response) => {
+    const zones = ensureZoneStates();
+    const zid = req.params.zoneId;
+    const zObj = zones[zid];
+    if (!zObj) {
+      res.status(404).json({ error: 'Zone introuvable.' });
+      return;
+    }
+    const wasTriggered = zObj.alarmState === 'triggered';
+    const prevMode: ArmMode | null =
+      zObj.targetMode ||
+      (zObj.alarmState === 'armed_home' || zObj.alarmState === 'armed_away' || zObj.alarmState === 'armed_night'
+        ? zObj.alarmState
+        : null);
+    clearZoneTimer(zid);
+    zonePendingConfirmations.delete(zid);
+    zObj.alarmState = 'disarmed';
+    zObj.targetMode = null;
+    zObj.countdownRemaining = 0;
+    zObj.triggerReason = null;
+    zObj.lastUpdatedAt = nowIso();
+    for (const s of state.sensors) {
+      if (s.zoneId === zid) {
+        if (!s.always24h) s.triggered = false;
+        s.bypassed = false;
+      }
+    }
+    if (wasTriggered) {
+      executeAlarmActions('trigger_cleared', `Zone ${zObj.name} désarmée`, zid, prevMode);
+    }
+    executeAlarmActions('disarmed', `Zone ${zObj.name} désarmée`, zid, prevMode);
+    if (state.alarmState === 'triggered' && state.triggerZoneId === zid) {
+      const other = Object.values(zones).find((z) => z.alarmState === 'triggered');
+      if (other) {
+        state.triggerZoneId = other.id;
+        state.triggerZoneName = other.name;
+        state.triggerReason = other.triggerReason;
+      } else {
+        silenceSirens();
+        state.triggerZoneId = null;
+        state.triggerZoneName = null;
+        state.triggerReason = null;
+        state.alarmState = state.targetMode || 'disarmed';
+        executeAlarmActions('trigger_cleared', `Fin d'alerte globale (${zObj.name} désarmée)`, 'global', state.targetMode);
+      }
+    }
+    appendEvent('info', 'state_change', `Zone ${zObj.name} désarmée`, `Désarmement indépendant de la zone ${zObj.name}.`, 'Tableau de bord', false, 'user');
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, zone: zObj, state: sanitizeStateForClient(state) });
   });
 
   app.delete('/api/sensors/:id', (req: Request, res: Response) => {
@@ -5268,9 +5712,13 @@ async function startServer() {
 
   // Zones & Persons Configuration
   app.post('/api/zones-persons', (req: Request, res: Response) => {
-    const { homeZoneId, selectedZones, selectedPersons } = req.body as Partial<ZonesAndPersonsConfig>;
+    const { homeZoneId, selectedZones, alarmZones, selectedPersons } = req.body as Partial<ZonesAndPersonsConfig>;
     if (typeof homeZoneId === 'string' && homeZoneId.trim()) {
       state.zonesAndPersons.homeZoneId = homeZoneId.trim();
+    }
+    if (Array.isArray(alarmZones)) {
+      state.zonesAndPersons.alarmZones = normalizeAlarmZones(alarmZones);
+      ensureZoneStates();
     }
     if (Array.isArray(selectedZones)) {
       state.zonesAndPersons.selectedZones = selectedZones.filter((z) => typeof z === 'string');
@@ -5282,12 +5730,14 @@ async function startServer() {
       'info',
       'ha_sync',
       'Zones & Personnes mises à jour',
-      `${state.zonesAndPersons.selectedZones.length} zone(s) · ${state.zonesAndPersons.selectedPersons.length} personne(s) suivie(s).`,
+      `${(state.zonesAndPersons.alarmZones || []).length} zone(s) d’alarme · ${state.zonesAndPersons.selectedPersons.length} personne(s) suivie(s).`,
       'Zones & Personnes',
       false,
       'user'
     );
     evaluateGeolocationLogic();
+    saveState(state);
+    broadcastSse('state_update', state);
     res.json({ ok: true, zonesAndPersons: state.zonesAndPersons, state: sanitizeStateForClient(state) });
   });
 

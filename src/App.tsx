@@ -452,6 +452,12 @@ export default function App() {
                 onTriggerSensor={(id, active) =>
                   wrapAction(() => apiCall(`/api/sensors/${id}/trigger`, { active }))
                 }
+                onArmZone={(zoneId, mode) =>
+                  wrapAction(() => apiCall(`/api/zones/${encodeURIComponent(zoneId)}/arm`, { mode }))
+                }
+                onDisarmZone={(zoneId) =>
+                  wrapAction(() => apiCall(`/api/zones/${encodeURIComponent(zoneId)}/disarm`, {}))
+                }
                 onNavigateTab={handleNavigateTab}
                 busy={busy}
                 keypadError={keypadError}
@@ -528,6 +534,9 @@ export default function App() {
                   id: string,
                   modeRules: Partial<Record<ArmMode | 'disarmed', SensorModeBehavior>>
                 ) => wrapAction(() => apiCall(`/api/sensors/${id}/mode-rules`, { modeRules }))}
+                onUpdateSensorZone={(id: string, zoneId: string) =>
+                  wrapAction(() => apiCall(`/api/sensors/${encodeURIComponent(id)}/zone`, { zoneId }))
+                }
                 onUpdateKeypadsConfig={(patch) =>
                   wrapAction(() => apiCall('/api/keypads/config', patch))
                 }

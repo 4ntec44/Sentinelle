@@ -10,7 +10,7 @@ PLATFORMS: Final = ["alarm_control_panel", "button", "sensor", "switch"]
 STORAGE_KEY: Final = "sentinelle.state"
 STORAGE_VERSION: Final = 1
 
-FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.4.15.js"
+FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.4.16.js"
 PANEL_URL_PATH: Final = "sentinelle"
 PANEL_TITLE: Final = "Sentinelle"
 PANEL_ICON: Final = "mdi:shield-home"
@@ -127,6 +127,12 @@ DEFAULT_MODE_CONFIGS: Final[dict[str, dict]] = {
         },
     },
 }
+
+DEFAULT_ALARM_ZONES: Final[list[dict[str, str]]] = [
+    {"id": "zone_maison", "name": "Maison"},
+    {"id": "zone_garage", "name": "Garage"},
+    {"id": "zone_jardin", "name": "Jardin"},
+]
 
 DEFAULT_LOGICS: Final[dict[str, Any]] = {
     "intrusion_confirmation_enabled": False,

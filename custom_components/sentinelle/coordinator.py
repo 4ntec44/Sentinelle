@@ -71,6 +71,7 @@ from .const import (
     CONF_TTS_ENABLED,
     CONF_TTS_RULES,
     CONF_ZONES,
+    DEFAULT_ALARM_ZONES,
     DEFAULT_LOGICS,
     DEFAULT_MODE_CONFIGS,
     DEFAULT_TTS_RULES,
@@ -250,6 +251,13 @@ class SentinelleCoordinator:
         self.target_mode: str | None = None
         self.countdown_remaining: int = 0
         self.trigger_reason: str | None = None
+        self.trigger_zone_id: str | None = None
+        self.trigger_zone_name: str | None = None
+        self.alarm_zones: list[dict[str, str]] = deepcopy(DEFAULT_ALARM_ZONES)
+        self.zone_states: dict[str, dict[str, Any]] = {}
+        self.sensor_zones: dict[str, str] = {}
+        self._zone_timers: dict[str, CALLBACK_TYPE] = {}
+        self._zone_recent_triggers: dict[str, dict[str, datetime]] = {}
         self.last_auth_by: str | None = None
         self.last_updated_at: str = datetime.now().isoformat()
 
@@ -581,6 +589,25 @@ class SentinelleCoordinator:
         self.custom_persons = list(saved["custom_persons"]) if "custom_persons" in saved else None
         self.custom_home_zone = saved.get("custom_home_zone")
         self.custom_notify_services = list(saved["custom_notify_services"]) if "custom_notify_services" in saved else None
+        if isinstance(saved.get("alarm_zones"), list):
+            self.alarm_zones = self._normalize_alarm_zones(saved.get("alarm_zones"))
+        else:
+            self.alarm_zones = deepcopy(DEFAULT_ALARM_ZONES)
+        raw_sensor_zones = saved.get("sensor_zones")
+        self.sensor_zones = (
+            {str(k): str(v) for k, v in raw_sensor_zones.items() if k and v}
+            if isinstance(raw_sensor_zones, dict)
+            else {}
+        )
+        for eid, meta in self.custom_sensors.items():
+            if isinstance(meta, dict) and meta.get("zone_id") and eid not in self.sensor_zones:
+                self.sensor_zones[eid] = str(meta["zone_id"])
+        saved_zone_states = saved.get("zone_states")
+        if isinstance(saved_zone_states, dict):
+            self.zone_states = deepcopy(saved_zone_states)
+        self._ensure_zone_states()
+        self.trigger_zone_id = str(saved["trigger_zone_id"]) if saved.get("trigger_zone_id") else None
+        self.trigger_zone_name = str(saved["trigger_zone_name"]) if saved.get("trigger_zone_name") else None
         self.physical_keypads_enabled = bool(saved.get("physical_keypads_enabled", False))
         self.selected_keypads = list(saved.get("selected_keypads", []))
         forbidden_storage_folder: str | None = None
@@ -976,6 +1003,11 @@ class SentinelleCoordinator:
             payload["custom_home_zone"] = self.custom_home_zone
         if self.custom_notify_services is not None:
             payload["custom_notify_services"] = self.custom_notify_services
+        payload["alarm_zones"] = self.alarm_zones
+        payload["zone_states"] = self.zone_states
+        payload["sensor_zones"] = self.sensor_zones
+        payload["trigger_zone_id"] = self.trigger_zone_id
+        payload["trigger_zone_name"] = self.trigger_zone_name
         payload["physical_keypads_enabled"] = self.physical_keypads_enabled
         payload["storage_config"] = self.storage_config
         payload["selected_keypads"] = self.selected_keypads
@@ -1003,6 +1035,137 @@ class SentinelleCoordinator:
             self._unsub_timer()
             self._unsub_timer = None
         self.countdown_remaining = 0
+
+    def _normalize_alarm_zones(self, raw_zones: Any) -> list[dict[str, str]]:
+        if not isinstance(raw_zones, list):
+            return deepcopy(DEFAULT_ALARM_ZONES)
+        result: list[dict[str, str]] = []
+        seen: set[str] = set()
+        for idx, item in enumerate(raw_zones[:40]):
+            if isinstance(item, str):
+                name = item.strip()
+                if not name or name.startswith("zone."):
+                    continue
+                slug = "".join(ch.lower() if ch.isalnum() else "_" for ch in name).strip("_") or f"z{idx}"
+                zid = f"zone_{slug}"
+            elif isinstance(item, dict):
+                name = str(item.get("name") or "").strip()
+                raw_id = str(item.get("id") or "").strip()
+                if not name:
+                    continue
+                if raw_id and not raw_id.startswith("zone."):
+                    zid = raw_id
+                else:
+                    slug = "".join(ch.lower() if ch.isalnum() else "_" for ch in name).strip("_") or f"z{idx}"
+                    zid = f"zone_{slug}"
+            else:
+                continue
+            if zid in seen:
+                continue
+            seen.add(zid)
+            result.append({"id": zid, "name": name})
+        return result if result else deepcopy(DEFAULT_ALARM_ZONES)
+
+    def _ensure_zone_states(self) -> None:
+        valid_ids = {z["id"] for z in self.alarm_zones}
+        now_iso = datetime.now().isoformat()
+        for z in self.alarm_zones:
+            zid = z["id"]
+            existing = self.zone_states.get(zid)
+            if not isinstance(existing, dict):
+                self.zone_states[zid] = {
+                    "id": zid,
+                    "name": z["name"],
+                    "alarm_state": STATE_DISARMED,
+                    "target_mode": None,
+                    "countdown_remaining": 0,
+                    "trigger_reason": None,
+                    "last_updated_at": now_iso,
+                }
+            else:
+                existing["id"] = zid
+                existing["name"] = z["name"]
+                existing.setdefault("alarm_state", STATE_DISARMED)
+                existing.setdefault("target_mode", None)
+                existing.setdefault("countdown_remaining", 0)
+                existing.setdefault("trigger_reason", None)
+                existing.setdefault("last_updated_at", now_iso)
+        for stale_id in list(self.zone_states.keys()):
+            if stale_id not in valid_ids:
+                self.zone_states.pop(stale_id, None)
+                self._cancel_zone_timer(stale_id)
+                self._zone_recent_triggers.pop(stale_id, None)
+        for eid, zid in list(self.sensor_zones.items()):
+            if zid not in valid_ids:
+                self.sensor_zones.pop(eid, None)
+
+    def _sensor_zone_id(self, entity_id: str) -> str:
+        zid = str(self.sensor_zones.get(entity_id) or (self.custom_sensors.get(entity_id) or {}).get("zone_id") or "").strip()
+        if zid and any(z["id"] == zid for z in self.alarm_zones):
+            return zid
+        return ""
+
+    def _zone_name(self, zone_id: str | None) -> str:
+        if not zone_id:
+            return ""
+        for z in self.alarm_zones:
+            if z["id"] == zone_id:
+                return z["name"]
+        return str(zone_id)
+
+    def _cancel_zone_timer(self, zone_id: str) -> None:
+        unsub = self._zone_timers.pop(zone_id, None)
+        if unsub:
+            unsub()
+        zs = self.zone_states.get(zone_id)
+        if isinstance(zs, dict):
+            zs["countdown_remaining"] = 0
+
+    def _cancel_all_zone_timers(self) -> None:
+        for zid in list(self._zone_timers.keys()):
+            self._cancel_zone_timer(zid)
+
+    def _start_zone_countdown(self, zone_id: str, seconds: int, on_expire_coro) -> None:
+        self._cancel_zone_timer(zone_id)
+        self._ensure_zone_states()
+        zs = self.zone_states.get(zone_id)
+        if not isinstance(zs, dict):
+            return
+        zs["countdown_remaining"] = max(1, int(seconds))
+
+        async def _tick(_now: datetime) -> None:
+            cur = self.zone_states.get(zone_id)
+            if not isinstance(cur, dict):
+                self._cancel_zone_timer(zone_id)
+                return
+            cur["countdown_remaining"] = int(cur.get("countdown_remaining") or 0) - 1
+            if cur["countdown_remaining"] <= 0:
+                self._cancel_zone_timer(zone_id)
+                await on_expire_coro()
+            else:
+                self._notify_entities()
+
+        self._zone_timers[zone_id] = async_track_time_interval(
+            self.hass, _tick, timedelta(seconds=1)
+        )
+
+    def _set_all_zones_state(
+        self,
+        alarm_state: str,
+        target_mode: str | None,
+        countdown_remaining: int = 0,
+        trigger_reason: str | None = None,
+    ) -> None:
+        self._ensure_zone_states()
+        now_iso = datetime.now().isoformat()
+        for zid, zs in self.zone_states.items():
+            if alarm_state != STATE_ARMING and alarm_state != STATE_PENDING:
+                self._cancel_zone_timer(zid)
+            zs["alarm_state"] = alarm_state
+            zs["target_mode"] = target_mode
+            zs["countdown_remaining"] = countdown_remaining
+            zs["trigger_reason"] = trigger_reason
+            zs["last_updated_at"] = now_iso
 
     def _cancel_geo_rearm_timer(self) -> None:
         if self._unsub_geo_rearm:
@@ -1530,19 +1693,25 @@ class SentinelleCoordinator:
                 unavail_msg = f"Capteurs hors ligne détectés lors de la tentative d'armement : {', '.join(unavailable_blocking)}."
                 self._append_event("warning", "Capteur indisponible détecté", unavail_msg, "Diagnostic Capteurs", "sensor_trigger")
                 await self.async_send_push("Capteur indisponible — Sentinelle", unavail_msg, critical=False)
-                self._notify_entities()
-                await self._async_save()
-            return False, " · ".join(parts)
+            reason_str = " · ".join(parts)
+            await self.async_execute_trigger_actions("arm_failed", reason_str, zone_id="global", mode=mode)
+            self._notify_entities()
+            await self._async_save()
+            return False, reason_str
 
         self._cancel_timer()
+        self._cancel_all_zone_timers()
         self._cancel_geo_rearm_timer()
         self._disarmed_by_geo = False
         self._recent_sensor_triggers.clear()
+        self._zone_recent_triggers.clear()
         was_armed = self.alarm_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT)
         exit_delay = 0 if (mode == MODE_NIGHT or was_armed) else int(mode_cfg.get("exit_delay", 15))
         label = mode_cfg.get("label", mode)
         self.target_mode = mode
         self.trigger_reason = None
+        self.trigger_zone_id = None
+        self.trigger_zone_name = None
         self.last_auth_by = actor
         self._skip_next_armed_tts = bool(skip_tts)
 
@@ -1557,18 +1726,22 @@ class SentinelleCoordinator:
 
         if exit_delay <= 0:
             self.alarm_state = mode
+            self._set_all_zones_state(mode, mode, 0, None)
             verb = "Bascule directe vers" if was_armed else "Armement immédiat en mode"
             self._append_event("info", f"Alarme armée ({label})", f"{verb} {label} par {actor}.", actor)
             if not skip_tts:
                 await self.async_announce_rule("armed", mode=label, actor=actor)
             push_msg = self._render_announcement_rule("armed", mode=label, actor=actor) or f"{verb} {label} ({actor})."
             await self.async_send_push(f"Alarme armée — {label}", push_msg)
+            await self.async_execute_trigger_actions("armed", f"{verb} {label} ({actor})", zone_id="global", mode=mode)
         else:
             self.alarm_state = STATE_ARMING
             self.countdown_remaining = exit_delay
+            self._set_all_zones_state(STATE_ARMING, mode, exit_delay, None)
             self._append_event("info", f"Armement {label} en cours", f"Temporisation de sortie {exit_delay}s ({actor}).", actor)
             if not skip_tts:
                 await self.async_announce_rule("arming", mode=label, delay=exit_delay, actor=actor)
+            await self.async_execute_trigger_actions("exit_delay", f"Temporisation de sortie {exit_delay}s ({label})", zone_id="global", mode=mode)
             self._start_countdown(exit_delay, self._async_finish_arming)
 
         self._notify_entities()
@@ -1580,6 +1753,7 @@ class SentinelleCoordinator:
         label = self.mode_configs.get(mode, {}).get("label", mode)
         self.alarm_state = mode
         self.countdown_remaining = 0
+        self._set_all_zones_state(mode, mode, 0, None)
         skip_tts = self._skip_next_armed_tts
         self._skip_next_armed_tts = False
         self._append_event("info", f"Système armé ({label})", f"Protection active en mode {label}.", "Centrale Sentinelle")
@@ -1587,6 +1761,7 @@ class SentinelleCoordinator:
             await self.async_announce_rule("armed", mode=label)
         push_msg = self._render_announcement_rule("armed", mode=label) or f"La surveillance en mode {label} est désormais active."
         await self.async_send_push(f"Alarme armée — {label}", push_msg)
+        await self.async_execute_trigger_actions("armed", f"Protection active ({label})", zone_id="global", mode=mode)
 
         # Revérification post-temporisation de sortie : capteurs restés ouverts ou passés hors ligne
         open_after_exit: list[str] = []
@@ -1617,6 +1792,149 @@ class SentinelleCoordinator:
 
         self._notify_entities()
         await self._async_save()
+
+    async def async_arm_zone(
+        self,
+        zone_id: str,
+        mode: str,
+        actor: str = "Tableau de bord",
+        bypass: bool = False,
+    ) -> tuple[bool, str]:
+        """Arme une zone personnalisée indépendamment des autres zones."""
+        self._ensure_zone_states()
+        if zone_id not in self.zone_states:
+            return False, f"Zone introuvable : {zone_id}"
+        if mode not in ARM_MODES:
+            return False, f"Mode d'armement invalide : {mode}"
+
+        z_name = self._zone_name(zone_id)
+        mode_cfg = self.mode_configs.get(mode, DEFAULT_MODE_CONFIGS[mode])
+        auto_bypass = (
+            bool(mode_cfg.get("auto_bypass_open", False))
+            or bool(self.logics.get("bypass_open_sensors", False))
+            or bypass
+        )
+        blocking: list[str] = []
+        unavailable_blocking: list[str] = []
+        for eid in self.all_sensor_entities:
+            if self._sensor_zone_id(eid) != zone_id:
+                continue
+            if eid in self.bypassed_sensors:
+                continue
+            if self.get_sensor_behavior(eid, mode) == BEHAVIOR_OFF:
+                continue
+            if self.is_sensor_unavailable(eid):
+                if auto_bypass:
+                    self.bypassed_sensors.add(eid)
+                else:
+                    unavailable_blocking.append(self._friendly_name(eid))
+            elif self.is_sensor_open(eid):
+                if auto_bypass:
+                    self.bypassed_sensors.add(eid)
+                else:
+                    blocking.append(self._friendly_name(eid))
+
+        if blocking or unavailable_blocking:
+            parts: list[str] = []
+            if blocking:
+                parts.append(f"Capteurs ouverts ({z_name}) : {', '.join(blocking)}")
+            if unavailable_blocking:
+                parts.append(f"Capteurs indisponibles ({z_name}) : {', '.join(unavailable_blocking)}")
+            reason_str = " · ".join(parts)
+            await self.async_execute_trigger_actions("arm_failed", reason_str, zone_id=zone_id, mode=mode)
+            self._notify_entities()
+            await self._async_save()
+            return False, reason_str
+
+        zs = self.zone_states[zone_id]
+        was_armed = zs.get("alarm_state") in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT)
+        exit_delay = 0 if (mode == MODE_NIGHT or was_armed) else int(mode_cfg.get("exit_delay", 15))
+        label = mode_cfg.get("label", mode)
+        self._cancel_zone_timer(zone_id)
+        self._zone_recent_triggers.pop(zone_id, None)
+        zs["target_mode"] = mode
+        zs["trigger_reason"] = None
+        zs["last_updated_at"] = datetime.now().isoformat()
+
+        if exit_delay <= 0:
+            zs["alarm_state"] = mode
+            zs["countdown_remaining"] = 0
+            self._append_event("info", f"Zone {z_name} armée ({label})", f"Armement immédiat de {z_name} par {actor}.", actor)
+            await self.async_execute_trigger_actions("armed", f"Zone {z_name} armée ({label})", zone_id=zone_id, mode=mode)
+        else:
+            zs["alarm_state"] = STATE_ARMING
+            zs["countdown_remaining"] = exit_delay
+            self._append_event("info", f"Armement {z_name} ({label})", f"Temporisation de sortie {exit_delay}s sur {z_name}.", actor)
+            await self.async_execute_trigger_actions("exit_delay", f"Délai de sortie {exit_delay}s ({z_name})", zone_id=zone_id, mode=mode)
+
+            async def _finish_zone() -> None:
+                cur = self.zone_states.get(zone_id)
+                if not isinstance(cur, dict):
+                    return
+                cur["alarm_state"] = mode
+                cur["countdown_remaining"] = 0
+                cur["last_updated_at"] = datetime.now().isoformat()
+                self._append_event("info", f"Zone {z_name} armée ({label})", f"Protection active sur {z_name} ({label}).", "Centrale Sentinelle")
+                await self.async_execute_trigger_actions("armed", f"Zone {z_name} armée ({label})", zone_id=zone_id, mode=mode)
+                self._notify_entities()
+                await self._async_save()
+
+            self._start_zone_countdown(zone_id, exit_delay, _finish_zone)
+
+        self._notify_entities()
+        await self._async_save()
+        return True, "OK"
+
+    async def async_disarm_zone(self, zone_id: str, actor: str = "Tableau de bord") -> tuple[bool, str]:
+        """Désarme une zone personnalisée indépendamment des autres zones."""
+        self._ensure_zone_states()
+        if zone_id not in self.zone_states:
+            return False, f"Zone introuvable : {zone_id}"
+        zs = self.zone_states[zone_id]
+        prev_mode = zs.get("target_mode") or (
+            zs.get("alarm_state") if zs.get("alarm_state") in ARM_MODES else None
+        )
+        was_triggered = zs.get("alarm_state") == STATE_TRIGGERED
+        z_name = self._zone_name(zone_id)
+
+        self._cancel_zone_timer(zone_id)
+        self._zone_recent_triggers.pop(zone_id, None)
+        for eid in list(self.bypassed_sensors):
+            if self._sensor_zone_id(eid) == zone_id:
+                self.bypassed_sensors.discard(eid)
+        zs["alarm_state"] = STATE_DISARMED
+        zs["target_mode"] = None
+        zs["countdown_remaining"] = 0
+        zs["trigger_reason"] = None
+        zs["last_updated_at"] = datetime.now().isoformat()
+
+        if was_triggered:
+            await self.async_execute_trigger_actions("trigger_cleared", f"Zone {z_name} désarmée", zone_id=zone_id, mode=prev_mode)
+        await self.async_execute_trigger_actions("disarmed", f"Zone {z_name} désarmée par {actor}", zone_id=zone_id, mode=prev_mode)
+
+        # Si l'alarme Globale avait été déclenchée par cette zone, bascule vers une autre zone déclenchée ou efface le déclenchement
+        if self.alarm_state == STATE_TRIGGERED and self.trigger_zone_id == zone_id:
+            other_triggered = next(
+                ((zid, s) for zid, s in self.zone_states.items() if s.get("alarm_state") == STATE_TRIGGERED),
+                None,
+            )
+            if other_triggered:
+                self.trigger_zone_id = other_triggered[0]
+                self.trigger_zone_name = other_triggered[1].get("name") or self._zone_name(other_triggered[0])
+                self.trigger_reason = other_triggered[1].get("trigger_reason")
+            else:
+                await self.async_silence_sirens(explicit=False, was_triggered=True)
+                self._stop_alarm_recording()
+                self.trigger_zone_id = None
+                self.trigger_zone_name = None
+                self.trigger_reason = None
+                self.alarm_state = self.target_mode if self.target_mode in ARM_MODES else STATE_DISARMED
+                await self.async_execute_trigger_actions("trigger_cleared", f"Fin d'alerte globale ({z_name} désarmée)", zone_id="global", mode=self.target_mode)
+
+        self._append_event("info", f"Zone {z_name} désarmée", f"Zone {z_name} désarmée par {actor}.", actor)
+        self._notify_entities()
+        await self._async_save()
+        return True, "OK"
 
     async def async_disarm(
         self,
@@ -1669,16 +1987,22 @@ class SentinelleCoordinator:
                     actor = f"Invité {matched_guest.get('name', 'Invité')} ({cat_lbl})"
 
         was_triggered = self.alarm_state == STATE_TRIGGERED
+        prev_mode = self.target_mode or (self.alarm_state if self.alarm_state in ARM_MODES else None)
         self._cancel_timer()
+        self._cancel_all_zone_timers()
         if actor != "Géolocalisation auto":
             self._cancel_geo_rearm_timer()
             self._disarmed_by_geo = False
         self._recent_sensor_triggers.clear()
+        self._zone_recent_triggers.clear()
         self.bypassed_sensors.clear()
         self.alarm_state = STATE_DISARMED
         self.target_mode = None
         self.trigger_reason = None
+        self.trigger_zone_id = None
+        self.trigger_zone_name = None
         self.last_auth_by = actor
+        self._set_all_zones_state(STATE_DISARMED, None, 0, None)
 
         await self.async_silence_sirens(explicit=False, was_triggered=was_triggered)
         self._stop_alarm_recording()
@@ -1701,6 +2025,9 @@ class SentinelleCoordinator:
             await self.async_announce_rule("disarmed", actor=actor)
             push_msg = self._render_announcement_rule("disarmed", actor=actor) or f"Système désarmé par {actor}."
             await self.async_send_push("Alarme désarmée", push_msg)
+            if was_triggered:
+                await self.async_execute_trigger_actions("trigger_cleared", f"Alarme désarmée par {actor}", zone_id="global", mode=prev_mode)
+            await self.async_execute_trigger_actions("disarmed", f"Désarmement par {actor}", zone_id="global", mode=prev_mode)
             if matched_guest and bool(matched_guest.get("delete_after_first_disarm") or matched_guest.get("deleteAfterFirstDisarm")):
                 gid = matched_guest.get("id")
                 gname = matched_guest.get("name", "Invité")
@@ -1717,18 +2044,47 @@ class SentinelleCoordinator:
         await self._async_save()
         return True, "OK"
 
-    async def async_trigger(self, reason: str, sensor_name: str | None = None, is_24h: bool = False, category: str = CATEGORY_OPENING) -> None:
-        """Déclenche l'alarme, les sirènes (selon politique du mode), les caméras, le TTS et le push."""
+    async def async_trigger(
+        self,
+        reason: str,
+        sensor_name: str | None = None,
+        is_24h: bool = False,
+        category: str = CATEGORY_OPENING,
+        zone_id: str | None = None,
+        zone_name: str | None = None,
+        mode: str | None = None,
+    ) -> None:
+        """Déclenche l'alarme globale (et la zone d'origine si fournie sans impacter les autres zones)."""
         self._cancel_timer()
-        active_mode = self.target_mode or MODE_AWAY
+        resolved_z_id = zone_id if (zone_id and zone_id != "global") else None
+        resolved_z_name = (zone_name or self._zone_name(resolved_z_id)) if resolved_z_id else None
+        if resolved_z_id:
+            self._ensure_zone_states()
+            self._cancel_zone_timer(resolved_z_id)
+            zs = self.zone_states.get(resolved_z_id)
+            if isinstance(zs, dict):
+                zs["alarm_state"] = STATE_TRIGGERED
+                zs["countdown_remaining"] = 0
+                zs["trigger_reason"] = reason
+                zs["last_updated_at"] = datetime.now().isoformat()
+
+        active_mode = mode or self.target_mode or MODE_AWAY
         self.alarm_state = STATE_TRIGGERED
-        self.trigger_reason = reason
+        self.trigger_zone_id = resolved_z_id
+        self.trigger_zone_name = resolved_z_name
+        full_reason = f"[{resolved_z_name}] {reason}" if resolved_z_name and not reason.startswith("[") else reason
+        self.trigger_reason = full_reason
 
         siren_policy = SIREN_ALL if is_24h else self.mode_configs.get(active_mode, {}).get("siren_policy", SIREN_ALL)
         await self._async_activate_sirens(siren_policy)
-        await self._async_trigger_cameras(active_mode=self.target_mode, is_24h=is_24h)
+        await self._async_trigger_cameras(active_mode=active_mode, is_24h=is_24h)
 
-        self._append_event("critical", "ALARME DÉCLENCHÉE", reason, sensor_name or "Centrale")
+        self._append_event(
+            "critical",
+            f"ALARME DÉCLENCHÉE — {resolved_z_name}" if resolved_z_name else "ALARME DÉCLENCHÉE",
+            full_reason,
+            sensor_name or resolved_z_name or "Centrale",
+        )
 
         rule_key = "intrusion"
         if category == CATEGORY_TAMPER:
@@ -1736,10 +2092,19 @@ class SentinelleCoordinator:
         elif category == CATEGORY_TECHNICAL:
             rule_key = "technical"
 
-        await self.async_announce_rule(rule_key, sensor=sensor_name or reason)
-        push_msg = self._render_announcement_rule(rule_key, sensor=sensor_name or reason) or reason
-        await self.async_send_push("ALERTE CRITIQUE SENTINELLE", push_msg, critical=True)
-        await self.async_execute_trigger_actions(reason)
+        await self.async_announce_rule(rule_key, sensor=sensor_name or full_reason)
+        push_msg = self._render_announcement_rule(rule_key, sensor=sensor_name or full_reason) or full_reason
+        await self.async_send_push(
+            f"ALERTE CRITIQUE SENTINELLE ({resolved_z_name})" if resolved_z_name else "ALERTE CRITIQUE SENTINELLE",
+            push_msg,
+            critical=True,
+        )
+        await self.async_execute_trigger_actions(
+            "triggered",
+            full_reason,
+            zone_id=resolved_z_id or "global",
+            mode=active_mode,
+        )
         self._notify_entities()
         await self._async_save()
 
@@ -2078,23 +2443,46 @@ class SentinelleCoordinator:
     async def _async_handle_sensor_triggered(self, entity_id: str) -> None:
         category = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
         sensor_name = self._friendly_name(entity_id)
+        z_id = self._sensor_zone_id(entity_id)
+        z_name = self._zone_name(z_id) if z_id else ""
 
         if category == CATEGORY_TECHNICAL:
-            await self.async_trigger(f"Alerte technique 24h : {sensor_name}", sensor_name=sensor_name, is_24h=True, category=category)
+            await self.async_trigger(
+                f"Alerte technique 24h : {sensor_name}",
+                sensor_name=sensor_name,
+                is_24h=True,
+                category=category,
+                zone_id=z_id or None,
+                zone_name=z_name or None,
+            )
             return
 
         if category == CATEGORY_TAMPER:
-            await self.async_trigger(f"Sabotage : {sensor_name}", sensor_name=sensor_name, is_24h=True, category=category)
+            await self.async_trigger(
+                f"Sabotage : {sensor_name}",
+                sensor_name=sensor_name,
+                is_24h=True,
+                category=category,
+                zone_id=z_id or None,
+                zone_name=z_name or None,
+            )
             return
 
         if entity_id in self.bypassed_sensors:
             return
 
-        if self.alarm_state not in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT):
+        self._ensure_zone_states()
+        zone_state_obj = self.zone_states.get(z_id) if z_id else None
+        if zone_state_obj is not None:
+            active_state = str(zone_state_obj.get("alarm_state") or STATE_DISARMED)
+        else:
+            active_state = self.alarm_state
+
+        if active_state not in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT):
             self._notify_entities()
             return
 
-        mode = self.alarm_state
+        mode = active_state
         behavior = self.get_sensor_behavior(entity_id, mode)
         if behavior == BEHAVIOR_OFF:
             return
@@ -2103,16 +2491,22 @@ class SentinelleCoordinator:
         if self.logics.get("intrusion_confirmation_enabled"):
             now = datetime.now()
             window_sec = max(5, int(self.logics.get("intrusion_confirmation_delay_sec", 30)))
-            self._recent_sensor_triggers = {
+            bucket = self._zone_recent_triggers.setdefault(z_id, {}) if z_id else self._recent_sensor_triggers
+            bucket = {
                 eid: ts
-                for eid, ts in self._recent_sensor_triggers.items()
+                for eid, ts in bucket.items()
                 if (now - ts).total_seconds() <= window_sec
             }
-            self._recent_sensor_triggers[entity_id] = now
-            if len(self._recent_sensor_triggers) < 2:
+            bucket[entity_id] = now
+            if z_id:
+                self._zone_recent_triggers[z_id] = bucket
+            else:
+                self._recent_sensor_triggers = bucket
+            if len(bucket) < 2:
+                scope_lbl = f" ({z_name})" if z_name else ""
                 self._append_event(
                     "warning",
-                    "Pré-alerte (confirmation requise)",
+                    f"Pré-alerte{scope_lbl} (confirmation requise)",
                     f"1er capteur activé ({sensor_name}). En attente d'un 2e capteur sous {window_sec}s.",
                     sensor_name,
                 )
@@ -2121,12 +2515,55 @@ class SentinelleCoordinator:
                 return
 
         if behavior == BEHAVIOR_INSTANT:
-            await self.async_trigger(f"Intrusion immédiate ({sensor_name})", sensor_name=sensor_name, category=category)
+            await self.async_trigger(
+                f"Intrusion immédiate ({sensor_name})",
+                sensor_name=sensor_name,
+                category=category,
+                zone_id=z_id or None,
+                zone_name=z_name or None,
+                mode=mode,
+            )
             return
 
         entry_delay = int(self.mode_configs.get(mode, {}).get("entry_delay", 15))
         if entry_delay <= 0:
-            await self.async_trigger(f"Intrusion ({sensor_name})", sensor_name=sensor_name, category=category)
+            await self.async_trigger(
+                f"Intrusion ({sensor_name})",
+                sensor_name=sensor_name,
+                category=category,
+                zone_id=z_id or None,
+                zone_name=z_name or None,
+                mode=mode,
+            )
+            return
+
+        if zone_state_obj is not None:
+            if zone_state_obj.get("alarm_state") != STATE_PENDING:
+                zone_state_obj["alarm_state"] = STATE_PENDING
+                zone_state_obj["trigger_reason"] = f"Délai d'entrée : {sensor_name}"
+                zone_state_obj["last_updated_at"] = datetime.now().isoformat()
+                if self.alarm_state != STATE_TRIGGERED:
+                    self.alarm_state = STATE_PENDING
+                    self.trigger_reason = f"[{z_name}] Délai d'entrée : {sensor_name}"
+                self._append_event("warning", f"Temporisation d'entrée ({z_name})", f"Détection sur {sensor_name} ({entry_delay}s).", sensor_name)
+                await self.async_announce_rule("entry_delay", sensor=sensor_name, delay=entry_delay)
+                push_msg = self._render_announcement_rule("entry_delay", sensor=sensor_name, delay=entry_delay) or f"{sensor_name} ({z_name}) activé. Désarmez sous {entry_delay}s."
+                await self.async_send_push(f"Temporisation d'entrée — {z_name}", push_msg)
+                await self.async_execute_trigger_actions("entry_delay", f"Délai d'entrée ({sensor_name})", zone_id=z_id, mode=mode)
+
+                async def _on_zone_entry_expired() -> None:
+                    await self.async_trigger(
+                        f"Délai d'entrée expiré ({sensor_name})",
+                        sensor_name=sensor_name,
+                        category=category,
+                        zone_id=z_id,
+                        zone_name=z_name,
+                        mode=mode,
+                    )
+
+                self._start_zone_countdown(z_id, entry_delay, _on_zone_entry_expired)
+                self._notify_entities()
+                await self._async_save()
             return
 
         if self.alarm_state != STATE_PENDING:
@@ -2136,9 +2573,15 @@ class SentinelleCoordinator:
             await self.async_announce_rule("entry_delay", sensor=sensor_name, delay=entry_delay)
             push_msg = self._render_announcement_rule("entry_delay", sensor=sensor_name, delay=entry_delay) or f"{sensor_name} activé. Désarmez sous {entry_delay}s."
             await self.async_send_push("Temporisation d'entrée", push_msg)
+            await self.async_execute_trigger_actions("entry_delay", f"Délai d'entrée ({sensor_name})", zone_id="global", mode=mode)
 
             async def _on_entry_expired() -> None:
-                await self.async_trigger(f"Délai d'entrée expiré ({sensor_name})", sensor_name=sensor_name, category=category)
+                await self.async_trigger(
+                    f"Délai d'entrée expiré ({sensor_name})",
+                    sensor_name=sensor_name,
+                    category=category,
+                    mode=mode,
+                )
 
             self._start_countdown(entry_delay, _on_entry_expired)
             self._notify_entities()
@@ -2306,11 +2749,20 @@ class SentinelleCoordinator:
             self._last_schedule_fired = {k for k in self._last_schedule_fired if k.startswith(day_key)}
 
     def _normalize_trigger_actions(self, raw_actions: Any) -> list[dict[str, Any]]:
+        valid_events = (
+            "armed",
+            "disarmed",
+            "triggered",
+            "trigger_cleared",
+            "arm_failed",
+            "exit_delay",
+            "entry_delay",
+        )
         if not isinstance(raw_actions, list):
             return []
         result: list[dict[str, Any]] = []
-        seen: set[str] = set()
-        for idx, item in enumerate(raw_actions[:50]):
+        seen: set[tuple[str, str, tuple[str, ...], tuple[str, ...]]] = set()
+        for idx, item in enumerate(raw_actions[:100]):
             if not isinstance(item, dict):
                 continue
             eid = str(item.get("entity_id") or item.get("entityId") or "").strip().lower()
@@ -2318,15 +2770,33 @@ class SentinelleCoordinator:
                 continue
             if any(ch in eid for ch in (" ", ";", '"', "'", "\r", "\n", "\x00")):
                 continue
-            if eid in seen:
+            raw_event = str(item.get("event") or "triggered").strip()
+            event = raw_event if raw_event in valid_events else "triggered"
+            raw_zones = item.get("zone_ids") if "zone_ids" in item else item.get("zoneIds")
+            zone_ids = (
+                sorted({str(z).strip() for z in raw_zones if str(z).strip()})
+                if isinstance(raw_zones, list)
+                else []
+            )
+            raw_modes = item.get("modes")
+            modes = (
+                sorted({str(m).strip() for m in raw_modes if str(m).strip() in ARM_MODES})
+                if isinstance(raw_modes, list)
+                else []
+            )
+            dedup_key = (event, eid, tuple(zone_ids), tuple(modes))
+            if dedup_key in seen:
                 continue
-            seen.add(eid)
+            seen.add(dedup_key)
             act_type = "automation" if eid.startswith("automation.") else "script"
             name = str(item.get("name") or self._friendly_name(eid) or eid).strip()
             aid = str(item.get("id") or f"act_{idx}_{uuid.uuid4().hex[:6]}").strip()
             result.append(
                 {
                     "id": aid,
+                    "event": event,
+                    "zone_ids": zone_ids,
+                    "modes": modes,
                     "entity_id": eid,
                     "name": name,
                     "type": act_type,
@@ -2364,14 +2834,34 @@ class SentinelleCoordinator:
                 return False, f"Échec script {eid_clean} : {err}"
         return False, "L’entité doit commencer par automation. ou script."
 
-    async def async_execute_trigger_actions(self, reason: str) -> None:
+    async def async_execute_trigger_actions(
+        self,
+        event: str,
+        reason: str = "",
+        zone_id: str | None = None,
+        mode: str | None = None,
+    ) -> None:
         actions = self.logics.get("trigger_actions") or []
-        enabled_actions = [a for a in actions if isinstance(a, dict) and a.get("enabled", True)]
-        if not enabled_actions:
+        matching: list[dict[str, Any]] = []
+        for a in actions:
+            if not isinstance(a, dict) or not a.get("enabled", True):
+                continue
+            if str(a.get("event") or "triggered") != event:
+                continue
+            z_filter = a.get("zone_ids") or []
+            if z_filter:
+                effective_zone = zone_id or "global"
+                if effective_zone not in z_filter and not (effective_zone != "global" and "global" in z_filter):
+                    continue
+            m_filter = a.get("modes") or []
+            if m_filter and mode not in m_filter:
+                continue
+            matching.append(a)
+        if not matching:
             return
         executed: list[str] = []
         failed: list[str] = []
-        for act in enabled_actions:
+        for act in matching:
             eid = str(act.get("entity_id") or "")
             label = str(act.get("name") or eid)
             ok, err_msg = await self._async_call_single_trigger_action(eid, blocking=False)
@@ -2379,18 +2869,19 @@ class SentinelleCoordinator:
                 executed.append(label)
             else:
                 failed.append(err_msg)
-                _LOGGER.warning("Action de déclenchement Sentinelle échouée (%s) : %s", eid, err_msg)
+                _LOGGER.warning("Action Sentinelle échouée (%s / %s) : %s", event, eid, err_msg)
         if executed:
+            z_lbl = f" · zone {self._zone_name(zone_id)}" if zone_id and zone_id != "global" else ""
             self._append_event(
                 "info",
-                "Actions sur déclenchement exécutées",
-                f"{', '.join(executed)} (motif : {reason}).",
+                f"Actions exécutées ({event})",
+                f"{', '.join(executed)}{z_lbl}{f' · {reason}' if reason else ''}.",
                 "Logiques",
             )
         if failed:
             self._append_event(
                 "warning",
-                "Échec action sur déclenchement",
+                f"Échec action ({event})",
                 " · ".join(failed),
                 "Logiques",
             )
@@ -2487,6 +2978,15 @@ class SentinelleCoordinator:
                 entity_id,
                 "siren",
             )
+            if not self._active_sirens and not self._siren_stop_unsubs and self.alarm_state == STATE_TRIGGERED:
+                prev_z = self.trigger_zone_id or "global"
+                prev_m = self.target_mode
+                await self.async_execute_trigger_actions(
+                    "trigger_cleared",
+                    f"Fin du temps de déclenchement ({duration}s)",
+                    zone_id=prev_z,
+                    mode=prev_m,
+                )
             self._notify_entities()
             await self._async_save()
 
@@ -2738,7 +3238,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.15",
+            "User-Agent": "Sentinelle/1.4.16",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -4522,12 +5022,18 @@ class SentinelleCoordinator:
                 if (raw_room and raw_room.lower() != "home assistant")
                 else self._resolve_area_name(eid)
             )
+            zid_in = str(payload.get("zoneId") or payload.get("zone_id") or "").strip()
             self.custom_sensors[eid] = {
                 "name": str(payload.get("name") or self._friendly_name(eid)),
                 "room": resolved_room,
                 "category": cat,
                 "technical_subtype": payload.get("technicalSubtype") if cat == CATEGORY_TECHNICAL else None,
+                "zone_id": zid_in or None,
             }
+            if zid_in and any(z["id"] == zid_in for z in self.alarm_zones):
+                self.sensor_zones[eid] = zid_in
+            elif eid in self.sensor_zones:
+                self.sensor_zones.pop(eid, None)
             if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
                 self.sensor_rules[eid] = {m: BEHAVIOR_INSTANT for m in ARM_MODES}
             elif isinstance(payload.get("modeRules"), dict):
@@ -4548,11 +5054,43 @@ class SentinelleCoordinator:
             self.deleted_sensors.add(eid)
             self.custom_sensors.pop(eid, None)
             self.sensor_categories.pop(eid, None)
+            self.sensor_zones.pop(eid, None)
             self._register_ha_listeners()
             self._append_event("info", "Capteur supprimé", eid, "Configuration")
             self._notify_entities()
             await self._async_save()
             return True, "OK"
+
+        if action == "update_sensor_zone":
+            eid = str(payload.get("id") or "").strip()
+            zid = str(payload.get("zoneId") or payload.get("zone_id") or "").strip()
+            if not eid:
+                return False, "Capteur introuvable."
+            if zid and not any(z["id"] == zid for z in self.alarm_zones):
+                return False, f"Zone introuvable : {zid}"
+            if zid:
+                self.sensor_zones[eid] = zid
+                if eid in self.custom_sensors:
+                    self.custom_sensors[eid]["zone_id"] = zid
+            else:
+                self.sensor_zones.pop(eid, None)
+                if eid in self.custom_sensors:
+                    self.custom_sensors[eid]["zone_id"] = None
+            z_lbl = self._zone_name(zid) if zid else "Aucune"
+            self._append_event("info", "Zone capteur mise à jour", f"{self._friendly_name(eid)} → {z_lbl}.", "Configuration")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "arm_zone":
+            zid = str(payload.get("zoneId") or payload.get("zone_id") or payload.get("id") or "").strip()
+            mode = str(payload.get("mode") or MODE_AWAY).strip()
+            bypass = bool(payload.get("bypass", False))
+            return await self.async_arm_zone(zid, mode, actor="Tableau de bord", bypass=bypass)
+
+        if action == "disarm_zone":
+            zid = str(payload.get("zoneId") or payload.get("zone_id") or payload.get("id") or "").strip()
+            return await self.async_disarm_zone(zid, actor="Tableau de bord")
 
         if action == "update_sensor_mode_rules":
             eid = str(payload.get("id") or "")
@@ -5148,6 +5686,9 @@ class SentinelleCoordinator:
         if action == "update_zones_persons":
             if "homeZoneId" in payload:
                 self.custom_home_zone = str(payload["homeZoneId"])
+            if isinstance(payload.get("alarmZones"), list):
+                self.alarm_zones = self._normalize_alarm_zones(payload["alarmZones"])
+                self._ensure_zone_states()
             if isinstance(payload.get("selectedZones"), list):
                 self.custom_zones = [str(z) for z in payload["selectedZones"]]
             if isinstance(payload.get("selectedPersons"), list):
@@ -5585,6 +6126,7 @@ class SentinelleCoordinator:
                     "open": self.is_sensor_open(eid),
                     "bypassed": eid in self.bypassed_sensors,
                     "always_24h": cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER),
+                    "zone_id": self._sensor_zone_id(eid) or None,
                     "battery": batt,
                     "signal_strength": sig,
                     "signal_unit": sig_unit,
@@ -5656,6 +6198,10 @@ class SentinelleCoordinator:
                 "target_mode": self.target_mode,
                 "countdown_remaining": self.countdown_remaining,
                 "trigger_reason": self.trigger_reason,
+                "trigger_zone_id": self.trigger_zone_id,
+                "trigger_zone_name": self.trigger_zone_name,
+                "alarm_zones": self.alarm_zones,
+                "zone_states": self.zone_states,
                 "last_auth_by": self.last_auth_by,
                 "last_updated_at": self.last_updated_at,
                 "ha_version": str(getattr(self.hass.config, "version", HA_VERSION) or HA_VERSION),
@@ -5714,6 +6260,10 @@ class SentinelleCoordinator:
             "target_mode": self.target_mode,
             "countdown_remaining": self.countdown_remaining,
             "trigger_reason": self.trigger_reason,
+            "trigger_zone_id": self.trigger_zone_id,
+            "trigger_zone_name": self.trigger_zone_name,
+            "alarm_zones": self.alarm_zones,
+            "zone_states": self.zone_states,
             "last_auth_by": self.last_auth_by,
             "last_updated_at": self.last_updated_at,
             "ha_version": str(getattr(self.hass.config, "version", HA_VERSION) or HA_VERSION),

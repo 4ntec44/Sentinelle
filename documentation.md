@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.15)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.16)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -279,7 +279,11 @@ Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant
 
 ## 12. Paramètres → Zones & Personnes
 
-- **Zones** : sélection de la zone domicile de référence (utilisée pour calculer la distance des personnes) et des zones surveillées (utilisées pour l’automatisation et la présélection des pièces/zones de caméras).
+- **Zone domicile de référence (géolocalisation)** : sélection de l’entité `zone.*` Home Assistant utilisée pour calculer la distance des personnes.
+- **Zones d’alarme personnalisées (multi-zones)** : créez, renommez et supprimez librement vos propres zones d’alarme (ex. *Maison*, *Garage*, *Jardin*), **indépendantes des zones Home Assistant**.
+  - Chaque capteur peut être assigné à une zone depuis *Paramètres → Capteurs* (et à l’ajout d’un capteur).
+  - Chaque zone possède son propre état d’armement (`zone_states`) visible et pilotable indépendamment depuis le **Tableau de bord**.
+  - Si un capteur déclenche la zone *Garage*, la zone *Garage* passe en alarme **sans impacter la zone *Maison***, et l’alarme **Globale** passe en `triggered` en affichant explicitement la **zone d’origine**.
 - **Personnes** : sélection des entités `person.*` prises en compte par les logiques d’armement, de désarmement et d’alerte de sortie de zone.
   - **Boutons de simulation intelligents, persistance & diagnostic en direct** : l’état affiché (*Présent* / *Absent*) et l’activation des boutons reposent sur la même règle de distance que le moteur de géolocalisation (ex. une personne hors `zone.home` mais à moins de `250 m` reste considérée *Présente*). Une simulation explicite (**Simuler Absent** / **Simuler Présent**) reste active tant que vous ne cliquez pas sur le bouton opposé ou sur **État réel** (`clear_person_simulation`), sans jamais modifier l’entité `person.*` réelle dans Home Assistant.
   - **Bandeau de diagnostic & retour immédiat** : un bandeau indique en permanence l’état actuel de l’alarme, si l’armement automatique est actif (avec le seuil configuré) et le nombre de personnes absentes. Après chaque clic de simulation, un message affiche le résultat exact : armement lancé, personnes encore présentes, alarme déjà armée (hors `Désarmé`), option désactivée, aucune personne suivie, ou capteur ouvert/indisponible bloquant (également journalisé et envoyé par notification push).
@@ -315,10 +319,12 @@ Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant
   - **Échec sur capteur ouvert** : si l’armement planifié est bloqué par un détecteur ouvert (sans auto-contournement), l’incident est immédiatement journalisé (*Échec armement planifié*) et envoyé en notification push mobile.
   - Le désarmement planifié n’agit que lorsque l’alarme est effectivement armée dans le mode de la règle, sous l’acteur *Planification*.
 
-### Actions sur déclenchement de l’alarme
-Intégré dans le même cadre que la **Planification**, ce panneau permet d’exécuter automatiquement **une ou plusieurs automatisations (`automation.*`) ou scripts (`script.*`) Home Assistant** dès que l’alarme passe à l’état **`triggered`** :
-- **Sélection & ajout** : menu déroulant recherchable listant toutes les automatisations et tous les scripts détectés dans Home Assistant (avec badge de type et prévention des doublons).
-- **Contrôles par action** : interrupteur **ON/OFF**, bouton **Tester** (exécution immédiate avec retour d’état inline) et bouton **Supprimer**.
+### Actions automatiques
+Intégré dans le même cadre que la **Planification**, ce panneau permet d’exécuter automatiquement **une ou plusieurs automatisations (`automation.*`) ou scripts (`script.*`) Home Assistant** selon des règles précises :
+- **Évènement** : *Alarme activée* (`armed`), *Alarme désactivée* (`disarmed`), *Alarme déclenchée* (`triggered`), *Alarme n’est plus déclenchée* (`trigger_cleared`, au désarmement après alerte ou à la fin du temps de déclenchement des sirènes), *Armement impossible* (`arm_failed`), *Délai de sortie activé* (`exit_delay`) ou *Délai d’entrée activé* (`entry_delay`).
+- **Zones** : *Toutes les zones*, *Global* et/ou une ou plusieurs zones d’alarme personnalisées.
+- **Modes** : *Tous les modes* et/ou *Absence* (`armed_away`), *Présence* (`armed_home`), *Nuit* (`armed_night`).
+- **Contrôles par action** : badges de filtrage (évènement, zones, modes, type), interrupteur **ON/OFF**, bouton **Tester** (exécution immédiate avec retour d’état inline) et bouton **Supprimer**.
 - **Exécution sécurisée & non bloquante** : les automatisations sont appelées via `automation.trigger` (`skip_condition: true`) et les scripts via `script.turn_on` sans bloquer les sirènes, caméras ni notifications push. Seuls les identifiants `automation.*` et `script.*` valides sont acceptés, et chaque exécution ou échec est journalisé.
 
 ---

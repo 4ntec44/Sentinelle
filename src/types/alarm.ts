@@ -44,6 +44,7 @@ export interface AlarmSensor {
   armedInAway: boolean;
   modeRules: Record<ArmMode, SensorModeBehavior> & { disarmed?: SensorModeBehavior };
   always24h: boolean;
+  zoneId?: string;
   battery: number | null;
   signalStrength: number | null;
   signalUnit?: string;
@@ -204,9 +205,25 @@ export interface HaAvailableEntity {
   atHome?: boolean;
 }
 
+export interface AlarmZone {
+  id: string;
+  name: string;
+}
+
+export interface ZoneAlarmState {
+  id: string;
+  name: string;
+  alarmState: AlarmState;
+  targetMode: ArmMode | null;
+  countdownRemaining: number;
+  triggerReason: string | null;
+  lastUpdatedAt: string;
+}
+
 export interface ZonesAndPersonsConfig {
   homeZoneId: string;
   selectedZones: string[];
+  alarmZones?: AlarmZone[];
   selectedPersons: string[];
 }
 
@@ -240,8 +257,20 @@ export interface GuestPinUser {
 
 export type TriggerActionType = 'automation' | 'script';
 
+export type TriggerActionEvent =
+  | 'armed'
+  | 'disarmed'
+  | 'triggered'
+  | 'trigger_cleared'
+  | 'arm_failed'
+  | 'exit_delay'
+  | 'entry_delay';
+
 export interface TriggerAction {
   id: string;
+  event: TriggerActionEvent;
+  zoneIds: string[];
+  modes: ArmMode[];
   entityId: string;
   name: string;
   type: TriggerActionType;
@@ -347,6 +376,9 @@ export interface AlarmSystemState {
   entryDelaySec: number;
   armModeConfigs: Record<ArmMode, ArmModeConfig>;
   triggerReason: string | null;
+  triggerZoneId?: string | null;
+  triggerZoneName?: string | null;
+  zoneStates?: Record<string, ZoneAlarmState>;
   lastUpdatedAt: string;
   lastAuthBy: string | null;
   isAdmin?: boolean;
