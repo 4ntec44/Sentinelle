@@ -7,6 +7,7 @@ import http from 'http';
 import https from 'https';
 import net from 'net';
 import path from 'path';
+import tls from 'tls';
 import { fileURLToPath } from 'url';
 import zlib from 'zlib';
 import dotenv from 'dotenv';
@@ -30,6 +31,7 @@ import type {
   LanguageCode,
   LogicsConfig,
   ModeSchedule,
+  MqttConfig,
   PinUser,
   PushNotificationMode,
   RfidBadge,
@@ -768,6 +770,33 @@ function createInitialState(): AlarmSystemState {
       '/share',
       '/backup',
     ],
+    mqttConfig: {
+      enabled: false,
+      host: '',
+      port: 1883,
+      useTls: false,
+      verifySsl: true,
+      username: '',
+      password: '',
+      hasPassword: false,
+      clientId: 'sentinelle_alarm',
+      baseTopic: 'sentinelle/alarm',
+      stateTopic: 'sentinelle/alarm/state',
+      commandTopic: 'sentinelle/alarm/set',
+      availabilityTopic: 'sentinelle/alarm/status',
+      retain: true,
+      qos: 1,
+      publishDetails: true,
+      requirePin: true,
+      allowArm: true,
+      allowDisarm: true,
+      allowPanic: true,
+      homeAssistantDiscovery: false,
+      discoveryPrefix: 'homeassistant',
+      connected: false,
+      lastError: null,
+      lastPublishedAt: null,
+    },
     zonesAndPersons: createDefaultZonesAndPersons(),
     logics: createDefaultLogics(),
     haZones: createDefaultHaZones(),
@@ -1473,6 +1502,43 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
           remoteFolder: src.storageConfig?.samba?.remoteFolder || '/sentinelle',
           ...clampRet(src.storageConfig?.samba, false),
         },
+      };
+    })(),
+    mqttConfig: (() => {
+      const m = src.mqttConfig;
+      const cleanTopic = (raw: string | undefined, fb: string) => {
+        const v = String(raw || '').trim().replace(/^\/+|\/+$/g, '');
+        if (!v || /[+#\r\n\t]/.test(v)) return fb;
+        return v;
+      };
+      const base = cleanTopic(m?.baseTopic, 'sentinelle/alarm');
+      const q = Number(m?.qos);
+      return {
+        enabled: Boolean(m?.enabled),
+        host: String(m?.host || ''),
+        port: Number(m?.port || (m?.useTls ? 8883 : 1883)),
+        useTls: Boolean(m?.useTls),
+        verifySsl: m?.verifySsl !== false,
+        username: String(m?.username || ''),
+        password: '',
+        hasPassword: Boolean(m?.password),
+        clientId: String(m?.clientId || 'sentinelle_alarm'),
+        baseTopic: base,
+        stateTopic: cleanTopic(m?.stateTopic, `${base}/state`),
+        commandTopic: cleanTopic(m?.commandTopic, `${base}/set`),
+        availabilityTopic: cleanTopic(m?.availabilityTopic, `${base}/status`),
+        retain: m?.retain !== false,
+        qos: (q === 0 || q === 1 || q === 2 ? q : 1) as 0 | 1 | 2,
+        publishDetails: m?.publishDetails !== false,
+        requirePin: m?.requirePin !== false,
+        allowArm: m?.allowArm !== false,
+        allowDisarm: m?.allowDisarm !== false,
+        allowPanic: m?.allowPanic !== false,
+        homeAssistantDiscovery: Boolean(m?.homeAssistantDiscovery),
+        discoveryPrefix: cleanTopic(m?.discoveryPrefix, 'homeassistant'),
+        connected: Boolean(m?.connected),
+        lastError: m?.lastError || null,
+        lastPublishedAt: m?.lastPublishedAt || null,
       };
     })(),
   };
@@ -5555,6 +5621,182 @@ async function startServer() {
     }
     return false;
   };
+
+  const cleanMqttTopic = (raw: unknown, fallback: string): string => {
+    const val = String(raw || '').trim().replace(/^\/+|\/+$/g, '');
+    if (!val || /[+#\r\n\t]/.test(val)) return fallback;
+    return val;
+  };
+
+  const ensureMqttConfig = (): MqttConfig => {
+    if (!state.mqttConfig) {
+      state.mqttConfig = {
+        enabled: false,
+        host: '',
+        port: 1883,
+        useTls: false,
+        verifySsl: true,
+        username: '',
+        password: '',
+        hasPassword: false,
+        clientId: 'sentinelle_alarm',
+        baseTopic: 'sentinelle/alarm',
+        stateTopic: 'sentinelle/alarm/state',
+        commandTopic: 'sentinelle/alarm/set',
+        availabilityTopic: 'sentinelle/alarm/status',
+        retain: true,
+        qos: 1,
+        publishDetails: true,
+        requirePin: true,
+        allowArm: true,
+        allowDisarm: true,
+        allowPanic: true,
+        homeAssistantDiscovery: false,
+        discoveryPrefix: 'homeassistant',
+        connected: false,
+        lastError: null,
+        lastPublishedAt: null,
+      };
+    }
+    return state.mqttConfig;
+  };
+
+  app.post('/api/mqtt/config', (req: Request, res: Response) => {
+    const rawBody = (req.body || {}) as { config?: Partial<MqttConfig> } & Partial<MqttConfig>;
+    const body = (rawBody.config && typeof rawBody.config === 'object' ? rawBody.config : rawBody) as Partial<MqttConfig>;
+    const cur = ensureMqttConfig();
+
+    if (typeof body.enabled === 'boolean') cur.enabled = body.enabled;
+    if (typeof body.useTls === 'boolean') cur.useTls = body.useTls;
+    if (typeof body.verifySsl === 'boolean') cur.verifySsl = body.verifySsl;
+    if (typeof body.retain === 'boolean') cur.retain = body.retain;
+    if (typeof body.publishDetails === 'boolean') cur.publishDetails = body.publishDetails;
+    if (typeof body.requirePin === 'boolean') cur.requirePin = body.requirePin;
+    if (typeof body.allowArm === 'boolean') cur.allowArm = body.allowArm;
+    if (typeof body.allowDisarm === 'boolean') cur.allowDisarm = body.allowDisarm;
+    if (typeof body.allowPanic === 'boolean') cur.allowPanic = body.allowPanic;
+    if (typeof body.homeAssistantDiscovery === 'boolean') cur.homeAssistantDiscovery = body.homeAssistantDiscovery;
+
+    if (typeof body.host === 'string') cur.host = body.host.trim();
+    if (body.port !== undefined) {
+      const p = Number(body.port);
+      cur.port = Number.isFinite(p) ? Math.max(1, Math.min(65535, Math.round(p))) : cur.useTls ? 8883 : 1883;
+    }
+    if (body.qos !== undefined) {
+      const q = Number(body.qos);
+      cur.qos = (q === 0 || q === 1 || q === 2 ? q : 1) as 0 | 1 | 2;
+    }
+    if (typeof body.username === 'string') cur.username = body.username.trim();
+    if (typeof body.password === 'string' && body.password && body.password !== '******') {
+      cur.password = body.password;
+    }
+    if (typeof body.clientId === 'string') cur.clientId = body.clientId.trim() || 'sentinelle_alarm';
+    if (typeof body.baseTopic === 'string') cur.baseTopic = cleanMqttTopic(body.baseTopic, 'sentinelle/alarm');
+    const base = cur.baseTopic || 'sentinelle/alarm';
+    if (typeof body.stateTopic === 'string') cur.stateTopic = cleanMqttTopic(body.stateTopic, `${base}/state`);
+    if (typeof body.commandTopic === 'string') cur.commandTopic = cleanMqttTopic(body.commandTopic, `${base}/set`);
+    if (typeof body.availabilityTopic === 'string') {
+      cur.availabilityTopic = cleanMqttTopic(body.availabilityTopic, `${base}/status`);
+    }
+    if (typeof body.discoveryPrefix === 'string') {
+      cur.discoveryPrefix = cleanMqttTopic(body.discoveryPrefix, 'homeassistant');
+    }
+    cur.connected = Boolean(cur.enabled && cur.host);
+    cur.lastError = null;
+
+    appendEvent(
+      'info',
+      'state_change',
+      'Paramètres MQTT mis à jour',
+      `Broker ${cur.enabled ? 'activé' : 'désactivé'}${cur.host ? ` (${cur.host}:${cur.port})` : ''}.`,
+      'MQTT',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', sanitizeStateForClient(state));
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/mqtt/test', async (req: Request, res: Response) => {
+    const rawBody = (req.body || {}) as { config?: Partial<MqttConfig> };
+    const cfg = rawBody.config || {};
+    const cur = ensureMqttConfig();
+    const host = String(cfg.host ?? cur.host ?? '').trim();
+    const useTls = typeof cfg.useTls === 'boolean' ? cfg.useTls : Boolean(cur.useTls);
+    const verifySsl = typeof cfg.verifySsl === 'boolean' ? cfg.verifySsl : cur.verifySsl !== false;
+    const portNum = Number(cfg.port ?? cur.port ?? (useTls ? 8883 : 1883));
+    const port = Number.isFinite(portNum) ? Math.max(1, Math.min(65535, Math.round(portNum))) : useTls ? 8883 : 1883;
+
+    if (!host) {
+      res.status(400).json({ ok: false, error: 'Veuillez renseigner l’adresse du broker MQTT.' });
+      return;
+    }
+
+    const probe = await new Promise<{ ok: boolean; message?: string; error?: string }>((resolve) => {
+      let settled = false;
+      const done = (out: { ok: boolean; message?: string; error?: string }) => {
+        if (settled) return;
+        settled = true;
+        resolve(out);
+      };
+
+      const socket = useTls
+        ? tls.connect({ host, port, rejectUnauthorized: verifySsl, servername: host })
+        : net.connect({ host, port });
+
+      socket.setTimeout(4000);
+      socket.once(useTls ? 'secureConnect' : 'connect', () => {
+        socket.destroy();
+        done({
+          ok: true,
+          message: `Broker MQTT joignable sur ${host}:${port}${useTls ? ' (TLS)' : ''}.`,
+        });
+      });
+      socket.once('timeout', () => {
+        socket.destroy();
+        done({ ok: false, error: `Délai dépassé vers ${host}:${port}.` });
+      });
+      socket.once('error', (err) => {
+        socket.destroy();
+        done({ ok: false, error: `Impossible de joindre ${host}:${port} : ${err.message}` });
+      });
+    });
+
+    if (!probe.ok) {
+      res.status(400).json(probe);
+      return;
+    }
+    res.json({ ok: true, message: probe.message, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/mqtt/publish', (req: Request, res: Response) => {
+    const cur = ensureMqttConfig();
+    if (!cur.enabled || !cur.host) {
+      res.status(400).json({ ok: false, error: 'Activez et configurez d’abord le broker MQTT.' });
+      return;
+    }
+    const base = cleanMqttTopic(cur.baseTopic, 'sentinelle/alarm');
+    const stateTopic = cleanMqttTopic(cur.stateTopic, `${base}/state`);
+    cur.lastPublishedAt = new Date().toISOString();
+    cur.connected = true;
+    appendEvent(
+      'info',
+      'state_change',
+      'État publié sur MQTT',
+      `Topic : ${stateTopic} · payload : ${state.alarmState}`,
+      'MQTT',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', sanitizeStateForClient(state));
+    res.json({
+      ok: true,
+      message: `État « ${state.alarmState} » publié sur ${stateTopic} (simulation).`,
+      state: sanitizeStateForClient(state),
+    });
+  });
 
   app.post('/api/storage/config', (req: Request, res: Response) => {
     const body = (req.body || {}) as Partial<StorageConfig>;

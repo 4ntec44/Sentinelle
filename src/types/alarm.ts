@@ -364,6 +364,34 @@ export interface StorageConfig {
   samba: StorageSambaConfig;
 }
 
+export interface MqttConfig {
+  enabled: boolean;
+  host: string;
+  port: number;
+  useTls: boolean;
+  verifySsl: boolean;
+  username: string;
+  password?: string;
+  hasPassword?: boolean;
+  clientId: string;
+  baseTopic: string;
+  stateTopic: string;
+  commandTopic: string;
+  availabilityTopic: string;
+  retain: boolean;
+  qos: 0 | 1 | 2;
+  publishDetails: boolean;
+  requirePin: boolean;
+  allowArm: boolean;
+  allowDisarm: boolean;
+  allowPanic: boolean;
+  homeAssistantDiscovery: boolean;
+  discoveryPrefix: string;
+  connected?: boolean;
+  lastError?: string | null;
+  lastPublishedAt?: string | null;
+}
+
 export type MediaType = 'video' | 'snapshot';
 
 export interface MediaItem {
@@ -404,6 +432,7 @@ export interface AlarmSystemState {
   availableKeypads?: HaAvailableEntity[];
   storageConfig?: StorageConfig;
   availableStorageFolders?: string[];
+  mqttConfig?: MqttConfig;
   zonesAndPersons: ZonesAndPersonsConfig;
   logics: LogicsConfig;
   haZones: HaAvailableEntity[];

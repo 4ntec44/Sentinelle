@@ -19,6 +19,7 @@ import type {
   DuressConfig,
   LanguageCode,
   LogicsConfig,
+  MqttConfig,
   PinUser,
   SensorCategory,
   SensorModeBehavior,
@@ -796,6 +797,73 @@ export default function App() {
                     message: data.message,
                     error: data.error,
                   };
+                }}
+                onUpdateMqtt={(config: Partial<MqttConfig>) =>
+                  wrapAction(() => apiCall('/api/mqtt/config', { config }))
+                }
+                onTestMqtt={async (config: Partial<MqttConfig>) => {
+                  try {
+                    if (haBridge?.isHaEmbedded) {
+                      const res = (await haBridge.callApi('/api/mqtt/test', { config })) as {
+                        ok?: boolean;
+                        message?: string;
+                        error?: string;
+                      };
+                      return { ok: Boolean(res.ok), message: res.message, error: res.error };
+                    }
+                    const resp = await fetch('/api/mqtt/test', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ config }),
+                    });
+                    const data = (await resp.json()) as {
+                      ok?: boolean;
+                      message?: string;
+                      error?: string;
+                    };
+                    return {
+                      ok: Boolean(data.ok && resp.ok),
+                      message: data.message,
+                      error: data.error,
+                    };
+                  } catch (err) {
+                    return {
+                      ok: false,
+                      error: err instanceof Error ? err.message : t('settings.mqttSection.testError'),
+                    };
+                  }
+                }}
+                onPublishMqtt={async () => {
+                  try {
+                    if (haBridge?.isHaEmbedded) {
+                      const res = (await haBridge.callApi('/api/mqtt/publish', {})) as {
+                        ok?: boolean;
+                        message?: string;
+                        error?: string;
+                      };
+                      return { ok: Boolean(res.ok), message: res.message, error: res.error };
+                    }
+                    const resp = await fetch('/api/mqtt/publish', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({}),
+                    });
+                    const data = (await resp.json()) as {
+                      ok?: boolean;
+                      message?: string;
+                      error?: string;
+                    };
+                    return {
+                      ok: Boolean(data.ok && resp.ok),
+                      message: data.message,
+                      error: data.error,
+                    };
+                  } catch (err) {
+                    return {
+                      ok: false,
+                      error: err instanceof Error ? err.message : t('settings.mqttSection.testError'),
+                    };
+                  }
                 }}
                 onSelectLanguage={handleSelectLanguage}
               />

@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 import ftplib
 import hashlib
 import hmac
+import json
 import logging
 import math
 import os
@@ -16,6 +17,7 @@ import shutil
 import ssl
 import subprocess
 import tempfile
+import threading
 import time
 from typing import Any
 import unicodedata
@@ -341,6 +343,12 @@ class SentinelleCoordinator:
                 "delete_on_media_delete": False,
             },
         }
+        self.mqtt_config: dict[str, Any] = self._default_mqtt_config()
+        self._mqtt_client: Any = None
+        self._mqtt_connected: bool = False
+        self._mqtt_last_error: str | None = None
+        self._mqtt_last_published_at: str | None = None
+        self._mqtt_last_state_sig: str | None = None
         self._last_storage_prune_monotonic: float = 0.0
         self._available_storage_folders: list[str] = [
             "/media/sentinelle",
@@ -710,6 +718,9 @@ class SentinelleCoordinator:
                     **_load_ret(sb),
                 },
             }
+        saved_mqtt = saved.get("mqtt_config")
+        if isinstance(saved_mqtt, dict):
+            self.mqtt_config = self._normalize_mqtt_config(saved_mqtt, self._default_mqtt_config())
         self.events = list(saved.get("events", []))[:60]
 
         preset_logics = PRESET_EXPORT_CONFIG.get("logics") or DEFAULT_LOGICS
@@ -932,6 +943,9 @@ class SentinelleCoordinator:
         if needs_pin_save:
             await self._async_save()
 
+        if self.mqtt_config.get("enabled") and str(self.mqtt_config.get("host") or "").strip():
+            self._start_mqtt_client()
+
     def _register_ha_listeners(self) -> None:
         for unsub_attr in ("_unsub_state_track", "_unsub_person_track", "_unsub_camera_track", "_unsub_tag_event"):
             unsub = getattr(self, unsub_attr, None)
@@ -987,6 +1001,7 @@ class SentinelleCoordinator:
         self._cancel_timer()
         self._cancel_geo_rearm_timer()
         self._cancel_all_siren_timers()
+        self._stop_mqtt_client()
         for unsub_attr in (
             "_unsub_state_track",
             "_unsub_person_track",
@@ -1018,6 +1033,7 @@ class SentinelleCoordinator:
         for listener in list(self._listeners):
             listener()
         self.hass.bus.async_fire(f"{DOMAIN}_state_updated", {})
+        self._publish_mqtt_state(force=False)
 
     async def _async_save(self) -> None:
         payload: dict[str, Any] = {
@@ -1066,6 +1082,7 @@ class SentinelleCoordinator:
         payload["trigger_zone_name"] = self.trigger_zone_name
         payload["physical_keypads_enabled"] = self.physical_keypads_enabled
         payload["storage_config"] = self.storage_config
+        payload["mqtt_config"] = self.mqtt_config
         payload["selected_keypads"] = self.selected_keypads
         payload["guest_users"] = self.guest_users
         payload["guest_alert_recipients"] = self.guest_alert_recipients
@@ -3468,7 +3485,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.19",
+            "User-Agent": "Sentinelle/1.4.20",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -7023,7 +7040,571 @@ class SentinelleCoordinator:
             cid = str(payload.get("id") or "")
             return await self._async_test_camera_recording(cid)
 
+        if action == "update_mqtt_config":
+            cfg_in = payload.get("config") if isinstance(payload.get("config"), dict) else payload
+            self.mqtt_config = self._normalize_mqtt_config(cfg_in, self.mqtt_config)
+            self._mqtt_last_error = None
+            self._stop_mqtt_client()
+            if self.mqtt_config.get("enabled") and str(self.mqtt_config.get("host") or "").strip():
+                self._start_mqtt_client()
+            self._append_event(
+                "info",
+                "Paramètres MQTT mis à jour",
+                (
+                    f"Broker {'activé' if self.mqtt_config.get('enabled') else 'désactivé'}"
+                    + (f" ({self.mqtt_config.get('host')}:{self.mqtt_config.get('port')})" if self.mqtt_config.get("host") else "")
+                    + "."
+                ),
+                "MQTT",
+            )
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "test_mqtt":
+            cfg_in = payload.get("config") if isinstance(payload.get("config"), dict) else {}
+            eff_cfg = self._normalize_mqtt_config(cfg_in, self.mqtt_config)
+            ok, msg = await self.hass.async_add_executor_job(self._test_mqtt_sync, eff_cfg)
+            self._mqtt_last_error = None if ok else msg
+            return ok, msg
+
+        if action == "publish_mqtt":
+            if not self.mqtt_config.get("enabled") or not str(self.mqtt_config.get("host") or "").strip():
+                return False, "Activez et configurez d'abord le broker MQTT."
+            if not self._mqtt_connected:
+                self._start_mqtt_client()
+                return False, "Connexion MQTT en cours… réessayez dans quelques secondes."
+            sent = self._publish_mqtt_state(force=True)
+            if not sent:
+                return False, "Échec de publication sur le broker MQTT."
+            state_topic, _, _, _, _ = self._effective_mqtt_topics(self.mqtt_config)
+            return True, f"État « {self.alarm_state} » publié sur {state_topic}."
+
         return False, f"Action inconnue : {action}"
+
+    @staticmethod
+    def _default_mqtt_config() -> dict[str, Any]:
+        return {
+            "enabled": False,
+            "host": "",
+            "port": 1883,
+            "use_tls": False,
+            "verify_ssl": True,
+            "username": "",
+            "password": "",
+            "client_id": "sentinelle_alarm",
+            "base_topic": "sentinelle/alarm",
+            "state_topic": "",
+            "command_topic": "",
+            "availability_topic": "",
+            "retain": True,
+            "qos": 1,
+            "publish_details": True,
+            "require_pin": True,
+            "allow_arm": True,
+            "allow_disarm": True,
+            "allow_panic": True,
+            "home_assistant_discovery": False,
+            "discovery_prefix": "homeassistant",
+        }
+
+    @staticmethod
+    def _clean_mqtt_topic(raw: str, fallback: str = "") -> str:
+        val = str(raw or "").strip().strip("/")
+        if not val:
+            return fallback
+        if any(ch in val for ch in ("+", "#", "\r", "\n", "\t")):
+            return fallback
+        return val
+
+    @classmethod
+    def _normalize_mqtt_config(cls, incoming: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]:
+        cur = deepcopy(base) if isinstance(base, dict) else cls._default_mqtt_config()
+
+        def _pick(camel: str, snake: str) -> tuple[bool, Any]:
+            if camel in incoming:
+                return True, incoming.get(camel)
+            if snake in incoming:
+                return True, incoming.get(snake)
+            return False, None
+
+        for camel, snake in (
+            ("enabled", "enabled"),
+            ("useTls", "use_tls"),
+            ("verifySsl", "verify_ssl"),
+            ("retain", "retain"),
+            ("publishDetails", "publish_details"),
+            ("requirePin", "require_pin"),
+            ("allowArm", "allow_arm"),
+            ("allowDisarm", "allow_disarm"),
+            ("allowPanic", "allow_panic"),
+            ("homeAssistantDiscovery", "home_assistant_discovery"),
+        ):
+            found, val = _pick(camel, snake)
+            if found:
+                cur[snake] = bool(val)
+
+        found, val = _pick("host", "host")
+        if found:
+            cur["host"] = str(val or "").strip()
+
+        found, val = _pick("port", "port")
+        if found:
+            default_port = 8883 if cur.get("use_tls") else 1883
+            try:
+                cur["port"] = max(1, min(65535, int(val or default_port)))
+            except (TypeError, ValueError):
+                cur["port"] = default_port
+
+        found, val = _pick("qos", "qos")
+        if found:
+            try:
+                q = int(val)
+                cur["qos"] = q if q in (0, 1, 2) else 1
+            except (TypeError, ValueError):
+                cur["qos"] = 1
+
+        found, val = _pick("username", "username")
+        if found:
+            cur["username"] = str(val or "").strip()
+
+        raw_pw = incoming.get("password")
+        if isinstance(raw_pw, str) and raw_pw and raw_pw != "******":
+            cur["password"] = raw_pw
+
+        found, val = _pick("clientId", "client_id")
+        if found:
+            cur["client_id"] = str(val or "").strip() or "sentinelle_alarm"
+
+        found, val = _pick("baseTopic", "base_topic")
+        if found:
+            cur["base_topic"] = cls._clean_mqtt_topic(str(val or ""), "sentinelle/alarm")
+
+        for camel, snake in (
+            ("stateTopic", "state_topic"),
+            ("commandTopic", "command_topic"),
+            ("availabilityTopic", "availability_topic"),
+        ):
+            found, val = _pick(camel, snake)
+            if found:
+                s = str(val or "").strip()
+                cur[snake] = cls._clean_mqtt_topic(s, "") if s else ""
+
+        found, val = _pick("discoveryPrefix", "discovery_prefix")
+        if found:
+            cur["discovery_prefix"] = cls._clean_mqtt_topic(str(val or ""), "homeassistant")
+
+        return cur
+
+    @classmethod
+    def _effective_mqtt_topics(cls, cfg: dict[str, Any]) -> tuple[str, str, str, str, str]:
+        base = cls._clean_mqtt_topic(str(cfg.get("base_topic") or ""), "sentinelle/alarm")
+        state_topic = cls._clean_mqtt_topic(str(cfg.get("state_topic") or ""), f"{base}/state")
+        cmd_topic = cls._clean_mqtt_topic(str(cfg.get("command_topic") or ""), f"{base}/set")
+        avail_topic = cls._clean_mqtt_topic(str(cfg.get("availability_topic") or ""), f"{base}/status")
+        details_topic = f"{base}/details"
+        result_topic = f"{base}/command_result"
+        return state_topic, cmd_topic, avail_topic, details_topic, result_topic
+
+    @staticmethod
+    def _create_paho_client(client_id: str) -> Any:
+        import paho.mqtt.client as mqtt  # type: ignore[import-not-found]
+
+        if hasattr(mqtt, "CallbackAPIVersion"):
+            return mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
+        return mqtt.Client(client_id=client_id)
+
+    @staticmethod
+    def _configure_paho_tls_and_auth(client: Any, cfg: dict[str, Any]) -> None:
+        import ssl
+
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        if username:
+            client.username_pw_set(username, password or None)
+        if bool(cfg.get("use_tls")):
+            verify = bool(cfg.get("verify_ssl", True))
+            client.tls_set(cert_reqs=ssl.CERT_REQUIRED if verify else ssl.CERT_NONE)
+            client.tls_insecure_set(not verify)
+
+    def _serialize_mqtt_config_for_frontend(self) -> dict[str, Any]:
+        cfg = self.mqtt_config or self._default_mqtt_config()
+        state_topic, cmd_topic, avail_topic, _, _ = self._effective_mqtt_topics(cfg)
+        return {
+            "enabled": bool(cfg.get("enabled", False)),
+            "host": str(cfg.get("host") or ""),
+            "port": int(cfg.get("port") or 1883),
+            "use_tls": bool(cfg.get("use_tls", False)),
+            "verify_ssl": bool(cfg.get("verify_ssl", True)),
+            "username": str(cfg.get("username") or ""),
+            "password": "",
+            "has_password": bool(cfg.get("password")),
+            "client_id": str(cfg.get("client_id") or "sentinelle_alarm"),
+            "base_topic": str(cfg.get("base_topic") or "sentinelle/alarm"),
+            "state_topic": str(cfg.get("state_topic") or state_topic),
+            "command_topic": str(cfg.get("command_topic") or cmd_topic),
+            "availability_topic": str(cfg.get("availability_topic") or avail_topic),
+            "retain": bool(cfg.get("retain", True)),
+            "qos": int(cfg.get("qos", 1)) if int(cfg.get("qos", 1)) in (0, 1, 2) else 1,
+            "publish_details": bool(cfg.get("publish_details", True)),
+            "require_pin": bool(cfg.get("require_pin", True)),
+            "allow_arm": bool(cfg.get("allow_arm", True)),
+            "allow_disarm": bool(cfg.get("allow_disarm", True)),
+            "allow_panic": bool(cfg.get("allow_panic", True)),
+            "home_assistant_discovery": bool(cfg.get("home_assistant_discovery", False)),
+            "discovery_prefix": str(cfg.get("discovery_prefix") or "homeassistant"),
+            "connected": bool(self._mqtt_connected),
+            "last_error": self._mqtt_last_error,
+            "last_published_at": self._mqtt_last_published_at,
+        }
+
+    def _stop_mqtt_client(self) -> None:
+        client = self._mqtt_client
+        self._mqtt_client = None
+        self._mqtt_connected = False
+        self._mqtt_last_state_sig = None
+        if client is None:
+            return
+        try:
+            _, _, avail_topic, _, _ = self._effective_mqtt_topics(self.mqtt_config)
+            client.publish(avail_topic, "offline", qos=1, retain=True)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            client.loop_stop()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            client.disconnect()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _start_mqtt_client(self) -> None:
+        cfg = self.mqtt_config
+        if not cfg.get("enabled"):
+            return
+        host = str(cfg.get("host") or "").strip()
+        if not host:
+            return
+        port = max(1, min(65535, int(cfg.get("port") or (8883 if cfg.get("use_tls") else 1883))))
+        client_id = str(cfg.get("client_id") or "sentinelle_alarm").strip() or "sentinelle_alarm"
+        state_topic, cmd_topic, avail_topic, _, _ = self._effective_mqtt_topics(cfg)
+        qos = int(cfg.get("qos", 1)) if int(cfg.get("qos", 1)) in (0, 1, 2) else 1
+
+        try:
+            client = self._create_paho_client(client_id)
+        except ImportError:
+            self._mqtt_last_error = "Module Python paho-mqtt introuvable."
+            _LOGGER.warning("Sentinelle MQTT : module paho-mqtt introuvable.")
+            return
+        except Exception as err:  # noqa: BLE001
+            self._mqtt_last_error = str(err)
+            _LOGGER.warning("Sentinelle MQTT : impossible d'initialiser le client (%s)", err)
+            return
+
+        self._configure_paho_tls_and_auth(client, cfg)
+        client.will_set(avail_topic, payload="offline", qos=1, retain=True)
+
+        def _on_connect(_client: Any, _userdata: Any, _flags: Any, rc: Any, _props: Any = None) -> None:
+            rc_val = int(getattr(rc, "value", rc) or 0)
+            if rc_val == 0:
+                self._mqtt_connected = True
+                self._mqtt_last_error = None
+                try:
+                    _client.publish(avail_topic, "online", qos=1, retain=True)
+                    _client.subscribe(cmd_topic, qos=qos)
+                    if cfg.get("home_assistant_discovery"):
+                        self._publish_mqtt_discovery(_client, cfg)
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.warning("Sentinelle MQTT : erreur après connexion (%s)", err)
+                self._publish_mqtt_state(force=True)
+                self.hass.loop.call_soon_threadsafe(self._notify_entities)
+            else:
+                self._mqtt_connected = False
+                self._mqtt_last_error = f"Connexion refusée (code {rc_val})."
+                self.hass.loop.call_soon_threadsafe(self._notify_entities)
+
+        def _on_disconnect(_client: Any, _userdata: Any, _flags: Any = None, rc: Any = None, _props: Any = None) -> None:
+            self._mqtt_connected = False
+            self.hass.loop.call_soon_threadsafe(self._notify_entities)
+
+        def _on_message(_client: Any, _userdata: Any, message: Any) -> None:
+            try:
+                raw_text = (message.payload or b"").decode("utf-8", errors="replace").strip()
+            except Exception:  # noqa: BLE001
+                return
+            if not raw_text:
+                return
+            self.hass.loop.call_soon_threadsafe(
+                lambda: self.hass.async_create_task(self._async_handle_mqtt_command(raw_text))
+            )
+
+        client.on_connect = _on_connect
+        client.on_disconnect = _on_disconnect
+        client.on_message = _on_message
+
+        try:
+            client.reconnect_delay_set(min_delay=2, max_delay=30)
+            client.connect_async(host, port, keepalive=60)
+            client.loop_start()
+            self._mqtt_client = client
+            self._mqtt_last_error = None
+        except Exception as err:  # noqa: BLE001
+            self._mqtt_connected = False
+            self._mqtt_last_error = str(err)
+            _LOGGER.warning("Sentinelle MQTT : échec connexion à %s:%s (%s)", host, port, err)
+
+    def _publish_mqtt_discovery(self, client: Any, cfg: dict[str, Any]) -> None:
+        prefix = self._clean_mqtt_topic(str(cfg.get("discovery_prefix") or ""), "homeassistant")
+        state_topic, cmd_topic, avail_topic, _, _ = self._effective_mqtt_topics(cfg)
+        discovery_topic = f"{prefix}/alarm_control_panel/sentinelle_mqtt/config"
+        payload: dict[str, Any] = {
+            "name": "Sentinelle (MQTT)",
+            "unique_id": "sentinelle_alarm_mqtt",
+            "state_topic": state_topic,
+            "command_topic": cmd_topic,
+            "availability_topic": avail_topic,
+            "payload_disarm": "DISARM",
+            "payload_arm_home": "ARM_HOME",
+            "payload_arm_away": "ARM_AWAY",
+            "payload_arm_night": "ARM_NIGHT",
+            "payload_trigger": "TRIGGER",
+            "device": {
+                "identifiers": ["sentinelle_alarm"],
+                "name": "Sentinelle",
+                "manufacturer": "Sentinelle",
+            },
+        }
+        if cfg.get("require_pin", True):
+            payload["code"] = "REMOTE_CODE"
+            payload["code_arm_required"] = True
+            payload["code_disarm_required"] = True
+        client.publish(discovery_topic, json.dumps(payload, ensure_ascii=False), qos=1, retain=True)
+
+    def _publish_mqtt_state(self, force: bool = False) -> bool:
+        client = self._mqtt_client
+        cfg = self.mqtt_config
+        if not client or not self._mqtt_connected or not cfg.get("enabled"):
+            return False
+        state_topic, _, _, details_topic, _ = self._effective_mqtt_topics(cfg)
+        sig = json.dumps(
+            {
+                "s": self.alarm_state,
+                "m": self.target_mode,
+                "tz": self.trigger_zone_id,
+                "zs": {k: v.get("state") for k, v in (self.zone_states or {}).items()},
+            },
+            sort_keys=True,
+        )
+        if not force and sig == self._mqtt_last_state_sig:
+            return False
+        qos = int(cfg.get("qos", 1)) if int(cfg.get("qos", 1)) in (0, 1, 2) else 1
+        retain = bool(cfg.get("retain", True))
+        try:
+            client.publish(state_topic, self.alarm_state, qos=qos, retain=retain)
+            if cfg.get("publish_details", True):
+                details = {
+                    "state": self.alarm_state,
+                    "target_mode": self.target_mode,
+                    "countdown_remaining": int(getattr(self, "countdown_remaining", 0) or 0),
+                    "trigger_reason": self.trigger_reason,
+                    "trigger_zone_id": self.trigger_zone_id,
+                    "trigger_zone_name": self.trigger_zone_name,
+                    "last_auth_by": self.last_auth_by,
+                    "zone_states": {
+                        zid: {
+                            "name": z.get("name"),
+                            "state": z.get("state"),
+                            "target_mode": z.get("target_mode"),
+                        }
+                        for zid, z in (self.zone_states or {}).items()
+                    },
+                    "timestamp": datetime.now().isoformat(),
+                }
+                client.publish(details_topic, json.dumps(details, ensure_ascii=False), qos=qos, retain=retain)
+            self._mqtt_last_state_sig = sig
+            self._mqtt_last_published_at = datetime.now().isoformat()
+            return True
+        except Exception as err:  # noqa: BLE001
+            self._mqtt_last_error = str(err)
+            _LOGGER.warning("Sentinelle MQTT : erreur de publication (%s)", err)
+            return False
+
+    def _publish_mqtt_result(self, command: str, ok: bool, error: str | None = None) -> None:
+        client = self._mqtt_client
+        if not client or not self._mqtt_connected:
+            return
+        _, _, _, _, result_topic = self._effective_mqtt_topics(self.mqtt_config)
+        try:
+            payload: dict[str, Any] = {
+                "ok": ok,
+                "command": command,
+                "state": self.alarm_state,
+                "timestamp": datetime.now().isoformat(),
+            }
+            if error:
+                payload["error"] = error
+            client.publish(result_topic, json.dumps(payload, ensure_ascii=False), qos=0, retain=False)
+        except Exception:  # noqa: BLE001
+            pass
+
+    @staticmethod
+    def _parse_mqtt_command(raw_text: str) -> tuple[str, str | None]:
+        """Extrait (commande_normalisée, code_pin) depuis texte brut ou JSON."""
+        text = str(raw_text or "").strip()
+        if not text:
+            return "", None
+        cmd = ""
+        code: str | None = None
+        if text.startswith("{"):
+            try:
+                data = json.loads(text)
+                if isinstance(data, dict):
+                    cmd = str(data.get("command") or data.get("action") or data.get("state") or "").strip()
+                    raw_code = data.get("code") if "code" in data else data.get("pin")
+                    code = str(raw_code).strip() if raw_code is not None and str(raw_code).strip() else None
+            except json.JSONDecodeError:
+                return "", None
+        elif ":" in text:
+            left, right = text.split(":", 1)
+            cmd, code = left.strip(), (right.strip() or None)
+        elif " " in text:
+            left, right = text.split(" ", 1)
+            cmd, code = left.strip(), (right.strip() or None)
+        else:
+            cmd = text
+
+        norm_map = {
+            "DISARM": "DISARM",
+            "DISARMED": "DISARM",
+            "ARM_HOME": "ARM_HOME",
+            "ARMED_HOME": "ARM_HOME",
+            "HOME": "ARM_HOME",
+            "ARM_AWAY": "ARM_AWAY",
+            "ARMED_AWAY": "ARM_AWAY",
+            "AWAY": "ARM_AWAY",
+            "ARM_NIGHT": "ARM_NIGHT",
+            "ARMED_NIGHT": "ARM_NIGHT",
+            "NIGHT": "ARM_NIGHT",
+            "TRIGGER": "PANIC",
+            "PANIC": "PANIC",
+        }
+        return norm_map.get(cmd.upper(), cmd.upper()), code
+
+    async def _async_handle_mqtt_command(self, raw_text: str) -> tuple[bool, str]:
+        cfg = self.mqtt_config
+        if not cfg.get("enabled"):
+            return False, "MQTT désactivé."
+        command, code = self._parse_mqtt_command(raw_text)
+        if not command:
+            self._publish_mqtt_result("UNKNOWN", False, "Payload MQTT vide ou invalide.")
+            return False, "Payload MQTT vide ou invalide."
+
+        require_pin = bool(cfg.get("require_pin", True))
+        actor: str | None = None if require_pin else "MQTT"
+
+        if command == "DISARM":
+            if not cfg.get("allow_disarm", True):
+                err = "Désarmement MQTT désactivé."
+                self._publish_mqtt_result(command, False, err)
+                return False, err
+            if require_pin and not code:
+                err = "Code PIN requis pour désarmer via MQTT."
+                self._publish_mqtt_result(command, False, err)
+                return False, err
+            ok, msg = await self.async_disarm(code=code, actor=actor, user_id="mqtt")
+            self._publish_mqtt_result(command, ok, None if ok else msg)
+            if ok:
+                self._publish_mqtt_state(force=True)
+            return ok, msg
+
+        if command in ("ARM_HOME", "ARM_AWAY", "ARM_NIGHT"):
+            if not cfg.get("allow_arm", True):
+                err = "Armement MQTT désactivé."
+                self._publish_mqtt_result(command, False, err)
+                return False, err
+            if require_pin and not code:
+                err = "Code PIN requis pour armer via MQTT."
+                self._publish_mqtt_result(command, False, err)
+                return False, err
+            mode_map = {
+                "ARM_HOME": MODE_HOME,
+                "ARM_AWAY": MODE_AWAY,
+                "ARM_NIGHT": MODE_NIGHT,
+            }
+            ok, msg = await self.async_arm(mode_map[command], code=code, actor=actor, user_id="mqtt")
+            self._publish_mqtt_result(command, ok, None if ok else msg)
+            if ok:
+                self._publish_mqtt_state(force=True)
+            return ok, msg
+
+        if command == "PANIC":
+            if not cfg.get("allow_panic", True):
+                err = "Déclenchement Panic MQTT désactivé."
+                self._publish_mqtt_result(command, False, err)
+                return False, err
+            await self.async_trigger("Déclenchement Panic (MQTT)", sensor_name="MQTT Panic", is_24h=True)
+            self._publish_mqtt_result(command, True, None)
+            self._publish_mqtt_state(force=True)
+            return True, "OK"
+
+        err = f"Commande MQTT inconnue : {command}"
+        self._publish_mqtt_result(command, False, err)
+        return False, err
+
+    def _test_mqtt_sync(self, cfg: dict[str, Any]) -> tuple[bool, str]:
+        host = str(cfg.get("host") or "").strip()
+        if not host:
+            return False, "Renseignez l'adresse du broker MQTT."
+        port = max(1, min(65535, int(cfg.get("port") or (8883 if cfg.get("use_tls") else 1883))))
+        use_tls = bool(cfg.get("use_tls", False))
+        try:
+            client = self._create_paho_client(f"sentinelle_test_{int(time.time())}")
+        except ImportError:
+            import socket
+            import ssl
+            try:
+                sock = socket.create_connection((host, port), timeout=5)
+                if use_tls:
+                    ctx = ssl.create_default_context()
+                    if not bool(cfg.get("verify_ssl", True)):
+                        ctx.check_hostname = False
+                        ctx.verify_mode = ssl.CERT_NONE
+                    sock = ctx.wrap_socket(sock, server_hostname=host)
+                sock.close()
+                return True, f"Port MQTT accessible sur {host}:{port} (installez paho-mqtt pour l'authentification complète)."
+            except Exception as err:  # noqa: BLE001
+                return False, f"Impossible de joindre {host}:{port} : {err}"
+
+        done_evt = threading.Event()
+        result_box: dict[str, Any] = {"ok": False, "msg": f"Délai dépassé vers {host}:{port}."}
+
+        def _on_connect(_client: Any, _userdata: Any, _flags: Any, rc: Any, _props: Any = None) -> None:
+            rc_val = int(getattr(rc, "value", rc) or 0)
+            if rc_val == 0:
+                result_box["ok"] = True
+                result_box["msg"] = f"Connexion MQTT réussie sur {host}:{port}{' (TLS)' if use_tls else ''}."
+            else:
+                result_box["ok"] = False
+                result_box["msg"] = f"Broker MQTT a refusé la connexion (code {rc_val}). Vérifiez identifiants et droits."
+            done_evt.set()
+
+        try:
+            self._configure_paho_tls_and_auth(client, cfg)
+            client.on_connect = _on_connect
+            client.connect(host, port, keepalive=15)
+            client.loop_start()
+            done_evt.wait(timeout=5.0)
+            client.loop_stop()
+            client.disconnect()
+            return bool(result_box["ok"]), str(result_box["msg"])
+        except Exception as err:  # noqa: BLE001
+            try:
+                client.loop_stop()
+                client.disconnect()
+            except Exception:  # noqa: BLE001
+                pass
+            return False, f"Échec de connexion MQTT ({host}:{port}) : {err}"
 
     def serialize_for_frontend(self, is_admin: bool = True) -> dict[str, Any]:
         sensors_payload = []
@@ -7257,6 +7838,7 @@ class SentinelleCoordinator:
                 },
             },
             "available_storage_folders": list(self._available_storage_folders),
+            "mqtt_config": self._serialize_mqtt_config_for_frontend(),
             "has_sirens": self.has_sirens,
             "mode_configs": self.mode_configs,
             "logics": self.logics,

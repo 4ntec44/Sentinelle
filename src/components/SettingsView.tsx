@@ -26,6 +26,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Radio,
   RefreshCw,
   ScrollText,
   Search,
@@ -64,6 +65,7 @@ import type {
   SensorCategory,
   SensorModeBehavior,
   SirenPolicy,
+  MqttConfig,
   StorageConfig,
   TechnicalSubtype,
   TriggerAction,
@@ -79,6 +81,7 @@ import { CamerasSirensView } from './CamerasSirensView';
 import { SearchableSelect } from './SearchableSelect';
 import { GuestUsersSection } from './GuestUsersSection';
 import { StorageSettingsView } from './StorageSettingsView';
+import { MqttSettingsView } from './MqttSettingsView';
 import { PasswordInput } from './PasswordInput';
 import { SettingsCardHeader, SettingsTabHeader } from './SettingsSectionHeader';
 
@@ -89,6 +92,7 @@ export type SettingsSection =
   | 'users'
   | 'cameras'
   | 'storage'
+  | 'mqtt'
   | 'zones_persons'
   | 'logics'
   | 'interface';
@@ -209,6 +213,9 @@ interface SettingsViewProps {
     target: 'webdav' | 'ftp' | 'samba',
     config: Record<string, unknown>
   ) => Promise<{ ok: boolean; message?: string; error?: string }>;
+  onUpdateMqtt?: (config: Partial<MqttConfig>) => Promise<void>;
+  onTestMqtt?: (config: Partial<MqttConfig>) => Promise<{ ok: boolean; message?: string; error?: string }>;
+  onPublishMqtt?: () => Promise<{ ok: boolean; message?: string; error?: string }>;
   onSelectLanguage: (lang: LanguageCode) => Promise<void>;
 }
 
@@ -295,6 +302,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onTestTriggerAction,
   onUpdateStorage,
   onTestStorage,
+  onUpdateMqtt,
+  onTestMqtt,
+  onPublishMqtt,
   onSelectLanguage,
 }) => {
   const { language, languageMeta, t, formatDateTime } = useI18n();
@@ -853,6 +863,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const showUsers = section === 'users';
   const showCameras = section === 'cameras';
   const showStorage = section === 'storage';
+  const showMqtt = section === 'mqtt';
   const showZonesPersons = section === 'zones_persons';
   const showLogics = section === 'logics';
   const showInterface = section === 'interface';
@@ -868,10 +879,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </section>
 
-      {/* Full-Width Section Navigation Bar (9 tabs) */}
+      {/* Full-Width Section Navigation Bar (10 tabs) */}
       <nav
         aria-label={t('settings.navAria')}
-        className="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200"
+        className="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10 gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200"
       >
         {(
           [
@@ -880,6 +891,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             ['cameras', t('settings.tabs.cameras'), <Camera key="c" className="w-3.5 h-3.5 shrink-0" />],
             ['broadcasters', t('settings.tabs.broadcasters'), <Megaphone key="b" className="w-3.5 h-3.5 shrink-0" />],
             ['storage', t('settings.tabs.storage'), <HardDrive key="st" className="w-3.5 h-3.5 shrink-0" />],
+            ['mqtt', t('settings.tabs.mqtt'), <Radio key="mq" className="w-3.5 h-3.5 shrink-0" />],
             ['users', t('settings.tabs.users'), <Users key="u" className="w-3.5 h-3.5 shrink-0" />],
             ['zones_persons', t('settings.tabs.zonesPersons'), <MapPin key="z" className="w-3.5 h-3.5 shrink-0" />],
             ['logics', t('settings.tabs.logics'), <Cpu key="l" className="w-3.5 h-3.5 shrink-0" />],
@@ -4278,6 +4290,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               return onTestStorage(target, config);
             }
             return { ok: false, error: t('settings.storageSection.testError') };
+          }}
+        />
+      )}
+      {/* SECTION MQTT : Broker, publication d'état & commandes PIN */}
+      {showMqtt && (
+        <MqttSettingsView
+          system={system}
+          onSaveMqtt={async (config) => {
+            if (onUpdateMqtt) {
+              await onUpdateMqtt(config);
+            }
+          }}
+          onTestMqtt={async (config) => {
+            if (onTestMqtt) {
+              return onTestMqtt(config);
+            }
+            return { ok: false, error: t('settings.mqttSection.testError') };
+          }}
+          onPublishMqtt={async () => {
+            if (onPublishMqtt) {
+              return onPublishMqtt();
+            }
+            return { ok: false, error: t('settings.mqttSection.testError') };
           }}
         />
       )}

@@ -890,6 +890,40 @@ export function mapHaPayloadToAlarmState(
     availableStorageFolders: Array.isArray(raw.available_storage_folders)
       ? raw.available_storage_folders.map(String)
       : ['/media/sentinelle', '/media', '/share/sentinelle', '/share', '/backup'],
+    mqttConfig: (() => {
+      const m = (raw.mqtt_config && typeof raw.mqtt_config === 'object'
+        ? (raw.mqtt_config as Record<string, unknown>)
+        : {}) as Record<string, unknown>;
+      const base = String(m.base_topic ?? m.baseTopic ?? 'sentinelle/alarm').replace(/^\/+|\/+$/g, '') || 'sentinelle/alarm';
+      const q = Number(m.qos ?? 1);
+      return {
+        enabled: Boolean(m.enabled),
+        host: String(m.host || ''),
+        port: Number(m.port || (m.use_tls || m.useTls ? 8883 : 1883)),
+        useTls: Boolean(m.use_tls ?? m.useTls),
+        verifySsl: m.verify_ssl === undefined && m.verifySsl === undefined ? true : Boolean(m.verify_ssl ?? m.verifySsl),
+        username: String(m.username || ''),
+        password: '',
+        hasPassword: Boolean(m.has_password ?? m.hasPassword),
+        clientId: String(m.client_id ?? m.clientId ?? 'sentinelle_alarm'),
+        baseTopic: base,
+        stateTopic: String(m.state_topic ?? m.stateTopic ?? `${base}/state`),
+        commandTopic: String(m.command_topic ?? m.commandTopic ?? `${base}/set`),
+        availabilityTopic: String(m.availability_topic ?? m.availabilityTopic ?? `${base}/status`),
+        retain: m.retain === undefined ? true : Boolean(m.retain),
+        qos: (q === 0 || q === 1 || q === 2 ? q : 1) as 0 | 1 | 2,
+        publishDetails: m.publish_details === undefined && m.publishDetails === undefined ? true : Boolean(m.publish_details ?? m.publishDetails),
+        requirePin: m.require_pin === undefined && m.requirePin === undefined ? true : Boolean(m.require_pin ?? m.requirePin),
+        allowArm: m.allow_arm === undefined && m.allowArm === undefined ? true : Boolean(m.allow_arm ?? m.allowArm),
+        allowDisarm: m.allow_disarm === undefined && m.allowDisarm === undefined ? true : Boolean(m.allow_disarm ?? m.allowDisarm),
+        allowPanic: m.allow_panic === undefined && m.allowPanic === undefined ? true : Boolean(m.allow_panic ?? m.allowPanic),
+        homeAssistantDiscovery: Boolean(m.home_assistant_discovery ?? m.homeAssistantDiscovery),
+        discoveryPrefix: String(m.discovery_prefix ?? m.discoveryPrefix ?? 'homeassistant'),
+        connected: Boolean(m.connected),
+        lastError: m.last_error ? String(m.last_error) : null,
+        lastPublishedAt: m.last_published_at ? String(m.last_published_at) : null,
+      };
+    })(),
     zonesAndPersons: {
       homeZoneId,
       selectedZones: Array.isArray(raw.zones) ? raw.zones.map(String) : [homeZoneId],
@@ -1196,6 +1230,12 @@ export async function dispatchHaApiCall(
     action = 'update_storage_config';
   } else if (url === '/api/storage/test') {
     action = 'test_storage';
+  } else if (url === '/api/mqtt/config') {
+    action = 'update_mqtt_config';
+  } else if (url === '/api/mqtt/test') {
+    action = 'test_mqtt';
+  } else if (url === '/api/mqtt/publish') {
+    action = 'publish_mqtt';
   } else if (url === '/api/push/config') {
     action = 'update_push_config';
   } else if (url === '/api/push/test') {
