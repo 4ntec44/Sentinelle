@@ -1,20 +1,28 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Download, FileCode2, FolderArchive, Link2, RefreshCw, Server } from 'lucide-react';
-import type { AlarmSystemState } from '../types/alarm';
+import type { AlarmSystemState, ArmMode } from '../types/alarm';
 import { useI18n } from '../translations';
 import { useHaBridge } from '../services/haBridge';
 import { PasswordInput } from './PasswordInput';
+import {
+  SentinelleLovelaceCard,
+  type LovelaceCardTheme,
+} from './SentinelleLovelaceCard';
 
 interface HomeAssistantViewProps {
   system: AlarmSystemState;
   onSaveHaConfig: (url: string, token: string, alarmEntityId: string) => Promise<void>;
   onSyncHa: () => Promise<void>;
+  onPinAction?: (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => Promise<void>;
+  onPanic?: () => Promise<void>;
 }
 
 export const HomeAssistantView: React.FC<HomeAssistantViewProps> = ({
   system,
   onSaveHaConfig,
   onSyncHa,
+  onPinAction,
+  onPanic,
 }) => {
   const { t } = useI18n();
   const haBridge = useHaBridge();
@@ -27,6 +35,9 @@ export const HomeAssistantView: React.FC<HomeAssistantViewProps> = ({
   const [syncing, setSyncing] = useState(false);
   const [yamlTab, setYamlTab] = useState<'automations' | 'config' | 'esphome'>('automations');
   const [copied, setCopied] = useState(false);
+  const [cardTheme, setCardTheme] = useState<LovelaceCardTheme>('dark');
+  const [copiedCardYaml, setCopiedCardYaml] = useState<'keypad' | 'compact' | null>(null);
+  const [cardBusy, setCardBusy] = useState(false);
 
   const [integrationFiles, setIntegrationFiles] = useState<
     Array<{ path: string; content: string; language: string }>
@@ -262,6 +273,42 @@ binary_sensor:
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const keypadCardYaml = `type: custom:sentinelle-card
+entity: ${alarmEntityId}
+variant: keypad
+theme: ${cardTheme}`;
+
+  const compactCardYaml = `type: custom:sentinelle-compact-card
+entity: ${alarmEntityId}
+variant: compact
+theme: ${cardTheme}`;
+
+  const copyCardYaml = async (which: 'keypad' | 'compact') => {
+    await navigator.clipboard.writeText(which === 'keypad' ? keypadCardYaml : compactCardYaml);
+    setCopiedCardYaml(which);
+    setTimeout(() => setCopiedCardYaml(null), 1800);
+  };
+
+  const runCardPinAction = async (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => {
+    if (!onPinAction) return;
+    setCardBusy(true);
+    try {
+      await onPinAction(action, pin, mode);
+    } finally {
+      setCardBusy(false);
+    }
+  };
+
+  const runCardPanic = async () => {
+    if (!onPanic) return;
+    setCardBusy(true);
+    try {
+      await onPanic();
+    } finally {
+      setCardBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       {/* Home Assistant Connection */}
@@ -392,6 +439,140 @@ binary_sensor:
           </div>
         </form>
         )}
+      </section>
+
+      {/* Lovelace Cards Live Preview */}
+      <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              {t('lovelaceCard.previewTitle')}
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
+              {t('lovelaceCard.previewSubtitle')}
+            </p>
+          </div>
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCardTheme('dark')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                cardTheme === 'dark'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t('lovelaceCard.themeDark')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCardTheme('light')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                cardTheme === 'light'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {t('lovelaceCard.themeLight')}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          {/* Keypad Variant */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {t('lovelaceCard.variantKeypad')}
+                </h3>
+                <p className="text-xs text-slate-500">{t('lovelaceCard.keypadDesc')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void copyCardYaml('keypad')}
+                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {copiedCardYaml === 'keypad' ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {copiedCardYaml === 'keypad'
+                    ? t('lovelaceCard.copiedYaml')
+                    : t('lovelaceCard.copyYaml')}
+                </span>
+              </button>
+            </div>
+            <div
+              className={`rounded-3xl p-5 flex items-center justify-center transition-colors ${
+                cardTheme === 'dark' ? 'bg-slate-950' : 'bg-slate-100'
+              }`}
+            >
+              <div className="w-full max-w-[360px]">
+                <SentinelleLovelaceCard
+                  system={system}
+                  variant="keypad"
+                  theme={cardTheme}
+                  busy={cardBusy}
+                  onPinAction={runCardPinAction}
+                  onPanic={runCardPanic}
+                />
+              </div>
+            </div>
+            <pre className="rounded-xl bg-slate-900 text-slate-200 p-3 text-[11px] font-mono overflow-x-auto leading-relaxed">
+              {keypadCardYaml}
+            </pre>
+          </div>
+
+          {/* Compact Variant */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {t('lovelaceCard.variantCompact')}
+                </h3>
+                <p className="text-xs text-slate-500">{t('lovelaceCard.compactDesc')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void copyCardYaml('compact')}
+                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {copiedCardYaml === 'compact' ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {copiedCardYaml === 'compact'
+                    ? t('lovelaceCard.copiedYaml')
+                    : t('lovelaceCard.copyYaml')}
+                </span>
+              </button>
+            </div>
+            <div
+              className={`rounded-3xl p-5 flex items-center justify-center transition-colors ${
+                cardTheme === 'dark' ? 'bg-slate-950' : 'bg-slate-100'
+              }`}
+            >
+              <div className="w-full max-w-[360px]">
+                <SentinelleLovelaceCard
+                  system={system}
+                  variant="compact"
+                  theme={cardTheme}
+                  busy={cardBusy}
+                  onPinAction={runCardPinAction}
+                  onPanic={runCardPanic}
+                />
+              </div>
+            </div>
+            <pre className="rounded-xl bg-slate-900 text-slate-200 p-3 text-[11px] font-mono overflow-x-auto leading-relaxed">
+              {compactCardYaml}
+            </pre>
+          </div>
+        </div>
       </section>
 
       {/* YAML Configuration Generator */}

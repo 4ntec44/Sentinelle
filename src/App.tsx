@@ -808,6 +808,12 @@ export default function App() {
                   wrapAction(() => apiCall('/api/ha/config', { url, token, alarmEntityId }))
                 }
                 onSyncHa={() => wrapAction(() => apiCall('/api/ha/sync', {}))}
+                onPinAction={async (action, pin, mode) => {
+                  await apiCall('/api/alarm/pin-action', { action, pin, mode });
+                }}
+                onPanic={async () => {
+                  await apiCall('/api/alarm/panic', {});
+                }}
               />
             )}
           </>

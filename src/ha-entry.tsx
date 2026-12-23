@@ -1,7 +1,12 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import App from './App';
-import { I18nProvider } from './translations';
+import {
+  SentinelleLovelaceCard,
+  type LovelaceCardTheme,
+  type LovelaceCardVariant,
+} from './components/SentinelleLovelaceCard';
+import { I18nProvider, useI18n } from './translations';
 import {
   dispatchHaApiCall,
   HaBridgeProvider,
@@ -10,7 +15,7 @@ import {
   type HaBridgeValue,
   type HassLike,
 } from './services/haBridge';
-import type { AlarmSystemState } from './types/alarm';
+import type { AlarmSystemState, ArmMode, LanguageCode } from './types/alarm';
 import appCssRaw from './index.css?inline';
 
 let globalStyleInjected = false;
@@ -38,10 +43,109 @@ function buildShadowCss(isCard: boolean): string {
     .replace(/@charset[^;]+;/gi, '')
     .replace(/:root/g, ':host, :root');
   const hostBase = isCard
-    ? `:host { display: block; width: 100%; font-family: var(--font-sans, system-ui, -apple-system, sans-serif); color: #0f172a; line-height: 1.5; -webkit-font-smoothing: antialiased; }`
+    ? `:host { display: block; width: 100%; font-family: var(--font-sans, system-ui, -apple-system, sans-serif); line-height: 1.5; -webkit-font-smoothing: antialiased; }`
     : `:host { display: block; width: 100%; min-height: 100vh; background: #f8fafc; font-family: var(--font-sans, system-ui, -apple-system, sans-serif); color: #0f172a; line-height: 1.5; -webkit-font-smoothing: antialiased; }`;
   return `${hostBase}\n${scoped}`;
 }
+
+interface SentinelleCardHostConfig {
+  entity?: string;
+  variant?: LovelaceCardVariant;
+  theme?: LovelaceCardTheme;
+  title?: string;
+}
+
+const SentinelleCardApp: React.FC<{
+  bridge: HaBridgeValue;
+  config: SentinelleCardHostConfig;
+  defaultVariant: LovelaceCardVariant;
+}> = ({ bridge, config, defaultVariant }) => {
+  const [system, setSystem] = useState<AlarmSystemState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { setLanguage } = useI18n();
+  const lastLangRef = React.useRef<LanguageCode | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+    void bridge.fetchState().then((next) => {
+      if (active && next) setSystem(next);
+    });
+    const unsub = bridge.subscribeUpdates((next) => {
+      if (active) setSystem(next);
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [bridge]);
+
+  useEffect(() => {
+    if (system?.language && system.language !== lastLangRef.current) {
+      lastLangRef.current = system.language;
+      try {
+        if (!localStorage.getItem('sentinelle_language')) {
+          setLanguage(system.language);
+        }
+      } catch {
+        setLanguage(system.language);
+      }
+    }
+  }, [system?.language, setLanguage]);
+
+  const handlePinAction = useCallback(
+    async (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await bridge.callApi('/api/alarm/pin-action', { action, pin, mode });
+        if (res?.state) setSystem(res.state);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Code PIN invalide';
+        setError(msg);
+        throw new Error(msg);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [bridge]
+  );
+
+  const handlePanic = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await bridge.callApi('/api/alarm/panic', {});
+      if (res?.state) setSystem(res.state);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Action impossible';
+      setError(msg);
+      throw new Error(msg);
+    } finally {
+      setBusy(false);
+    }
+  }, [bridge]);
+
+  const variant: LovelaceCardVariant =
+    config.variant === 'compact' || config.variant === 'keypad'
+      ? config.variant
+      : defaultVariant;
+  const theme: LovelaceCardTheme = config.theme === 'light' ? 'light' : 'dark';
+
+  return (
+    <SentinelleLovelaceCard
+      system={system}
+      variant={variant}
+      theme={theme}
+      title={typeof config.title === 'string' && config.title.trim() ? config.title.trim() : undefined}
+      busy={busy}
+      error={error || bridge.haError}
+      onClearError={() => setError(null)}
+      onPinAction={handlePinAction}
+      onPanic={handlePanic}
+    />
+  );
+};
 
 class SentinelleCustomElementBase extends HTMLElement {
   private _shadow: ShadowRoot;
@@ -49,7 +153,7 @@ class SentinelleCustomElementBase extends HTMLElement {
   private _root: Root | null = null;
   private _hass: HassLike | null = null;
   private _narrow: boolean | undefined = undefined;
-  private _config: Record<string, unknown> = { entity: 'alarm_control_panel.sentinelle' };
+  protected _config: SentinelleCardHostConfig = { entity: 'alarm_control_panel.sentinelle' };
   private _subscribers = new Set<(next: AlarmSystemState) => void>();
   private _lastState: AlarmSystemState | null = null;
   private _lastError: string | null = null;
@@ -60,10 +164,19 @@ class SentinelleCustomElementBase extends HTMLElement {
   private _subscribedConn = false;
   private _retryTimer: number | null = null;
   protected _mode: 'panel' | 'card' = 'panel';
+  protected _defaultVariant: LovelaceCardVariant = 'keypad';
 
-  constructor(mode: 'panel' | 'card') {
+  constructor(mode: 'panel' | 'card', defaultVariant: LovelaceCardVariant = 'keypad') {
     super();
     this._mode = mode;
+    this._defaultVariant = defaultVariant;
+    if (mode === 'card') {
+      this._config = {
+        entity: 'alarm_control_panel.sentinelle',
+        variant: defaultVariant,
+        theme: 'dark',
+      };
+    }
     this._shadow = this.attachShadow({ mode: 'open' });
     this._mountNode = document.createElement('div');
     this._mountNode.className = 'sentinelle-root';
@@ -130,12 +243,23 @@ class SentinelleCustomElementBase extends HTMLElement {
   }
 
   setConfig(config: Record<string, unknown>): void {
-    this._config = { entity: 'alarm_control_panel.sentinelle', ...(config || {}) };
+    this._config = {
+      entity: 'alarm_control_panel.sentinelle',
+      ...(this._mode === 'card'
+        ? { variant: this._defaultVariant, theme: 'dark' as LovelaceCardTheme }
+        : {}),
+      ...(config || {}),
+    } as SentinelleCardHostConfig;
     this._renderReact();
   }
 
   getCardSize(): number {
-    return 10;
+    if (this._mode === 'panel') return 10;
+    const v =
+      this._config.variant === 'compact' || this._config.variant === 'keypad'
+        ? this._config.variant
+        : this._defaultVariant;
+    return v === 'compact' ? 3 : 7;
   }
 
   set hass(hass: HassLike) {
@@ -242,8 +366,8 @@ class SentinelleCustomElementBase extends HTMLElement {
         err && typeof err === 'object' && 'message' in err
           ? String((err as { message?: unknown }).message)
           : err instanceof Error
-          ? err.message
-          : 'Connexion à Sentinelle impossible.';
+            ? err.message
+            : 'Connexion à Sentinelle impossible.';
       if (this._lastError !== msg) {
         this._lastError = msg;
         this._renderReact();
@@ -326,7 +450,15 @@ class SentinelleCustomElementBase extends HTMLElement {
           <SentinelleErrorBoundary>
             <I18nProvider>
               <HaBridgeProvider value={bridge}>
-                <App />
+                {this._mode === 'panel' ? (
+                  <App />
+                ) : (
+                  <SentinelleCardApp
+                    bridge={bridge}
+                    config={this._config}
+                    defaultVariant={this._defaultVariant}
+                  />
+                )}
               </HaBridgeProvider>
             </I18nProvider>
           </SentinelleErrorBoundary>
@@ -352,13 +484,112 @@ class SentinelleErrorBoundary extends React.Component<
   render() {
     if (this.state.error) {
       return (
-        <div style={{ padding: 20, fontFamily: 'system-ui, sans-serif', color: '#991b1b', background: '#fef2f2', borderRadius: 12, border: '1px solid #fecaca', margin: 16 }}>
+        <div
+          style={{
+            padding: 20,
+            fontFamily: 'system-ui, sans-serif',
+            color: '#991b1b',
+            background: '#fef2f2',
+            borderRadius: 12,
+            border: '1px solid #fecaca',
+            margin: 16,
+          }}
+        >
           <div style={{ fontWeight: 700, marginBottom: 6 }}>Erreur d’affichage Sentinelle</div>
           <div style={{ fontSize: 12 }}>{this.state.error.message}</div>
         </div>
       );
     }
     return this.props.children;
+  }
+}
+
+// Native Home Assistant Lovelace visual config editor
+class SentinelleCardEditorElement extends HTMLElement {
+  private _config: SentinelleCardHostConfig = {};
+  private _shadow: ShadowRoot;
+
+  constructor() {
+    super();
+    this._shadow = this.attachShadow({ mode: 'open' });
+  }
+
+  setConfig(config: SentinelleCardHostConfig): void {
+    this._config = {
+      entity: 'alarm_control_panel.sentinelle',
+      variant: 'keypad',
+      theme: 'dark',
+      ...(config || {}),
+    };
+    this._render();
+  }
+
+  private _emit(patch: Partial<SentinelleCardHostConfig>): void {
+    this._config = { ...this._config, ...patch };
+    this.dispatchEvent(
+      new CustomEvent('config-changed', {
+        detail: { config: { ...this._config } },
+        bubbles: true,
+        composed: true,
+      })
+    );
+    this._render();
+  }
+
+  private _render(): void {
+    const variant = this._config.variant === 'compact' ? 'compact' : 'keypad';
+    const theme = this._config.theme === 'light' ? 'light' : 'dark';
+    const title = this._config.title || '';
+
+    this._shadow.innerHTML = `
+      <style>
+        .wrap { display: grid; gap: 14px; font-family: system-ui, -apple-system, sans-serif; color: var(--primary-text-color, #1e293b); padding: 6px 0; }
+        label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+        select, input {
+          width: 100%; box-sizing: border-box;
+          padding: 9px 12px; border-radius: 10px;
+          border: 1px solid var(--divider-color, #cbd5e1);
+          background: var(--card-background-color, #ffffff);
+          color: var(--primary-text-color, #0f172a);
+          font-size: 14px;
+        }
+        .hint { font-size: 12px; font-weight: 400; color: var(--secondary-text-color, #64748b); }
+      </style>
+      <div class="wrap">
+        <label>
+          Style de carte
+          <select id="variant">
+            <option value="keypad" ${variant === 'keypad' ? 'selected' : ''}>Clavier intégré (modes + PIN + Panic)</option>
+            <option value="compact" ${variant === 'compact' ? 'selected' : ''}>Compacte (icônes + Panic, clavier au clic)</option>
+          </select>
+        </label>
+        <label>
+          Thème visuel
+          <select id="theme">
+            <option value="dark" ${theme === 'dark' ? 'selected' : ''}>Sombre — Obsidienne</option>
+            <option value="light" ${theme === 'light' ? 'selected' : ''}>Clair — Céramique</option>
+          </select>
+        </label>
+        <label>
+          Titre (optionnel)
+          <input id="title" type="text" placeholder="Ex : Entrée principale" value="${title.replace(/"/g, '&quot;')}" />
+          <span class="hint">Laissez vide pour une carte ultra-épurée.</span>
+        </label>
+      </div>
+    `;
+
+    this._shadow.getElementById('variant')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as LovelaceCardVariant;
+      this._emit({ variant: val });
+    });
+    this._shadow.getElementById('theme')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as LovelaceCardTheme;
+      this._emit({ theme: val });
+    });
+    this._shadow.getElementById('title')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLInputElement).value.trim();
+      this._emit({ title: val || undefined });
+    });
   }
 }
 
@@ -370,19 +601,51 @@ class SentinellePanelElement extends SentinelleCustomElementBase {
 
 class SentinelleCardElement extends SentinelleCustomElementBase {
   constructor() {
-    super('card');
+    super('card', 'keypad');
+  }
+
+  static getConfigElement() {
+    return document.createElement('sentinelle-card-editor');
   }
 
   static getStubConfig(): Record<string, unknown> {
-    return { entity: 'alarm_control_panel.sentinelle' };
+    return {
+      entity: 'alarm_control_panel.sentinelle',
+      variant: 'keypad',
+      theme: 'dark',
+    };
   }
 }
 
+class SentinelleCompactCardElement extends SentinelleCustomElementBase {
+  constructor() {
+    super('card', 'compact');
+  }
+
+  static getConfigElement() {
+    return document.createElement('sentinelle-card-editor');
+  }
+
+  static getStubConfig(): Record<string, unknown> {
+    return {
+      entity: 'alarm_control_panel.sentinelle',
+      variant: 'compact',
+      theme: 'dark',
+    };
+  }
+}
+
+if (!customElements.get('sentinelle-card-editor')) {
+  customElements.define('sentinelle-card-editor', SentinelleCardEditorElement);
+}
 if (!customElements.get('sentinelle-panel')) {
   customElements.define('sentinelle-panel', SentinellePanelElement);
 }
 if (!customElements.get('sentinelle-card')) {
   customElements.define('sentinelle-card', SentinelleCardElement);
+}
+if (!customElements.get('sentinelle-compact-card')) {
+  customElements.define('sentinelle-compact-card', SentinelleCompactCardElement);
 }
 
 declare global {
@@ -395,8 +658,16 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === 'sentinelle-card')) {
   window.customCards.push({
     type: 'sentinelle-card',
-    name: "Sentinelle — Centrale d'alarme",
+    name: "Sentinelle — Clavier d'alarme",
     description:
-      "Tableau de bord complet Sentinelle : clavier PIN/RFID, capteurs, caméras, journal PDF et paramètres.",
+      'Carte Lovelace épurée avec clavier PIN intégré, sélection de mode et bouton Panic.',
+  });
+}
+if (!window.customCards.some((c) => c.type === 'sentinelle-compact-card')) {
+  window.customCards.push({
+    type: 'sentinelle-compact-card',
+    name: 'Sentinelle — Contrôle rapide (sans clavier)',
+    description:
+      'Carte Lovelace compacte avec icônes de mode et Panic ; ouvre le pavé PIN au clic.',
   });
 }
