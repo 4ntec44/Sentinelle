@@ -407,8 +407,8 @@
       "statusDefault": "Not requested",
       "pushActiveBtn": "Push notifications active",
       "allowPushBtn": "Allow Mobile Push",
-      "pushMobileOn": "notify.mobile_app: Enabled",
-      "pushMobileOff": "notify.mobile_app: Disabled",
+      "pushMobileOn": "Push Notifications: Enabled",
+      "pushMobileOff": "Push Notifications: Disabled",
       "permissionDeniedNote": "Browser permission denied — allow notifications in browser settings.",
       "permissionGrantedNote": "Browser notifications allowed and active.",
       "pushChannelActivatedNote": "Push channel enabled for duress alerts.",
@@ -540,7 +540,9 @@
       "multiDestNote": "If multiple storage destinations are enabled, camera recordings and snapshots captured during an alarm are automatically sent to every enabled location until disarmed.",
       "maxRetentionDaysLabel": "Max retention (days)",
       "retentionDaysUnlimited": "Unlimited",
-      "retentionHint": "0 days = unlimited retention. Sentinelle files exceeding retention days, max files, or max storage are deleted automatically."
+      "retentionHint": "0 days = unlimited retention. Sentinelle files exceeding retention days, max files, or max storage are deleted automatically.",
+      "deleteOnMediaDeleteLabel": "Also delete on this storage",
+      "deleteOnMediaDeleteHint": "When you delete a media item in Sentinelle, also remove the corresponding file from this storage location."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zones",
@@ -808,7 +810,11 @@
     "noMotionSensor": "No linked sensor",
     "motionSensorShort": "Motion",
     "testRecording": "Test recording",
-    "testingRecording": "Testing…"
+    "testingRecording": "Testing…",
+    "captureModeLabel": "Capture mode",
+    "captureVideo": "Video",
+    "captureSnapshot": "Snapshot",
+    "captureBoth": "Both"
   },
   "ha": {
     "title": "Home Assistant Gateway",

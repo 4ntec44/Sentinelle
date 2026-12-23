@@ -297,6 +297,7 @@ class SentinelleCoordinator:
                 "max_size_mb": 1024,
                 "max_trigger_minutes": 10,
                 "max_retention_days": 30,
+                "delete_on_media_delete": True,
             },
             "webdav": {
                 "enabled": False,
@@ -309,6 +310,7 @@ class SentinelleCoordinator:
                 "max_size_mb": 1024,
                 "max_trigger_minutes": 10,
                 "max_retention_days": 30,
+                "delete_on_media_delete": False,
             },
             "ftp": {
                 "enabled": False,
@@ -321,6 +323,7 @@ class SentinelleCoordinator:
                 "max_size_mb": 1024,
                 "max_trigger_minutes": 10,
                 "max_retention_days": 30,
+                "delete_on_media_delete": False,
             },
             "samba": {
                 "enabled": False,
@@ -335,6 +338,7 @@ class SentinelleCoordinator:
                 "max_size_mb": 1024,
                 "max_trigger_minutes": 10,
                 "max_retention_days": 30,
+                "delete_on_media_delete": False,
             },
         }
         self._last_storage_prune_monotonic: float = 0.0
@@ -345,7 +349,7 @@ class SentinelleCoordinator:
             "/share",
             "/backup",
         ]
-        self._recording_task: asyncio.Task[None] | None = None
+        self._recording_tasks: dict[str, asyncio.Task[None]] = {}
         self._recording_cameras: set[str] = set()
         self.mode_configs: dict[str, dict[str, Any]] = deepcopy(DEFAULT_MODE_CONFIGS)
         self.logics: dict[str, Any] = deepcopy(DEFAULT_LOGICS)
@@ -670,6 +674,7 @@ class SentinelleCoordinator:
                 "local": {
                     "enabled": bool(loc.get("enabled", False)),
                     "folder": safe_saved_folder,
+                    "delete_on_media_delete": bool(loc.get("delete_on_media_delete", True)),
                     **_load_ret(loc),
                 },
                 "webdav": {
@@ -679,6 +684,7 @@ class SentinelleCoordinator:
                     "password": str(wd.get("password") or ""),
                     "remote_folder": str(wd.get("remote_folder") or "/sentinelle"),
                     "verify_ssl": bool(wd.get("verify_ssl", True)),
+                    "delete_on_media_delete": bool(wd.get("delete_on_media_delete", False)),
                     **_load_ret(wd),
                 },
                 "ftp": {
@@ -688,6 +694,7 @@ class SentinelleCoordinator:
                     "username": str(fp.get("username") or ""),
                     "password": str(fp.get("password") or ""),
                     "remote_folder": str(fp.get("remote_folder") or "/sentinelle"),
+                    "delete_on_media_delete": bool(fp.get("delete_on_media_delete", False)),
                     **_load_ret(fp),
                 },
                 "samba": {
@@ -699,6 +706,7 @@ class SentinelleCoordinator:
                     "username": str(sb.get("username") or ""),
                     "password": str(sb.get("password") or ""),
                     "remote_folder": str(sb.get("remote_folder") or "/sentinelle"),
+                    "delete_on_media_delete": bool(sb.get("delete_on_media_delete", False)),
                     **_load_ret(sb),
                 },
             }
@@ -2246,6 +2254,7 @@ class SentinelleCoordinator:
         zone_id: str | None = None,
         zone_name: str | None = None,
         mode: str | None = None,
+        trigger_entity_id: str | None = None,
     ) -> None:
         """Déclenche l'alarme globale (et la zone d'origine si fournie sans impacter les autres zones)."""
         self._cancel_timer()
@@ -2270,7 +2279,11 @@ class SentinelleCoordinator:
 
         siren_policy = SIREN_ALL if is_24h else self.mode_configs.get(active_mode, {}).get("siren_policy", SIREN_ALL)
         await self._async_activate_sirens(siren_policy)
-        await self._async_trigger_cameras(active_mode=active_mode, is_24h=is_24h)
+        await self._async_trigger_cameras(
+            active_mode=active_mode,
+            is_24h=is_24h,
+            trigger_entity_id=trigger_entity_id,
+        )
 
         self._append_event(
             "critical",
@@ -2493,6 +2506,17 @@ class SentinelleCoordinator:
 
     @callback
     def _async_on_camera_change(self, event: Event) -> None:
+        entity_id = str(event.data.get("entity_id") or "").strip()
+        new_state = event.data.get("new_state")
+        if entity_id and new_state is not None and self.alarm_state == STATE_TRIGGERED:
+            state_str = str(getattr(new_state, "state", "") or "").lower()
+            attrs = getattr(new_state, "attributes", None) or {}
+            motion_active = state_str in OPEN_STATES or bool(attrs.get("motion_detected") or attrs.get("motion"))
+            if motion_active:
+                active_mode = self.target_mode or MODE_AWAY
+                for cam_eid in self._find_cameras_for_motion_entity(entity_id):
+                    if cam_eid not in self._recording_cameras and self._is_camera_allowed_for_mode(cam_eid, active_mode):
+                        self.hass.async_create_task(self._async_start_camera_on_motion(cam_eid))
         self._notify_entities()
 
     @callback
@@ -2647,6 +2671,7 @@ class SentinelleCoordinator:
                 category=category,
                 zone_id=z_id or None,
                 zone_name=z_name or None,
+                trigger_entity_id=entity_id,
             )
             return
 
@@ -2658,11 +2683,19 @@ class SentinelleCoordinator:
                 category=category,
                 zone_id=z_id or None,
                 zone_name=z_name or None,
+                trigger_entity_id=entity_id,
             )
             return
 
         if entity_id in self.bypassed_sensors:
             return
+
+        # Si l'alarme est déjà déclenchée et que ce capteur est lié au mouvement d'une caméra, démarrer son enregistrement
+        if self.alarm_state == STATE_TRIGGERED:
+            active_mode = self.target_mode or MODE_AWAY
+            for cam_eid in self._find_cameras_for_motion_entity(entity_id):
+                if cam_eid not in self._recording_cameras and self._is_camera_allowed_for_mode(cam_eid, active_mode):
+                    await self._async_start_camera_on_motion(cam_eid)
 
         self._ensure_zone_states()
         zone_state_obj = self.zone_states.get(z_id) if z_id else None
@@ -2715,6 +2748,7 @@ class SentinelleCoordinator:
                 zone_id=z_id or None,
                 zone_name=z_name or None,
                 mode=mode,
+                trigger_entity_id=entity_id,
             )
             return
 
@@ -2727,6 +2761,7 @@ class SentinelleCoordinator:
                 zone_id=z_id or None,
                 zone_name=z_name or None,
                 mode=mode,
+                trigger_entity_id=entity_id,
             )
             return
 
@@ -2752,6 +2787,7 @@ class SentinelleCoordinator:
                         zone_id=z_id,
                         zone_name=z_name,
                         mode=mode,
+                        trigger_entity_id=entity_id,
                     )
 
                 self._start_zone_countdown(z_id, entry_delay, _on_zone_entry_expired)
@@ -2774,6 +2810,7 @@ class SentinelleCoordinator:
                     sensor_name=sensor_name,
                     category=category,
                     mode=mode,
+                    trigger_entity_id=entity_id,
                 )
 
             self._start_countdown(entry_delay, _on_entry_expired)
@@ -3431,7 +3468,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.17",
+            "User-Agent": "Sentinelle/1.4.18",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -3984,10 +4021,77 @@ class SentinelleCoordinator:
             except Exception:  # noqa: BLE001
                 pass
 
+    @staticmethod
+    def _normalize_capture_mode(val: Any) -> str:
+        raw = str(val or "both").strip().lower()
+        return raw if raw in ("video", "snapshot", "both") else "both"
+
+    def _get_camera_capture_mode(self, cam_eid: str) -> str:
+        ov = self.camera_overrides.get(cam_eid, {})
+        if isinstance(ov, dict) and ov.get("capture_mode"):
+            return self._normalize_capture_mode(ov.get("capture_mode"))
+        for meta in self._get_cameras_detail():
+            eid = str(meta.get("entity_id") or meta.get("id") or "").strip()
+            if eid == cam_eid or str(meta.get("id") or "").strip() == cam_eid:
+                return self._normalize_capture_mode(meta.get("capture_mode") or meta.get("captureMode"))
+        return "both"
+
+    def _is_camera_allowed_for_mode(self, cam_eid: str, active_mode: str | None) -> bool:
+        details = self._get_cameras_detail()
+        meta = next(
+            (m for m in details if str(m.get("entity_id") or m.get("id") or "").strip() == cam_eid),
+            None,
+        )
+        ov = self.camera_overrides.get(cam_eid, {})
+        rec_modes = ov.get("recording_modes") or (meta.get("recording_modes") if meta else None) or {
+            "armed_home": False,
+            "armed_away": True,
+            "armed_night": True,
+            "disarmed": False,
+        }
+        if active_mode in ARM_MODES:
+            default_val = active_mode != MODE_HOME
+            return bool(rec_modes.get(active_mode, default_val))
+        return bool(rec_modes.get("disarmed", False))
+
+    def _find_cameras_for_motion_entity(self, entity_id: str) -> list[str]:
+        target = str(entity_id or "").strip()
+        if not target:
+            return []
+        matched: list[str] = []
+        for meta in self._get_cameras_detail():
+            cam_eid = str(meta.get("entity_id") or meta.get("id") or "").strip()
+            ms_eid = str(meta.get("motion_sensor_entity_id") or "").strip()
+            if cam_eid and (cam_eid == target or (ms_eid and ms_eid == target)):
+                if cam_eid not in matched:
+                    matched.append(cam_eid)
+        return matched
+
+    def _is_camera_motion_active(self, cam_eid: str) -> bool:
+        meta = next(
+            (m for m in self._get_cameras_detail() if str(m.get("entity_id") or m.get("id") or "").strip() == cam_eid),
+            None,
+        )
+        ms_eid = str(meta.get("motion_sensor_entity_id") or "").strip() if meta else ""
+        if ms_eid:
+            ms_state = self.hass.states.get(ms_eid)
+            if ms_state is not None and str(ms_state.state).lower() in OPEN_STATES:
+                return True
+        ov = self.camera_overrides.get(cam_eid, {})
+        if isinstance(ov, dict) and bool(ov.get("motionDetected", False)):
+            return True
+        cam_state = self.hass.states.get(cam_eid)
+        if cam_state is not None:
+            attrs = getattr(cam_state, "attributes", None) or {}
+            if str(cam_state.state).lower() in OPEN_STATES or bool(attrs.get("motion_detected") or attrs.get("motion")):
+                return True
+        return False
+
     def _stop_alarm_recording(self) -> None:
-        if self._recording_task and not self._recording_task.done():
-            self._recording_task.cancel()
-        self._recording_task = None
+        for task in list(self._recording_tasks.values()):
+            if task and not task.done():
+                task.cancel()
+        self._recording_tasks.clear()
         self._recording_cameras.clear()
 
     def _get_recording_cameras_for_mode(self, active_mode: str | None, is_24h: bool = False) -> list[str]:
@@ -3998,18 +4102,7 @@ class SentinelleCoordinator:
             eid = str(meta.get("entity_id") or meta.get("id") or "").strip()
             if not eid:
                 continue
-            ov = self.camera_overrides.get(eid, {})
-            rec_modes = ov.get("recording_modes") or meta.get("recording_modes") or {
-                "armed_home": False,
-                "armed_away": True,
-                "armed_night": True,
-                "disarmed": False,
-            }
-            if active_mode in ARM_MODES:
-                default_val = active_mode != MODE_HOME
-                if bool(rec_modes.get(active_mode, default_val)):
-                    selected.append(eid)
-            elif bool(rec_modes.get("disarmed", False)):
+            if self._is_camera_allowed_for_mode(eid, active_mode):
                 selected.append(eid)
         if not selected and is_24h and active_mode not in ARM_MODES:
             # Secours pour alerte Panic / 24h lorsque la centrale était désarmée
@@ -4493,8 +4586,8 @@ class SentinelleCoordinator:
                     "Stockage Samba",
                 )
 
-    async def _async_alarm_recording_loop(self, cameras_to_record: list[str]) -> None:
-        """Enregistre les flux des caméras autorisées pour le mode actif dans la limite du quota configuré."""
+    async def _async_camera_recording_loop(self, cam: str) -> None:
+        """Enregistre en continu une caméra (vidéo, instantané ou les 2) jusqu'au désarmement ou quota atteint."""
         loc_cfg = self.storage_config.get("local", {})
         use_local = bool(loc_cfg.get("enabled"))
         enabled_trigger_mins = [
@@ -4523,11 +4616,17 @@ class SentinelleCoordinator:
         if self.storage_config.get("samba", {}).get("enabled"):
             active_dests.append("Samba")
 
-        self._recording_cameras = set(cameras_to_record)
+        capture_mode = self._get_camera_capture_mode(cam)
+        want_snap = capture_mode in ("snapshot", "both")
+        want_video = capture_mode in ("video", "both")
+        mode_lbl = {"video": "vidéo", "snapshot": "instantané", "both": "vidéo + instantané"}.get(capture_mode, capture_mode)
+        cam_name = self._friendly_name(cam)
+
+        self._recording_cameras.add(cam)
         self._append_event(
             "info",
-            "Enregistrement vidéo d’alarme démarré",
-            f"{len(cameras_to_record)} caméra(s) · Destinations : {', '.join(active_dests) or 'aucune'} · Limite {max_trigger_minutes} min.",
+            f"Enregistrement démarré ({cam_name})",
+            f"Mouvement détecté · Mode : {mode_lbl} · Destinations : {', '.join(active_dests) or 'aucune'} · Limite {max_trigger_minutes} min.",
             "Stockage",
         )
         self._notify_entities()
@@ -4540,45 +4639,45 @@ class SentinelleCoordinator:
                 if (time.monotonic() - started_monotonic) >= max_duration_sec:
                     self._append_event(
                         "warning",
-                        "Durée maximale d’enregistrement atteinte",
+                        f"Durée maximale atteinte ({cam_name})",
                         f"Capture interrompue automatiquement après {max_trigger_minutes} minute(s).",
                         "Stockage",
                     )
                     break
-                if not cameras_to_record:
-                    break
+                cur_mode = self._get_camera_capture_mode(cam)
+                want_snap = cur_mode in ("snapshot", "both")
+                want_video = cur_mode in ("video", "both")
                 stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                safe_cam = cam.replace(".", "_")
                 pending_files: list[tuple[str, str]] = []
-                for cam in cameras_to_record:
-                    safe_cam = cam.replace(".", "_")
+                if want_snap and self.hass.services.has_service("camera", "snapshot"):
                     jpg_name = f"sentinelle_{stamp}_{safe_cam}.jpg"
                     jpg_path = os.path.join(base_dir, jpg_name)
-                    if self.hass.services.has_service("camera", "snapshot"):
-                        await self.hass.services.async_call(
-                            "camera",
-                            "snapshot",
-                            {"entity_id": cam, "filename": jpg_path},
-                            blocking=False,
-                        )
-                        pending_files.append((jpg_path, jpg_name))
-                    if self.hass.services.has_service("camera", "record"):
-                        mp4_name = f"sentinelle_{stamp}_{safe_cam}.mp4"
-                        mp4_path = os.path.join(base_dir, mp4_name)
-                        await self.hass.services.async_call(
-                            "camera",
-                            "record",
-                            {
-                                "entity_id": cam,
-                                "filename": mp4_path,
-                                "duration": chunk_duration,
-                                "lookback": 0,
-                            },
-                            blocking=False,
-                        )
-                        pending_files.append((mp4_path, mp4_name))
+                    await self.hass.services.async_call(
+                        "camera",
+                        "snapshot",
+                        {"entity_id": cam, "filename": jpg_path},
+                        blocking=False,
+                    )
+                    pending_files.append((jpg_path, jpg_name))
+                if want_video and self.hass.services.has_service("camera", "record"):
+                    mp4_name = f"sentinelle_{stamp}_{safe_cam}.mp4"
+                    mp4_path = os.path.join(base_dir, mp4_name)
+                    await self.hass.services.async_call(
+                        "camera",
+                        "record",
+                        {
+                            "entity_id": cam,
+                            "filename": mp4_path,
+                            "duration": chunk_duration,
+                            "lookback": 0,
+                        },
+                        blocking=False,
+                    )
+                    pending_files.append((mp4_path, mp4_name))
 
-                # Attendre la capture snapshot puis le segment vidéo avant d'envoyer aux stockages distants
-                await asyncio.sleep(chunk_duration + 4)
+                sleep_sec = (chunk_duration + 4) if (want_video and self.hass.services.has_service("camera", "record")) else 15
+                await asyncio.sleep(sleep_sec)
                 written = await self.hass.async_add_executor_job(
                     self._existing_nonempty_paths_sync, pending_files
                 )
@@ -4592,33 +4691,76 @@ class SentinelleCoordinator:
         except asyncio.CancelledError:
             pass
         finally:
-            self._recording_cameras.clear()
+            self._recording_cameras.discard(cam)
+            if self._recording_tasks.get(cam) is asyncio.current_task():
+                self._recording_tasks.pop(cam, None)
             self._notify_entities()
 
-    async def _async_trigger_cameras(self, active_mode: str | None = None, is_24h: bool = False) -> None:
-        cams = self._get_recording_cameras_for_mode(active_mode, is_24h=is_24h)
-        if not cams:
+    async def _async_start_camera_on_motion(self, cam: str) -> None:
+        """Démarre l'enregistrement d'une caméra suite à détection de mouvement pendant une alarme."""
+        if self.alarm_state != STATE_TRIGGERED:
+            return
+        existing = self._recording_tasks.get(cam)
+        if existing and not existing.done():
             return
         if self._has_any_storage_enabled():
-            self._stop_alarm_recording()
-            self._recording_task = self.hass.async_create_task(self._async_alarm_recording_loop(cams))
+            task = self.hass.async_create_task(self._async_camera_recording_loop(cam))
+            if task is not None:
+                self._recording_tasks[cam] = task
+            self._recording_cameras.add(cam)
+            self._notify_entities()
             return
         fallback_dir = "/media/sentinelle"
         try:
             await self.hass.async_add_executor_job(lambda: os.makedirs(fallback_dir, exist_ok=True))
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Impossible de créer le dossier de capture %s : %s", fallback_dir, err)
-        for cam in cams:
-            if self.hass.services.has_service("camera", "snapshot"):
-                await self.hass.services.async_call(
-                    "camera",
-                    "snapshot",
-                    {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{cam.replace('.', '_')}.jpg"},
-                    blocking=False,
-                )
+        capture_mode = self._get_camera_capture_mode(cam)
+        safe_cam = cam.replace(".", "_")
+        if capture_mode in ("snapshot", "both") and self.hass.services.has_service("camera", "snapshot"):
+            await self.hass.services.async_call(
+                "camera",
+                "snapshot",
+                {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.jpg"},
+                blocking=False,
+            )
+        if capture_mode in ("video", "both") and self.hass.services.has_service("camera", "record"):
+            await self.hass.services.async_call(
+                "camera",
+                "record",
+                {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.mp4", "duration": 30, "lookback": 0},
+                blocking=False,
+            )
+
+    async def _async_trigger_cameras(
+        self,
+        active_mode: str | None = None,
+        is_24h: bool = False,
+        trigger_entity_id: str | None = None,
+    ) -> None:
+        """Déclenche l'enregistrement uniquement sur les caméras ayant détecté un mouvement."""
+        allowed = self._get_recording_cameras_for_mode(active_mode, is_24h=is_24h)
+        if not allowed:
+            return
+        trigger_cams = set(self._find_cameras_for_motion_entity(trigger_entity_id or ""))
+        motion_cams = [
+            cam
+            for cam in allowed
+            if cam in trigger_cams or self._is_camera_motion_active(cam)
+        ]
+        if not motion_cams:
+            self._append_event(
+                "info",
+                "Caméras en veille de détection",
+                "Aucune caméra n'a détecté de mouvement au déclenchement ; l'enregistrement démarrera dès détection jusqu'au désarmement.",
+                "Stockage",
+            )
+            return
+        for cam in motion_cams:
+            await self._async_start_camera_on_motion(cam)
 
     async def _async_test_camera_recording(self, cam_id: str) -> tuple[bool, str]:
-        """Teste la capture (snapshot + clip 5s) d'une caméra vers tous les stockages activés."""
+        """Teste la capture d'une caméra selon son mode (vidéo, instantané ou les 2) vers les stockages activés."""
         cam_entity = ""
         cam_name = cam_id
         for meta in self._get_cameras_detail():
@@ -4628,6 +4770,10 @@ class SentinelleCoordinator:
                 break
         if not cam_entity:
             return False, "Caméra introuvable."
+
+        capture_mode = self._get_camera_capture_mode(cam_entity)
+        want_snap = capture_mode in ("snapshot", "both")
+        want_video = capture_mode in ("video", "both")
 
         loc_cfg = self.storage_config.get("local", {})
         wd_cfg = self.storage_config.get("webdav", {})
@@ -4661,42 +4807,46 @@ class SentinelleCoordinator:
         candidates: list[tuple[str, str]] = []
         capture_errors: list[str] = []
 
-        if self.hass.services.has_service("camera", "snapshot"):
-            jpg_name = f"sentinelle_test_{stamp}_{safe_cam}.jpg"
-            jpg_path = os.path.join(base_dir, jpg_name)
-            try:
-                await self.hass.services.async_call(
-                    "camera",
-                    "snapshot",
-                    {"entity_id": cam_entity, "filename": jpg_path},
-                    blocking=True,
-                )
-                candidates.append((jpg_path, jpg_name))
-            except Exception as err:  # noqa: BLE001
-                capture_errors.append(f"snapshot : {err}")
-        else:
-            capture_errors.append("service camera.snapshot indisponible")
+        if want_snap:
+            if self.hass.services.has_service("camera", "snapshot"):
+                jpg_name = f"sentinelle_test_{stamp}_{safe_cam}.jpg"
+                jpg_path = os.path.join(base_dir, jpg_name)
+                try:
+                    await self.hass.services.async_call(
+                        "camera",
+                        "snapshot",
+                        {"entity_id": cam_entity, "filename": jpg_path},
+                        blocking=True,
+                    )
+                    candidates.append((jpg_path, jpg_name))
+                except Exception as err:  # noqa: BLE001
+                    capture_errors.append(f"snapshot : {err}")
+            else:
+                capture_errors.append("service camera.snapshot indisponible")
 
         record_started = False
-        if self.hass.services.has_service("camera", "record"):
-            mp4_name = f"sentinelle_test_{stamp}_{safe_cam}.mp4"
-            mp4_path = os.path.join(base_dir, mp4_name)
-            try:
-                await self.hass.services.async_call(
-                    "camera",
-                    "record",
-                    {
-                        "entity_id": cam_entity,
-                        "filename": mp4_path,
-                        "duration": 5,
-                        "lookback": 0,
-                    },
-                    blocking=False,
-                )
-                candidates.append((mp4_path, mp4_name))
-                record_started = True
-            except Exception as err:  # noqa: BLE001
-                capture_errors.append(f"record : {err}")
+        if want_video:
+            if self.hass.services.has_service("camera", "record"):
+                mp4_name = f"sentinelle_test_{stamp}_{safe_cam}.mp4"
+                mp4_path = os.path.join(base_dir, mp4_name)
+                try:
+                    await self.hass.services.async_call(
+                        "camera",
+                        "record",
+                        {
+                            "entity_id": cam_entity,
+                            "filename": mp4_path,
+                            "duration": 5,
+                            "lookback": 0,
+                        },
+                        blocking=False,
+                    )
+                    candidates.append((mp4_path, mp4_name))
+                    record_started = True
+                except Exception as err:  # noqa: BLE001
+                    capture_errors.append(f"record : {err}")
+            else:
+                capture_errors.append("service camera.record indisponible")
 
         # Attendre que le snapshot/clip soit bien écrit sur disque (hors boucle d'évènements)
         if record_started:
@@ -4875,18 +5025,190 @@ class SentinelleCoordinator:
     async def async_list_media_files(self) -> dict[str, Any]:
         return await self.hass.async_add_executor_job(self.list_media_files_sync)
 
-    async def async_delete_media_file(self, filename: str) -> tuple[bool, str]:
-        path, _mime = await self.hass.async_add_executor_job(self.resolve_media_path, filename)
-        if not path:
-            return False, "Média introuvable."
+    def _delete_webdav_file_sync(self, cfg: dict[str, Any], filename: str) -> bool:
+        raw_url = str(cfg.get("url") or "").strip()
+        safe_name = os.path.basename(filename)
+        if not cfg.get("enabled") or not raw_url.startswith(("http://", "https://")) or not safe_name.startswith("sentinelle_"):
+            return False
+        endpoint = self._normalize_webdav_base_url(raw_url)
+        if "/remote.php/" not in endpoint.lower():
+            resolved, _, err_msg, _ = self._resolve_working_webdav_endpoint(cfg)
+            if resolved and err_msg != "auth":
+                endpoint = resolved
+        folder_segs = self._clean_remote_segments(str(cfg.get("remote_folder") or ""))
+        del_url = self._build_webdav_url(endpoint, "/".join(folder_segs), safe_name)
+        verify_ssl = bool(cfg.get("verify_ssl", True))
+        auth_hdr = self._webdav_auth_header(str(cfg.get("username") or ""), str(cfg.get("password") or ""))
+        d_status, _, _, _ = self._webdav_request_sync(del_url, "DELETE", auth_hdr, verify_ssl=verify_ssl, timeout=15)
+        return d_status in (200, 204, 404)
+
+    def _delete_ftp_file_sync(self, cfg: dict[str, Any], filename: str) -> bool:
+        host = self._clean_ftp_host(str(cfg.get("host") or ""))
+        safe_name = os.path.basename(filename)
+        if not cfg.get("enabled") or not host or not safe_name.startswith("sentinelle_"):
+            return False
+        port = max(1, min(65535, int(cfg.get("port") or 21)))
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        remote_folder = str(cfg.get("remote_folder") or "").strip()
+        ftp = ftplib.FTP()
         try:
-            await self.hass.async_add_executor_job(os.remove, path)
-            self._append_event("info", "Média supprimé", os.path.basename(path), "Médias")
-            self._notify_entities()
-            await self._async_save()
-            return True, "Média supprimé."
-        except OSError as err:
-            return False, f"Impossible de supprimer le média : {err}"
+            ftp.connect(host, port, timeout=15)
+            ftp.login(username or "anonymous", password)
+            if remote_folder:
+                ftp.cwd(remote_folder)
+            try:
+                ftp.delete(safe_name)
+            except ftplib.error_perm as err:
+                if "550" not in str(err):
+                    raise
+            ftp.quit()
+            return True
+        finally:
+            try:
+                ftp.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _delete_samba_file_sync(self, cfg: dict[str, Any], filename: str) -> bool:
+        host = self._clean_samba_host(str(cfg.get("host") or ""))
+        share = self._clean_samba_share(str(cfg.get("share") or ""))
+        safe_name = os.path.basename(filename)
+        if not cfg.get("enabled") or not host or not share or not safe_name.startswith("sentinelle_"):
+            return False
+        try:
+            port = max(1, min(65535, int(cfg.get("port") or 445)))
+        except (TypeError, ValueError):
+            port = 445
+        folder_segs = self._clean_remote_segments(str(cfg.get("remote_folder") or ""))
+        username = str(cfg.get("username") or "").strip()
+        password = str(cfg.get("password") or "")
+        domain = str(cfg.get("domain") or "").strip()
+        try:
+            from smbprotocol.connection import Connection
+            from smbprotocol.open import (
+                CreateDisposition,
+                CreateOptions,
+                FileAttributes,
+                FilePipePrinterAccessMask,
+                ImpersonationLevel,
+                Open,
+                ShareAccess,
+            )
+            from smbprotocol.session import Session
+            from smbprotocol.tree import TreeConnect
+
+            conn = Connection(uuid.uuid4(), host, port)
+            try:
+                conn.connect(timeout=15)
+                session = Session(conn, username=self._samba_effective_username(username, domain) or "guest", password=password)
+                session.connect()
+                tree = TreeConnect(session, f"\\\\{host}\\{share}")
+                tree.connect()
+                rel_file = "\\".join([*folder_segs, safe_name]) if folder_segs else safe_name
+                f_open = Open(tree, rel_file)
+                try:
+                    f_open.create(
+                        ImpersonationLevel.Impersonation,
+                        FilePipePrinterAccessMask.DELETE,
+                        FileAttributes.FILE_ATTRIBUTE_NORMAL,
+                        ShareAccess.FILE_SHARE_READ | ShareAccess.FILE_SHARE_WRITE | ShareAccess.FILE_SHARE_DELETE,
+                        CreateDisposition.FILE_OPEN,
+                        CreateOptions.FILE_NON_DIRECTORY_FILE | CreateOptions.FILE_DELETE_ON_CLOSE,
+                    )
+                    f_open.close()
+                except Exception as err:  # noqa: BLE001
+                    if "STATUS_OBJECT_NAME_NOT_FOUND" not in str(err) and "STATUS_OBJECT_PATH_NOT_FOUND" not in str(err):
+                        raise
+                tree.disconnect()
+                session.disconnect()
+                return True
+            finally:
+                try:
+                    conn.disconnect(close=True)
+                except Exception:  # noqa: BLE001
+                    pass
+        except ImportError:
+            pass
+
+        smb_bin = shutil.which("smbclient")
+        if not smb_bin:
+            raise RuntimeError("Client Samba indisponible (smbprotocol / smbclient).")
+        auth_fd, auth_path = tempfile.mkstemp(prefix="sentinelle_smb_")
+        try:
+            os.chmod(auth_path, 0o600)
+            with os.fdopen(auth_fd, "w", encoding="utf-8") as af:
+                af.write(f"username={username or 'guest'}\n")
+                af.write(f"password={password}\n")
+                if domain:
+                    af.write(f"domain={domain}\n")
+            remote_target = "/".join([*folder_segs, safe_name]) if folder_segs else safe_name
+            proc = subprocess.run(
+                [smb_bin, f"//{host}/{share}", "-p", str(port), "-A", auth_path, "-c", f'del "{remote_target}"'],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            if proc.returncode != 0 and "NT_STATUS_NO_SUCH_FILE" not in (proc.stderr or "") + (proc.stdout or ""):
+                raise RuntimeError((proc.stderr or proc.stdout or "").strip() or f"code {proc.returncode}")
+            return True
+        finally:
+            try:
+                os.remove(auth_path)
+            except OSError:
+                pass
+
+    async def async_delete_media_file(self, filename: str) -> tuple[bool, str]:
+        safe_name = os.path.basename(str(filename or "").strip())
+        if not safe_name or not safe_name.startswith("sentinelle_"):
+            return False, "Média invalide."
+        path, _mime = await self.hass.async_add_executor_job(self.resolve_media_path, safe_name)
+        loc_cfg = self.storage_config.get("local", {})
+        wd_cfg = self.storage_config.get("webdav", {})
+        ftp_cfg = self.storage_config.get("ftp", {})
+        smb_cfg = self.storage_config.get("samba", {})
+
+        deleted_from: list[str] = []
+        errors: list[str] = []
+
+        if loc_cfg.get("delete_on_media_delete", True) and path:
+            try:
+                await self.hass.async_add_executor_job(os.remove, path)
+                deleted_from.append("Local")
+            except OSError as err:
+                errors.append(f"Local ({err})")
+
+        remote_targets = [
+            ("WebDAV", wd_cfg, self._delete_webdav_file_sync),
+            ("FTP", ftp_cfg, self._delete_ftp_file_sync),
+            ("Samba", smb_cfg, self._delete_samba_file_sync),
+        ]
+        for label, cfg, fn in remote_targets:
+            if not isinstance(cfg, dict) or not cfg.get("enabled") or not cfg.get("delete_on_media_delete", False):
+                continue
+            try:
+                ok_rem = await self.hass.async_add_executor_job(fn, cfg, safe_name)
+                if ok_rem:
+                    deleted_from.append(label)
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Échec suppression distante %s (%s) : %s", label, safe_name, err)
+                errors.append(f"{label} ({err})")
+
+        if not deleted_from and not errors:
+            return False, "Média introuvable ou aucune cible de suppression activée."
+
+        detail = f"{safe_name}"
+        if deleted_from:
+            detail += f" · Supprimé de : {', '.join(deleted_from)}"
+        if errors:
+            detail += f" · Échecs : {', '.join(errors)}"
+        self._append_event("warning" if errors else "info", "Média supprimé", detail, "Médias")
+        self._notify_entities()
+        await self._async_save()
+        if errors and not deleted_from:
+            return False, detail
+        return True, detail
 
     def _render_announcement_rule(self, rule_key: str, **kwargs: Any) -> str:
         rule = self.tts_rules.get(rule_key)
@@ -6145,6 +6467,7 @@ class SentinelleCoordinator:
                 "disarmed": False,
             }
             motion_sensor_eid = str(payload.get("motionSensorEntityId") or payload.get("motion_sensor_entity_id") or "").strip()
+            capture_mode = self._normalize_capture_mode(payload.get("captureMode") or payload.get("capture_mode"))
             cameras.append(
                 {
                     "id": cid,
@@ -6153,10 +6476,13 @@ class SentinelleCoordinator:
                     "zone": str(payload.get("zone") or "Domicile"),
                     "motion_sensor_entity_id": motion_sensor_eid,
                     "recording_modes": dict(rec_modes),
+                    "capture_mode": capture_mode,
                 }
             )
             self.custom_cameras = cameras
-            self.camera_overrides.setdefault(cid, {})["recording_modes"] = dict(rec_modes)
+            ov = self.camera_overrides.setdefault(cid, {})
+            ov["recording_modes"] = dict(rec_modes)
+            ov["capture_mode"] = capture_mode
             self._register_ha_listeners()
             self._notify_entities()
             await self._async_save()
@@ -6181,6 +6507,11 @@ class SentinelleCoordinator:
                             else patch.get("motion_sensor_entity_id")
                             or ""
                         ).strip()
+                    if "captureMode" in patch or "capture_mode" in patch:
+                        raw_cm = patch.get("captureMode") if "captureMode" in patch else patch.get("capture_mode")
+                        cm = self._normalize_capture_mode(raw_cm)
+                        cam["capture_mode"] = cm
+                        self.camera_overrides.setdefault(cam.get("entity_id") or cid, {})["capture_mode"] = cm
                     if isinstance(patch.get("recordingModes"), dict) or isinstance(patch.get("recording_modes"), dict):
                         incoming_modes = patch.get("recordingModes") or patch.get("recording_modes")
                         cur_modes = dict(cam.get("recording_modes") or self.camera_overrides.get(cam.get("entity_id") or cid, {}).get("recording_modes") or {
@@ -6550,6 +6881,9 @@ class SentinelleCoordinator:
                         dst["max_retention_days"] = max(0, min(3650, int(val if val is not None else 30)))
                     except (TypeError, ValueError):
                         pass
+                if "deleteOnMediaDelete" in src_in or "delete_on_media_delete" in src_in:
+                    val = src_in.get("deleteOnMediaDelete") if "deleteOnMediaDelete" in src_in else src_in.get("delete_on_media_delete")
+                    dst["delete_on_media_delete"] = bool(val)
 
             if local_in:
                 cur_loc["enabled"] = bool(local_in.get("enabled", cur_loc["enabled"]))
@@ -6755,9 +7089,10 @@ class SentinelleCoordinator:
                 if (ms_state and getattr(ms_state, "last_changed", None))
                 else (st.last_changed.isoformat() if (st and getattr(st, "last_changed", None)) else self.last_updated_at)
             )
+            cam_task = self._recording_tasks.get(cam)
             is_sentinelle_recording = bool(
-                self._recording_task
-                and not self._recording_task.done()
+                cam_task
+                and not cam_task.done()
                 and self.alarm_state == STATE_TRIGGERED
                 and cam in self._recording_cameras
             )
@@ -6781,6 +7116,7 @@ class SentinelleCoordinator:
                     "night_vision": bool(ov.get("nightVision", True)),
                     "last_motion_at": last_motion,
                     "recording_modes": rec_modes,
+                    "capture_mode": self._get_camera_capture_mode(cam),
                 }
             )
 
@@ -6881,6 +7217,7 @@ class SentinelleCoordinator:
                 "local": {
                     "enabled": bool(self.storage_config["local"].get("enabled", False)),
                     "folder": str(self.storage_config["local"].get("folder") or "/media/sentinelle"),
+                    "delete_on_media_delete": bool(self.storage_config["local"].get("delete_on_media_delete", True)),
                     **dict(zip(("max_files", "max_size_mb", "max_trigger_minutes", "max_retention_days"), self._retention_limits(self.storage_config["local"]))),
                 },
                 "webdav": {
@@ -6891,6 +7228,7 @@ class SentinelleCoordinator:
                     "has_password": bool(self.storage_config["webdav"].get("password")),
                     "remote_folder": str(self.storage_config["webdav"].get("remote_folder") or "/sentinelle"),
                     "verify_ssl": bool(self.storage_config["webdav"].get("verify_ssl", True)),
+                    "delete_on_media_delete": bool(self.storage_config["webdav"].get("delete_on_media_delete", False)),
                     **dict(zip(("max_files", "max_size_mb", "max_trigger_minutes", "max_retention_days"), self._retention_limits(self.storage_config["webdav"]))),
                 },
                 "ftp": {
@@ -6901,6 +7239,7 @@ class SentinelleCoordinator:
                     "password": "",
                     "has_password": bool(self.storage_config["ftp"].get("password")),
                     "remote_folder": str(self.storage_config["ftp"].get("remote_folder") or "/sentinelle"),
+                    "delete_on_media_delete": bool(self.storage_config["ftp"].get("delete_on_media_delete", False)),
                     **dict(zip(("max_files", "max_size_mb", "max_trigger_minutes", "max_retention_days"), self._retention_limits(self.storage_config["ftp"]))),
                 },
                 "samba": {
@@ -6913,6 +7252,7 @@ class SentinelleCoordinator:
                     "password": "",
                     "has_password": bool(self.storage_config.get("samba", {}).get("password")),
                     "remote_folder": str(self.storage_config.get("samba", {}).get("remote_folder") or "/sentinelle"),
+                    "delete_on_media_delete": bool(self.storage_config.get("samba", {}).get("delete_on_media_delete", False)),
                     **dict(zip(("max_files", "max_size_mb", "max_trigger_minutes", "max_retention_days"), self._retention_limits(self.storage_config.get("samba", {})))),
                 },
             },

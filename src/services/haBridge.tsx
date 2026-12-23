@@ -496,6 +496,10 @@ export function mapHaPayloadToAlarmState(
         armed_night: recModesRaw.armed_night !== undefined ? Boolean(recModesRaw.armed_night) : true,
         disarmed: Boolean(recModesRaw.disarmed),
       },
+      captureMode:
+        c.capture_mode === 'video' || c.capture_mode === 'snapshot' || c.capture_mode === 'both'
+          ? c.capture_mode
+          : 'both',
       motionSensorEntityId: c.motion_sensor_entity_id ? String(c.motion_sensor_entity_id) : undefined,
     };
   });
@@ -831,17 +835,21 @@ export function mapHaPayloadToAlarmState(
       const webdav = sc.webdav || {};
       const ftp = sc.ftp || {};
       const samba = sc.samba || {};
-      const mapRetention = (src: Record<string, unknown>) => ({
+      const mapRetention = (src: Record<string, unknown>, defaultDeleteOnMediaDelete = false) => ({
         maxFiles: Number(src.max_files ?? src.maxFiles ?? 200),
         maxSizeMb: Number(src.max_size_mb ?? src.maxSizeMb ?? 1024),
         maxTriggerMinutes: Number(src.max_trigger_minutes ?? src.maxTriggerMinutes ?? 10),
         maxRetentionDays: Number(src.max_retention_days ?? src.maxRetentionDays ?? 30),
+        deleteOnMediaDelete:
+          src.delete_on_media_delete !== undefined || src.deleteOnMediaDelete !== undefined
+            ? Boolean(src.delete_on_media_delete ?? src.deleteOnMediaDelete)
+            : defaultDeleteOnMediaDelete,
       });
       return {
         local: {
           enabled: Boolean(local.enabled),
           folder: String(local.folder || '/media/sentinelle'),
-          ...mapRetention(local),
+          ...mapRetention(local, true),
         },
         webdav: {
           enabled: Boolean(webdav.enabled),
@@ -853,7 +861,7 @@ export function mapHaPayloadToAlarmState(
           verifySsl: webdav.verify_ssl === undefined && webdav.verifySsl === undefined
             ? true
             : Boolean(webdav.verify_ssl ?? webdav.verifySsl),
-          ...mapRetention(webdav),
+          ...mapRetention(webdav, false),
         },
         ftp: {
           enabled: Boolean(ftp.enabled),
@@ -863,7 +871,7 @@ export function mapHaPayloadToAlarmState(
           password: '',
           hasPassword: Boolean(ftp.has_password ?? ftp.hasPassword),
           remoteFolder: String(ftp.remote_folder || ftp.remoteFolder || '/sentinelle'),
-          ...mapRetention(ftp),
+          ...mapRetention(ftp, false),
         },
         samba: {
           enabled: Boolean(samba.enabled),
@@ -875,7 +883,7 @@ export function mapHaPayloadToAlarmState(
           password: '',
           hasPassword: Boolean(samba.has_password ?? samba.hasPassword),
           remoteFolder: String(samba.remote_folder || samba.remoteFolder || '/sentinelle'),
-          ...mapRetention(samba),
+          ...mapRetention(samba, false),
         },
       };
     })(),

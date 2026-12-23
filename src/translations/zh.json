@@ -407,8 +407,8 @@
       "statusDefault": "未请求",
       "pushActiveBtn": "推送通知已启用",
       "allowPushBtn": "允许手机推送",
-      "pushMobileOn": "notify.mobile_app：已启用",
-      "pushMobileOff": "notify.mobile_app：已禁用",
+      "pushMobileOn": "推送通知：已启用",
+      "pushMobileOff": "推送通知：已禁用",
       "permissionDeniedNote": "浏览器通知权限被拒绝 — 请在浏览器设置中允许通知。",
       "permissionGrantedNote": "浏览器通知已允许并激活。",
       "pushChannelActivatedNote": "胁迫警报推送渠道已启用。",
@@ -540,7 +540,9 @@
       "multiDestNote": "如果启用了多个存储位置，报警期间的录像和图像将自动发送至每一个已启用的存储位置，直至撤防。",
       "maxRetentionDaysLabel": "最大保留天数（天）",
       "retentionDaysUnlimited": "无限制",
-      "retentionHint": "0天 = 无限期保留。超过保留天数、最大文件数或最大容量的Sentinelle文件将被自动删除。"
+      "retentionHint": "0天 = 无限期保留。超过保留天数、最大文件数或最大容量的Sentinelle文件将被自动删除。",
+      "deleteOnMediaDeleteLabel": "同时从此存储删除",
+      "deleteOnMediaDeleteHint": "在 Sentinelle 中删除媒体时，也会同时删除此存储位置上的对应文件。"
     },
     "zonesPersonsSection": {
       "zonesTitle": "区域",
@@ -808,7 +810,11 @@
     "noMotionSensor": "未关联传感器",
     "motionSensorShort": "移动",
     "testRecording": "测试录像",
-    "testingRecording": "测试中…"
+    "testingRecording": "测试中…",
+    "captureModeLabel": "录制模式",
+    "captureVideo": "视频",
+    "captureSnapshot": "快照",
+    "captureBoth": "两者"
   },
   "ha": {
     "title": "Home Assistant 网关",

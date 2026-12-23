@@ -60,6 +60,8 @@ export interface CameraRecordingModes {
   disarmed: boolean;
 }
 
+export type CameraCaptureMode = 'video' | 'snapshot' | 'both';
+
 export interface CameraDevice {
   id: string;
   name: string;
@@ -73,6 +75,7 @@ export interface CameraDevice {
   nightVision: boolean;
   lastMotionAt: string;
   recordingModes?: CameraRecordingModes;
+  captureMode?: CameraCaptureMode;
   motionSensorEntityId?: string;
 }
 
@@ -314,6 +317,7 @@ export interface StorageRetentionFields {
   maxSizeMb?: number;
   maxTriggerMinutes?: number;
   maxRetentionDays?: number;
+  deleteOnMediaDelete?: boolean;
 }
 
 export interface StorageLocalConfig extends StorageRetentionFields {

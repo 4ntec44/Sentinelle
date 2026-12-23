@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Image as ImageIcon,
   Loader2,
   Maximize2,
   Pencil,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import type {
   AlarmSystemState,
+  CameraCaptureMode,
   CameraDevice,
   CameraRecordingModes,
   HaAvailableEntity,
@@ -34,8 +36,8 @@ interface CamerasSirensViewProps {
   onToggleSiren: (id: string) => Promise<void>;
   onUpdateSirenDuration: (id: string, durationSec: number) => Promise<void>;
   onSilenceAllSirens: () => Promise<void>;
-  onAddCamera?: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
-  onUpdateCamera?: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
+  onAddCamera?: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes; captureMode?: CameraCaptureMode }) => Promise<void>;
+  onUpdateCamera?: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes>; captureMode?: CameraCaptureMode }) => Promise<void>;
   onDeleteCamera?: (id: string) => Promise<void>;
   onTestCameraRecording?: (id: string) => Promise<{ ok: boolean; message?: string; error?: string }>;
   onAddSiren?: (siren: {
@@ -89,6 +91,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   const [camEntityId, setCamEntityId] = useState('');
   const [camZone, setCamZone] = useState('Domicile');
   const [camMotionSensor, setCamMotionSensor] = useState('');
+  const [camCaptureMode, setCamCaptureMode] = useState<CameraCaptureMode>('both');
   const [savingCamera, setSavingCamera] = useState(false);
   const [testingCamId, setTestingCamId] = useState<string | null>(null);
   const [camTestResults, setCamTestResults] = useState<
@@ -242,6 +245,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
       setCamZone('Domicile');
     }
     setCamMotionSensor('');
+    setCamCaptureMode('both');
     setShowCameraModal(true);
   };
 
@@ -252,6 +256,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
     setCamEntityId(cam.entityId);
     setCamZone(cam.zone || 'Domicile');
     setCamMotionSensor(cam.motionSensorEntityId || '');
+    setCamCaptureMode(cam.captureMode || 'both');
     setShowCameraModal(true);
   };
 
@@ -268,6 +273,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
             entityId: camEntityId.trim(),
             zone: camZone.trim() || 'Domicile',
             motionSensorEntityId: camMotionSensor.trim(),
+            captureMode: camCaptureMode,
           });
         }
       } else {
@@ -277,6 +283,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
             entityId: camEntityId.trim(),
             zone: camZone.trim() || 'Domicile',
             motionSensorEntityId: camMotionSensor.trim() || undefined,
+            captureMode: camCaptureMode,
           });
         }
       }
@@ -530,6 +537,39 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                         </button>
                       );
                     })}
+                  </div>
+
+                  <div className="space-y-1.5 pt-1">
+                    <div className="text-[11px] font-medium text-slate-600">
+                      {t('camerasSirens.captureModeLabel')}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          ['video', t('camerasSirens.captureVideo'), <Video key="v" className="w-3 h-3 shrink-0" />],
+                          ['snapshot', t('camerasSirens.captureSnapshot'), <ImageIcon key="s" className="w-3 h-3 shrink-0" />],
+                          ['both', t('camerasSirens.captureBoth'), null],
+                        ] as Array<[CameraCaptureMode, string, React.ReactNode]>
+                      ).map(([modeVal, modeLabel, icon]) => {
+                        const active = (cam.captureMode || 'both') === modeVal;
+                        return (
+                          <button
+                            key={modeVal}
+                            type="button"
+                            disabled={!onUpdateCamera}
+                            onClick={() => void onUpdateCamera?.(cam.id, { captureMode: modeVal })}
+                            className={`min-h-[32px] px-2 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                              active
+                                ? 'bg-slate-900 border-slate-900 text-white'
+                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            {icon}
+                            <span className="truncate">{modeLabel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {onTestCameraRecording && (
@@ -897,6 +937,37 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                   options={motionSensorOptions}
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  {t('camerasSirens.captureModeLabel')}
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      ['video', t('camerasSirens.captureVideo')],
+                      ['snapshot', t('camerasSirens.captureSnapshot')],
+                      ['both', t('camerasSirens.captureBoth')],
+                    ] as Array<[CameraCaptureMode, string]>
+                  ).map(([modeVal, modeLabel]) => {
+                    const active = camCaptureMode === modeVal;
+                    return (
+                      <button
+                        key={modeVal}
+                        type="button"
+                        onClick={() => setCamCaptureMode(modeVal)}
+                        className={`min-h-[36px] px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-slate-900 border-slate-900 text-white'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {modeLabel}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">

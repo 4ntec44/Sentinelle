@@ -407,8 +407,8 @@
       "statusDefault": "未要求",
       "pushActiveBtn": "プッシュ通知有効",
       "allowPushBtn": "モバイルプッシュを許可",
-      "pushMobileOn": "notify.mobile_app：有効",
-      "pushMobileOff": "notify.mobile_app：無効",
+      "pushMobileOn": "プッシュ通知：有効",
+      "pushMobileOff": "プッシュ通知：無効",
       "permissionDeniedNote": "ブラウザ通知が拒否されています — ブラウザ設定で許可してください。",
       "permissionGrantedNote": "ブラウザ通知が許可され有効です。",
       "pushChannelActivatedNote": "脅迫時アラート用のプッシュチャネルが有効です。",
@@ -540,7 +540,9 @@
       "multiDestNote": "複数の保存先が有効な場合、警報中の録画および画像は解除されるまで有効なすべての保存先へ自動送信されます。",
       "maxRetentionDaysLabel": "最大保持日数（日）",
       "retentionDaysUnlimited": "無制限",
-      "retentionHint": "0日 = 無制限保持。保持日数・最大ファイル数・最大容量を超えたSentinelleファイルは自動的に削除されます。"
+      "retentionHint": "0日 = 無制限保持。保持日数・最大ファイル数・最大容量を超えたSentinelleファイルは自動的に削除されます。",
+      "deleteOnMediaDeleteLabel": "このストレージからも削除",
+      "deleteOnMediaDeleteHint": "Sentinelleでメディアを削除した際、この保存先の該当ファイルも同時に削除します。"
     },
     "zonesPersonsSection": {
       "zonesTitle": "ゾーン",
@@ -808,7 +810,11 @@
     "noMotionSensor": "連携センサーなし",
     "motionSensorShort": "動体",
     "testRecording": "録画をテスト",
-    "testingRecording": "テスト中…"
+    "testingRecording": "テスト中…",
+    "captureModeLabel": "記録モード",
+    "captureVideo": "動画",
+    "captureSnapshot": "スナップショット",
+    "captureBoth": "両方"
   },
   "ha": {
     "title": "Home Assistant ゲートウェイ",

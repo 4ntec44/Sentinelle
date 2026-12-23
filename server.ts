@@ -421,7 +421,8 @@ function syncCameraRecordingForState(): void {
       cam.recording = false;
     } else {
       const modeAllowed = cam.recordingModes?.[activeMode] ?? (activeMode !== 'armed_home');
-      cam.recording = Boolean(modeAllowed);
+      // Only cameras with motion detected record during an alarm (and stay recording until disarm)
+      cam.recording = Boolean(modeAllowed && (cam.recording || cam.motionDetected));
     }
   }
 }
@@ -755,10 +756,10 @@ function createInitialState(): AlarmSystemState {
     selectedKeypads: [],
     availableKeypads: SIMULATED_HA_KEYPADS_CATALOG,
     storageConfig: {
-      local: { enabled: false, folder: '/media/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30 },
-      webdav: { enabled: false, url: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', verifySsl: true, maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30 },
-      ftp: { enabled: false, host: '', port: 21, username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30 },
-      samba: { enabled: false, host: '', port: 445, share: '', domain: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30 },
+      local: { enabled: false, folder: '/media/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30, deleteOnMediaDelete: true },
+      webdav: { enabled: false, url: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', verifySsl: true, maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30, deleteOnMediaDelete: false },
+      ftp: { enabled: false, host: '', port: 21, username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30, deleteOnMediaDelete: false },
+      samba: { enabled: false, host: '', port: 445, share: '', domain: '', username: '', password: '', hasPassword: false, remoteFolder: '/sentinelle', maxFiles: 200, maxSizeMb: 1024, maxTriggerMinutes: 10, maxRetentionDays: 30, deleteOnMediaDelete: false },
     },
     availableStorageFolders: [
       '/media/sentinelle',
@@ -1424,17 +1425,21 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
       code: src.duressConfig?.code ? '******' : '',
     },
     storageConfig: (() => {
-      const clampRet = (cfg?: { maxFiles?: number; maxSizeMb?: number; maxTriggerMinutes?: number; maxRetentionDays?: number }) => ({
+      const clampRet = (
+        cfg?: { maxFiles?: number; maxSizeMb?: number; maxTriggerMinutes?: number; maxRetentionDays?: number; deleteOnMediaDelete?: boolean },
+        defaultDelete = false
+      ) => ({
         maxFiles: Math.max(20, Math.min(5000, Number(cfg?.maxFiles ?? 200))),
         maxSizeMb: Math.max(50, Math.min(51200, Number(cfg?.maxSizeMb ?? 1024))),
         maxTriggerMinutes: Math.max(1, Math.min(120, Number(cfg?.maxTriggerMinutes ?? 10))),
         maxRetentionDays: Math.max(0, Math.min(3650, Number(cfg?.maxRetentionDays ?? 30))),
+        deleteOnMediaDelete: cfg?.deleteOnMediaDelete !== undefined ? Boolean(cfg.deleteOnMediaDelete) : defaultDelete,
       });
       return {
         local: {
           enabled: Boolean(src.storageConfig?.local?.enabled),
           folder: src.storageConfig?.local?.folder || '/media/sentinelle',
-          ...clampRet(src.storageConfig?.local),
+          ...clampRet(src.storageConfig?.local, true),
         },
         webdav: {
           enabled: Boolean(src.storageConfig?.webdav?.enabled),
@@ -1444,7 +1449,7 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
           hasPassword: Boolean(src.storageConfig?.webdav?.password),
           remoteFolder: src.storageConfig?.webdav?.remoteFolder || '/sentinelle',
           verifySsl: src.storageConfig?.webdav?.verifySsl !== false,
-          ...clampRet(src.storageConfig?.webdav),
+          ...clampRet(src.storageConfig?.webdav, false),
         },
         ftp: {
           enabled: Boolean(src.storageConfig?.ftp?.enabled),
@@ -1454,7 +1459,7 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
           password: '',
           hasPassword: Boolean(src.storageConfig?.ftp?.password),
           remoteFolder: src.storageConfig?.ftp?.remoteFolder || '/sentinelle',
-          ...clampRet(src.storageConfig?.ftp),
+          ...clampRet(src.storageConfig?.ftp, false),
         },
         samba: {
           enabled: Boolean(src.storageConfig?.samba?.enabled),
@@ -1466,7 +1471,7 @@ function sanitizeStateForClient(src: AlarmSystemState): AlarmSystemState {
           password: '',
           hasPassword: Boolean(src.storageConfig?.samba?.password),
           remoteFolder: src.storageConfig?.samba?.remoteFolder || '/sentinelle',
-          ...clampRet(src.storageConfig?.samba),
+          ...clampRet(src.storageConfig?.samba, false),
         },
       };
     })(),
@@ -4157,7 +4162,11 @@ async function startServer() {
         );
         if (state.alarmState === 'armed_away') {
           triggerAlarmNow(`Mouvement caméra (${cam.name})`, cam.entityId, 'intrusion');
+        } else if (state.alarmState === 'triggered') {
+          syncCameraRecordingForState();
         }
+        saveState(state);
+        broadcastSse('state_update', state);
         res.json({ ok: true, cam, state: sanitizeStateForClient(state) });
         return;
       }
@@ -4198,18 +4207,39 @@ async function startServer() {
       return;
     }
 
+    const captureMode =
+      cam.captureMode === 'video' || cam.captureMode === 'snapshot' || cam.captureMode === 'both'
+        ? cam.captureMode
+        : 'both';
+    const wantSnap = captureMode === 'snapshot' || captureMode === 'both';
+    const wantVideo = captureMode === 'video' || captureMode === 'both';
     const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 15);
     const safeCam = cam.entityId.replace(/[^a-zA-Z0-9_]/g, '_');
-    const filename = `sentinelle_test_${stamp}_${safeCam}.jpg`;
+    const createdNames: string[] = [];
+    if (wantSnap) createdNames.push(`sentinelle_test_${stamp}_${safeCam}.jpg`);
+    if (wantVideo) createdNames.push(`sentinelle_test_${stamp}_${safeCam}.mp4`);
 
     if (state.haConfig.connected && state.haConfig.hasToken) {
       const folder = state.storageConfig?.local?.enabled
         ? state.storageConfig.local.folder || '/media/sentinelle'
         : '/media/sentinelle';
-      const ok = await callHomeAssistantService('camera', 'snapshot', {
-        entity_id: cam.entityId,
-        filename: `${folder.replace(/\/+$/, '')}/${filename}`,
-      });
+      let ok = true;
+      if (wantSnap) {
+        ok =
+          (await callHomeAssistantService('camera', 'snapshot', {
+            entity_id: cam.entityId,
+            filename: `${folder.replace(/\/+$/, '')}/sentinelle_test_${stamp}_${safeCam}.jpg`,
+          })) && ok;
+      }
+      if (wantVideo) {
+        ok =
+          (await callHomeAssistantService('camera', 'record', {
+            entity_id: cam.entityId,
+            filename: `${folder.replace(/\/+$/, '')}/sentinelle_test_${stamp}_${safeCam}.mp4`,
+            duration: 5,
+            lookback: 0,
+          })) && ok;
+      }
       if (!ok) {
         const err = `Échec du test d’enregistrement sur ${cam.name} (${cam.entityId}).`;
         appendEvent('warning', 'ha_sync', `Test d’enregistrement échoué (${cam.name})`, err, cam.entityId, false, 'user');
@@ -4220,7 +4250,7 @@ async function startServer() {
       }
     }
 
-    const msg = `Test réussi (${cam.name}) : ${filename} → ${dests.join(', ')}.`;
+    const msg = `Test réussi (${cam.name}) : ${createdNames.join(', ')} → ${dests.join(', ')}.`;
     appendEvent(
       'info',
       'ha_sync',
@@ -4342,24 +4372,47 @@ async function startServer() {
       res.status(404).json({ ok: false, error: 'Média introuvable.' });
       return;
     }
+    const localDeleteEnabled = state.storageConfig?.local?.deleteOnMediaDelete !== false;
+    const remoteEnabled: string[] = [];
+    if (state.storageConfig?.webdav?.enabled && state.storageConfig?.webdav?.deleteOnMediaDelete) remoteEnabled.push('WebDAV');
+    if (state.storageConfig?.ftp?.enabled && state.storageConfig?.ftp?.deleteOnMediaDelete) remoteEnabled.push('FTP');
+    if (state.storageConfig?.samba?.enabled && state.storageConfig?.samba?.deleteOnMediaDelete) remoteEnabled.push('Samba');
     try {
-      fs.unlinkSync(resolved.path);
-      appendEvent('info', 'ha_sync', 'Média supprimé', path.basename(resolved.path), 'Médias', false, 'user');
+      const deletedFrom: string[] = [];
+      if (localDeleteEnabled) {
+        fs.unlinkSync(resolved.path);
+        deletedFrom.push('Local');
+      }
+      if (remoteEnabled.length > 0) deletedFrom.push(...remoteEnabled);
+      if (deletedFrom.length === 0) {
+        res.status(400).json({ ok: false, error: 'Aucune cible de suppression activée dans Paramètres → Stockage.' });
+        return;
+      }
+      appendEvent(
+        'info',
+        'ha_sync',
+        'Média supprimé',
+        `${path.basename(resolved.path)} · Supprimé de : ${deletedFrom.join(', ')}`,
+        'Médias',
+        false,
+        'user'
+      );
       saveState(state);
       broadcastSse('state_update', state);
-      res.json({ ok: true });
+      res.json({ ok: true, deletedFrom });
     } catch (err) {
       res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Erreur de suppression.' });
     }
   });
 
   app.post('/api/cameras', (req: Request, res: Response) => {
-    const { name, entityId, zone, motionSensorEntityId, recordingModes } = req.body as {
+    const { name, entityId, zone, motionSensorEntityId, recordingModes, captureMode } = req.body as {
       name?: string;
       entityId?: string;
       zone?: string;
       motionSensorEntityId?: string;
       recordingModes?: Partial<CameraRecordingModes>;
+      captureMode?: 'video' | 'snapshot' | 'both';
     };
     if (!entityId) {
       res.status(400).json({ error: 'entityId requis.' });
@@ -4378,6 +4431,10 @@ async function startServer() {
       armed_night: recordingModes?.armed_night ?? baseModes.armed_night,
       disarmed: recordingModes?.disarmed ?? baseModes.disarmed,
     };
+    const safeCaptureMode =
+      captureMode === 'video' || captureMode === 'snapshot' || captureMode === 'both'
+        ? captureMode
+        : 'both';
     const newCam: CameraDevice = {
       id,
       name: name?.trim() || entityId,
@@ -4390,6 +4447,7 @@ async function startServer() {
       nightVision: true,
       lastMotionAt: nowIso(),
       recordingModes: mergedModes,
+      captureMode: safeCaptureMode,
       motionSensorEntityId: motionSensorEntityId?.trim() || undefined,
     };
     state.cameras.push(newCam);
@@ -4414,18 +4472,22 @@ async function startServer() {
       res.status(404).json({ error: 'Caméra introuvable.' });
       return;
     }
-    const { name, entityId, zone, motionSensorEntityId, recordingModes } = req.body as {
+    const { name, entityId, zone, motionSensorEntityId, recordingModes, captureMode } = req.body as {
       name?: string;
       entityId?: string;
       zone?: string;
       motionSensorEntityId?: string;
       recordingModes?: Partial<CameraRecordingModes>;
+      captureMode?: 'video' | 'snapshot' | 'both';
     };
     if (name) cam.name = name.trim();
     if (entityId) cam.entityId = entityId.trim();
     if (zone) cam.zone = zone.trim();
     if (motionSensorEntityId !== undefined) {
       cam.motionSensorEntityId = motionSensorEntityId.trim() || undefined;
+    }
+    if (captureMode === 'video' || captureMode === 'snapshot' || captureMode === 'both') {
+      cam.captureMode = captureMode;
     }
     if (recordingModes && typeof recordingModes === 'object') {
       const current = cam.recordingModes || createDefaultCameraRecordingModes(false);
@@ -5509,8 +5571,8 @@ async function startServer() {
     }
 
     const applyRetention = (
-      srcIn: { maxFiles?: number; maxSizeMb?: number; maxTriggerMinutes?: number; maxRetentionDays?: number },
-      dst: { maxFiles?: number; maxSizeMb?: number; maxTriggerMinutes?: number; maxRetentionDays?: number }
+      srcIn: { maxFiles?: number; maxSizeMb?: number; maxTriggerMinutes?: number; maxRetentionDays?: number; deleteOnMediaDelete?: boolean },
+      dst: { maxFiles?: number; maxSizeMb?: number; maxTriggerMinutes?: number; maxRetentionDays?: number; deleteOnMediaDelete?: boolean }
     ) => {
       if (srcIn.maxFiles !== undefined) {
         const n = Number(srcIn.maxFiles);
@@ -5527,6 +5589,9 @@ async function startServer() {
       if (srcIn.maxRetentionDays !== undefined) {
         const n = Number(srcIn.maxRetentionDays);
         if (Number.isFinite(n)) dst.maxRetentionDays = Math.max(0, Math.min(3650, Math.round(n)));
+      }
+      if (typeof srcIn.deleteOnMediaDelete === 'boolean') {
+        dst.deleteOnMediaDelete = srcIn.deleteOnMediaDelete;
       }
     };
 

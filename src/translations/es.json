@@ -407,8 +407,8 @@
       "statusDefault": "No solicitadas",
       "pushActiveBtn": "Notificaciones Push activas",
       "allowPushBtn": "Permitir Push Móvil",
-      "pushMobileOn": "notify.mobile_app: Activado",
-      "pushMobileOff": "notify.mobile_app: Desactivado",
+      "pushMobileOn": "Notificaciones Push: Activadas",
+      "pushMobileOff": "Notificaciones Push: Desactivadas",
       "permissionDeniedNote": "Permiso del navegador denegado — habilite las notificaciones en los ajustes del navegador.",
       "permissionGrantedNote": "Notificaciones del navegador permitidas y activas.",
       "pushChannelActivatedNote": "Canal Push activado para alertas bajo coacción.",
@@ -540,7 +540,9 @@
       "multiDestNote": "Si varios destinos están activados, las grabaciones y capturas realizadas durante una alarma se enviarán automáticamente a cada uno hasta desarmar.",
       "maxRetentionDaysLabel": "Retención máx. (días)",
       "retentionDaysUnlimited": "Ilimitada",
-      "retentionHint": "0 días = retención ilimitada. Los archivos Sentinelle que superen la retención, el límite de archivos o el tamaño máximo se eliminan automáticamente."
+      "retentionHint": "0 días = retención ilimitada. Los archivos Sentinelle que superen la retención, el límite de archivos o el tamaño máximo se eliminan automáticamente.",
+      "deleteOnMediaDeleteLabel": "Eliminar también en este almacenamiento",
+      "deleteOnMediaDeleteHint": "Al eliminar un archivo multimedia en Sentinelle, elimina también el archivo correspondiente en esta ubicación."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zonas",
@@ -808,7 +810,11 @@
     "noMotionSensor": "Ningún sensor vinculado",
     "motionSensorShort": "Mov",
     "testRecording": "Probar grabación",
-    "testingRecording": "Probando…"
+    "testingRecording": "Probando…",
+    "captureModeLabel": "Tipo de captura",
+    "captureVideo": "Vídeo",
+    "captureSnapshot": "Instantánea",
+    "captureBoth": "Ambos"
   },
   "ha": {
     "title": "Pasarela Home Assistant",

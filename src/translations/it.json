@@ -407,8 +407,8 @@
       "statusDefault": "Non richieste",
       "pushActiveBtn": "Notifiche Push attive",
       "allowPushBtn": "Consenti Push Mobile",
-      "pushMobileOn": "notify.mobile_app: Attivo",
-      "pushMobileOff": "notify.mobile_app: Disattivato",
+      "pushMobileOn": "Notifiche Push: Attive",
+      "pushMobileOff": "Notifiche Push: Disattive",
       "permissionDeniedNote": "Autorizzazione browser negata — consenti le notifiche nelle impostazioni del browser.",
       "permissionGrantedNote": "Notifiche browser consentite e attive.",
       "pushChannelActivatedNote": "Canale Push attivato per allerte sotto costrizione.",
@@ -540,7 +540,9 @@
       "multiDestNote": "Se più destinazioni sono attive, le registrazioni e le immagini dell’allarme vengono inviate automaticamente a ciascuna fino al disinserimento.",
       "maxRetentionDaysLabel": "Conservazione max (giorni)",
       "retentionDaysUnlimited": "Illimitata",
-      "retentionHint": "0 giorni = conservazione illimitata. I file Sentinelle che superano i giorni di conservazione, il numero massimo o lo spazio massimo vengono eliminati automaticamente."
+      "retentionHint": "0 giorni = conservazione illimitata. I file Sentinelle che superano i giorni di conservazione, il numero massimo o lo spazio massimo vengono eliminati automaticamente.",
+      "deleteOnMediaDeleteLabel": "Elimina anche su questo archivio",
+      "deleteOnMediaDeleteHint": "Quando elimini un file multimediale in Sentinelle, rimuove anche il file corrispondente da questa posizione."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zone",
@@ -808,7 +810,11 @@
     "noMotionSensor": "Nessun sensore collegato",
     "motionSensorShort": "Mov",
     "testRecording": "Testa registrazione",
-    "testingRecording": "Test in corso…"
+    "testingRecording": "Test in corso…",
+    "captureModeLabel": "Modalità di acquisizione",
+    "captureVideo": "Video",
+    "captureSnapshot": "Istantanea",
+    "captureBoth": "Entrambi"
   },
   "ha": {
     "title": "Gateway Home Assistant",

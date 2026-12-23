@@ -407,8 +407,8 @@
       "statusDefault": "Non demandées",
       "pushActiveBtn": "Notifications Push actives",
       "allowPushBtn": "Autoriser Push Mobile",
-      "pushMobileOn": "notify.mobile_app : Activé",
-      "pushMobileOff": "notify.mobile_app : Désactivé",
+      "pushMobileOn": "Notifications Push : Activées",
+      "pushMobileOff": "Notifications Push : Désactivées",
       "permissionDeniedNote": "Permission navigateur refusée — autorisez les notifications dans les réglages du navigateur.",
       "permissionGrantedNote": "Notifications navigateur autorisées et actives.",
       "pushChannelActivatedNote": "Canal Push activé pour l’alerte sous contrainte.",
@@ -540,7 +540,9 @@
       "multiDestNote": "Si plusieurs emplacements de stockage sont activés, les enregistrements vidéo et captures effectués lors d’un déclenchement d’alarme sont envoyés automatiquement sur chacun d’eux jusqu’au désarmement.",
       "maxRetentionDaysLabel": "Rétention max (jours)",
       "retentionDaysUnlimited": "Illimité",
-      "retentionHint": "0 jour = conservation illimitée. Les fichiers Sentinelle dépassant la rétention, le nombre maximal ou le volume maximal sont supprimés automatiquement."
+      "retentionHint": "0 jour = conservation illimitée. Les fichiers Sentinelle dépassant la rétention, le nombre maximal ou le volume maximal sont supprimés automatiquement.",
+      "deleteOnMediaDeleteLabel": "Supprimer aussi sur ce stockage",
+      "deleteOnMediaDeleteHint": "Lorsque vous supprimez un média dans Sentinelle, supprime aussi le fichier correspondant sur cet emplacement."
     },
     "zonesPersonsSection": {
       "zonesTitle": "Zones",
@@ -808,7 +810,11 @@
     "noMotionSensor": "Aucun capteur lié",
     "motionSensorShort": "Mvt",
     "testRecording": "Tester l’enregistrement",
-    "testingRecording": "Test en cours…"
+    "testingRecording": "Test en cours…",
+    "captureModeLabel": "Type d'enregistrement",
+    "captureVideo": "Vidéo",
+    "captureSnapshot": "Instantané",
+    "captureBoth": "Les 2"
   },
   "ha": {
     "title": "Passerelle Home Assistant",

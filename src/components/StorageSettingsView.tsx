@@ -56,16 +56,22 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
 
   const [expandedId, setExpandedId] = useState<StorageProviderId | null>(null);
 
-  const defaultRetention = (src?: {
-    maxFiles?: number;
-    maxSizeMb?: number;
-    maxTriggerMinutes?: number;
-    maxRetentionDays?: number;
-  }) => ({
+  const defaultRetention = (
+    src?: {
+      maxFiles?: number;
+      maxSizeMb?: number;
+      maxTriggerMinutes?: number;
+      maxRetentionDays?: number;
+      deleteOnMediaDelete?: boolean;
+    },
+    defaultDelete = false
+  ) => ({
     maxFiles: String(src?.maxFiles ?? 200),
     maxSizeMb: String(src?.maxSizeMb ?? 1024),
     maxTriggerMinutes: String(src?.maxTriggerMinutes ?? 10),
     maxRetentionDays: String(src?.maxRetentionDays ?? 30),
+    deleteOnMediaDelete:
+      src?.deleteOnMediaDelete !== undefined ? Boolean(src.deleteOnMediaDelete) : defaultDelete,
   });
 
   const [localEnabled, setLocalEnabled] = useState(Boolean(initial?.local?.enabled));
@@ -73,13 +79,19 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
   const [retentionByProvider, setRetentionByProvider] = useState<
     Record<
       StorageProviderId,
-      { maxFiles: string; maxSizeMb: string; maxTriggerMinutes: string; maxRetentionDays: string }
+      {
+        maxFiles: string;
+        maxSizeMb: string;
+        maxTriggerMinutes: string;
+        maxRetentionDays: string;
+        deleteOnMediaDelete: boolean;
+      }
     >
   >({
-    local: defaultRetention(initial?.local),
-    webdav: defaultRetention(initial?.webdav),
-    ftp: defaultRetention(initial?.ftp),
-    samba: defaultRetention(initial?.samba),
+    local: defaultRetention(initial?.local, true),
+    webdav: defaultRetention(initial?.webdav, false),
+    ftp: defaultRetention(initial?.ftp, false),
+    samba: defaultRetention(initial?.samba, false),
   });
 
   const [webdavEnabled, setWebdavEnabled] = useState(Boolean(initial?.webdav?.enabled));
@@ -129,10 +141,10 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
     setLocalEnabled(Boolean(sc.local?.enabled));
     if (sc.local?.folder) setLocalFolder(sc.local.folder);
     setRetentionByProvider({
-      local: defaultRetention(sc.local),
-      webdav: defaultRetention(sc.webdav),
-      ftp: defaultRetention(sc.ftp),
-      samba: defaultRetention(sc.samba),
+      local: defaultRetention(sc.local, true),
+      webdav: defaultRetention(sc.webdav, false),
+      ftp: defaultRetention(sc.ftp, false),
+      samba: defaultRetention(sc.samba, false),
     });
 
     setWebdavEnabled(Boolean(sc.webdav?.enabled));
@@ -178,6 +190,7 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
       maxRetentionDays: Number.isFinite(parsedDays)
         ? Math.max(0, Math.min(3650, Math.round(parsedDays)))
         : 30,
+      deleteOnMediaDelete: Boolean(r.deleteOnMediaDelete),
     };
   };
 
@@ -463,6 +476,29 @@ export const StorageSettingsView: React.FC<StorageSettingsViewProps> = ({
         <p className="text-[11px] text-slate-500">
           {t('settings.storageSection.retentionHint')}
         </p>
+        <label className="mt-2 pt-2.5 border-t border-slate-200/70 flex items-start gap-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={Boolean(r.deleteOnMediaDelete)}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              dirtyRef.current = true;
+              setRetentionByProvider((prev) => ({
+                ...prev,
+                [id]: { ...prev[id], deleteOnMediaDelete: checked },
+              }));
+            }}
+            className="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-0"
+          />
+          <span className="min-w-0">
+            <span className="block text-[11px] font-medium text-slate-800">
+              {t('settings.storageSection.deleteOnMediaDeleteLabel')}
+            </span>
+            <span className="block text-[11px] text-slate-500">
+              {t('settings.storageSection.deleteOnMediaDeleteHint')}
+            </span>
+          </span>
+        </label>
       </div>
     );
   };

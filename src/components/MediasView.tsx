@@ -64,7 +64,6 @@ export const MediasView: React.FC<MediasViewProps> = ({ system }) => {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const blobUrlRef = useRef<string | null>(null);
-  const playerRef = useRef<HTMLDivElement | null>(null);
 
   const revokeBlob = useCallback(() => {
     if (blobUrlRef.current) {
@@ -165,17 +164,23 @@ export const MediasView: React.FC<MediasViewProps> = ({ system }) => {
 
   const handleOpenMedia = (item: MediaItem) => {
     setSelected(item);
-    window.setTimeout(() => {
-      playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 50);
   };
 
-  const handleClosePlayer = () => {
+  const handleClosePlayer = useCallback(() => {
     setSelected(null);
     revokeBlob();
     setMediaSrc(null);
     setMediaError(null);
-  };
+  }, [revokeBlob]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleClosePlayer();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected, handleClosePlayer]);
 
   const handleDelete = async (item: MediaItem) => {
     setDeletingId(item.id);
@@ -319,78 +324,7 @@ export const MediasView: React.FC<MediasViewProps> = ({ system }) => {
         </div>
       )}
 
-      {/* Inline Media Player */}
-      {selected && (
-        <div
-          ref={playerRef}
-          className="rounded-2xl border border-slate-300 bg-slate-950 text-white overflow-hidden shadow-sm"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-900 border-b border-slate-800">
-            <div className="flex items-center gap-2.5 min-w-0">
-              {selected.type === 'video' ? (
-                <Film className="w-4 h-4 text-red-400 shrink-0" />
-              ) : (
-                <ImageIcon className="w-4 h-4 text-sky-400 shrink-0" />
-              )}
-              <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">{selected.name}</div>
-                <div className="text-[11px] text-slate-300 font-mono tabular-nums">
-                  {formatDateTime(selected.createdAt)} · {formatFileSize(selected.size)}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => void handleDelete(selected)}
-                disabled={deletingId === selected.id}
-                className="min-h-[34px] px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>{t('medias.deleteAria', { name: selected.name })}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleClosePlayer}
-                aria-label={t('medias.closePlayer')}
-                title={t('medias.closePlayer')}
-                className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="p-4 flex items-center justify-center min-h-[220px] bg-black">
-            {mediaLoading ? (
-              <div className="flex items-center gap-2 text-xs text-slate-300">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>{t('medias.loading')}</span>
-              </div>
-            ) : mediaError ? (
-              <div className="text-xs text-red-300 px-4 py-6 text-center">{mediaError}</div>
-            ) : mediaSrc ? (
-              selected.type === 'video' ? (
-                <video
-                  key={selected.id}
-                  controls
-                  autoPlay
-                  playsInline
-                  src={mediaSrc}
-                  className="w-full max-h-[60vh] rounded-lg bg-black"
-                />
-              ) : (
-                <img
-                  key={selected.id}
-                  src={mediaSrc}
-                  alt={selected.name}
-                  className="max-h-[60vh] w-auto mx-auto object-contain rounded-lg"
-                />
-              )
-            ) : null}
-          </div>
-        </div>
-      )}
+      {/* Media list follows below; selected media opens in a centered modal overlay */}
 
       {/* List / Table */}
       {loading && items.length === 0 ? (
@@ -490,6 +424,90 @@ export const MediasView: React.FC<MediasViewProps> = ({ system }) => {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+      {/* Modal Media Player */}
+      {selected && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selected.name}
+          onClick={handleClosePlayer}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-3 sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-5xl max-h-[92vh] rounded-2xl border border-slate-700 bg-slate-950 text-white overflow-hidden shadow-2xl flex flex-col"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-900 border-b border-slate-800 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {selected.type === 'video' ? (
+                  <Film className="w-4 h-4 text-red-400 shrink-0" />
+                ) : (
+                  <ImageIcon className="w-4 h-4 text-sky-400 shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold truncate">{selected.name}</div>
+                  <div className="text-[11px] text-slate-300 font-mono tabular-nums">
+                    {formatDateTime(selected.createdAt)} · {formatFileSize(selected.size)}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void handleDelete(selected)}
+                  disabled={deletingId === selected.id}
+                  className="min-h-[34px] px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {deletingId === selected.id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden sm:inline">{t('medias.deleteAria', { name: selected.name })}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClosePlayer}
+                  aria-label={t('medias.closePlayer')}
+                  title={t('medias.closePlayer')}
+                  className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 min-h-[260px] p-3 sm:p-4 flex items-center justify-center bg-black overflow-auto">
+              {mediaLoading ? (
+                <div className="flex items-center gap-2 text-xs text-slate-300">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>{t('medias.loading')}</span>
+                </div>
+              ) : mediaError ? (
+                <div className="text-xs text-red-300 px-4 py-6 text-center">{mediaError}</div>
+              ) : mediaSrc ? (
+                selected.type === 'video' ? (
+                  <video
+                    key={selected.id}
+                    controls
+                    autoPlay
+                    playsInline
+                    src={mediaSrc}
+                    className="w-full max-h-[75vh] rounded-lg bg-black"
+                  />
+                ) : (
+                  <img
+                    key={selected.id}
+                    src={mediaSrc}
+                    alt={selected.name}
+                    className="max-h-[75vh] max-w-full w-auto mx-auto object-contain rounded-lg"
+                  />
+                )
+              ) : null}
+            </div>
+          </div>
         </div>
       )}
     </section>
