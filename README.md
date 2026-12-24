@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.20`  
+**Version :** `1.4.21`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.

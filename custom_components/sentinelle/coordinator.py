@@ -884,16 +884,221 @@ class SentinelleCoordinator:
 
         self._build_sensor_catalog()
 
+        self._restore_pin_lockout(saved.get("pin_lockout"))
+
         restored_state = saved.get("alarm_state", STATE_DISARMED)
+        saved_target = saved.get("target_mode")
+        if saved_target not in ARM_MODES:
+            saved_target = None
+        saved_trigger_reason = saved.get("trigger_reason")
+        saved_deadline = saved.get("countdown_deadline_ts")
+        saved_rem = int(saved.get("countdown_remaining") or 0)
+        saved_zone_deadlines = saved.get("zone_countdown_deadlines")
+        if not isinstance(saved_zone_deadlines, dict):
+            saved_zone_deadlines = {}
+        now_wall = time.time()
+        deferred_restart_action: str | None = None
+        deferred_restart_delay = 0
+        deferred_zone_actions: list[tuple[str, str, str, int, str | None]] = []
+
         if restored_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT):
             self.alarm_state = restored_state
             self.target_mode = restored_state
+        elif restored_state == STATE_TRIGGERED:
+            self.alarm_state = STATE_TRIGGERED
+            self.target_mode = saved_target
+            self.trigger_reason = saved_trigger_reason or "Alarme déclenchée (restaurée après redémarrage)"
+            self.trigger_zone_id = saved.get("trigger_zone_id")
+            self.trigger_zone_name = saved.get("trigger_zone_name")
+            self._append_event(
+                "critical",
+                "Alarme restaurée en état déclenché",
+                f"Reprise après redémarrage : {self.trigger_reason}",
+                "Centrale Sentinelle",
+            )
+            needs_pin_save = True
+        elif restored_state == STATE_PENDING:
+            self.target_mode = saved_target or STATE_ARMED_AWAY
+            self.trigger_reason = saved_trigger_reason or "Délai d'entrée (restauré après redémarrage)"
+            self.trigger_zone_id = saved.get("trigger_zone_id")
+            self.trigger_zone_name = saved.get("trigger_zone_name")
+            rem = (
+                int(math.ceil(float(saved_deadline) - now_wall))
+                if isinstance(saved_deadline, (int, float))
+                else saved_rem
+            )
+            if rem > 0:
+                self.alarm_state = STATE_PENDING
+                self.countdown_remaining = rem
+                deferred_restart_action = "resume_pending"
+                deferred_restart_delay = rem
+                self._append_event(
+                    "warning",
+                    "Délai d'entrée restauré",
+                    f"Reprise du délai d'entrée après redémarrage ({rem} s restantes).",
+                    "Centrale Sentinelle",
+                )
+            else:
+                self.alarm_state = STATE_TRIGGERED
+                self.countdown_remaining = 0
+                self.trigger_reason = saved_trigger_reason or "Délai d'entrée expiré pendant le redémarrage"
+                deferred_restart_action = "trigger_now"
+                self._append_event(
+                    "critical",
+                    "Alarme déclenchée au redémarrage",
+                    f"Le délai d'entrée a expiré pendant le redémarrage : {self.trigger_reason}",
+                    "Centrale Sentinelle",
+                )
+            needs_pin_save = True
+        elif restored_state == STATE_ARMING:
+            target = saved_target or STATE_ARMED_AWAY
+            self.target_mode = target
+            rem = (
+                int(math.ceil(float(saved_deadline) - now_wall))
+                if isinstance(saved_deadline, (int, float))
+                else saved_rem
+            )
+            if rem > 0:
+                self.alarm_state = STATE_ARMING
+                self.countdown_remaining = rem
+                deferred_restart_action = "resume_arming"
+                deferred_restart_delay = rem
+                self._append_event(
+                    "info",
+                    "Armement restauré",
+                    f"Reprise de la temporisation de sortie après redémarrage ({rem} s restantes).",
+                    "Centrale Sentinelle",
+                )
+            else:
+                self.alarm_state = target
+                self.countdown_remaining = 0
+                self._set_all_zones_state(target, target, 0, None)
+                label = self.mode_configs.get(target, {}).get("label", target)
+                self._append_event(
+                    "info",
+                    "Armement finalisé au redémarrage",
+                    f"La temporisation de sortie a expiré pendant le redémarrage : mode {label} activé.",
+                    "Centrale Sentinelle",
+                )
+            needs_pin_save = True
         else:
             self.alarm_state = STATE_DISARMED
             self.target_mode = None
 
+        # Reprise des délais individuels de zones (arming / pending) après redémarrage
+        self._ensure_zone_states()
+        for zid, zs in self.zone_states.items():
+            if not isinstance(zs, dict):
+                continue
+            z_state = zs.get("alarm_state")
+            z_target = zs.get("target_mode") if zs.get("target_mode") in ARM_MODES else (self.target_mode or STATE_ARMED_AWAY)
+            z_reason = zs.get("trigger_reason")
+            if z_state not in (STATE_ARMING, STATE_PENDING):
+                continue
+            if deferred_restart_action == "resume_pending" and zid == self.trigger_zone_id:
+                continue
+            z_dl = saved_zone_deadlines.get(zid)
+            z_rem = (
+                int(math.ceil(float(z_dl) - now_wall))
+                if isinstance(z_dl, (int, float))
+                else int(zs.get("countdown_remaining") or 0)
+            )
+            if z_state == STATE_ARMING:
+                if restored_state == STATE_ARMING and deferred_restart_action == "resume_arming":
+                    continue
+                if z_rem > 0:
+                    zs["countdown_remaining"] = z_rem
+                    deferred_zone_actions.append((zid, "arming", z_target, z_rem, z_reason))
+                else:
+                    zs["alarm_state"] = z_target
+                    zs["target_mode"] = z_target
+                    zs["countdown_remaining"] = 0
+                    zs["trigger_reason"] = None
+                    needs_pin_save = True
+            elif z_state == STATE_PENDING:
+                if z_rem > 0:
+                    zs["countdown_remaining"] = z_rem
+                    deferred_zone_actions.append((zid, "pending", z_target, z_rem, z_reason))
+                else:
+                    zs["alarm_state"] = STATE_TRIGGERED
+                    zs["countdown_remaining"] = 0
+                    zs["trigger_reason"] = z_reason or "Délai d'entrée expiré pendant le redémarrage"
+                    if self.alarm_state != STATE_TRIGGERED:
+                        self.alarm_state = STATE_TRIGGERED
+                        self.trigger_zone_id = zid
+                        self.trigger_zone_name = zs.get("name") or self._zone_name(zid)
+                        self.trigger_reason = f"[{self.trigger_zone_name}] {zs['trigger_reason']}"
+                    needs_pin_save = True
+
         self._register_ha_listeners()
         self._startup_grace_until = time.monotonic() + 90.0
+        if deferred_restart_action == "resume_arming":
+            self._start_countdown(deferred_restart_delay, self._async_finish_arming)
+        elif deferred_restart_action == "resume_pending":
+            if self.trigger_zone_id and self.trigger_zone_id in self.zone_states:
+                r_zid = str(self.trigger_zone_id)
+                r_zname = self.trigger_zone_name or self._zone_name(r_zid)
+                r_reason = self.trigger_reason or "Délai d'entrée expiré"
+                r_mode = self.target_mode or STATE_ARMED_AWAY
+
+                async def _on_restored_zone_entry_expired() -> None:
+                    await self.async_trigger(
+                        r_reason,
+                        zone_id=r_zid,
+                        zone_name=r_zname,
+                        mode=r_mode,
+                    )
+
+                self._start_zone_countdown(r_zid, deferred_restart_delay, _on_restored_zone_entry_expired)
+            else:
+                r_reason = self.trigger_reason or "Délai d'entrée expiré"
+                r_mode = self.target_mode or STATE_ARMED_AWAY
+
+                async def _on_restored_entry_expired() -> None:
+                    await self.async_trigger(r_reason, mode=r_mode)
+
+                self._start_countdown(deferred_restart_delay, _on_restored_entry_expired)
+        elif deferred_restart_action == "trigger_now":
+            await self.async_trigger(
+                self.trigger_reason or "Délai d'entrée expiré pendant le redémarrage",
+                zone_id=self.trigger_zone_id,
+                zone_name=self.trigger_zone_name,
+                mode=self.target_mode or STATE_ARMED_AWAY,
+            )
+
+        for zid, kind, z_target, z_rem, z_reason in deferred_zone_actions:
+            z_name = self._zone_name(zid)
+            if kind == "arming":
+                async def _finish_restored_zone(
+                    _zid: str = zid, _zname: str = z_name, _mode: str = z_target
+                ) -> None:
+                    cur = self.zone_states.get(_zid)
+                    if not isinstance(cur, dict):
+                        return
+                    cur["alarm_state"] = _mode
+                    cur["target_mode"] = _mode
+                    cur["countdown_remaining"] = 0
+                    cur["last_updated_at"] = datetime.now().isoformat()
+                    self._notify_entities()
+                    await self._async_save()
+
+                self._start_zone_countdown(zid, z_rem, _finish_restored_zone)
+            elif kind == "pending":
+                async def _trigger_restored_zone(
+                    _zid: str = zid,
+                    _zname: str = z_name,
+                    _mode: str = z_target,
+                    _reason: str = z_reason or "Délai d'entrée expiré",
+                ) -> None:
+                    await self.async_trigger(
+                        _reason,
+                        zone_id=_zid,
+                        zone_name=_zname,
+                        mode=_mode,
+                    )
+
+                self._start_zone_countdown(zid, z_rem, _trigger_restored_zone)
+
         await self.async_refresh_available_storage_folders()
         try:
             await self.async_refresh_scripts()
@@ -1075,6 +1280,22 @@ class SentinelleCoordinator:
             payload["custom_home_zone"] = self.custom_home_zone
         if self.custom_notify_services is not None:
             payload["custom_notify_services"] = self.custom_notify_services
+        now_wall = time.time()
+        payload["target_mode"] = self.target_mode
+        payload["trigger_reason"] = self.trigger_reason
+        payload["countdown_remaining"] = int(self.countdown_remaining or 0)
+        if self.alarm_state in (STATE_ARMING, STATE_PENDING) and self.countdown_remaining > 0:
+            payload["countdown_deadline_ts"] = now_wall + int(self.countdown_remaining)
+        else:
+            payload["countdown_deadline_ts"] = None
+        zone_deadlines: dict[str, float] = {}
+        for zid, zs in self.zone_states.items():
+            if isinstance(zs, dict) and zs.get("alarm_state") in (STATE_ARMING, STATE_PENDING):
+                rem = int(zs.get("countdown_remaining") or 0)
+                if rem > 0:
+                    zone_deadlines[zid] = now_wall + rem
+        payload["zone_countdown_deadlines"] = zone_deadlines
+        payload["pin_lockout"] = self._serialize_pin_lockout()
         payload["alarm_zones"] = self.alarm_zones
         payload["zone_states"] = self.zone_states
         payload["sensor_zones"] = self.sensor_zones
@@ -1186,6 +1407,18 @@ class SentinelleCoordinator:
                 return z["name"]
         return str(zone_id)
 
+    def _sync_global_countdown_from_zones(self) -> None:
+        """Synchronise le décompte global avec le délai d'entrée actif des zones."""
+        if self._unsub_timer is not None:
+            return
+        if self.alarm_state == STATE_PENDING:
+            pending_vals = [
+                int(zs.get("countdown_remaining") or 0)
+                for zs in self.zone_states.values()
+                if isinstance(zs, dict) and zs.get("alarm_state") == STATE_PENDING
+            ]
+            self.countdown_remaining = max(pending_vals) if pending_vals else 0
+
     def _cancel_zone_timer(self, zone_id: str) -> None:
         unsub = self._zone_timers.pop(zone_id, None)
         if unsub:
@@ -1193,6 +1426,7 @@ class SentinelleCoordinator:
         zs = self.zone_states.get(zone_id)
         if isinstance(zs, dict):
             zs["countdown_remaining"] = 0
+        self._sync_global_countdown_from_zones()
 
     def _cancel_all_zone_timers(self) -> None:
         for zid in list(self._zone_timers.keys()):
@@ -1205,6 +1439,7 @@ class SentinelleCoordinator:
         if not isinstance(zs, dict):
             return
         zs["countdown_remaining"] = max(1, int(seconds))
+        self._sync_global_countdown_from_zones()
 
         async def _tick(_now: datetime) -> None:
             cur = self.zone_states.get(zone_id)
@@ -1216,6 +1451,7 @@ class SentinelleCoordinator:
                 self._cancel_zone_timer(zone_id)
                 await on_expire_coro()
             else:
+                self._sync_global_countdown_from_zones()
                 self._notify_entities()
 
         self._zone_timers[zone_id] = async_track_time_interval(
@@ -1528,6 +1764,73 @@ class SentinelleCoordinator:
     @staticmethod
     def _pin_lock_key(user_id: str | None = None) -> str:
         return f"user:{user_id}" if user_id else "global"
+
+    def _serialize_pin_lockout(self) -> dict[str, Any]:
+        now_mono = time.monotonic()
+        now_wall = time.time()
+        cutoff = now_mono - PIN_FAILURE_WINDOW_SEC
+        failed_attempts: dict[str, list[float]] = {}
+        for k, timestamps in self._pin_failed_attempts.items():
+            active = [now_wall + (t - now_mono) for t in timestamps if t >= cutoff]
+            if active:
+                failed_attempts[k] = active
+        locked_until: dict[str, float] = {}
+        for k, until in self._pin_locked_until.items():
+            if until > now_mono:
+                locked_until[k] = now_wall + min(float(PIN_LOCKOUT_DURATION_SEC), until - now_mono)
+        global_attempts = [now_wall + (t - now_mono) for t in self._pin_global_failed_attempts if t >= cutoff]
+        global_locked = (
+            now_wall + min(float(PIN_LOCKOUT_DURATION_SEC), self._pin_global_locked_until - now_mono)
+            if self._pin_global_locked_until > now_mono
+            else 0.0
+        )
+        return {
+            "failed_attempts": failed_attempts,
+            "locked_until": locked_until,
+            "global_failed_attempts": global_attempts,
+            "global_locked_until": global_locked,
+        }
+
+    def _restore_pin_lockout(self, raw: Any) -> None:
+        self._pin_failed_attempts = {}
+        self._pin_locked_until = {}
+        self._pin_global_failed_attempts = []
+        self._pin_global_locked_until = 0.0
+        if not isinstance(raw, dict):
+            return
+        now_mono = time.monotonic()
+        now_wall = time.time()
+        raw_attempts = raw.get("failed_attempts")
+        if isinstance(raw_attempts, dict):
+            for k, ts_list in raw_attempts.items():
+                if not isinstance(ts_list, list):
+                    continue
+                restored = [
+                    now_mono + (float(wt) - now_wall)
+                    for wt in ts_list
+                    if isinstance(wt, (int, float)) and 0 <= (now_wall - float(wt)) <= PIN_FAILURE_WINDOW_SEC
+                ]
+                if restored:
+                    self._pin_failed_attempts[str(k)] = restored
+        raw_locks = raw.get("locked_until")
+        if isinstance(raw_locks, dict):
+            for k, wt in raw_locks.items():
+                if isinstance(wt, (int, float)):
+                    rem = float(wt) - now_wall
+                    if rem > 0:
+                        self._pin_locked_until[str(k)] = now_mono + min(float(PIN_LOCKOUT_DURATION_SEC), rem)
+        raw_global_attempts = raw.get("global_failed_attempts")
+        if isinstance(raw_global_attempts, list):
+            self._pin_global_failed_attempts = [
+                now_mono + (float(wt) - now_wall)
+                for wt in raw_global_attempts
+                if isinstance(wt, (int, float)) and 0 <= (now_wall - float(wt)) <= PIN_FAILURE_WINDOW_SEC
+            ]
+        raw_global_lock = raw.get("global_locked_until")
+        if isinstance(raw_global_lock, (int, float)):
+            rem = float(raw_global_lock) - now_wall
+            if rem > 0:
+                self._pin_global_locked_until = now_mono + min(float(PIN_LOCKOUT_DURATION_SEC), rem)
 
     def _is_pin_locked(self, user_id: str | None = None, now_mono: float | None = None) -> tuple[bool, int]:
         now = time.monotonic() if now_mono is None else now_mono
@@ -2147,6 +2450,23 @@ class SentinelleCoordinator:
                 self.trigger_reason = None
                 self.alarm_state = self.target_mode if self.target_mode in ARM_MODES else STATE_DISARMED
                 await self.async_execute_trigger_actions("trigger_cleared", f"Fin d'alerte globale ({z_name} désarmée)", zone_id="global", mode=self.target_mode)
+        elif self.alarm_state == STATE_PENDING and self.trigger_zone_id == zone_id:
+            other_pending = next(
+                ((zid, s) for zid, s in self.zone_states.items() if s.get("alarm_state") == STATE_PENDING),
+                None,
+            )
+            if other_pending:
+                self.trigger_zone_id = other_pending[0]
+                self.trigger_zone_name = other_pending[1].get("name") or self._zone_name(other_pending[0])
+                other_reason = other_pending[1].get("trigger_reason") or "Délai d'entrée"
+                self.trigger_reason = f"[{self.trigger_zone_name}] {other_reason}"
+                self._sync_global_countdown_from_zones()
+            else:
+                self.trigger_zone_id = None
+                self.trigger_zone_name = None
+                self.trigger_reason = None
+                self.countdown_remaining = 0
+                self.alarm_state = self.target_mode if self.target_mode in ARM_MODES else STATE_DISARMED
 
         if not is_duress:
             self._append_event("info", f"Zone {z_name} désarmée", f"Zone {z_name} désarmée par {actor}.", actor)
@@ -2789,6 +3109,8 @@ class SentinelleCoordinator:
                 zone_state_obj["last_updated_at"] = datetime.now().isoformat()
                 if self.alarm_state != STATE_TRIGGERED:
                     self.alarm_state = STATE_PENDING
+                    self.trigger_zone_id = z_id
+                    self.trigger_zone_name = z_name
                     self.trigger_reason = f"[{z_name}] Délai d'entrée : {sensor_name}"
                 self._append_event("warning", f"Temporisation d'entrée ({z_name})", f"Détection sur {sensor_name} ({entry_delay}s).", sensor_name)
                 await self.async_announce_rule("entry_delay", sensor=sensor_name, delay=entry_delay)
@@ -3485,7 +3807,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.20",
+            "User-Agent": "Sentinelle/1.4.21",
             "OCS-APIRequest": "true",
             **headers,
         }
