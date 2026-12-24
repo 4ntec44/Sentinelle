@@ -4721,7 +4721,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.24",
+            "User-Agent": "Sentinelle/1.4.25",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -5916,24 +5916,19 @@ class SentinelleCoordinator:
                         _LOGGER.warning("Échec snapshot %s : %s", cam, err)
                 video_started = False
                 already_recording = False
+                record_timed_out = False
+                record_elapsed = 0.0
                 if want_video and self.hass.services.has_service("camera", "record"):
-                    # Attendre la fin éventuelle d'un enregistrement HA encore actif avant de relancer
-                    for _ in range(20):
-                        if self.alarm_state != STATE_TRIGGERED:
-                            break
-                        if not self._is_ha_camera_recording(cam):
-                            break
-                        await asyncio.sleep(1)
-                    if self.alarm_state != STATE_TRIGGERED:
-                        break
-                    if self._is_ha_camera_recording(cam):
-                        already_recording = True
-                        _LOGGER.debug("Caméra %s encore occupée (already recording), nouvelle tentative au prochain cycle.", cam)
-                    else:
-                        mp4_name = f"sentinelle_{stamp}_{safe_cam}.mp4"
-                        mp4_path = os.path.join(base_dir, mp4_name)
-                        try:
-                            await self.hass.services.async_call(
+                    # Ne pas bloquer sur l'état HA 'recording' : les caméras Frigate/NVR
+                    # restent en état 'recording' en permanence (enregistrement continu externe).
+                    # L'appel blocking=True (borné par wait_for) empêche tout chevauchement
+                    # entre deux segments Sentinelle successifs.
+                    mp4_name = f"sentinelle_{stamp}_{safe_cam}.mp4"
+                    mp4_path = os.path.join(base_dir, mp4_name)
+                    call_started = time.monotonic()
+                    try:
+                        await asyncio.wait_for(
+                            self.hass.services.async_call(
                                 "camera",
                                 "record",
                                 {
@@ -5942,39 +5937,43 @@ class SentinelleCoordinator:
                                     "duration": chunk_duration,
                                     "lookback": 0,
                                 },
-                                blocking=False,
-                            )
-                            pending_files.append((mp4_path, mp4_name))
-                            video_started = True
-                        except Exception as err:  # noqa: BLE001
-                            if "already recording" in str(err).lower():
-                                already_recording = True
-                                _LOGGER.debug("Caméra %s déjà en cours d'enregistrement (%s), reprise différée.", cam, err)
-                            else:
-                                _LOGGER.warning("Échec camera.record %s : %s", cam, err)
+                                blocking=True,
+                            ),
+                            timeout=chunk_duration + 30,
+                        )
+                        record_elapsed = time.monotonic() - call_started
+                        pending_files.append((mp4_path, mp4_name))
+                        video_started = True
+                    except asyncio.TimeoutError:
+                        record_timed_out = True
+                        pending_files.append((mp4_path, mp4_name))
+                        _LOGGER.warning("Délai dépassé pour camera.record sur %s (%ss).", cam, chunk_duration + 30)
+                    except Exception as err:  # noqa: BLE001
+                        if "already recording" in str(err).lower():
+                            already_recording = True
+                            _LOGGER.debug("Caméra %s déjà en cours d'enregistrement (%s), reprise différée.", cam, err)
+                        else:
+                            _LOGGER.warning("Échec camera.record %s : %s", cam, err)
 
-                if already_recording:
-                    await asyncio.sleep(5)
-                    continue
-
-                sleep_sec = (chunk_duration + 8) if video_started else 15
-                await asyncio.sleep(sleep_sec)
                 if video_started:
-                    # Laisser le flux ffmpeg/RTSP libérer l'état 'recording' avant le segment suivant
-                    for _ in range(15):
-                        if self.alarm_state != STATE_TRIGGERED or not self._is_ha_camera_recording(cam):
-                            break
-                        await asyncio.sleep(1)
-                written = await self.hass.async_add_executor_job(
-                    self._existing_nonempty_paths_sync, pending_files
-                )
-                for fpath, fname in written:
-                    await self._async_upload_file_to_remotes(fpath, fname)
-                if not use_local and written:
-                    await self.hass.async_add_executor_job(
-                        self._remove_files_sync, [p for p, _ in written]
+                    if record_elapsed < chunk_duration:
+                        await asyncio.sleep(max(0.0, (chunk_duration + 8) - record_elapsed))
+                elif already_recording or record_timed_out:
+                    await asyncio.sleep(5)
+                else:
+                    await asyncio.sleep(15)
+
+                if pending_files:
+                    written = await self.hass.async_add_executor_job(
+                        self._existing_nonempty_paths_sync, pending_files
                     )
-                await self._async_prune_all_storage(reason="Quota après capture")
+                    for fpath, fname in written:
+                        await self._async_upload_file_to_remotes(fpath, fname)
+                    if not use_local and written:
+                        await self.hass.async_add_executor_job(
+                            self._remove_files_sync, [p for p, _ in written]
+                        )
+                    await self._async_prune_all_storage(reason="Quota après capture")
         except asyncio.CancelledError:
             pass
         finally:
@@ -5982,10 +5981,6 @@ class SentinelleCoordinator:
             if self._recording_tasks.get(cam) is asyncio.current_task():
                 self._recording_tasks.pop(cam, None)
             self._notify_entities()
-
-    def _is_ha_camera_recording(self, cam: str) -> bool:
-        st = self.hass.states.get(cam)
-        return bool(st is not None and str(getattr(st, "state", "") or "").lower() == "recording")
 
     async def _async_start_camera_on_motion(self, cam: str) -> None:
         """Démarre l'enregistrement d'une caméra suite à détection de mouvement pendant une alarme."""
@@ -6023,11 +6018,7 @@ class SentinelleCoordinator:
                     )
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.warning("Échec snapshot %s : %s", cam, err)
-            if (
-                capture_mode in ("video", "both")
-                and self.hass.services.has_service("camera", "record")
-                and not self._is_ha_camera_recording(cam)
-            ):
+            if capture_mode in ("video", "both") and self.hass.services.has_service("camera", "record"):
                 try:
                     await self.hass.services.async_call(
                         "camera",
@@ -6120,7 +6111,7 @@ class SentinelleCoordinator:
                 break
         if not cam_entity:
             return False, "Caméra introuvable."
-        if cam_entity in self._recording_cameras or self._is_ha_camera_recording(cam_entity):
+        if cam_entity in self._recording_cameras:
             return False, f"Enregistrement déjà en cours sur {cam_name}. Patientez quelques secondes."
 
         capture_mode = self._get_camera_capture_mode(cam_entity)
