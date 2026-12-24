@@ -171,8 +171,8 @@ interface SettingsViewProps {
   onUpdateRule: (id: string, patch: Partial<TtsRule>) => Promise<void>;
   onAnnounce: (message: string, speakerIds: string[]) => Promise<void>;
   onToggleCamera: (id: string, field: 'recording' | 'nightVision' | 'motionDetected') => Promise<void>;
-  onAddCamera: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes }) => Promise<void>;
-  onUpdateCamera: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes> }) => Promise<void>;
+  onAddCamera: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes; captureMode?: 'video' | 'snapshot' | 'both'; fallbackRecordOnZoneAlarm?: boolean }) => Promise<void>;
+  onUpdateCamera: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes>; captureMode?: 'video' | 'snapshot' | 'both'; fallbackRecordOnZoneAlarm?: boolean }) => Promise<void>;
   onDeleteCamera: (id: string) => Promise<void>;
   onTestCameraRecording?: (id: string) => Promise<{ ok: boolean; message?: string; error?: string }>;
   onToggleSiren: (id: string) => Promise<void>;
@@ -4011,6 +4011,267 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               );
             })()}
+          </section>
+
+          {/* Résilience : Brouillage radio */}
+          <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
+            <SettingsCardHeader
+              title={t('settings.logicsSection.jammingTitle')}
+              subtitle={t('settings.logicsSection.jammingSubtitle')}
+              icon={<Radio className="w-4 h-4" />}
+            />
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-900">
+                  {t('settings.logicsSection.jammingEnableTitle')}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                  {t('settings.logicsSection.jammingEnableDesc')}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={system.logics?.jammingDetectionEnabled !== false}
+                onClick={() =>
+                  void onUpdateLogics({
+                    jammingDetectionEnabled: !(system.logics?.jammingDetectionEnabled !== false),
+                  })
+                }
+                className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${
+                  system.logics?.jammingDetectionEnabled !== false
+                    ? 'bg-emerald-600 border-emerald-700 text-white'
+                    : 'bg-white border-slate-300 text-slate-600'
+                }`}
+              >
+                {system.logics?.jammingDetectionEnabled !== false ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
+                <label className="block text-[11px] font-semibold text-slate-700">
+                  {t('settings.logicsSection.jammingCountLabel')}
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={100}
+                  value={system.logics?.jammingThresholdCount ?? 8}
+                  onChange={(e) =>
+                    void onUpdateLogics({
+                      jammingThresholdCount: Math.max(2, Math.min(100, Number(e.target.value) || 8)),
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 tabular-nums"
+                />
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
+                <label className="block text-[11px] font-semibold text-slate-700">
+                  {t('settings.logicsSection.jammingPercentLabel')}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={system.logics?.jammingThresholdPercent ?? 0}
+                  onChange={(e) =>
+                    void onUpdateLogics({
+                      jammingThresholdPercent: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                    })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-900">
+                  {t('settings.logicsSection.jammingTriggerTitle')}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                  {t('settings.logicsSection.jammingTriggerDesc')}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(system.logics?.jammingTriggerAlarmWhenArmed)}
+                onClick={() =>
+                  void onUpdateLogics({
+                    jammingTriggerAlarmWhenArmed: !system.logics?.jammingTriggerAlarmWhenArmed,
+                  })
+                }
+                className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${
+                  system.logics?.jammingTriggerAlarmWhenArmed
+                    ? 'bg-emerald-600 border-emerald-700 text-white'
+                    : 'bg-white border-slate-300 text-slate-600'
+                }`}
+              >
+                {system.logics?.jammingTriggerAlarmWhenArmed ? 'ON' : 'OFF'}
+              </button>
+            </div>
+          </section>
+
+          {/* Résilience : Alimentation / Onduleur & Battement de cœur */}
+          <section className="rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
+            <SettingsCardHeader
+              title={t('settings.logicsSection.powerTitle')}
+              subtitle={t('settings.logicsSection.powerSubtitle')}
+              icon={<Zap className="w-4 h-4" />}
+            />
+
+            <div className="grid grid-cols-1 gap-3">
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
+                <label className="block text-[11px] font-semibold text-slate-700">
+                  {t('settings.logicsSection.powerEntityLabel')}
+                </label>
+                <input
+                  type="text"
+                  value={system.logics?.powerMonitorEntityId || ''}
+                  onChange={(e) =>
+                    void onUpdateLogics({ powerMonitorEntityId: e.target.value })
+                  }
+                  placeholder="binary_sensor.onduleur_secteur"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono text-slate-900 placeholder:text-slate-400"
+                />
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
+                <label className="block text-[11px] font-semibold text-slate-700">
+                  {t('settings.logicsSection.powerBatteryEntityLabel')}
+                </label>
+                <input
+                  type="text"
+                  value={system.logics?.powerMonitorBatteryEntityId || ''}
+                  onChange={(e) =>
+                    void onUpdateLogics({ powerMonitorBatteryEntityId: e.target.value })
+                  }
+                  placeholder="sensor.onduleur_batterie"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono text-slate-900 placeholder:text-slate-400"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs font-semibold text-slate-900">
+                    {t('settings.logicsSection.heartbeatTitle')}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                    {t('settings.logicsSection.heartbeatDesc')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(system.logics?.heartbeatEnabled)}
+                  onClick={() =>
+                    void onUpdateLogics({
+                      heartbeatEnabled: !system.logics?.heartbeatEnabled,
+                    })
+                  }
+                  className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${
+                    system.logics?.heartbeatEnabled
+                      ? 'bg-emerald-600 border-emerald-700 text-white'
+                      : 'bg-white border-slate-300 text-slate-600'
+                  }`}
+                >
+                  {system.logics?.heartbeatEnabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+              {system.logics?.heartbeatEnabled && (
+                <div className="flex items-center gap-2">
+                  <label className="text-[11px] font-medium text-slate-600 shrink-0">
+                    {t('settings.logicsSection.heartbeatIntervalLabel')}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={168}
+                    value={system.logics?.heartbeatIntervalHours ?? 24}
+                    onChange={(e) =>
+                      void onUpdateLogics({
+                        heartbeatIntervalHours: Math.max(1, Math.min(168, Number(e.target.value) || 24)),
+                      })
+                    }
+                    className="w-24 rounded-lg border border-slate-300 px-2.5 py-1 text-xs text-slate-900 tabular-nums"
+                  />
+                  <span className="text-[11px] text-slate-500">h</span>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Résilience : Auto-test matériel hebdomadaire */}
+          <section className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 md:p-6 space-y-4">
+            <SettingsCardHeader
+              title={t('settings.logicsSection.selftestTitle')}
+              subtitle={t('settings.logicsSection.selftestSubtitle')}
+              icon={<Wrench className="w-4 h-4" />}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 flex items-center justify-between gap-3">
+                <div className="text-xs font-semibold text-slate-900">
+                  {t('settings.logicsSection.selftestEnableLabel')}
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(system.logics?.weeklySelftestEnabled)}
+                  onClick={() =>
+                    void onUpdateLogics({
+                      weeklySelftestEnabled: !system.logics?.weeklySelftestEnabled,
+                    })
+                  }
+                  className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${
+                    system.logics?.weeklySelftestEnabled
+                      ? 'bg-emerald-600 border-emerald-700 text-white'
+                      : 'bg-white border-slate-300 text-slate-600'
+                  }`}
+                >
+                  {system.logics?.weeklySelftestEnabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
+                <label className="block text-[11px] font-semibold text-slate-700">
+                  {t('settings.logicsSection.selftestDayLabel')}
+                </label>
+                <select
+                  value={system.logics?.weeklySelftestDay ?? 0}
+                  onChange={(e) =>
+                    void onUpdateLogics({ weeklySelftestDay: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 bg-white"
+                >
+                  <option value={0}>{t('settings.logicsSection.days.mon')}</option>
+                  <option value={1}>{t('settings.logicsSection.days.tue')}</option>
+                  <option value={2}>{t('settings.logicsSection.days.wed')}</option>
+                  <option value={3}>{t('settings.logicsSection.days.thu')}</option>
+                  <option value={4}>{t('settings.logicsSection.days.fri')}</option>
+                  <option value={5}>{t('settings.logicsSection.days.sat')}</option>
+                  <option value={6}>{t('settings.logicsSection.days.sun')}</option>
+                </select>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
+                <label className="block text-[11px] font-semibold text-slate-700">
+                  {t('settings.logicsSection.selftestTimeLabel')}
+                </label>
+                <input
+                  type="time"
+                  value={system.logics?.weeklySelftestTime || '10:00'}
+                  onChange={(e) =>
+                    void onUpdateLogics({ weeklySelftestTime: e.target.value || '10:00' })
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 tabular-nums"
+                />
+              </div>
+            </div>
           </section>
           </div>
         </div>

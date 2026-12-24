@@ -87,6 +87,17 @@ const STATE_VISUALS: Record<AlarmState, StateVisual> = {
     labelKey: 'lovelaceCard.stateArmedNight',
     icon: Moon,
   },
+  partially_armed: {
+    accent: '#F59E0B',
+    accentSoftDark: 'rgba(245, 158, 11, 0.18)',
+    accentSoftLight: 'rgba(245, 158, 11, 0.12)',
+    glowDark: 'rgba(245, 158, 11, 0.20)',
+    glowLight: 'rgba(245, 158, 11, 0.10)',
+    ringBgDark: 'rgba(245, 158, 11, 0.28)',
+    ringBgLight: 'rgba(245, 158, 11, 0.22)',
+    labelKey: 'lovelaceCard.statePartiallyArmed',
+    icon: Shield,
+  },
   arming: {
     accent: '#F59E0B',
     accentSoftDark: 'rgba(245, 158, 11, 0.18)',

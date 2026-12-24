@@ -3,19 +3,30 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
+  Download,
   FileDown,
+  RefreshCw,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   UserCheck,
+  Wrench,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
-import type { AlarmEvent, EventSeverity } from '../types/alarm';
+import type { AlarmEvent, EventSeverity, SelftestResult } from '../types/alarm';
 import { useI18n } from '../translations';
 
 interface JournalViewProps {
   events: AlarmEvent[];
+  diagnosticEvents?: AlarmEvent[];
+  pendingQueueCount?: number;
+  lastSelftest?: SelftestResult | null;
   onClearEvents: () => Promise<void>;
+  onClearDiagnostics?: () => Promise<void>;
+  onFlushNetworkQueue?: () => Promise<void>;
+  onRunSelftest?: () => Promise<void>;
+  onExportSecurityJournal?: () => Promise<void>;
 }
 
 function isUserActionEvent(evt: AlarmEvent): boolean {
@@ -44,18 +55,32 @@ function isUserActionEvent(evt: AlarmEvent): boolean {
   return false;
 }
 
-export const JournalView: React.FC<JournalViewProps> = ({ events, onClearEvents }) => {
+export const JournalView: React.FC<JournalViewProps> = ({
+  events,
+  diagnosticEvents = [],
+  pendingQueueCount = 0,
+  lastSelftest = null,
+  onClearEvents,
+  onClearDiagnostics,
+  onFlushNetworkQueue,
+  onRunSelftest,
+  onExportSecurityJournal,
+}) => {
   const { t, formatDateTime } = useI18n();
+  const [activeTab, setActiveTab] = useState<'security' | 'diagnostic'>('security');
   const [query, setQuery] = useState('');
   const [severityFilter, setSeverityFilter] = useState<'all' | EventSeverity>('all');
   const [clearing, setClearing] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+
+  const activeList = activeTab === 'security' ? events : diagnosticEvents;
 
   const eventTypeLabel = (type: AlarmEvent['type']): string =>
-    t(`journal.eventTypes.${type}`);
+    t(`journal.eventTypes.${type}`) || type;
 
   const filteredEvents = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return events.filter((evt) => {
+    return activeList.filter((evt) => {
       if (severityFilter !== 'all' && evt.severity !== severityFilter) {
         return false;
       }
@@ -68,7 +93,7 @@ export const JournalView: React.FC<JournalViewProps> = ({ events, onClearEvents 
       );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, query, severityFilter, t]);
+  }, [activeList, query, severityFilter, t]);
 
   const userActions = useMemo(
     () => filteredEvents.filter((evt) => isUserActionEvent(evt)),
@@ -285,11 +310,104 @@ export const JournalView: React.FC<JournalViewProps> = ({ events, onClearEvents 
 
   return (
     <div className="space-y-6">
+      {/* Tab Bar: Security vs Technical Diagnostic */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab('security')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeTab === 'security'
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>{t('journal.tabs.security')}</span>
+            <span className="font-mono text-[11px] opacity-80">({events.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('diagnostic')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeTab === 'diagnostic'
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Wrench className="w-3.5 h-3.5" />
+            <span>{t('journal.tabs.diagnostic')}</span>
+            <span className="font-mono text-[11px] opacity-80">({diagnosticEvents.length})</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {pendingQueueCount > 0 && onFlushNetworkQueue && (
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={async () => {
+                setBusyAction('flush');
+                try {
+                  await onFlushNetworkQueue();
+                } finally {
+                  setBusyAction(null);
+                }
+              }}
+              className="min-h-[34px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${busyAction === 'flush' ? 'animate-spin' : ''}`} />
+              <span>{t('journal.flushQueue', { count: pendingQueueCount })}</span>
+            </button>
+          )}
+          {onRunSelftest && (
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={async () => {
+                setBusyAction('selftest');
+                try {
+                  await onRunSelftest();
+                } finally {
+                  setBusyAction(null);
+                }
+              }}
+              className="min-h-[34px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-medium text-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Activity className={`w-3.5 h-3.5 ${busyAction === 'selftest' ? 'animate-pulse' : ''}`} />
+              <span>{t('journal.runSelftest')}</span>
+            </button>
+          )}
+          {onExportSecurityJournal && (
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={async () => {
+                setBusyAction('export');
+                try {
+                  await onExportSecurityJournal();
+                } finally {
+                  setBusyAction(null);
+                }
+              }}
+              className="min-h-[34px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-medium text-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{t('journal.exportJson')}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Header & Filters */}
       <section className="rounded-2xl bg-white border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">{t('journal.title')}</h1>
-          <p className="text-xs text-slate-500 mt-0.5">{t('journal.subtitle')}</p>
+          <h1 className="text-lg font-semibold text-slate-900">
+            {activeTab === 'security' ? t('journal.title') : t('journal.diagnosticTitle')}
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {activeTab === 'security' ? t('journal.subtitle') : t('journal.diagnosticSubtitle')}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -328,23 +446,29 @@ export const JournalView: React.FC<JournalViewProps> = ({ events, onClearEvents 
             ))}
           </div>
 
-          <button
-            type="button"
-            disabled={events.length === 0}
-            onClick={handleExportPdf}
-            className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <FileDown className="w-3.5 h-3.5" />
-            <span>{t('journal.exportPdf')}</span>
-          </button>
+          {activeTab === 'security' && (
+            <button
+              type="button"
+              disabled={events.length === 0}
+              onClick={handleExportPdf}
+              className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>{t('journal.exportPdf')}</span>
+            </button>
+          )}
 
           <button
             type="button"
-            disabled={clearing || events.length === 0}
+            disabled={clearing || activeList.length === 0}
             onClick={async () => {
               setClearing(true);
               try {
-                await onClearEvents();
+                if (activeTab === 'security') {
+                  await onClearEvents();
+                } else if (onClearDiagnostics) {
+                  await onClearDiagnostics();
+                }
               } finally {
                 setClearing(false);
               }
@@ -357,72 +481,126 @@ export const JournalView: React.FC<JournalViewProps> = ({ events, onClearEvents 
         </div>
       </section>
 
-      {/* Split 2 Columns: User Actions (Left) | Other Events (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        {/* LEFT COLUMN: User Actions */}
+      {activeTab === 'diagnostic' && lastSelftest && (
+        <section
+          className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            lastSelftest.status === 'ok'
+              ? 'bg-emerald-50/70 border-emerald-200'
+              : 'bg-amber-50/70 border-amber-200'
+          }`}
+        >
+          <div className="space-y-0.5 min-w-0">
+            <div className="text-xs font-semibold text-slate-900">
+              {t('journal.lastSelftestTitle')} ·{' '}
+              {lastSelftest.status === 'ok' ? 'OK' : t('journal.filters.warning')}
+            </div>
+            <p className="text-xs text-slate-700">{lastSelftest.summary}</p>
+          </div>
+          <span className="text-[11px] font-mono text-slate-500 shrink-0 tabular-nums">
+            {formatDateTime(lastSelftest.timestamp, true)}
+          </span>
+        </section>
+      )}
+
+      {activeTab === 'security' ? (
+        /* Split 2 Columns: User Actions (Left) | Other Events (Right) */
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          {/* LEFT COLUMN: User Actions */}
+          <section className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <UserCheck className="w-5 h-5 text-slate-800 shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    {t('journal.userActionsTitle')}
+                  </h2>
+                  <p className="text-xs text-slate-500 truncate">
+                    {t('journal.userActionsSubtitle')}
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-mono font-semibold text-slate-700 tabular-nums shrink-0">
+                {userActions.length > 1
+                  ? t('journal.actionMany', { count: userActions.length })
+                  : t('journal.actionOne', { count: userActions.length })}
+              </span>
+            </div>
+
+            {userActions.length === 0 ? (
+              <div className="rounded-xl bg-slate-50 border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
+                {t('journal.noUserActions')}
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
+                {userActions.map(renderEventItem)}
+              </div>
+            )}
+          </section>
+
+          {/* RIGHT COLUMN: Other Events */}
+          <section className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Activity className="w-5 h-5 text-slate-800 shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    {t('journal.otherEventsTitle')}
+                  </h2>
+                  <p className="text-xs text-slate-500 truncate">
+                    {t('journal.otherEventsSubtitle')}
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-mono font-semibold text-slate-700 tabular-nums shrink-0">
+                {otherEvents.length > 1
+                  ? t('journal.eventMany', { count: otherEvents.length })
+                  : t('journal.eventOne', { count: otherEvents.length })}
+              </span>
+            </div>
+
+            {otherEvents.length === 0 ? (
+              <div className="rounded-xl bg-slate-50 border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
+                {t('journal.noOtherEvents')}
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
+                {otherEvents.map(renderEventItem)}
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
         <section className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5 min-w-0">
-              <UserCheck className="w-5 h-5 text-slate-800 shrink-0" />
+              <Wrench className="w-5 h-5 text-slate-800 shrink-0" />
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-slate-900">
-                  {t('journal.userActionsTitle')}
+                  {t('journal.diagnosticTitle')}
                 </h2>
                 <p className="text-xs text-slate-500 truncate">
-                  {t('journal.userActionsSubtitle')}
+                  {t('journal.diagnosticSubtitle')}
                 </p>
               </div>
             </div>
             <span className="text-xs font-mono font-semibold text-slate-700 tabular-nums shrink-0">
-              {userActions.length > 1
-                ? t('journal.actionMany', { count: userActions.length })
-                : t('journal.actionOne', { count: userActions.length })}
+              {filteredEvents.length > 1
+                ? t('journal.eventMany', { count: filteredEvents.length })
+                : t('journal.eventOne', { count: filteredEvents.length })}
             </span>
           </div>
 
-          {userActions.length === 0 ? (
+          {filteredEvents.length === 0 ? (
             <div className="rounded-xl bg-slate-50 border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
-              {t('journal.noUserActions')}
+              {t('journal.noDiagnosticEvents')}
             </div>
           ) : (
             <div className="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
-              {userActions.map(renderEventItem)}
+              {filteredEvents.map(renderEventItem)}
             </div>
           )}
         </section>
-
-        {/* RIGHT COLUMN: Other Events */}
-        <section className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Activity className="w-5 h-5 text-slate-800 shrink-0" />
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold text-slate-900">
-                  {t('journal.otherEventsTitle')}
-                </h2>
-                <p className="text-xs text-slate-500 truncate">
-                  {t('journal.otherEventsSubtitle')}
-                </p>
-              </div>
-            </div>
-            <span className="text-xs font-mono font-semibold text-slate-700 tabular-nums shrink-0">
-              {otherEvents.length > 1
-                ? t('journal.eventMany', { count: otherEvents.length })
-                : t('journal.eventOne', { count: otherEvents.length })}
-            </span>
-          </div>
-
-          {otherEvents.length === 0 ? (
-            <div className="rounded-xl bg-slate-50 border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
-              {t('journal.noOtherEvents')}
-            </div>
-          ) : (
-            <div className="space-y-2.5 max-h-[65vh] overflow-y-auto pr-1">
-              {otherEvents.map(renderEventItem)}
-            </div>
-          )}
-        </section>
-      </div>
+      )}
     </div>
   );
 };

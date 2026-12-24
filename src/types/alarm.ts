@@ -4,6 +4,7 @@ export type AlarmState =
   | 'armed_home'
   | 'armed_away'
   | 'armed_night'
+  | 'partially_armed'
   | 'pending'
   | 'triggered';
 
@@ -77,6 +78,7 @@ export interface CameraDevice {
   recordingModes?: CameraRecordingModes;
   captureMode?: CameraCaptureMode;
   motionSensorEntityId?: string;
+  fallbackRecordOnZoneAlarm?: boolean;
 }
 
 export interface SirenDevice {
@@ -174,7 +176,12 @@ export interface AlarmEvent {
     | 'tts_announcement'
     | 'siren'
     | 'push_sent'
-    | 'ha_sync';
+    | 'ha_sync'
+    | 'diagnostic'
+    | 'network_queue'
+    | 'heartbeat'
+    | 'journal_export'
+    | 'selftest';
   title: string;
   detail: string;
   source: string;
@@ -288,8 +295,40 @@ export interface LogicsConfig {
   geoReminderDistanceMeters: number;
   geoAutoDisarmEnabled: boolean;
   geoLeaveNotifyEnabled?: boolean;
+  jammingDetectionEnabled?: boolean;
+  jammingThresholdCount?: number;
+  jammingThresholdPercent?: number;
+  jammingTriggerAlarmWhenArmed?: boolean;
+  powerMonitorEntityId?: string;
+  powerMonitorBatteryEntityId?: string;
+  heartbeatEnabled?: boolean;
+  heartbeatIntervalHours?: number;
+  weeklySelftestEnabled?: boolean;
+  weeklySelftestDay?: number;
+  weeklySelftestTime?: string;
   schedules?: Record<ArmMode, ModeSchedule[]>;
   triggerActions?: TriggerAction[];
+}
+
+export interface SelftestResult {
+  timestamp: string;
+  status: 'ok' | 'warning';
+  summary: string;
+  offlineSensors: string[];
+  lowBatteries: string[];
+  unreachableCameras: string[];
+  unavailableSirens: string[];
+  storageIssues: string[];
+  pendingQueueCount: number;
+}
+
+export interface PowerMonitorStatus {
+  entityId: string;
+  batteryEntityId: string;
+  state: string;
+  onBattery: boolean;
+  batteryPercent: number | null;
+  lastChangedAt?: string | null;
 }
 
 export type PushNotificationMode = 'default' | 'custom_script';
@@ -448,5 +487,9 @@ export interface AlarmSystemState {
   duressConfig: DuressConfig;
   rfidBadges: RfidBadge[];
   events: AlarmEvent[];
+  diagnosticEvents?: AlarmEvent[];
+  pendingQueueCount?: number;
+  lastSelftest?: SelftestResult | null;
+  powerStatus?: PowerMonitorStatus;
   haConfig: HaConfig;
 }

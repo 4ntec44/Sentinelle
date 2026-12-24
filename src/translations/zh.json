@@ -51,7 +51,8 @@
     }
   },
   "states": {
-    "disarmed": "已撤防"
+    "disarmed": "已撤防",
+    "partially_armed": "部分布防"
   },
   "dashboard": {
     "states": {
@@ -68,7 +69,9 @@
       "pendingTitle": "检测到进入延时",
       "pendingSubtitle": "请立即刷 RFID 卡或输入 PIN 码",
       "triggeredTitle": "警报已触发",
-      "triggeredSubtitle": "警笛鸣响中 · 摄像头录像与推送警报正在进行"
+      "triggeredSubtitle": "警笛鸣响中 · 摄像头录像与推送警报正在进行",
+      "partiallyArmedTitle": "部分布防中",
+      "partiallyArmedSubtitle": "部分防区已布防，其他防区已撤防 · 请查看下方防区详情"
     },
     "reasonPrefix": "原因：{reason}",
     "countdown": "倒计时",
@@ -282,8 +285,24 @@
       "technical_alert": "24小时技术",
       "siren": "警笛",
       "tts_announcement": "TTS 播报",
-      "push_sent": "移动推送"
-    }
+      "push_sent": "移动推送",
+      "diagnostic": "诊断",
+      "network_queue": "网络队列",
+      "heartbeat": "心跳",
+      "journal_export": "日志导出",
+      "selftest": "自检"
+    },
+    "tabs": {
+      "security": "安全日志",
+      "diagnostic": "技术诊断"
+    },
+    "diagnosticTitle": "技术诊断日志",
+    "diagnosticSubtitle": "存储清理、网络重试、硬件自检、日志导出及技术事件记录",
+    "noDiagnosticEvents": "当前筛选条件下没有技术诊断事件。",
+    "flushQueue": "处理队列 ({count})",
+    "runSelftest": "硬件自检",
+    "exportJson": "导出 JSON",
+    "lastSelftestTitle": "上次硬件自检"
   },
   "settings": {
     "title": "系统设置",
@@ -634,7 +653,27 @@
       "originZoneBadge": "来源分区：{zone}",
       "armZoneBtn": "布防",
       "disarmZoneBtn": "撤防",
-      "zoneSensorsCount": "{count} 个传感器"
+      "zoneSensorsCount": "{count} 个传感器",
+      "jammingTitle": "无线电干扰检测",
+      "jammingSubtitle": "检测无线传感器同时大面积离线（Zigbee、Z-Wave、RF）。",
+      "jammingEnableTitle": "启用干扰检测",
+      "jammingEnableDesc": "当大量传感器同时离线时发送严重告警。",
+      "jammingCountLabel": "阈值（离线传感器数）",
+      "jammingPercentLabel": "阈值（离线%，0=关闭）",
+      "jammingTriggerTitle": "布防时触发报警",
+      "jammingTriggerDesc": "布防状态下检测到干扰时立即触发报警。",
+      "powerTitle": "电源监控与心跳",
+      "powerSubtitle": "监控市电/UPS 状态并接收定期运行状态通知。",
+      "powerEntityLabel": "市电状态实体（可选）",
+      "powerBatteryEntityLabel": "UPS 电量%实体（可选）",
+      "heartbeatTitle": "定期心跳通知",
+      "heartbeatDesc": "定期发送通知确认报警主机运行正常。",
+      "heartbeatIntervalLabel": "间隔",
+      "selftestTitle": "每周硬件自检",
+      "selftestSubtitle": "检查离线传感器、低电量（≤15%）、摄像头、警号、存储及网络队列，并导出安全日志。",
+      "selftestEnableLabel": "启用自检",
+      "selftestDayLabel": "星期",
+      "selftestTimeLabel": "时间"
     },
     "interfaceSection": {
       "title": "界面与语言设置",
@@ -750,7 +789,7 @@
       "resultTopicHint": "每条指令都会向此主题返回 JSON 回执：",
       "copyBtn": "复制",
       "copiedBtn": "已复制",
-      "statesHint": "发布状态: disarmed · arming · armed_home · armed_away · armed_night · pending · triggered"
+      "statesHint": "发布状态：disarmed · arming · armed_home · armed_away · armed_night · partially_armed · pending · triggered"
     }
   },
   "tts": {
@@ -865,7 +904,9 @@
     "captureModeLabel": "录制模式",
     "captureVideo": "视频",
     "captureSnapshot": "快照",
-    "captureBoth": "两者"
+    "captureBoth": "两者",
+    "fallbackRecordLabel": "备用录像（无联动移动侦测）",
+    "fallbackRecordDesc": "报警触发且无联动移动侦测摄像头活跃时，自动使用此摄像头录像。"
   },
   "ha": {
     "title": "Home Assistant 网关",
@@ -963,6 +1004,7 @@
     "copyYaml": "复制 YAML",
     "copiedYaml": "已复制",
     "keypadDesc": "内置触控数字键盘、模式图标与防误触紧急按钮。",
-    "compactDesc": "仅显示模式图标与紧急按钮，点击后弹出 PIN 键盘。"
+    "compactDesc": "仅显示模式图标与紧急按钮，点击后弹出 PIN 键盘。",
+    "statePartiallyArmed": "部分布防"
   }
 }

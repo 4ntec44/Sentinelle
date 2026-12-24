@@ -51,7 +51,8 @@
     }
   },
   "states": {
-    "disarmed": "Disarmed"
+    "disarmed": "Disarmed",
+    "partially_armed": "Partially armed"
   },
   "dashboard": {
     "states": {
@@ -68,7 +69,9 @@
       "pendingTitle": "Entry delay detected",
       "pendingSubtitle": "Present your RFID badge or enter your PIN code immediately",
       "triggeredTitle": "ALARM TRIGGERED",
-      "triggeredSubtitle": "Sirens active · Camera recording & push alerts in progress"
+      "triggeredSubtitle": "Sirens active · Camera recording & push alerts in progress",
+      "partiallyArmedTitle": "Alarm partially armed",
+      "partiallyArmedSubtitle": "Some zones are armed while others are disarmed · Check the zone details below"
     },
     "reasonPrefix": "Reason: {reason}",
     "countdown": "Countdown",
@@ -282,8 +285,24 @@
       "technical_alert": "24h Technical",
       "siren": "Siren",
       "tts_announcement": "TTS Announcement",
-      "push_sent": "Mobile Push"
-    }
+      "push_sent": "Mobile Push",
+      "diagnostic": "Diagnostic",
+      "network_queue": "Network queue",
+      "heartbeat": "Heartbeat",
+      "journal_export": "Journal export",
+      "selftest": "Self-test"
+    },
+    "tabs": {
+      "security": "Security",
+      "diagnostic": "Technical diagnostics"
+    },
+    "diagnosticTitle": "Technical diagnostics",
+    "diagnosticSubtitle": "Storage purges, network retries, hardware self-tests, exports and technical events",
+    "noDiagnosticEvents": "No technical diagnostic events for this filter.",
+    "flushQueue": "Flush queue ({count})",
+    "runSelftest": "Hardware self-test",
+    "exportJson": "Export JSON",
+    "lastSelftestTitle": "Last hardware self-test"
   },
   "settings": {
     "title": "System settings",
@@ -634,7 +653,27 @@
       "originZoneBadge": "Origin zone: {zone}",
       "armZoneBtn": "Arm",
       "disarmZoneBtn": "Disarm",
-      "zoneSensorsCount": "{count} sensor(s)"
+      "zoneSensorsCount": "{count} sensor(s)",
+      "jammingTitle": "Radio jamming detection",
+      "jammingSubtitle": "Detects simultaneous massive loss of wireless sensors (Zigbee, Z-Wave, RF).",
+      "jammingEnableTitle": "Enable jamming detection",
+      "jammingEnableDesc": "Sends a critical alert when too many sensors go offline simultaneously.",
+      "jammingCountLabel": "Threshold (offline sensors)",
+      "jammingPercentLabel": "Threshold (% offline, 0 = off)",
+      "jammingTriggerTitle": "Trigger alarm when armed",
+      "jammingTriggerDesc": "Triggers the alarm immediately if radio jamming is detected while armed.",
+      "powerTitle": "Power monitoring & heartbeat",
+      "powerSubtitle": "Monitor mains/UPS status and receive a periodic alive notification.",
+      "powerEntityLabel": "Mains power entity (optional)",
+      "powerBatteryEntityLabel": "UPS battery % entity (optional)",
+      "heartbeatTitle": "Periodic heartbeat",
+      "heartbeatDesc": "Sends a regular notification confirming the alarm panel is alive.",
+      "heartbeatIntervalLabel": "Interval",
+      "selftestTitle": "Weekly hardware self-test",
+      "selftestSubtitle": "Checks offline sensors, low batteries (≤15%), cameras, sirens, storage and network queue, and exports the security log.",
+      "selftestEnableLabel": "Enable self-test",
+      "selftestDayLabel": "Day",
+      "selftestTimeLabel": "Time"
     },
     "interfaceSection": {
       "title": "Interface & Language Preferences",
@@ -750,7 +789,7 @@
       "resultTopicHint": "Each command publishes a JSON acknowledgement on",
       "copyBtn": "Copy",
       "copiedBtn": "Copied",
-      "statesHint": "Published states: disarmed · arming · armed_home · armed_away · armed_night · pending · triggered"
+      "statesHint": "Published states: disarmed · arming · armed_home · armed_away · armed_night · partially_armed · pending · triggered"
     }
   },
   "tts": {
@@ -865,7 +904,9 @@
     "captureModeLabel": "Capture mode",
     "captureVideo": "Video",
     "captureSnapshot": "Snapshot",
-    "captureBoth": "Both"
+    "captureBoth": "Both",
+    "fallbackRecordLabel": "Fallback recording (no linked motion)",
+    "fallbackRecordDesc": "Records this camera if no camera with an active linked motion sensor is triggered during an alarm."
   },
   "ha": {
     "title": "Home Assistant Gateway",
@@ -963,6 +1004,7 @@
     "copyYaml": "Copy YAML",
     "copiedYaml": "Copied",
     "keypadDesc": "Built-in tactile keypad, mode icons, and two-tap Panic button.",
-    "compactDesc": "Mode icons and Panic only; opens a PIN keypad modal when tapped."
+    "compactDesc": "Mode icons and Panic only; opens a PIN keypad modal when tapped.",
+    "statePartiallyArmed": "Partially armed"
   }
 }

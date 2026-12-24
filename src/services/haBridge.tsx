@@ -501,6 +501,7 @@ export function mapHaPayloadToAlarmState(
           ? c.capture_mode
           : 'both',
       motionSensorEntityId: c.motion_sensor_entity_id ? String(c.motion_sensor_entity_id) : undefined,
+      fallbackRecordOnZoneAlarm: Boolean(c.fallback_record_on_zone_alarm ?? c.fallbackRecordOnZoneAlarm),
     };
   });
 
@@ -624,6 +625,61 @@ export function mapHaPayloadToAlarmState(
     detail: String(e.detail || ''),
     source: String(e.source || 'Sentinelle'),
   }));
+
+  const diagRaw = Array.isArray(raw.diagnostic_events)
+    ? (raw.diagnostic_events as Array<Record<string, unknown>>)
+    : [];
+  const diagnosticEvents: AlarmEvent[] = diagRaw.map((e, idx) => ({
+    id: String(e.id || `diag_${idx}`),
+    timestamp: String(e.timestamp || new Date().toISOString()),
+    severity: (e.severity as AlarmEvent['severity']) || 'info',
+    type: (e.type as AlarmEvent['type']) || 'state_change',
+    title: String(e.title || ''),
+    detail: String(e.detail || ''),
+    source: String(e.source || 'Sentinelle'),
+  }));
+
+  const lastSelftestRaw =
+    raw.last_selftest && typeof raw.last_selftest === 'object'
+      ? (raw.last_selftest as Record<string, unknown>)
+      : null;
+  const lastSelftest = lastSelftestRaw
+    ? {
+        timestamp: String(lastSelftestRaw.timestamp || new Date().toISOString()),
+        status: (lastSelftestRaw.status === 'ok' ? 'ok' : 'warning') as 'ok' | 'warning',
+        summary: String(lastSelftestRaw.summary || ''),
+        offlineSensors: Array.isArray(lastSelftestRaw.offline_sensors)
+          ? lastSelftestRaw.offline_sensors.map(String)
+          : [],
+        lowBatteries: Array.isArray(lastSelftestRaw.low_batteries)
+          ? lastSelftestRaw.low_batteries.map(String)
+          : [],
+        unreachableCameras: Array.isArray(lastSelftestRaw.unreachable_cameras)
+          ? lastSelftestRaw.unreachable_cameras.map(String)
+          : [],
+        unavailableSirens: Array.isArray(lastSelftestRaw.unavailable_sirens)
+          ? lastSelftestRaw.unavailable_sirens.map(String)
+          : [],
+        storageIssues: Array.isArray(lastSelftestRaw.storage_issues)
+          ? lastSelftestRaw.storage_issues.map(String)
+          : [],
+        pendingQueueCount: Number(lastSelftestRaw.pending_queue_count ?? 0),
+      }
+    : null;
+
+  const powerRaw =
+    raw.power_status && typeof raw.power_status === 'object'
+      ? (raw.power_status as Record<string, unknown>)
+      : {};
+  const powerStatus = {
+    entityId: String(powerRaw.entity_id || ''),
+    batteryEntityId: String(powerRaw.battery_entity_id || ''),
+    state: String(powerRaw.state || 'unknown'),
+    onBattery: Boolean(powerRaw.on_battery),
+    batteryPercent:
+      typeof powerRaw.battery_percent === 'number' ? powerRaw.battery_percent : null,
+    lastChangedAt: powerRaw.last_changed_at ? String(powerRaw.last_changed_at) : null,
+  };
 
   const homeZoneId = String(raw.home_zone || 'zone.home');
   const haZones: HaAvailableEntity[] = [];
@@ -946,6 +1002,17 @@ export function mapHaPayloadToAlarmState(
       geoReminderDistanceMeters: Number(logicsRaw.geo_reminder_distance_meters ?? 250),
       geoAutoDisarmEnabled: Boolean(logicsRaw.geo_auto_disarm_enabled),
       geoLeaveNotifyEnabled: Boolean(logicsRaw.geo_leave_notify_enabled),
+      jammingDetectionEnabled: logicsRaw.jamming_detection_enabled !== false,
+      jammingThresholdCount: Number(logicsRaw.jamming_threshold_count ?? 8),
+      jammingThresholdPercent: Number(logicsRaw.jamming_threshold_percent ?? 0),
+      jammingTriggerAlarmWhenArmed: Boolean(logicsRaw.jamming_trigger_alarm_when_armed),
+      powerMonitorEntityId: String(logicsRaw.power_monitor_entity_id || ''),
+      powerMonitorBatteryEntityId: String(logicsRaw.power_monitor_battery_entity_id || ''),
+      heartbeatEnabled: Boolean(logicsRaw.heartbeat_enabled),
+      heartbeatIntervalHours: Number(logicsRaw.heartbeat_interval_hours ?? 24),
+      weeklySelftestEnabled: Boolean(logicsRaw.weekly_selftest_enabled),
+      weeklySelftestDay: Number(logicsRaw.weekly_selftest_day ?? 0),
+      weeklySelftestTime: String(logicsRaw.weekly_selftest_time || '10:00'),
       schedules: (() => {
         const sRaw = (logicsRaw.schedules as Record<string, unknown>) || {};
         const parseSchedList = (m: ArmMode, defArm: string, defDisarm: string, defDays: number[]) => {
@@ -1042,6 +1109,10 @@ export function mapHaPayloadToAlarmState(
     },
     rfidBadges,
     events,
+    diagnosticEvents,
+    pendingQueueCount: Number(raw.pending_queue_count ?? 0),
+    lastSelftest,
+    powerStatus,
     haConfig: {
       url: typeof window !== 'undefined' ? window.location.origin : '',
       hasToken: true,
@@ -1244,6 +1315,14 @@ export async function dispatchHaApiCall(
     action = 'set_language';
   } else if (url === '/api/events/clear') {
     action = 'clear_events';
+  } else if (url === '/api/diagnostics/clear') {
+    action = 'clear_diagnostic_events';
+  } else if (url === '/api/network-queue/flush') {
+    action = 'flush_network_queue';
+  } else if (url === '/api/selftest') {
+    action = 'run_selftest';
+  } else if (url === '/api/journal/export') {
+    action = 'export_security_journal';
   } else if (url === '/api/ha/sync') {
     const raw = await hass.callWS<Record<string, unknown>>({ type: 'sentinelle/get_state' });
     return { ok: true, state: mapHaPayloadToAlarmState(raw, hass) };

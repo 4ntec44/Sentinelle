@@ -51,7 +51,8 @@
     }
   },
   "states": {
-    "disarmed": "Desarmado"
+    "disarmed": "Desarmado",
+    "partially_armed": "Parcialmente armada"
   },
   "dashboard": {
     "states": {
@@ -68,7 +69,9 @@
       "pendingTitle": "Retardo de entrada detectado",
       "pendingSubtitle": "Acerque su tarjeta RFID o introduzca el código PIN de inmediato",
       "triggeredTitle": "ALARMA ACTIVADA",
-      "triggeredSubtitle": "Sirenas activas · Grabación de cámaras y alertas push en curso"
+      "triggeredSubtitle": "Sirenas activas · Grabación de cámaras y alertas push en curso",
+      "partiallyArmedTitle": "Alarma parcialmente armada",
+      "partiallyArmedSubtitle": "Algunas zonas están armadas y otras desarmadas · Consulta el detalle abajo"
     },
     "reasonPrefix": "Motivo: {reason}",
     "countdown": "Cuenta atrás",
@@ -282,8 +285,24 @@
       "technical_alert": "Técnico 24h",
       "siren": "Sirena",
       "tts_announcement": "Anuncio TTS",
-      "push_sent": "Push Móvil"
-    }
+      "push_sent": "Push Móvil",
+      "diagnostic": "Diagnóstico",
+      "network_queue": "Cola de red",
+      "heartbeat": "Latido",
+      "journal_export": "Exportación",
+      "selftest": "Autoprueba"
+    },
+    "tabs": {
+      "security": "Seguridad",
+      "diagnostic": "Diagnóstico técnico"
+    },
+    "diagnosticTitle": "Diagnóstico técnico",
+    "diagnosticSubtitle": "Purgas de almacenamiento, reintentos de red, autopruebas de hardware y exportaciones",
+    "noDiagnosticEvents": "No hay eventos técnicos para este filtro.",
+    "flushQueue": "Procesar cola ({count})",
+    "runSelftest": "Autoprueba hardware",
+    "exportJson": "Exportar JSON",
+    "lastSelftestTitle": "Última autoprueba"
   },
   "settings": {
     "title": "Ajustes del sistema",
@@ -634,7 +653,27 @@
       "originZoneBadge": "Zona de origen: {zone}",
       "armZoneBtn": "Armar",
       "disarmZoneBtn": "Desarmar",
-      "zoneSensorsCount": "{count} sensor(es)"
+      "zoneSensorsCount": "{count} sensor(es)",
+      "jammingTitle": "Detección de inhibición de radio",
+      "jammingSubtitle": "Detecta una pérdida masiva simultánea de sensores inalámbricos.",
+      "jammingEnableTitle": "Activar detección de inhibición",
+      "jammingEnableDesc": "Envía una alerta crítica si demasiados sensores quedan fuera de línea a la vez.",
+      "jammingCountLabel": "Umbral (sensores sin conexión)",
+      "jammingPercentLabel": "Umbral (% sin conexión, 0 = off)",
+      "jammingTriggerTitle": "Disparar alarma si está armada",
+      "jammingTriggerDesc": "Dispara la alarma de inmediato ante inhibición si la central está armada.",
+      "powerTitle": "Supervisión eléctrica y latido",
+      "powerSubtitle": "Supervise el SAI/red eléctrica y reciba un aviso periódico de estado.",
+      "powerEntityLabel": "Entidad red eléctrica (opcional)",
+      "powerBatteryEntityLabel": "Entidad batería SAI % (opcional)",
+      "heartbeatTitle": "Latido periódico",
+      "heartbeatDesc": "Envía una notificación regular confirmando que la central está operativa.",
+      "heartbeatIntervalLabel": "Intervalo",
+      "selftestTitle": "Autoprueba semanal de hardware",
+      "selftestSubtitle": "Verifica sensores, baterías bajas (≤15%), cámaras, sirenas, almacenamiento y cola de red.",
+      "selftestEnableLabel": "Activar autoprueba",
+      "selftestDayLabel": "Día",
+      "selftestTimeLabel": "Hora"
     },
     "interfaceSection": {
       "title": "Preferencias de Interfaz e Idioma",
@@ -750,7 +789,7 @@
       "resultTopicHint": "Cada comando responde con un JSON en",
       "copyBtn": "Copiar",
       "copiedBtn": "Copiado",
-      "statesHint": "Estados publicados: disarmed · arming · armed_home · armed_away · armed_night · pending · triggered"
+      "statesHint": "Estados publicados: disarmed · arming · armed_home · armed_away · armed_night · partially_armed · pending · triggered"
     }
   },
   "tts": {
@@ -865,7 +904,9 @@
     "captureModeLabel": "Tipo de captura",
     "captureVideo": "Vídeo",
     "captureSnapshot": "Instantánea",
-    "captureBoth": "Ambos"
+    "captureBoth": "Ambos",
+    "fallbackRecordLabel": "Grabación de respaldo (sin movimiento vinculado)",
+    "fallbackRecordDesc": "Graba esta cámara si ninguna cámara con sensor de movimiento activo se activa durante una alarma."
   },
   "ha": {
     "title": "Pasarela Home Assistant",
@@ -963,6 +1004,7 @@
     "copyYaml": "Copiar YAML",
     "copiedYaml": "Copiado",
     "keypadDesc": "Teclado táctil integrado, iconos de modo y botón de Pánico seguro.",
-    "compactDesc": "Solo iconos de modo y Pánico; abre el teclado PIN en una ventana modal."
+    "compactDesc": "Solo iconos de modo y Pánico; abre el teclado PIN en una ventana modal.",
+    "statePartiallyArmed": "Parcialmente armada"
   }
 }

@@ -496,7 +496,20 @@ export default function App() {
             {activeTab === 'journal' && (
               <JournalView
                 events={system.events}
+                diagnosticEvents={system.diagnosticEvents || []}
+                pendingQueueCount={system.pendingQueueCount || 0}
+                lastSelftest={system.lastSelftest || null}
                 onClearEvents={() => wrapAction(() => apiCall('/api/events/clear', {}))}
+                onClearDiagnostics={() => wrapAction(() => apiCall('/api/diagnostics/clear', {}))}
+                onFlushNetworkQueue={async () => {
+                  await wrapAction(() => apiCall('/api/network-queue/flush', {}));
+                }}
+                onRunSelftest={async () => {
+                  await wrapAction(() => apiCall('/api/selftest', { notify: true }));
+                }}
+                onExportSecurityJournal={async () => {
+                  await wrapAction(() => apiCall('/api/journal/export', {}));
+                }}
               />
             )}
 

@@ -51,7 +51,8 @@
     }
   },
   "states": {
-    "disarmed": "Désarmé"
+    "disarmed": "Désarmé",
+    "partially_armed": "Partiellement armé"
   },
   "dashboard": {
     "states": {
@@ -68,7 +69,9 @@
       "pendingTitle": "Délai d’entrée détecté",
       "pendingSubtitle": "Présentez votre badge RFID ou saisissez le code PIN immédiatement",
       "triggeredTitle": "ALARME DÉCLENCHÉE",
-      "triggeredSubtitle": "Sirènes activées · Enregistrement caméras et alertes push en cours"
+      "triggeredSubtitle": "Sirènes activées · Enregistrement caméras et alertes push en cours",
+      "partiallyArmedTitle": "Alarme partiellement armée",
+      "partiallyArmedSubtitle": "Certaines zones sont armées et d'autres désarmées · Consultez le détail des zones ci-dessous"
     },
     "reasonPrefix": "Motif : {reason}",
     "countdown": "Compte à rebours",
@@ -282,8 +285,24 @@
       "technical_alert": "Technique 24h",
       "siren": "Sirène",
       "tts_announcement": "Annonce TTS",
-      "push_sent": "Push Mobile"
-    }
+      "push_sent": "Push Mobile",
+      "diagnostic": "Diagnostic",
+      "network_queue": "File réseau",
+      "heartbeat": "Battement de cœur",
+      "journal_export": "Export journal",
+      "selftest": "Auto-test"
+    },
+    "tabs": {
+      "security": "Sécurité",
+      "diagnostic": "Diagnostic technique"
+    },
+    "diagnosticTitle": "Diagnostic technique",
+    "diagnosticSubtitle": "Purges de stockage, reprises réseau, auto-tests matériel, exports et réglages techniques",
+    "noDiagnosticEvents": "Aucun événement technique enregistré pour ce filtre.",
+    "flushQueue": "Traiter la file ({count})",
+    "runSelftest": "Auto-test matériel",
+    "exportJson": "Export JSON",
+    "lastSelftestTitle": "Dernier auto-test matériel"
   },
   "settings": {
     "title": "Paramètres du système",
@@ -634,7 +653,27 @@
       "originZoneBadge": "Zone d’origine : {zone}",
       "armZoneBtn": "Armer",
       "disarmZoneBtn": "Désarmer",
-      "zoneSensorsCount": "{count} capteur(s)"
+      "zoneSensorsCount": "{count} capteur(s)",
+      "jammingTitle": "Détection de brouillage radio",
+      "jammingSubtitle": "Détecte une perte massive simultanée de capteurs sans fil (Zigbee, Z-Wave, RF).",
+      "jammingEnableTitle": "Activer la détection de brouillage",
+      "jammingEnableDesc": "Envoie une alerte critique lorsque trop de capteurs deviennent indisponibles en même temps.",
+      "jammingCountLabel": "Seuil (nb capteurs hors ligne)",
+      "jammingPercentLabel": "Seuil (% hors ligne, 0 = désactivé)",
+      "jammingTriggerTitle": "Déclencher l’alarme si armée",
+      "jammingTriggerDesc": "Déclenche l’alarme immédiatement en cas de brouillage détecté lorsque la centrale est armée.",
+      "powerTitle": "Supervision alimentation & battement de cœur",
+      "powerSubtitle": "Surveillez un onduleur / capteur secteur et recevez un signal de vie périodique.",
+      "powerEntityLabel": "Entité présence secteur (optionnel)",
+      "powerBatteryEntityLabel": "Entité batterie onduleur % (optionnel)",
+      "heartbeatTitle": "Battement de cœur périodique",
+      "heartbeatDesc": "Envoie une notification régulière confirmant que la centrale est opérationnelle.",
+      "heartbeatIntervalLabel": "Intervalle",
+      "selftestTitle": "Auto-test matériel hebdomadaire",
+      "selftestSubtitle": "Vérifie capteurs hors ligne, piles faibles (≤15%), caméras, sirènes, stockages et file réseau, puis exporte le journal sécurité.",
+      "selftestEnableLabel": "Activer l’auto-test",
+      "selftestDayLabel": "Jour",
+      "selftestTimeLabel": "Heure"
     },
     "interfaceSection": {
       "title": "Préférences d’interface & Langue",
@@ -750,7 +789,7 @@
       "resultTopicHint": "Chaque commande retourne un accusé de réception JSON sur",
       "copyBtn": "Copier",
       "copiedBtn": "Copié",
-      "statesHint": "États publiés : disarmed · arming · armed_home · armed_away · armed_night · pending · triggered"
+      "statesHint": "États publiés : disarmed · arming · armed_home · armed_away · armed_night · partially_armed · pending · triggered"
     }
   },
   "tts": {
@@ -865,7 +904,9 @@
     "captureModeLabel": "Type d'enregistrement",
     "captureVideo": "Vidéo",
     "captureSnapshot": "Instantané",
-    "captureBoth": "Les 2"
+    "captureBoth": "Les 2",
+    "fallbackRecordLabel": "Enregistrement de secours (sans mouvement lié)",
+    "fallbackRecordDesc": "Enregistre cette caméra si aucune caméra liée à un capteur de mouvement n’est active lors d’un déclenchement d’alarme."
   },
   "ha": {
     "title": "Passerelle Home Assistant",
@@ -963,6 +1004,7 @@
     "copyYaml": "Copier YAML",
     "copiedYaml": "Copié",
     "keypadDesc": "Clavier tactile intégré, sélection des modes et bouton Panic sécurisé.",
-    "compactDesc": "Icônes de mode et Panic uniquement ; ouvre le pavé PIN dans une modale au clic."
+    "compactDesc": "Icônes de mode et Panic uniquement ; ouvre le pavé PIN dans une modale au clic.",
+    "statePartiallyArmed": "Partiellement armé"
   }
 }

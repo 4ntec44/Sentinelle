@@ -51,7 +51,8 @@
     }
   },
   "states": {
-    "disarmed": "解除"
+    "disarmed": "解除",
+    "partially_armed": "一部警戒中"
   },
   "dashboard": {
     "states": {
@@ -68,7 +69,9 @@
       "pendingTitle": "進入ディレイ検知",
       "pendingSubtitle": "ただちにRFIDバッジをかざすかPINコードを入力してください",
       "triggeredTitle": "警報発報中",
-      "triggeredSubtitle": "サイレン鳴動中 · カメラ録画およびプッシュ通知送信中"
+      "triggeredSubtitle": "サイレン鳴動中 · カメラ録画およびプッシュ通知送信中",
+      "partiallyArmedTitle": "一部警戒中",
+      "partiallyArmedSubtitle": "一部のゾーンが警戒中で、その他は解除されています · 下のゾーン詳細を確認してください"
     },
     "reasonPrefix": "理由: {reason}",
     "countdown": "カウントダウン",
@@ -282,8 +285,24 @@
       "technical_alert": "24時間防災",
       "siren": "サイレン",
       "tts_announcement": "TTSアナウンス",
-      "push_sent": "プッシュ通知"
-    }
+      "push_sent": "プッシュ通知",
+      "diagnostic": "診断",
+      "network_queue": "再送キュー",
+      "heartbeat": "死活監視",
+      "journal_export": "ログ出力",
+      "selftest": "自己診断"
+    },
+    "tabs": {
+      "security": "セキュリティ",
+      "diagnostic": "技術診断"
+    },
+    "diagnosticTitle": "技術診断ログ",
+    "diagnosticSubtitle": "ストレージ整理、ネットワーク再送、ハードウェア自己診断、エクスポート記録",
+    "noDiagnosticEvents": "該当する技術診断イベントはありません。",
+    "flushQueue": "キュー再送 ({count})",
+    "runSelftest": "自己診断を実行",
+    "exportJson": "JSON出力",
+    "lastSelftestTitle": "前回の自己診断"
   },
   "settings": {
     "title": "システム設定",
@@ -634,7 +653,27 @@
       "originZoneBadge": "発報元ゾーン: {zone}",
       "armZoneBtn": "警戒",
       "disarmZoneBtn": "解除",
-      "zoneSensorsCount": "{count} 個のセンサー"
+      "zoneSensorsCount": "{count} 個のセンサー",
+      "jammingTitle": "電波妨害検知",
+      "jammingSubtitle": "無線センサーの同時大量オフラインを検知します。",
+      "jammingEnableTitle": "電波妨害検知を有効化",
+      "jammingEnableDesc": "多数のセンサーが同時にオフラインになった場合に重大アラートを送信します。",
+      "jammingCountLabel": "しきい値（オフライン数）",
+      "jammingPercentLabel": "しきい値（%、0=無効）",
+      "jammingTriggerTitle": "警戒中に警報を発報",
+      "jammingTriggerDesc": "警戒中に妨害を検知した場合、即座に警報を発報します。",
+      "powerTitle": "電源監視と死活監視",
+      "powerSubtitle": "UPS・商用電源の監視と定期生存通知を設定します。",
+      "powerEntityLabel": "商用電源エンティティ（任意）",
+      "powerBatteryEntityLabel": "UPS電池残量%エンティティ（任意）",
+      "heartbeatTitle": "定期ハートビート通知",
+      "heartbeatDesc": "警報システムが正常稼働中であることを定期的に通知します。",
+      "heartbeatIntervalLabel": "間隔",
+      "selftestTitle": "週次ハードウェア自己診断",
+      "selftestSubtitle": "オフラインセンサー、電池低下(≤15%)、カメラ、サイレン、保存先、再送キューを点検しログを出力します。",
+      "selftestEnableLabel": "自己診断を有効化",
+      "selftestDayLabel": "曜日",
+      "selftestTimeLabel": "時刻"
     },
     "interfaceSection": {
       "title": "インターフェース & 言語設定",
@@ -750,7 +789,7 @@
       "resultTopicHint": "実行結果はJSONで返却されます：",
       "copyBtn": "コピー",
       "copiedBtn": "コピー済み",
-      "statesHint": "配信状態: disarmed · arming · armed_home · armed_away · armed_night · pending · triggered"
+      "statesHint": "配信状態: disarmed · arming · armed_home · armed_away · armed_night · partially_armed · pending · triggered"
     }
   },
   "tts": {
@@ -865,7 +904,9 @@
     "captureModeLabel": "記録モード",
     "captureVideo": "動画",
     "captureSnapshot": "スナップショット",
-    "captureBoth": "両方"
+    "captureBoth": "両方",
+    "fallbackRecordLabel": "予備録画（動体未連動時）",
+    "fallbackRecordDesc": "警報時に動体検知連動カメラが作動していない場合、このカメラで録画します。"
   },
   "ha": {
     "title": "Home Assistant ゲートウェイ",
@@ -963,6 +1004,7 @@
     "copyYaml": "YAMLをコピー",
     "copiedYaml": "コピー済み",
     "keypadDesc": "内蔵テンキー、モード切替アイコン、2タップ緊急ボタン。",
-    "compactDesc": "アイコンと緊急ボタンのみ。タップでPIN入力モーダルを表示。"
+    "compactDesc": "アイコンと緊急ボタンのみ。タップでPIN入力モーダルを表示。",
+    "statePartiallyArmed": "一部警戒中"
   }
 }

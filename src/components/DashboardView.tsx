@@ -183,6 +183,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           badgeBg: 'bg-slate-900 border-slate-800 text-white',
           icon: <ShieldCheck className="w-7 h-7 text-emerald-400 shrink-0" />,
         };
+      case 'partially_armed':
+        return {
+          title: t('dashboard.states.partiallyArmedTitle'),
+          subtitle: t('dashboard.states.partiallyArmedSubtitle'),
+          badgeBg: 'bg-indigo-950 border-indigo-700 text-white',
+          icon: <Lock className="w-7 h-7 text-amber-300 shrink-0" />,
+        };
       case 'pending':
         return {
           title: t('dashboard.states.pendingTitle'),
@@ -762,6 +769,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             if (st === 'armed_away') return t('modes.armed_away.label');
             if (st === 'armed_home') return t('modes.armed_home.label');
             if (st === 'armed_night') return t('modes.armed_night.label');
+            if (st === 'partially_armed') return t('states.partially_armed');
             if (st === 'triggered') return t('states.triggered');
             if (st === 'pending') return t('states.pending');
             if (st === 'arming') return t('states.arming');

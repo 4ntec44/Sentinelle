@@ -10,7 +10,7 @@ PLATFORMS: Final = ["alarm_control_panel", "button", "sensor", "switch"]
 STORAGE_KEY: Final = "sentinelle.state"
 STORAGE_VERSION: Final = 1
 
-FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.4.21.js"
+FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.4.23.js"
 PANEL_URL_PATH: Final = "sentinelle"
 PANEL_TITLE: Final = "Sentinelle"
 PANEL_ICON: Final = "mdi:shield-home"
@@ -34,6 +34,7 @@ STATE_ARMING: Final = "arming"
 STATE_ARMED_HOME: Final = "armed_home"
 STATE_ARMED_AWAY: Final = "armed_away"
 STATE_ARMED_NIGHT: Final = "armed_night"
+STATE_PARTIALLY_ARMED: Final = "partially_armed"
 STATE_PENDING: Final = "pending"
 STATE_TRIGGERED: Final = "triggered"
 
@@ -142,6 +143,17 @@ DEFAULT_LOGICS: Final[dict[str, Any]] = {
     "geo_reminder_distance_meters": 250,
     "geo_auto_disarm_enabled": False,
     "geo_leave_notify_enabled": False,
+    "jamming_detection_enabled": True,
+    "jamming_threshold_count": 8,
+    "jamming_threshold_percent": 0,
+    "jamming_trigger_alarm_when_armed": False,
+    "power_monitor_entity_id": "",
+    "power_monitor_battery_entity_id": "",
+    "heartbeat_enabled": False,
+    "heartbeat_interval_hours": 24,
+    "weekly_selftest_enabled": False,
+    "weekly_selftest_day": 0,
+    "weekly_selftest_time": "10:00",
     "schedules": {
         "armed_home": [{"id": "sched_home_1", "enabled": False, "armTime": "22:00", "disarmTime": "07:00", "days": [1, 2, 3, 4, 5, 6, 0]}],
         "armed_away": [{"id": "sched_away_1", "enabled": False, "armTime": "08:30", "disarmTime": "18:00", "days": [1, 2, 3, 4, 5]}],

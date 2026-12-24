@@ -51,7 +51,8 @@
     }
   },
   "states": {
-    "disarmed": "Disinserito"
+    "disarmed": "Disinserito",
+    "partially_armed": "Parzialmente attivo"
   },
   "dashboard": {
     "states": {
@@ -68,7 +69,9 @@
       "pendingTitle": "Ritardo di ingresso rilevato",
       "pendingSubtitle": "Avvicina il badge RFID o inserisci subito il codice PIN",
       "triggeredTitle": "ALLARME SCATTATO",
-      "triggeredSubtitle": "Sirene attive · Registrazione telecamere e notifiche push in corso"
+      "triggeredSubtitle": "Sirene attive · Registrazione telecamere e notifiche push in corso",
+      "partiallyArmedTitle": "Allarme parzialmente attivo",
+      "partiallyArmedSubtitle": "Alcune zone sono attive e altre disattive · Controlla il dettaglio delle zone qui sotto"
     },
     "reasonPrefix": "Motivo: {reason}",
     "countdown": "Conto alla rovescia",
@@ -282,8 +285,24 @@
       "technical_alert": "Tecnico 24h",
       "siren": "Sirena",
       "tts_announcement": "Annuncio TTS",
-      "push_sent": "Push Mobile"
-    }
+      "push_sent": "Push Mobile",
+      "diagnostic": "Diagnostica",
+      "network_queue": "Coda di rete",
+      "heartbeat": "Heartbeat",
+      "journal_export": "Esportazione",
+      "selftest": "Autotest"
+    },
+    "tabs": {
+      "security": "Sicurezza",
+      "diagnostic": "Diagnostica tecnica"
+    },
+    "diagnosticTitle": "Diagnostica tecnica",
+    "diagnosticSubtitle": "Pulizia archiviazione, tentativi di rete, autotest hardware ed esportazioni",
+    "noDiagnosticEvents": "Nessun evento tecnico per questo filtro.",
+    "flushQueue": "Elabora coda ({count})",
+    "runSelftest": "Autotest hardware",
+    "exportJson": "Esporta JSON",
+    "lastSelftestTitle": "Ultimo autotest"
   },
   "settings": {
     "title": "Impostazioni di sistema",
@@ -634,7 +653,27 @@
       "originZoneBadge": "Zona di origine: {zone}",
       "armZoneBtn": "Inserisci",
       "disarmZoneBtn": "Disinserisci",
-      "zoneSensorsCount": "{count} sensore/i"
+      "zoneSensorsCount": "{count} sensore/i",
+      "jammingTitle": "Rilevamento disturbo radio",
+      "jammingSubtitle": "Rileva una perdita massiva simultanea di sensori wireless.",
+      "jammingEnableTitle": "Attiva rilevamento jamming",
+      "jammingEnableDesc": "Invia un avviso critico quando troppi sensori vanno offline contemporaneamente.",
+      "jammingCountLabel": "Soglia (sensori offline)",
+      "jammingPercentLabel": "Soglia (% offline, 0 = off)",
+      "jammingTriggerTitle": "Attiva allarme se inserito",
+      "jammingTriggerDesc": "Attiva immediatamente l’allarme in caso di disturbo radio ad allarme inserito.",
+      "powerTitle": "Monitoraggio alimentazione e heartbeat",
+      "powerSubtitle": "Controlla rete elettrica/UPS e ricevi un segnale periodico di attività.",
+      "powerEntityLabel": "Entità alimentazione rete (opzionale)",
+      "powerBatteryEntityLabel": "Entità batteria UPS % (opzionale)",
+      "heartbeatTitle": "Heartbeat periodico",
+      "heartbeatDesc": "Invia una notifica regolare a conferma che la centrale è attiva.",
+      "heartbeatIntervalLabel": "Intervallo",
+      "selftestTitle": "Autotest settimanale hardware",
+      "selftestSubtitle": "Controlla sensori offline, batterie scariche (≤15%), telecamere, sirene, archiviazione e coda di rete.",
+      "selftestEnableLabel": "Attiva autotest",
+      "selftestDayLabel": "Giorno",
+      "selftestTimeLabel": "Ora"
     },
     "interfaceSection": {
       "title": "Preferenze Interfaccia & Lingua",
@@ -750,7 +789,7 @@
       "resultTopicHint": "Ogni comando invia una conferma JSON su",
       "copyBtn": "Copia",
       "copiedBtn": "Copiato",
-      "statesHint": "Stati pubblicati: disarmed · arming · armed_home · armed_away · armed_night · pending · triggered"
+      "statesHint": "Stati pubblicati: disarmed · arming · armed_home · armed_away · armed_night · partially_armed · pending · triggered"
     }
   },
   "tts": {
@@ -865,7 +904,9 @@
     "captureModeLabel": "Modalità di acquisizione",
     "captureVideo": "Video",
     "captureSnapshot": "Istantanea",
-    "captureBoth": "Entrambi"
+    "captureBoth": "Entrambi",
+    "fallbackRecordLabel": "Registrazione di riserva (senza movimento)",
+    "fallbackRecordDesc": "Registra questa telecamera se nessuna telecamera con sensore di movimento collegato è attiva durante un allarme."
   },
   "ha": {
     "title": "Gateway Home Assistant",
@@ -963,6 +1004,7 @@
     "copyYaml": "Copia YAML",
     "copiedYaml": "Copiato",
     "keypadDesc": "Tastierino tattile integrato, icone modalità e pulsante Panico.",
-    "compactDesc": "Solo icone modalità e Panico; apre il tastierino PIN al clic."
+    "compactDesc": "Solo icone modalità e Panico; apre il tastierino PIN al clic.",
+    "statePartiallyArmed": "Parzialmente attivo"
   }
 }

@@ -36,8 +36,8 @@ interface CamerasSirensViewProps {
   onToggleSiren: (id: string) => Promise<void>;
   onUpdateSirenDuration: (id: string, durationSec: number) => Promise<void>;
   onSilenceAllSirens: () => Promise<void>;
-  onAddCamera?: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes; captureMode?: CameraCaptureMode }) => Promise<void>;
-  onUpdateCamera?: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes>; captureMode?: CameraCaptureMode }) => Promise<void>;
+  onAddCamera?: (camera: { name: string; entityId: string; zone: string; motionSensorEntityId?: string; recordingModes?: CameraRecordingModes; captureMode?: CameraCaptureMode; fallbackRecordOnZoneAlarm?: boolean }) => Promise<void>;
+  onUpdateCamera?: (id: string, patch: { name?: string; entityId?: string; zone?: string; motionSensorEntityId?: string; recordingModes?: Partial<CameraRecordingModes>; captureMode?: CameraCaptureMode; fallbackRecordOnZoneAlarm?: boolean }) => Promise<void>;
   onDeleteCamera?: (id: string) => Promise<void>;
   onTestCameraRecording?: (id: string) => Promise<{ ok: boolean; message?: string; error?: string }>;
   onAddSiren?: (siren: {
@@ -92,6 +92,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
   const [camZone, setCamZone] = useState('Domicile');
   const [camMotionSensor, setCamMotionSensor] = useState('');
   const [camCaptureMode, setCamCaptureMode] = useState<CameraCaptureMode>('both');
+  const [camFallbackRecord, setCamFallbackRecord] = useState(false);
   const [savingCamera, setSavingCamera] = useState(false);
   const [testingCamId, setTestingCamId] = useState<string | null>(null);
   const [camTestResults, setCamTestResults] = useState<
@@ -246,6 +247,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
     }
     setCamMotionSensor('');
     setCamCaptureMode('both');
+    setCamFallbackRecord(false);
     setShowCameraModal(true);
   };
 
@@ -257,6 +259,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
     setCamZone(cam.zone || 'Domicile');
     setCamMotionSensor(cam.motionSensorEntityId || '');
     setCamCaptureMode(cam.captureMode || 'both');
+    setCamFallbackRecord(Boolean(cam.fallbackRecordOnZoneAlarm));
     setShowCameraModal(true);
   };
 
@@ -274,6 +277,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
             zone: camZone.trim() || 'Domicile',
             motionSensorEntityId: camMotionSensor.trim(),
             captureMode: camCaptureMode,
+            fallbackRecordOnZoneAlarm: camFallbackRecord,
           });
         }
       } else {
@@ -284,6 +288,7 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
             zone: camZone.trim() || 'Domicile',
             motionSensorEntityId: camMotionSensor.trim() || undefined,
             captureMode: camCaptureMode,
+            fallbackRecordOnZoneAlarm: camFallbackRecord,
           });
         }
       }
@@ -570,6 +575,30 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                         );
                       })}
                     </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1.5">
+                    <span className="text-[11px] font-medium text-slate-600 leading-tight">
+                      {t('camerasSirens.fallbackRecordLabel')}
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(cam.fallbackRecordOnZoneAlarm)}
+                      disabled={!onUpdateCamera}
+                      onClick={() =>
+                        void onUpdateCamera?.(cam.id, {
+                          fallbackRecordOnZoneAlarm: !cam.fallbackRecordOnZoneAlarm,
+                        })
+                      }
+                      className={`min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 disabled:opacity-60 ${
+                        cam.fallbackRecordOnZoneAlarm
+                          ? 'bg-emerald-600 border-emerald-700 text-white'
+                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      {cam.fallbackRecordOnZoneAlarm ? 'ON' : 'OFF'}
+                    </button>
                   </div>
 
                   {onTestCameraRecording && (
@@ -969,6 +998,18 @@ export const CamerasSirensView: React.FC<CamerasSirensViewProps> = ({
                   })}
                 </div>
               </div>
+
+              <label className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={camFallbackRecord}
+                  onChange={(e) => setCamFallbackRecord(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+                />
+                <span className="text-[11px] text-slate-700 leading-relaxed">
+                  {t('camerasSirens.fallbackRecordDesc')}
+                </span>
+              </label>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button

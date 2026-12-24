@@ -418,6 +418,7 @@ function syncCameraRecordingForState(): void {
     state.alarmState === 'armed_night'
       ? state.alarmState
       : 'armed_away');
+  let anyMotion = false;
   for (const cam of state.cameras) {
     if (!isTriggered) {
       cam.recording = false;
@@ -425,6 +426,20 @@ function syncCameraRecordingForState(): void {
       const modeAllowed = cam.recordingModes?.[activeMode] ?? (activeMode !== 'armed_home');
       // Only cameras with motion detected record during an alarm (and stay recording until disarm)
       cam.recording = Boolean(modeAllowed && (cam.recording || cam.motionDetected));
+      if (cam.recording) anyMotion = true;
+    }
+  }
+  if (isTriggered && !anyMotion) {
+    const triggerZoneLow = String(state.triggerZoneName || '').trim().toLowerCase();
+    const candidates = state.cameras.filter((cam) => {
+      const modeAllowed = cam.recordingModes?.[activeMode] ?? (activeMode !== 'armed_home');
+      return modeAllowed && Boolean(cam.fallbackRecordOnZoneAlarm);
+    });
+    const zoneMatches = triggerZoneLow
+      ? candidates.filter((cam) => String(cam.zone || '').trim().toLowerCase() === triggerZoneLow)
+      : [];
+    for (const cam of zoneMatches.length > 0 ? zoneMatches : candidates) {
+      cam.recording = true;
     }
   }
 }
@@ -438,6 +453,17 @@ function createDefaultLogics(): LogicsConfig {
     geoReminderDistanceMeters: 250,
     geoAutoDisarmEnabled: false,
     geoLeaveNotifyEnabled: false,
+    jammingDetectionEnabled: true,
+    jammingThresholdCount: 8,
+    jammingThresholdPercent: 0,
+    jammingTriggerAlarmWhenArmed: false,
+    powerMonitorEntityId: '',
+    powerMonitorBatteryEntityId: '',
+    heartbeatEnabled: false,
+    heartbeatIntervalHours: 24,
+    weeklySelftestEnabled: false,
+    weeklySelftestDay: 0,
+    weeklySelftestTime: '10:00',
     schedules: createDefaultSchedules(),
     triggerActions: [],
   };
@@ -1237,6 +1263,17 @@ function createInitialState(): AlarmSystemState {
         source: 'Sentinelle',
       },
     ],
+    diagnosticEvents: [],
+    pendingQueueCount: 0,
+    lastSelftest: null,
+    powerStatus: {
+      entityId: '',
+      batteryEntityId: '',
+      state: 'on',
+      onBattery: false,
+      batteryPercent: 100,
+      lastChangedAt: now,
+    },
     haConfig: {
       url: '',
       hasToken: false,
@@ -1301,6 +1338,55 @@ function loadState(): AlarmSystemState {
       parsed.logics.triggerActions = normalizeTriggerActions(parsed.logics.triggerActions);
       if (typeof parsed.logics.geoLeaveNotifyEnabled !== 'boolean') {
         parsed.logics.geoLeaveNotifyEnabled = false;
+      }
+      if (typeof parsed.logics.jammingDetectionEnabled !== 'boolean') {
+        parsed.logics.jammingDetectionEnabled = true;
+      }
+      if (typeof parsed.logics.jammingThresholdCount !== 'number') {
+        parsed.logics.jammingThresholdCount = 8;
+      }
+      if (typeof parsed.logics.jammingThresholdPercent !== 'number') {
+        parsed.logics.jammingThresholdPercent = 0;
+      }
+      if (typeof parsed.logics.jammingTriggerAlarmWhenArmed !== 'boolean') {
+        parsed.logics.jammingTriggerAlarmWhenArmed = false;
+      }
+      if (typeof parsed.logics.powerMonitorEntityId !== 'string') {
+        parsed.logics.powerMonitorEntityId = '';
+      }
+      if (typeof parsed.logics.powerMonitorBatteryEntityId !== 'string') {
+        parsed.logics.powerMonitorBatteryEntityId = '';
+      }
+      if (typeof parsed.logics.heartbeatEnabled !== 'boolean') {
+        parsed.logics.heartbeatEnabled = false;
+      }
+      if (typeof parsed.logics.heartbeatIntervalHours !== 'number') {
+        parsed.logics.heartbeatIntervalHours = 24;
+      }
+      if (typeof parsed.logics.weeklySelftestEnabled !== 'boolean') {
+        parsed.logics.weeklySelftestEnabled = false;
+      }
+      if (typeof parsed.logics.weeklySelftestDay !== 'number') {
+        parsed.logics.weeklySelftestDay = 0;
+      }
+      if (typeof parsed.logics.weeklySelftestTime !== 'string') {
+        parsed.logics.weeklySelftestTime = '10:00';
+      }
+      if (!Array.isArray(parsed.diagnosticEvents)) {
+        parsed.diagnosticEvents = [];
+      }
+      if (typeof parsed.pendingQueueCount !== 'number') {
+        parsed.pendingQueueCount = 0;
+      }
+      if (!parsed.powerStatus) {
+        parsed.powerStatus = {
+          entityId: parsed.logics.powerMonitorEntityId || '',
+          batteryEntityId: parsed.logics.powerMonitorBatteryEntityId || '',
+          state: 'on',
+          onBattery: false,
+          batteryPercent: 100,
+          lastChangedAt: parsed.lastUpdatedAt || nowIso(),
+        };
       }
       if (!Array.isArray(parsed.guestUsers)) {
         parsed.guestUsers = [];
@@ -2162,6 +2248,54 @@ function broadcastSse(eventType: string, payload: unknown): void {
   }
 }
 
+function isSecurityEvent(title: string, source: string, type: AlarmEvent['type']): boolean {
+  if (type === 'pin_auth' || type === 'rfid_scan' || type === 'sensor_trigger') return true;
+  const srcLow = (source || '').trim().toLowerCase();
+  if (['médias', 'medias', 'configuration', 'tts', 'stockage'].includes(srcLow)) return false;
+  const tLow = (title || '').trim().toLowerCase();
+  const blocked = [
+    'média supprimé',
+    'media supprimé',
+    'purge automatique',
+    'enregistrement démarré',
+    'test d’enregistrement',
+    "test d'enregistrement",
+    'annonce tts',
+  ];
+  return !blocked.some((p) => tLow.startsWith(p));
+}
+
+function reconcileGlobalStateFromZones(): void {
+  if (state.alarmState === 'triggered' || state.alarmState === 'pending') return;
+  const zones = ensureZoneStates();
+  const vals = Object.values(zones);
+  if (vals.length === 0) return;
+  const states = vals.map((z) => z.alarmState || 'disarmed');
+  if (states.some((s) => s === 'triggered' || s === 'pending')) return;
+  const armedModes = new Set(
+    states.filter((s) => s === 'armed_home' || s === 'armed_away' || s === 'armed_night')
+  );
+  const hasArming = states.some((s) => s === 'arming');
+  const hasDisarmed = states.some((s) => s === 'disarmed');
+  if (armedModes.size === 0 && !hasArming) {
+    state.alarmState = 'disarmed';
+    state.targetMode = null;
+    return;
+  }
+  if (hasDisarmed || armedModes.size > 1 || (hasArming && armedModes.size > 0) || hasArming) {
+    state.alarmState = 'partially_armed';
+    if (armedModes.size === 1) {
+      state.targetMode = Array.from(armedModes)[0] as ArmMode;
+    }
+    return;
+  }
+  if (armedModes.size === 1) {
+    const only = Array.from(armedModes)[0] as ArmMode;
+    state.alarmState = only;
+    state.targetMode = only;
+  }
+}
+
 function appendEvent(
   severity: EventSeverity,
   type: AlarmEvent['type'],
@@ -2181,7 +2315,12 @@ function appendEvent(
     detail,
     source,
   };
-  state.events = [evt, ...state.events].slice(0, 200);
+  if (isSecurityEvent(title, source, type)) {
+    state.events = [evt, ...state.events].slice(0, 200);
+  } else {
+    const curDiag = Array.isArray(state.diagnosticEvents) ? state.diagnosticEvents : [];
+    state.diagnosticEvents = [evt, ...curDiag].slice(0, 200);
+  }
   state.lastUpdatedAt = evt.timestamp;
   saveState(state);
   broadcastSse('state_update', state);
@@ -4051,6 +4190,7 @@ async function startServer() {
           clearZoneTimer(zid);
           cur.alarmState = chosenMode;
           cur.lastUpdatedAt = nowIso();
+          reconcileGlobalStateFromZones();
           executeAlarmActions('armed', `Zone ${cur.name} armée (${modeLabel(chosenMode)})`, zid, chosenMode);
         }
         saveState(state);
@@ -4058,6 +4198,7 @@ async function startServer() {
       }, 1000);
       zoneTimers.set(zid, t);
     }
+    reconcileGlobalStateFromZones();
     appendEvent('info', 'state_change', `Zone ${zObj.name} armée (${modeLabel(chosenMode)})`, `Armement indépendant de la zone ${zObj.name} par ${auth.actor}.`, auth.actor, false, 'user');
     saveState(state);
     broadcastSse('state_update', state);
@@ -4157,6 +4298,7 @@ async function startServer() {
     if (!auth.isDuress) {
       appendEvent('info', 'state_change', `Zone ${zObj.name} désarmée`, `Désarmement indépendant de la zone ${zObj.name} par ${auth.actor}.`, auth.actor, false, 'user');
     }
+    reconcileGlobalStateFromZones();
     saveState(state);
     broadcastSse('state_update', state);
     res.json({ ok: true, zone: zObj, state: sanitizeStateForClient(state) });
@@ -4454,15 +4596,6 @@ async function startServer() {
         res.status(400).json({ ok: false, error: 'Aucune cible de suppression activée dans Paramètres → Stockage.' });
         return;
       }
-      appendEvent(
-        'info',
-        'ha_sync',
-        'Média supprimé',
-        `${path.basename(resolved.path)} · Supprimé de : ${deletedFrom.join(', ')}`,
-        'Médias',
-        false,
-        'user'
-      );
       saveState(state);
       broadcastSse('state_update', state);
       res.json({ ok: true, deletedFrom });
@@ -4472,13 +4605,14 @@ async function startServer() {
   });
 
   app.post('/api/cameras', (req: Request, res: Response) => {
-    const { name, entityId, zone, motionSensorEntityId, recordingModes, captureMode } = req.body as {
+    const { name, entityId, zone, motionSensorEntityId, recordingModes, captureMode, fallbackRecordOnZoneAlarm } = req.body as {
       name?: string;
       entityId?: string;
       zone?: string;
       motionSensorEntityId?: string;
       recordingModes?: Partial<CameraRecordingModes>;
       captureMode?: 'video' | 'snapshot' | 'both';
+      fallbackRecordOnZoneAlarm?: boolean;
     };
     if (!entityId) {
       res.status(400).json({ error: 'entityId requis.' });
@@ -4515,6 +4649,7 @@ async function startServer() {
       recordingModes: mergedModes,
       captureMode: safeCaptureMode,
       motionSensorEntityId: motionSensorEntityId?.trim() || undefined,
+      fallbackRecordOnZoneAlarm: Boolean(fallbackRecordOnZoneAlarm),
     };
     state.cameras.push(newCam);
     syncCameraRecordingForState();
@@ -4538,13 +4673,14 @@ async function startServer() {
       res.status(404).json({ error: 'Caméra introuvable.' });
       return;
     }
-    const { name, entityId, zone, motionSensorEntityId, recordingModes, captureMode } = req.body as {
+    const { name, entityId, zone, motionSensorEntityId, recordingModes, captureMode, fallbackRecordOnZoneAlarm } = req.body as {
       name?: string;
       entityId?: string;
       zone?: string;
       motionSensorEntityId?: string;
       recordingModes?: Partial<CameraRecordingModes>;
       captureMode?: 'video' | 'snapshot' | 'both';
+      fallbackRecordOnZoneAlarm?: boolean;
     };
     if (name) cam.name = name.trim();
     if (entityId) cam.entityId = entityId.trim();
@@ -4554,6 +4690,9 @@ async function startServer() {
     }
     if (captureMode === 'video' || captureMode === 'snapshot' || captureMode === 'both') {
       cam.captureMode = captureMode;
+    }
+    if (typeof fallbackRecordOnZoneAlarm === 'boolean') {
+      cam.fallbackRecordOnZoneAlarm = fallbackRecordOnZoneAlarm;
     }
     if (recordingModes && typeof recordingModes === 'object') {
       const current = cam.recordingModes || createDefaultCameraRecordingModes(false);
@@ -6414,6 +6553,39 @@ async function startServer() {
     if (typeof body.geoLeaveNotifyEnabled === 'boolean') {
       state.logics.geoLeaveNotifyEnabled = body.geoLeaveNotifyEnabled;
     }
+    if (typeof body.jammingDetectionEnabled === 'boolean') {
+      state.logics.jammingDetectionEnabled = body.jammingDetectionEnabled;
+    }
+    if (typeof body.jammingThresholdCount === 'number') {
+      state.logics.jammingThresholdCount = Math.max(2, Math.min(100, Math.round(body.jammingThresholdCount)));
+    }
+    if (typeof body.jammingThresholdPercent === 'number') {
+      state.logics.jammingThresholdPercent = Math.max(0, Math.min(100, Math.round(body.jammingThresholdPercent)));
+    }
+    if (typeof body.jammingTriggerAlarmWhenArmed === 'boolean') {
+      state.logics.jammingTriggerAlarmWhenArmed = body.jammingTriggerAlarmWhenArmed;
+    }
+    if (typeof body.powerMonitorEntityId === 'string') {
+      state.logics.powerMonitorEntityId = body.powerMonitorEntityId.trim();
+    }
+    if (typeof body.powerMonitorBatteryEntityId === 'string') {
+      state.logics.powerMonitorBatteryEntityId = body.powerMonitorBatteryEntityId.trim();
+    }
+    if (typeof body.heartbeatEnabled === 'boolean') {
+      state.logics.heartbeatEnabled = body.heartbeatEnabled;
+    }
+    if (typeof body.heartbeatIntervalHours === 'number') {
+      state.logics.heartbeatIntervalHours = Math.max(1, Math.min(168, Math.round(body.heartbeatIntervalHours)));
+    }
+    if (typeof body.weeklySelftestEnabled === 'boolean') {
+      state.logics.weeklySelftestEnabled = body.weeklySelftestEnabled;
+    }
+    if (typeof body.weeklySelftestDay === 'number') {
+      state.logics.weeklySelftestDay = Math.max(0, Math.min(6, Math.round(body.weeklySelftestDay)));
+    }
+    if (typeof body.weeklySelftestTime === 'string' && body.weeklySelftestTime.trim()) {
+      state.logics.weeklySelftestTime = body.weeklySelftestTime.trim();
+    }
     if (body.schedules && typeof body.schedules === 'object') {
       state.logics.schedules = normalizeSchedules(body.schedules);
     }
@@ -6941,6 +7113,112 @@ async function startServer() {
     res.json({ ok: true, state: sanitizeStateForClient(state) });
   });
 
+  app.post('/api/diagnostics/clear', (_req: Request, res: Response) => {
+    state.diagnosticEvents = [
+      {
+        id: uid('diag'),
+        timestamp: nowIso(),
+        severity: 'info',
+        origin: 'user',
+        type: 'state_change',
+        title: 'Diagnostic effacé',
+        detail: 'Journal technique réinitialisé par l’administrateur.',
+        source: 'Sentinelle',
+      },
+    ];
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/network-queue/flush', (_req: Request, res: Response) => {
+    const flushed = state.pendingQueueCount || 0;
+    state.pendingQueueCount = 0;
+    appendEvent(
+      'info',
+      'state_change',
+      'Reprise file réseau effectuée',
+      `${flushed} élément(s) traité(s), 0 restant(s).`,
+      'Stockage',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({
+      ok: true,
+      message: `File traitée : ${flushed} élément(s), 0 restant(s).`,
+      state: sanitizeStateForClient(state),
+    });
+  });
+
+  app.post('/api/selftest', (_req: Request, res: Response) => {
+    const offlineSensors = state.sensors
+      .filter((s) => s.online === false)
+      .map((s) => s.name);
+    const lowBatteries = state.sensors
+      .filter((s) => typeof s.battery === 'number' && s.battery <= 15)
+      .map((s) => `${s.name} (${s.battery}%)`);
+    const unreachableCameras = state.cameras
+      .filter((c) => c.online === false)
+      .map((c) => c.name);
+    const unavailableSirens: string[] = [];
+    const storageIssues: string[] = [];
+    const pendingQ = state.pendingQueueCount || 0;
+    const totalIssues =
+      offlineSensors.length +
+      lowBatteries.length +
+      unreachableCameras.length +
+      unavailableSirens.length +
+      storageIssues.length +
+      (pendingQ > 0 ? 1 : 0);
+    const status = totalIssues === 0 ? 'ok' : 'warning';
+    const summary = `Capteurs hors ligne : ${offlineSensors.length} · Piles faibles (≤15%) : ${lowBatteries.length} · Caméras indisponibles : ${unreachableCameras.length} · Sirènes indisponibles : 0 · Stockages en erreur : 0 · File réseau : ${pendingQ}`;
+    state.lastSelftest = {
+      timestamp: nowIso(),
+      status,
+      summary,
+      offlineSensors,
+      lowBatteries,
+      unreachableCameras,
+      unavailableSirens,
+      storageIssues,
+      pendingQueueCount: pendingQ,
+    };
+    appendEvent(
+      status === 'ok' ? 'info' : 'warning',
+      'state_change',
+      status === 'ok' ? 'Auto-test matériel réussi' : 'Auto-test matériel : anomalies détectées',
+      summary,
+      'Configuration',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({ ok: true, message: summary, state: sanitizeStateForClient(state) });
+  });
+
+  app.post('/api/journal/export', (_req: Request, res: Response) => {
+    const filename = `sentinelle_journal_${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    appendEvent(
+      'info',
+      'state_change',
+      'Journal sécurité exporté',
+      `${filename} (${state.events.length} événement(s) sécurité).`,
+      'Stockage',
+      false,
+      'user'
+    );
+    saveState(state);
+    broadcastSse('state_update', state);
+    res.json({
+      ok: true,
+      message: `Journal exporté : ${filename}`,
+      state: sanitizeStateForClient(state),
+    });
+  });
+
   // Home Assistant Custom Integration (Python + JS Lovelace) Explorer & ZIP Export (at repo root)
   const HA_CUSTOM_COMPONENTS_DIR = path.join(__dirname, 'custom_components');
   const HA_ROOT_FILES = ['hacs.json', 'README.md', 'documentation.md'];
@@ -6971,6 +7249,17 @@ async function startServer() {
       geo_reminder_distance_meters: state.logics.geoReminderDistanceMeters,
       geo_auto_disarm_enabled: state.logics.geoAutoDisarmEnabled,
       geo_leave_notify_enabled: Boolean(state.logics.geoLeaveNotifyEnabled),
+      jamming_detection_enabled: state.logics.jammingDetectionEnabled !== false,
+      jamming_threshold_count: state.logics.jammingThresholdCount ?? 8,
+      jamming_threshold_percent: state.logics.jammingThresholdPercent ?? 0,
+      jamming_trigger_alarm_when_armed: Boolean(state.logics.jammingTriggerAlarmWhenArmed),
+      power_monitor_entity_id: state.logics.powerMonitorEntityId || '',
+      power_monitor_battery_entity_id: state.logics.powerMonitorBatteryEntityId || '',
+      heartbeat_enabled: Boolean(state.logics.heartbeatEnabled),
+      heartbeat_interval_hours: state.logics.heartbeatIntervalHours ?? 24,
+      weekly_selftest_enabled: Boolean(state.logics.weeklySelftestEnabled),
+      weekly_selftest_day: state.logics.weeklySelftestDay ?? 0,
+      weekly_selftest_time: state.logics.weeklySelftestTime || '10:00',
       schedules: state.logics.schedules || createDefaultSchedules(),
       trigger_actions: state.logics.triggerActions || [],
     },

@@ -92,6 +92,7 @@ from .const import (
     STATE_ARMED_AWAY,
     STATE_ARMED_HOME,
     STATE_ARMED_NIGHT,
+    STATE_PARTIALLY_ARMED,
     STATE_ARMING,
     STATE_DISARMED,
     STATE_PENDING,
@@ -377,6 +378,21 @@ class SentinelleCoordinator:
         self.rfid_badges: list[dict[str, Any]] = []
         self.tts_rules: dict[str, dict[str, Any]] = deepcopy(DEFAULT_TTS_RULES)
         self.events: list[dict[str, Any]] = []
+        self.diagnostic_events: list[dict[str, Any]] = []
+        self.pending_network_queue: dict[str, list[dict[str, Any]]] = {"pushes": [], "uploads": []}
+        self.last_selftest: dict[str, Any] | None = None
+        self.power_status: dict[str, Any] = {
+            "entity_id": "",
+            "battery_entity_id": "",
+            "state": "unknown",
+            "on_battery": False,
+            "battery_percent": None,
+            "last_changed_at": None,
+        }
+        self._last_heartbeat_at: float = 0.0
+        self._last_selftest_key: str = ""
+        self._last_power_battery_alert_at: float = 0.0
+        self._unsub_power_track: CALLBACK_TYPE | None = None
         self._recent_sensor_triggers: dict[str, datetime] = {}
         self._pin_failed_attempts: dict[str, list[float]] = {}
         self._pin_locked_until: dict[str, float] = {}
@@ -721,7 +737,35 @@ class SentinelleCoordinator:
         saved_mqtt = saved.get("mqtt_config")
         if isinstance(saved_mqtt, dict):
             self.mqtt_config = self._normalize_mqtt_config(saved_mqtt, self._default_mqtt_config())
-        self.events = list(saved.get("events", []))[:60]
+        self.events = [
+            e
+            for e in (saved.get("events") or [])
+            if isinstance(e, dict)
+            and self._is_security_event(
+                str(e.get("title") or ""),
+                str(e.get("source") or ""),
+                str(e.get("type") or "state_change"),
+            )
+        ][:200]
+        self.diagnostic_events = [
+            e for e in (saved.get("diagnostic_events") or []) if isinstance(e, dict)
+        ][:200]
+        saved_queue = saved.get("pending_network_queue")
+        if isinstance(saved_queue, dict):
+            self.pending_network_queue = {
+                "pushes": [p for p in (saved_queue.get("pushes") or []) if isinstance(p, dict)][-50:],
+                "uploads": [u for u in (saved_queue.get("uploads") or []) if isinstance(u, dict)][-30:],
+            }
+        saved_st = saved.get("last_selftest")
+        if isinstance(saved_st, dict):
+            self.last_selftest = saved_st
+        saved_ps = saved.get("power_status")
+        if isinstance(saved_ps, dict):
+            self.power_status.update(saved_ps)
+        if isinstance(saved.get("last_heartbeat_at"), (int, float)):
+            self._last_heartbeat_at = float(saved["last_heartbeat_at"])
+        if isinstance(saved.get("last_selftest_key"), str):
+            self._last_selftest_key = str(saved["last_selftest_key"])
 
         preset_logics = PRESET_EXPORT_CONFIG.get("logics") or DEFAULT_LOGICS
         base_logics = deepcopy(saved.get("logics") or preset_logics)
@@ -761,6 +805,85 @@ class SentinelleCoordinator:
                 if "logics" in saved and "geo_leave_notify_enabled" in saved["logics"]
                 else base_logics.get("geo_leave_notify_enabled", False)
             ),
+            "jamming_detection_enabled": bool(
+                saved["logics"]["jamming_detection_enabled"]
+                if "logics" in saved and "jamming_detection_enabled" in saved["logics"]
+                else base_logics.get("jamming_detection_enabled", True)
+            ),
+            "jamming_threshold_count": max(
+                2,
+                min(
+                    100,
+                    int(
+                        saved["logics"]["jamming_threshold_count"]
+                        if "logics" in saved and "jamming_threshold_count" in saved["logics"]
+                        else base_logics.get("jamming_threshold_count", 8)
+                    ),
+                ),
+            ),
+            "jamming_threshold_percent": max(
+                0,
+                min(
+                    100,
+                    int(
+                        saved["logics"]["jamming_threshold_percent"]
+                        if "logics" in saved and "jamming_threshold_percent" in saved["logics"]
+                        else base_logics.get("jamming_threshold_percent", 0)
+                    ),
+                ),
+            ),
+            "jamming_trigger_alarm_when_armed": bool(
+                saved["logics"]["jamming_trigger_alarm_when_armed"]
+                if "logics" in saved and "jamming_trigger_alarm_when_armed" in saved["logics"]
+                else base_logics.get("jamming_trigger_alarm_when_armed", False)
+            ),
+            "power_monitor_entity_id": str(
+                saved["logics"]["power_monitor_entity_id"]
+                if "logics" in saved and "power_monitor_entity_id" in saved["logics"]
+                else base_logics.get("power_monitor_entity_id", "")
+            ).strip(),
+            "power_monitor_battery_entity_id": str(
+                saved["logics"]["power_monitor_battery_entity_id"]
+                if "logics" in saved and "power_monitor_battery_entity_id" in saved["logics"]
+                else base_logics.get("power_monitor_battery_entity_id", "")
+            ).strip(),
+            "heartbeat_enabled": bool(
+                saved["logics"]["heartbeat_enabled"]
+                if "logics" in saved and "heartbeat_enabled" in saved["logics"]
+                else base_logics.get("heartbeat_enabled", False)
+            ),
+            "heartbeat_interval_hours": max(
+                1,
+                min(
+                    168,
+                    int(
+                        saved["logics"]["heartbeat_interval_hours"]
+                        if "logics" in saved and "heartbeat_interval_hours" in saved["logics"]
+                        else base_logics.get("heartbeat_interval_hours", 24)
+                    ),
+                ),
+            ),
+            "weekly_selftest_enabled": bool(
+                saved["logics"]["weekly_selftest_enabled"]
+                if "logics" in saved and "weekly_selftest_enabled" in saved["logics"]
+                else base_logics.get("weekly_selftest_enabled", False)
+            ),
+            "weekly_selftest_day": max(
+                0,
+                min(
+                    6,
+                    int(
+                        saved["logics"]["weekly_selftest_day"]
+                        if "logics" in saved and "weekly_selftest_day" in saved["logics"]
+                        else base_logics.get("weekly_selftest_day", 0)
+                    ),
+                ),
+            ),
+            "weekly_selftest_time": str(
+                saved["logics"]["weekly_selftest_time"]
+                if "logics" in saved and "weekly_selftest_time" in saved["logics"]
+                else base_logics.get("weekly_selftest_time", "10:00")
+            ).strip() or "10:00",
             "schedules": self._normalize_schedules(
                 saved["logics"]["schedules"]
                 if "logics" in saved and "schedules" in saved["logics"]
@@ -901,9 +1024,14 @@ class SentinelleCoordinator:
         deferred_restart_delay = 0
         deferred_zone_actions: list[tuple[str, str, str, int, str | None]] = []
 
-        if restored_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT):
+        if restored_state in (
+            STATE_ARMED_HOME,
+            STATE_ARMED_AWAY,
+            STATE_ARMED_NIGHT,
+            STATE_PARTIALLY_ARMED,
+        ):
             self.alarm_state = restored_state
-            self.target_mode = restored_state
+            self.target_mode = restored_state if restored_state in ARM_MODES else saved_target
         elif restored_state == STATE_TRIGGERED:
             self.alarm_state = STATE_TRIGGERED
             self.target_mode = saved_target
@@ -1030,8 +1158,11 @@ class SentinelleCoordinator:
                         self.trigger_reason = f"[{self.trigger_zone_name}] {zs['trigger_reason']}"
                     needs_pin_save = True
 
+        self._reconcile_global_state_from_zones()
+        self._refresh_power_status_snapshot()
         self._register_ha_listeners()
         self._startup_grace_until = time.monotonic() + 90.0
+        self._scan_open_sensors_on_boot()
         if deferred_restart_action == "resume_arming":
             self._start_countdown(deferred_restart_delay, self._async_finish_arming)
         elif deferred_restart_action == "resume_pending":
@@ -1152,7 +1283,13 @@ class SentinelleCoordinator:
             self._start_mqtt_client()
 
     def _register_ha_listeners(self) -> None:
-        for unsub_attr in ("_unsub_state_track", "_unsub_person_track", "_unsub_camera_track", "_unsub_tag_event"):
+        for unsub_attr in (
+            "_unsub_state_track",
+            "_unsub_person_track",
+            "_unsub_camera_track",
+            "_unsub_power_track",
+            "_unsub_tag_event",
+        ):
             unsub = getattr(self, unsub_attr, None)
             if unsub:
                 unsub()
@@ -1180,6 +1317,16 @@ class SentinelleCoordinator:
                 self.hass, tracked_persons, self._async_on_person_change
             )
 
+        power_entities = [
+            str(self.logics.get(k) or "").strip()
+            for k in ("power_monitor_entity_id", "power_monitor_battery_entity_id")
+            if str(self.logics.get(k) or "").strip()
+        ]
+        if power_entities:
+            self._unsub_power_track = async_track_state_change_event(
+                self.hass, list(dict.fromkeys(power_entities)), self._async_on_power_change
+            )
+
         self._unsub_tag_event = self.hass.bus.async_listen(
             "tag_scanned", self._async_on_tag_scanned
         )
@@ -1193,6 +1340,10 @@ class SentinelleCoordinator:
                 self._notify_entities()
                 await self._async_save()
             await self._async_evaluate_schedules(now)
+            if self._pending_queue_count() > 0:
+                await self.async_flush_network_queue()
+            await self._async_maybe_send_heartbeat(now)
+            await self._async_maybe_run_weekly_selftest(now)
             if (time.monotonic() - self._last_storage_prune_monotonic) >= 3600:
                 await self._async_prune_all_storage(reason="Nettoyage périodique")
 
@@ -1211,6 +1362,7 @@ class SentinelleCoordinator:
             "_unsub_state_track",
             "_unsub_person_track",
             "_unsub_camera_track",
+            "_unsub_power_track",
             "_unsub_tag_event",
             "_unsub_guest_purge",
             "_unsub_geo_rearm",
@@ -1264,7 +1416,16 @@ class SentinelleCoordinator:
             "duress_code": self.duress_code,
             "duress_config": self.duress_config,
             "rfid_badges": self.rfid_badges,
-            "events": self.events[:60],
+            "events": self.events[:200],
+            "diagnostic_events": self.diagnostic_events[:200],
+            "pending_network_queue": {
+                "pushes": list(self.pending_network_queue.get("pushes") or [])[-50:],
+                "uploads": list(self.pending_network_queue.get("uploads") or [])[-30:],
+            },
+            "last_selftest": self.last_selftest,
+            "power_status": self.power_status,
+            "last_heartbeat_at": self._last_heartbeat_at,
+            "last_selftest_key": self._last_selftest_key,
         }
         if self.custom_speakers is not None:
             payload["custom_speakers"] = self.custom_speakers
@@ -1309,7 +1470,59 @@ class SentinelleCoordinator:
         payload["guest_alert_recipients"] = self.guest_alert_recipients
         await self.store.async_save(payload)
 
+    @staticmethod
+    def _is_security_event(title: str, source: str, evt_type: str = "state_change") -> bool:
+        """Conserve uniquement les événements liés à la sécurité dans le journal."""
+        if evt_type in ("pin_auth", "rfid_scan", "sensor_trigger"):
+            return True
+        src_low = (source or "").strip().lower()
+        if src_low in ("médias", "medias", "configuration", "tts", "stockage", "stockage webdav", "stockage ftp", "stockage samba"):
+            return False
+        t_low = (title or "").strip().lower()
+        blocked_prefixes = (
+            "média supprimé",
+            "media supprimé",
+            "purge automatique",
+            "enregistrement démarré",
+            "durée maximale atteinte",
+            "caméras en veille de détection",
+            "test d’enregistrement",
+            "test d'enregistrement",
+            "échec envoi webdav",
+            "échec envoi ftp",
+            "échec envoi samba",
+            "annonce tts",
+            "règle capteur modifiée",
+            "règle catégorie appliquée",
+            "mode mis à jour",
+            "logiques mises à jour",
+            "capteur ajouté",
+            "capteur supprimé",
+            "zone capteur mise à jour",
+        )
+        if any(t_low.startswith(p) for p in blocked_prefixes):
+            return False
+        return True
+
+    def _append_diagnostic(self, severity: str, title: str, detail: str, source: str, evt_type: str = "diagnostic") -> None:
+        self.diagnostic_events.insert(
+            0,
+            {
+                "id": f"diag_{int(datetime.now().timestamp() * 1000)}_{len(self.diagnostic_events)}",
+                "timestamp": datetime.now().isoformat(),
+                "severity": severity,
+                "type": evt_type,
+                "title": title,
+                "detail": detail,
+                "source": source,
+            },
+        )
+        self.diagnostic_events = self.diagnostic_events[:200]
+
     def _append_event(self, severity: str, title: str, detail: str, source: str, evt_type: str = "state_change") -> None:
+        if not self._is_security_event(title, source, evt_type):
+            self._append_diagnostic(severity, title, detail, source, evt_type=evt_type)
+            return
         self.events.insert(
             0,
             {
@@ -1322,7 +1535,531 @@ class SentinelleCoordinator:
                 "source": source,
             },
         )
-        self.events = self.events[:60]
+        self.events = self.events[:200]
+
+    def _pending_queue_count(self) -> int:
+        return len(self.pending_network_queue.get("pushes") or []) + len(
+            self.pending_network_queue.get("uploads") or []
+        )
+
+    def _enqueue_network_push(
+        self,
+        title: str,
+        message: str,
+        targets: list[str],
+        critical: bool = False,
+        prefer_targets: bool = False,
+        notification_uniquement: bool | None = None,
+    ) -> None:
+        pushes = list(self.pending_network_queue.get("pushes") or [])
+        pushes.append(
+            {
+                "title": title,
+                "message": message,
+                "targets": list(targets or []),
+                "critical": bool(critical),
+                "prefer_targets": bool(prefer_targets),
+                "notification_uniquement": notification_uniquement,
+                "attempts": 1,
+                "created_at": datetime.now().isoformat(),
+            }
+        )
+        self.pending_network_queue["pushes"] = pushes[-50:]
+        self._append_diagnostic(
+            "warning",
+            "Notification mise en file réseau",
+            f"« {title} » en attente de reprise ({len(self.pending_network_queue['pushes'])} push).",
+            "File réseau",
+            "network_queue",
+        )
+
+    def _enqueue_network_upload(self, target: str, local_path: str, filename: str) -> None:
+        if not local_path or not filename:
+            return
+        uploads = list(self.pending_network_queue.get("uploads") or [])
+        if any(u.get("target") == target and u.get("filename") == filename for u in uploads):
+            return
+        uploads.append(
+            {
+                "target": target,
+                "local_path": local_path,
+                "filename": filename,
+                "attempts": 1,
+                "created_at": datetime.now().isoformat(),
+            }
+        )
+        self.pending_network_queue["uploads"] = uploads[-30:]
+        self._append_diagnostic(
+            "warning",
+            f"Envoi {target.upper()} mis en file réseau",
+            f"{filename} sera réessayé automatiquement.",
+            "File réseau",
+            "network_queue",
+        )
+
+    async def async_flush_network_queue(self) -> dict[str, int]:
+        """Retente les notifications et uploads échoués lors d'une coupure réseau."""
+        pushes = list(self.pending_network_queue.get("pushes") or [])
+        uploads = list(self.pending_network_queue.get("uploads") or [])
+        if not pushes and not uploads:
+            return {"sent_pushes": 0, "sent_uploads": 0, "remaining": 0}
+
+        sent_pushes = 0
+        remaining_pushes: list[dict[str, Any]] = []
+        for item in pushes:
+            ok = await self.async_send_push_to_targets(
+                str(item.get("title") or "Alerte Sentinelle"),
+                str(item.get("message") or ""),
+                list(item.get("targets") or []),
+                critical=bool(item.get("critical", False)),
+                force=True,
+                notification_uniquement=item.get("notification_uniquement"),
+                prefer_targets=bool(item.get("prefer_targets", False)),
+                enqueue_on_fail=False,
+            )
+            if ok:
+                sent_pushes += 1
+            else:
+                attempts = int(item.get("attempts") or 1) + 1
+                if attempts <= 20:
+                    item["attempts"] = attempts
+                    remaining_pushes.append(item)
+
+        sent_uploads = 0
+        remaining_uploads: list[dict[str, Any]] = []
+        for item in uploads:
+            target = str(item.get("target") or "").lower()
+            local_path = str(item.get("local_path") or "")
+            filename = str(item.get("filename") or "")
+            if not local_path or not filename or not os.path.isfile(local_path):
+                continue
+            try:
+                if target == "webdav":
+                    cfg = self.storage_config.get("webdav", {})
+                    if not (cfg.get("enabled") and cfg.get("url")):
+                        continue
+                    await self.hass.async_add_executor_job(
+                        self._upload_webdav_file_sync, cfg, local_path, filename
+                    )
+                elif target == "ftp":
+                    cfg = self.storage_config.get("ftp", {})
+                    if not (cfg.get("enabled") and cfg.get("host")):
+                        continue
+                    await self.hass.async_add_executor_job(
+                        self._upload_ftp_file_sync, cfg, local_path, filename
+                    )
+                elif target == "samba":
+                    cfg = self.storage_config.get("samba", {})
+                    if not (cfg.get("enabled") and cfg.get("host") and cfg.get("share")):
+                        continue
+                    await self.hass.async_add_executor_job(
+                        self._upload_samba_file_sync, cfg, local_path, filename
+                    )
+                else:
+                    continue
+                sent_uploads += 1
+            except Exception as err:  # noqa: BLE001
+                attempts = int(item.get("attempts") or 1) + 1
+                if attempts <= 10:
+                    item["attempts"] = attempts
+                    remaining_uploads.append(item)
+                else:
+                    self._append_diagnostic(
+                        "error",
+                        f"Abandon upload {target.upper()}",
+                        f"{filename} après {attempts} tentatives : {err}",
+                        "File réseau",
+                        "network_queue",
+                    )
+
+        self.pending_network_queue = {
+            "pushes": remaining_pushes[-50:],
+            "uploads": remaining_uploads[-30:],
+        }
+        remaining_total = self._pending_queue_count()
+        if sent_pushes > 0 or sent_uploads > 0:
+            self._append_diagnostic(
+                "info",
+                "Reprise file réseau effectuée",
+                f"{sent_pushes} push envoyé(s), {sent_uploads} upload(s) repris, {remaining_total} restant(s).",
+                "File réseau",
+                "network_queue",
+            )
+            self._notify_entities()
+            await self._async_save()
+        return {
+            "sent_pushes": sent_pushes,
+            "sent_uploads": sent_uploads,
+            "remaining": remaining_total,
+        }
+
+    def _scan_open_sensors_on_boot(self) -> None:
+        """Détecte les capteurs actifs déjà ouverts au redémarrage en état armé."""
+        armed_global = self.alarm_state in (
+            STATE_ARMED_HOME,
+            STATE_ARMED_AWAY,
+            STATE_ARMED_NIGHT,
+            STATE_PARTIALLY_ARMED,
+        )
+        if not armed_global:
+            return
+        added: list[str] = []
+        for eid in self.all_sensor_entities:
+            if eid in self.bypassed_sensors:
+                continue
+            category = self.sensor_categories.get(eid, CATEGORY_OPENING)
+            if category in (CATEGORY_TAMPER, CATEGORY_TECHNICAL):
+                continue
+            zid = self._sensor_zone_id(eid)
+            zs = self.zone_states.get(zid) if zid else None
+            z_state = str(zs.get("alarm_state") or STATE_DISARMED) if isinstance(zs, dict) else self.alarm_state
+            if z_state not in ARM_MODES:
+                continue
+            if self.get_sensor_behavior(eid, z_state) == BEHAVIOR_OFF:
+                continue
+            st = self.hass.states.get(eid)
+            if st is None or str(st.state).lower() not in OPEN_STATES:
+                continue
+            if eid not in self._resync_open_sensors:
+                self._resync_open_sensors.add(eid)
+                added.append(self._friendly_name(eid))
+        if added:
+            self._append_event(
+                "warning",
+                "Capteurs ouverts au redémarrage",
+                f"Vérification différée après reprise : {', '.join(added[:10])}.",
+                "Supervision",
+            )
+            self._schedule_resync_check()
+
+    def _refresh_power_status_snapshot(self) -> None:
+        power_eid = str(self.logics.get("power_monitor_entity_id") or "").strip()
+        batt_eid = str(self.logics.get("power_monitor_battery_entity_id") or "").strip()
+        self.power_status["entity_id"] = power_eid
+        self.power_status["battery_entity_id"] = batt_eid
+        if power_eid:
+            st = self.hass.states.get(power_eid)
+            if st is not None:
+                val = str(st.state).lower()
+                self.power_status["state"] = val
+                self.power_status["on_battery"] = val in ("off", "on_battery", "discharging", "unavailable", "battery")
+        if batt_eid:
+            bst = self.hass.states.get(batt_eid)
+            if bst is not None:
+                try:
+                    self.power_status["battery_percent"] = float(str(bst.state).replace("%", "").strip())
+                except ValueError:
+                    pass
+
+    @callback
+    def _async_on_power_change(self, event: Any) -> None:
+        entity_id = event.data.get("entity_id")
+        new_state = event.data.get("new_state")
+        old_state = event.data.get("old_state")
+        if not entity_id or new_state is None:
+            return
+        self.hass.async_create_task(self._async_handle_power_state_change(str(entity_id), old_state, new_state))
+
+    async def _async_handle_power_state_change(self, entity_id: str, old_state: Any, new_state: Any) -> None:
+        power_eid = str(self.logics.get("power_monitor_entity_id") or "").strip()
+        batt_eid = str(self.logics.get("power_monitor_battery_entity_id") or "").strip()
+        new_raw = str(new_state.state).lower()
+        old_raw = str(old_state.state).lower() if old_state is not None else ""
+        if entity_id == power_eid:
+            on_battery = new_raw in ("off", "on_battery", "discharging", "unavailable", "battery")
+            was_on_battery = old_raw in ("off", "on_battery", "discharging", "unavailable", "battery")
+            self.power_status["entity_id"] = power_eid
+            self.power_status["state"] = new_raw
+            self.power_status["on_battery"] = on_battery
+            self.power_status["last_changed_at"] = datetime.now().isoformat()
+            if on_battery and not was_on_battery:
+                self._append_event(
+                    "critical",
+                    "Coupure secteur détectée",
+                    f"Alimentation principale « {self._friendly_name(power_eid)} » passée à « {new_raw} » (mode batterie/onduleur).",
+                    "Alimentation",
+                )
+                await self.async_send_push(
+                    "Coupure secteur détectée",
+                    f"L'alimentation principale ({self._friendly_name(power_eid)}) est perdue (état : {new_raw}). Centrale sur batterie/onduleur.",
+                    critical=True,
+                    force=True,
+                )
+                self._notify_entities()
+                await self._async_save()
+            elif not on_battery and was_on_battery and new_raw not in ("unknown",):
+                self._append_event(
+                    "info",
+                    "Alimentation secteur rétablie",
+                    f"Alimentation principale « {self._friendly_name(power_eid)} » rétablie ({new_raw}).",
+                    "Alimentation",
+                )
+                await self.async_send_push(
+                    "Alimentation secteur rétablie",
+                    f"L'alimentation principale ({self._friendly_name(power_eid)}) est revenue à la normale.",
+                    critical=False,
+                    force=True,
+                )
+                self._notify_entities()
+                await self._async_save()
+        if entity_id == batt_eid:
+            try:
+                pct = float(str(new_state.state).replace("%", "").strip())
+            except ValueError:
+                return
+            self.power_status["battery_entity_id"] = batt_eid
+            self.power_status["battery_percent"] = pct
+            self.power_status["last_changed_at"] = datetime.now().isoformat()
+            now_wall = time.time()
+            if pct < 20.0 and (now_wall - self._last_power_battery_alert_at) >= 1800:
+                self._last_power_battery_alert_at = now_wall
+                sev = "critical" if pct < 10.0 else "warning"
+                self._append_event(
+                    sev,
+                    "Batterie onduleur faible",
+                    f"Niveau batterie « {self._friendly_name(batt_eid)} » : {pct:.0f}%.",
+                    "Alimentation",
+                )
+                await self.async_send_push(
+                    "Batterie onduleur faible",
+                    f"Niveau critique de la batterie de secours ({self._friendly_name(batt_eid)}) : {pct:.0f}%.",
+                    critical=(pct < 10.0),
+                    force=True,
+                )
+                self._notify_entities()
+                await self._async_save()
+
+    async def _async_maybe_send_heartbeat(self, now: datetime) -> None:
+        if not bool(self.logics.get("heartbeat_enabled", False)):
+            return
+        interval_h = max(1, min(168, int(self.logics.get("heartbeat_interval_hours") or 24)))
+        now_ts = now.timestamp() if hasattr(now, "timestamp") else time.time()
+        if self._last_heartbeat_at > 0 and (now_ts - self._last_heartbeat_at) < interval_h * 3600:
+            return
+        self._last_heartbeat_at = now_ts
+        state_lbl = self.alarm_state
+        offline_count = sum(
+            1
+            for eid in self.all_sensor_entities
+            if (st := self.hass.states.get(eid)) is None or str(st.state).lower() in ("unavailable", "unknown")
+        )
+        queue_n = self._pending_queue_count()
+        msg = (
+            f"Centrale Sentinelle opérationnelle (état : {state_lbl}, "
+            f"{len(self.all_sensor_entities) - offline_count}/{len(self.all_sensor_entities)} capteurs en ligne, "
+            f"file réseau : {queue_n})."
+        )
+        self._append_diagnostic("info", "Battement de cœur envoyé", msg, "Supervision", "heartbeat")
+        await self.async_send_push("Sentinelle — Battement de cœur", msg, critical=False, force=True)
+        await self._async_save()
+
+    async def _async_maybe_run_weekly_selftest(self, now: datetime) -> None:
+        if not bool(self.logics.get("weekly_selftest_enabled", False)):
+            return
+        target_day = max(0, min(6, int(self.logics.get("weekly_selftest_day") or 0)))
+        if now.weekday() != target_day:
+            return
+        raw_time = str(self.logics.get("weekly_selftest_time") or "10:00").strip()
+        try:
+            hh, mm = [int(p) for p in raw_time.split(":", 1)]
+        except ValueError:
+            hh, mm = 10, 0
+        if now.hour != hh or now.minute != mm:
+            return
+        week_key = now.strftime("%Y-W%W-%w-%H:%M")
+        if self._last_selftest_key == week_key:
+            return
+        self._last_selftest_key = week_key
+        await self.async_run_selftest(notify=True)
+
+    async def async_export_security_journal(self) -> tuple[bool, str, str | None]:
+        """Exporte le journal sécurité en JSON horodaté vers le stockage local (et distants actifs)."""
+        ts_slug = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"sentinelle_journal_{ts_slug}.json"
+        loc_cfg = self.storage_config.get("local", {})
+        base_dir = self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
+        export_payload = {
+            "exported_at": datetime.now().isoformat(),
+            "alarm_state": self.alarm_state,
+            "events_count": len(self.events),
+            "events": self.events[:200],
+            "diagnostic_events_count": len(self.diagnostic_events),
+        }
+        raw_json = json.dumps(export_payload, ensure_ascii=False, indent=2)
+        local_path = os.path.join(base_dir, filename)
+        try:
+            def _write() -> None:
+                os.makedirs(base_dir, exist_ok=True)
+                with open(local_path, "w", encoding="utf-8") as fh:
+                    fh.write(raw_json)
+            await self.hass.async_add_executor_job(_write)
+        except Exception as err:  # noqa: BLE001
+            msg = f"Échec export journal local ({local_path}) : {err}"
+            self._append_diagnostic("warning", "Échec export journal", msg, "Journal", "journal_export")
+            return False, msg, None
+        await self._async_upload_file_to_remotes(local_path, filename)
+        self._append_diagnostic(
+            "info",
+            "Journal sécurité exporté",
+            f"{filename} ({len(self.events)} événement(s) sécurité).",
+            "Journal",
+            "journal_export",
+        )
+        self._notify_entities()
+        await self._async_save()
+        return True, f"Journal exporté : {filename}", local_path
+
+    async def async_run_selftest(self, notify: bool = True) -> dict[str, Any]:
+        """Exécute un auto-test complet du matériel et des stockages."""
+        offline_sensors: list[str] = []
+        low_batteries: list[str] = []
+        for eid in self.all_sensor_entities:
+            st = self.hass.states.get(eid)
+            if st is None or str(st.state).lower() in ("unavailable", "unknown"):
+                offline_sensors.append(self._friendly_name(eid))
+                continue
+            batt, _sig, _unit = self._read_entity_battery_and_signal(eid)
+            if isinstance(batt, (int, float)) and batt <= 15:
+                low_batteries.append(f"{self._friendly_name(eid)} ({int(batt)}%)")
+
+        unreachable_cameras: list[str] = []
+        for cam in self._get_cameras_detail():
+            ceid = str(cam.get("entity_id") or cam.get("id") or "")
+            if not ceid:
+                continue
+            cst = self.hass.states.get(ceid)
+            if cst is None or str(cst.state).lower() in ("unavailable", "unknown"):
+                unreachable_cameras.append(str(cam.get("name") or ceid))
+
+        unavailable_sirens: list[str] = []
+        for sir in self._get_sirens_detail():
+            seid = str(sir.get("entity_id") or sir.get("id") or "")
+            if not seid:
+                continue
+            sst = self.hass.states.get(seid)
+            if sst is None or str(sst.state).lower() in ("unavailable", "unknown"):
+                unavailable_sirens.append(str(sir.get("name") or seid))
+
+        storage_issues: list[str] = []
+        loc_cfg = self.storage_config.get("local", {})
+        if loc_cfg.get("enabled"):
+            folder = self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
+            try:
+                ok_local = await self.hass.async_add_executor_job(
+                    lambda: (os.makedirs(folder, exist_ok=True) or True) and os.access(folder, os.W_OK)
+                )
+                if not ok_local:
+                    storage_issues.append(f"Local non accessible en écriture ({folder})")
+            except Exception as err:  # noqa: BLE001
+                storage_issues.append(f"Local ({err})")
+        wd_cfg = self.storage_config.get("webdav", {})
+        if wd_cfg.get("enabled") and wd_cfg.get("url"):
+            try:
+                ok_wd, msg_wd = await self.hass.async_add_executor_job(self._test_webdav_sync, wd_cfg)
+                if not ok_wd:
+                    storage_issues.append(f"WebDAV ({msg_wd})")
+            except Exception as err:  # noqa: BLE001
+                storage_issues.append(f"WebDAV ({err})")
+        ftp_cfg = self.storage_config.get("ftp", {})
+        if ftp_cfg.get("enabled") and ftp_cfg.get("host"):
+            try:
+                ok_ftp, msg_ftp = await self.hass.async_add_executor_job(self._test_ftp_sync, ftp_cfg)
+                if not ok_ftp:
+                    storage_issues.append(f"FTP ({msg_ftp})")
+            except Exception as err:  # noqa: BLE001
+                storage_issues.append(f"FTP ({err})")
+        smb_cfg = self.storage_config.get("samba", {})
+        if smb_cfg.get("enabled") and smb_cfg.get("host") and smb_cfg.get("share"):
+            try:
+                ok_smb, msg_smb = await self.hass.async_add_executor_job(self._test_samba_sync, smb_cfg)
+                if not ok_smb:
+                    storage_issues.append(f"Samba ({msg_smb})")
+            except Exception as err:  # noqa: BLE001
+                storage_issues.append(f"Samba ({err})")
+
+        pending_q = self._pending_queue_count()
+        total_issues = (
+            len(offline_sensors)
+            + len(low_batteries)
+            + len(unreachable_cameras)
+            + len(unavailable_sirens)
+            + len(storage_issues)
+            + (1 if pending_q > 0 else 0)
+        )
+        status = "ok" if total_issues == 0 else "warning"
+        summary_parts = [
+            f"Capteurs hors ligne : {len(offline_sensors)}",
+            f"Piles faibles (≤15%) : {len(low_batteries)}",
+            f"Caméras indisponibles : {len(unreachable_cameras)}",
+            f"Sirènes indisponibles : {len(unavailable_sirens)}",
+            f"Stockages en erreur : {len(storage_issues)}",
+            f"File réseau : {pending_q}",
+        ]
+        summary = " · ".join(summary_parts)
+        result: dict[str, Any] = {
+            "timestamp": datetime.now().isoformat(),
+            "status": status,
+            "summary": summary,
+            "offline_sensors": offline_sensors,
+            "low_batteries": low_batteries,
+            "unreachable_cameras": unreachable_cameras,
+            "unavailable_sirens": unavailable_sirens,
+            "storage_issues": storage_issues,
+            "pending_queue_count": pending_q,
+        }
+        self.last_selftest = result
+        self._append_diagnostic(
+            "info" if status == "ok" else "warning",
+            "Auto-test matériel réussi" if status == "ok" else "Auto-test matériel : anomalies détectées",
+            summary,
+            "Auto-test",
+            "selftest",
+        )
+        await self.async_export_security_journal()
+        if notify:
+            await self.async_send_push(
+                "Sentinelle — Auto-test matériel" + (" OK" if status == "ok" else " (anomalies)"),
+                summary,
+                critical=(len(offline_sensors) > 0 or len(unavailable_sirens) > 0),
+                force=True,
+            )
+        self._notify_entities()
+        await self._async_save()
+        return result
+
+    def _reconcile_global_state_from_zones(self) -> None:
+        """Aligne l'état global avec les zones : partiellement armé si mixte."""
+        if self.alarm_state in (STATE_TRIGGERED, STATE_PENDING):
+            return
+        if self._unsub_timer is not None and self.alarm_state == STATE_ARMING:
+            return
+        self._ensure_zone_states()
+        if not self.zone_states:
+            return
+        states = [str(zs.get("alarm_state") or STATE_DISARMED) for zs in self.zone_states.values()]
+        if any(s == STATE_TRIGGERED for s in states) or any(s == STATE_PENDING for s in states):
+            return
+        armed_modes = {s for s in states if s in ARM_MODES}
+        has_arming = any(s == STATE_ARMING for s in states)
+        has_disarmed = any(s == STATE_DISARMED for s in states)
+
+        if not armed_modes and not has_arming:
+            self.alarm_state = STATE_DISARMED
+            self.target_mode = None
+            return
+        if has_disarmed or len(armed_modes) > 1 or (has_arming and armed_modes):
+            self.alarm_state = STATE_PARTIALLY_ARMED
+            if len(armed_modes) == 1:
+                self.target_mode = next(iter(armed_modes))
+            return
+        if len(armed_modes) == 1 and not has_arming and not has_disarmed:
+            only_mode = next(iter(armed_modes))
+            self.alarm_state = only_mode
+            self.target_mode = only_mode
+            return
+        # Toutes les zones sont en train d'être armées sans qu'aucune ne soit désarmée
+        if has_arming and not has_disarmed:
+            self.alarm_state = STATE_PARTIALLY_ARMED
 
     def _cancel_timer(self) -> None:
         if self._unsub_timer:
@@ -2349,11 +3086,13 @@ class SentinelleCoordinator:
                 cur["last_updated_at"] = datetime.now().isoformat()
                 self._append_event("info", f"Zone {z_name} armée ({label})", f"Protection active sur {z_name} ({label}).", "Centrale Sentinelle")
                 await self.async_execute_trigger_actions("armed", f"Zone {z_name} armée ({label})", zone_id=zone_id, mode=mode)
+                self._reconcile_global_state_from_zones()
                 self._notify_entities()
                 await self._async_save()
 
             self._start_zone_countdown(zone_id, exit_delay, _finish_zone)
 
+        self._reconcile_global_state_from_zones()
         self._notify_entities()
         await self._async_save()
         return True, "OK"
@@ -2470,6 +3209,7 @@ class SentinelleCoordinator:
 
         if not is_duress:
             self._append_event("info", f"Zone {z_name} désarmée", f"Zone {z_name} désarmée par {actor}.", actor)
+        self._reconcile_global_state_from_zones()
         self._notify_entities()
         await self._async_save()
         return True, "OK"
@@ -2684,7 +3424,12 @@ class SentinelleCoordinator:
         self._resync_open_sensors.clear()
         if not sensors:
             return
-        if self.alarm_state not in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT):
+        if self.alarm_state not in (
+            STATE_ARMED_HOME,
+            STATE_ARMED_AWAY,
+            STATE_ARMED_NIGHT,
+            STATE_PARTIALLY_ARMED,
+        ):
             return
         still_open: list[str] = []
         for eid in sensors:
@@ -2778,7 +3523,14 @@ class SentinelleCoordinator:
         self._pending_unavailable_critical = False
         if not pending:
             return
-        is_armed = self.alarm_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT, STATE_ARMING, STATE_PENDING)
+        is_armed = self.alarm_state in (
+            STATE_ARMED_HOME,
+            STATE_ARMED_AWAY,
+            STATE_ARMED_NIGHT,
+            STATE_PARTIALLY_ARMED,
+            STATE_ARMING,
+            STATE_PENDING,
+        )
         active_mode = self.target_mode or self.alarm_state
         sensors: list[str] = []
         is_critical = False
@@ -2798,12 +3550,43 @@ class SentinelleCoordinator:
         count = len(sensors)
         if count == 0:
             return
-        if not is_critical and count <= 8:
+        jam_enabled = bool(self.logics.get("jamming_detection_enabled", True))
+        jam_count_th = max(2, int(self.logics.get("jamming_threshold_count") or 8))
+        jam_pct_th = max(0, min(100, int(self.logics.get("jamming_threshold_percent") or 0)))
+        total_sensors = max(1, len(self.all_sensor_entities))
+        offline_total = sum(
+            1
+            for eid in self.all_sensor_entities
+            if eid not in self.bypassed_sensors
+            and ((st := self.hass.states.get(eid)) is None or str(st.state).lower() in ("unavailable", "unknown"))
+        )
+        pct_offline = (offline_total / total_sensors) * 100.0
+        jam_triggered = jam_enabled and (
+            count >= jam_count_th
+            or offline_total >= jam_count_th
+            or (jam_pct_th > 0 and pct_offline >= jam_pct_th)
+        )
+        if not is_critical and not jam_triggered:
             return
-        if count > 8:
-            title = "Perte de communication probable (Zigbee ?)"
-            msg = f"Perte de communication probable (Zigbee ?) : {count} capteurs hors ligne"
-        elif count == 1:
+        if jam_triggered:
+            title = "Brouillage radio / perte massive détectée"
+            msg = (
+                f"Perte de communication massive : {count} nouveau(x) capteur(s) hors ligne "
+                f"({offline_total}/{total_sensors}, {pct_offline:.0f}% indisponibles)."
+            )
+            self._append_event("critical", title, msg, "Supervision radio")
+            await self.async_send_push(title, msg, critical=True, force=True)
+            if is_armed and bool(self.logics.get("jamming_trigger_alarm_when_armed", False)):
+                await self.async_trigger(
+                    msg,
+                    sensor_name="Supervision radio",
+                    is_24h=True,
+                    category=CATEGORY_TAMPER,
+                )
+            self._notify_entities()
+            await self._async_save()
+            return
+        if count == 1:
             sensor_name = self._friendly_name(sensors[0])
             title = f"Capteur hors ligne — {sensor_name}"
             msg = f"{sensor_name} est passé hors ligne (perte de signal ou brouillage possible)."
@@ -2819,7 +3602,14 @@ class SentinelleCoordinator:
             return
         category = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
         sensor_name = self._friendly_name(entity_id)
-        is_armed = self.alarm_state in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT, STATE_ARMING, STATE_PENDING)
+        is_armed = self.alarm_state in (
+            STATE_ARMED_HOME,
+            STATE_ARMED_AWAY,
+            STATE_ARMED_NIGHT,
+            STATE_PARTIALLY_ARMED,
+            STATE_ARMING,
+            STATE_PENDING,
+        )
         active_mode = self.target_mode or self.alarm_state
         relevant = category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER) or (
             is_armed and self.get_sensor_behavior(entity_id, active_mode) != BEHAVIOR_OFF
@@ -3041,11 +3831,20 @@ class SentinelleCoordinator:
         else:
             active_state = self.alarm_state
 
-        if active_state not in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT):
+        if active_state not in (
+            STATE_ARMED_HOME,
+            STATE_ARMED_AWAY,
+            STATE_ARMED_NIGHT,
+            STATE_PARTIALLY_ARMED,
+        ):
             self._notify_entities()
             return
 
-        mode = active_state
+        mode = (
+            self.target_mode
+            if active_state == STATE_PARTIALLY_ARMED and self.target_mode in ARM_MODES
+            else (MODE_AWAY if active_state == STATE_PARTIALLY_ARMED else active_state)
+        )
         behavior = self.get_sensor_behavior(entity_id, mode)
         if behavior == BEHAVIOR_OFF:
             return
@@ -3457,6 +4256,7 @@ class SentinelleCoordinator:
 
     async def async_set_logics(self, patch: dict[str, Any]) -> None:
         geo_changed = False
+        power_changed = False
         for key in DEFAULT_LOGICS:
             if key in patch and patch[key] is not None:
                 if key == "schedules":
@@ -3467,7 +4267,12 @@ class SentinelleCoordinator:
                     self.logics[key] = patch[key]
                     if key.startswith("geo_"):
                         geo_changed = True
-        self._append_event("info", "Logiques mises à jour", "Paramètres comportement/géolocalisation/planification/actions enregistrés.", "Configuration")
+                    if key.startswith("power_monitor_"):
+                        power_changed = True
+        self._append_event("info", "Logiques mises à jour", "Paramètres comportement/géolocalisation/planification/actions/résilience enregistrés.", "Configuration")
+        if power_changed:
+            self._refresh_power_status_snapshot()
+            self._register_ha_listeners()
         if geo_changed:
             await self._async_evaluate_geolocation()
         self._notify_entities()
@@ -3807,7 +4612,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.21",
+            "User-Agent": "Sentinelle/1.4.23",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -4890,12 +5695,13 @@ class SentinelleCoordinator:
                 )
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("Échec upload WebDAV (%s) : %s", filename, err)
-                self._append_event(
+                self._append_diagnostic(
                     "warning",
                     "Échec envoi WebDAV",
                     f"{filename} : {err}",
                     "Stockage WebDAV",
                 )
+                self._enqueue_network_upload("webdav", local_path, filename)
         ftp_cfg = self.storage_config.get("ftp", {})
         if ftp_cfg.get("enabled") and ftp_cfg.get("host"):
             try:
@@ -4904,12 +5710,13 @@ class SentinelleCoordinator:
                 )
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("Échec upload FTP (%s) : %s", filename, err)
-                self._append_event(
+                self._append_diagnostic(
                     "warning",
                     "Échec envoi FTP",
                     f"{filename} : {err}",
                     "Stockage FTP",
                 )
+                self._enqueue_network_upload("ftp", local_path, filename)
         smb_cfg = self.storage_config.get("samba", {})
         if smb_cfg.get("enabled") and smb_cfg.get("host") and smb_cfg.get("share"):
             try:
@@ -4918,12 +5725,13 @@ class SentinelleCoordinator:
                 )
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("Échec upload Samba (%s) : %s", filename, err)
-                self._append_event(
+                self._append_diagnostic(
                     "warning",
                     "Échec envoi Samba",
                     f"{filename} : {err}",
                     "Stockage Samba",
                 )
+                self._enqueue_network_upload("samba", local_path, filename)
 
     async def _async_camera_recording_loop(self, cam: str) -> None:
         """Enregistre en continu une caméra (vidéo, instantané ou les 2) jusqu'au désarmement ou quota atteint."""
@@ -4976,12 +5784,7 @@ class SentinelleCoordinator:
         try:
             while self.alarm_state == STATE_TRIGGERED:
                 if (time.monotonic() - started_monotonic) >= max_duration_sec:
-                    self._append_event(
-                        "warning",
-                        f"Durée maximale atteinte ({cam_name})",
-                        f"Capture interrompue automatiquement après {max_trigger_minutes} minute(s).",
-                        "Stockage",
-                    )
+                    _LOGGER.warning("Durée maximale atteinte pour %s (%s min).", cam_name, max_trigger_minutes)
                     break
                 cur_mode = self._get_camera_capture_mode(cam)
                 want_snap = cur_mode in ("snapshot", "both")
@@ -4992,31 +5795,67 @@ class SentinelleCoordinator:
                 if want_snap and self.hass.services.has_service("camera", "snapshot"):
                     jpg_name = f"sentinelle_{stamp}_{safe_cam}.jpg"
                     jpg_path = os.path.join(base_dir, jpg_name)
-                    await self.hass.services.async_call(
-                        "camera",
-                        "snapshot",
-                        {"entity_id": cam, "filename": jpg_path},
-                        blocking=False,
-                    )
-                    pending_files.append((jpg_path, jpg_name))
+                    try:
+                        await self.hass.services.async_call(
+                            "camera",
+                            "snapshot",
+                            {"entity_id": cam, "filename": jpg_path},
+                            blocking=False,
+                        )
+                        pending_files.append((jpg_path, jpg_name))
+                    except Exception as err:  # noqa: BLE001
+                        _LOGGER.warning("Échec snapshot %s : %s", cam, err)
+                video_started = False
+                already_recording = False
                 if want_video and self.hass.services.has_service("camera", "record"):
-                    mp4_name = f"sentinelle_{stamp}_{safe_cam}.mp4"
-                    mp4_path = os.path.join(base_dir, mp4_name)
-                    await self.hass.services.async_call(
-                        "camera",
-                        "record",
-                        {
-                            "entity_id": cam,
-                            "filename": mp4_path,
-                            "duration": chunk_duration,
-                            "lookback": 0,
-                        },
-                        blocking=False,
-                    )
-                    pending_files.append((mp4_path, mp4_name))
+                    # Attendre la fin éventuelle d'un enregistrement HA encore actif avant de relancer
+                    for _ in range(20):
+                        if self.alarm_state != STATE_TRIGGERED:
+                            break
+                        if not self._is_ha_camera_recording(cam):
+                            break
+                        await asyncio.sleep(1)
+                    if self.alarm_state != STATE_TRIGGERED:
+                        break
+                    if self._is_ha_camera_recording(cam):
+                        already_recording = True
+                        _LOGGER.debug("Caméra %s encore occupée (already recording), nouvelle tentative au prochain cycle.", cam)
+                    else:
+                        mp4_name = f"sentinelle_{stamp}_{safe_cam}.mp4"
+                        mp4_path = os.path.join(base_dir, mp4_name)
+                        try:
+                            await self.hass.services.async_call(
+                                "camera",
+                                "record",
+                                {
+                                    "entity_id": cam,
+                                    "filename": mp4_path,
+                                    "duration": chunk_duration,
+                                    "lookback": 0,
+                                },
+                                blocking=False,
+                            )
+                            pending_files.append((mp4_path, mp4_name))
+                            video_started = True
+                        except Exception as err:  # noqa: BLE001
+                            if "already recording" in str(err).lower():
+                                already_recording = True
+                                _LOGGER.debug("Caméra %s déjà en cours d'enregistrement (%s), reprise différée.", cam, err)
+                            else:
+                                _LOGGER.warning("Échec camera.record %s : %s", cam, err)
 
-                sleep_sec = (chunk_duration + 4) if (want_video and self.hass.services.has_service("camera", "record")) else 15
+                if already_recording:
+                    await asyncio.sleep(5)
+                    continue
+
+                sleep_sec = (chunk_duration + 8) if video_started else 15
                 await asyncio.sleep(sleep_sec)
+                if video_started:
+                    # Laisser le flux ffmpeg/RTSP libérer l'état 'recording' avant le segment suivant
+                    for _ in range(15):
+                        if self.alarm_state != STATE_TRIGGERED or not self._is_ha_camera_recording(cam):
+                            break
+                        await asyncio.sleep(1)
                 written = await self.hass.async_add_executor_job(
                     self._existing_nonempty_paths_sync, pending_files
                 )
@@ -5035,41 +5874,65 @@ class SentinelleCoordinator:
                 self._recording_tasks.pop(cam, None)
             self._notify_entities()
 
+    def _is_ha_camera_recording(self, cam: str) -> bool:
+        st = self.hass.states.get(cam)
+        return bool(st is not None and str(getattr(st, "state", "") or "").lower() == "recording")
+
     async def _async_start_camera_on_motion(self, cam: str) -> None:
         """Démarre l'enregistrement d'une caméra suite à détection de mouvement pendant une alarme."""
         if self.alarm_state != STATE_TRIGGERED:
             return
+        if cam in self._recording_cameras:
+            return
         existing = self._recording_tasks.get(cam)
         if existing and not existing.done():
             return
+        self._recording_cameras.add(cam)
         if self._has_any_storage_enabled():
             task = self.hass.async_create_task(self._async_camera_recording_loop(cam))
             if task is not None:
                 self._recording_tasks[cam] = task
-            self._recording_cameras.add(cam)
+            else:
+                self._recording_cameras.discard(cam)
             self._notify_entities()
             return
-        fallback_dir = "/media/sentinelle"
         try:
-            await self.hass.async_add_executor_job(lambda: os.makedirs(fallback_dir, exist_ok=True))
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Impossible de créer le dossier de capture %s : %s", fallback_dir, err)
-        capture_mode = self._get_camera_capture_mode(cam)
-        safe_cam = cam.replace(".", "_")
-        if capture_mode in ("snapshot", "both") and self.hass.services.has_service("camera", "snapshot"):
-            await self.hass.services.async_call(
-                "camera",
-                "snapshot",
-                {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.jpg"},
-                blocking=False,
-            )
-        if capture_mode in ("video", "both") and self.hass.services.has_service("camera", "record"):
-            await self.hass.services.async_call(
-                "camera",
-                "record",
-                {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.mp4", "duration": 30, "lookback": 0},
-                blocking=False,
-            )
+            fallback_dir = "/media/sentinelle"
+            try:
+                await self.hass.async_add_executor_job(lambda: os.makedirs(fallback_dir, exist_ok=True))
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Impossible de créer le dossier de capture %s : %s", fallback_dir, err)
+            capture_mode = self._get_camera_capture_mode(cam)
+            safe_cam = cam.replace(".", "_")
+            if capture_mode in ("snapshot", "both") and self.hass.services.has_service("camera", "snapshot"):
+                try:
+                    await self.hass.services.async_call(
+                        "camera",
+                        "snapshot",
+                        {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.jpg"},
+                        blocking=False,
+                    )
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.warning("Échec snapshot %s : %s", cam, err)
+            if (
+                capture_mode in ("video", "both")
+                and self.hass.services.has_service("camera", "record")
+                and not self._is_ha_camera_recording(cam)
+            ):
+                try:
+                    await self.hass.services.async_call(
+                        "camera",
+                        "record",
+                        {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.mp4", "duration": 30, "lookback": 0},
+                        blocking=False,
+                    )
+                except Exception as err:  # noqa: BLE001
+                    if "already recording" in str(err).lower():
+                        _LOGGER.debug("Caméra %s déjà en enregistrement : %s", cam, err)
+                    else:
+                        _LOGGER.warning("Échec camera.record %s : %s", cam, err)
+        finally:
+            self._recording_cameras.discard(cam)
 
     async def _async_trigger_cameras(
         self,
@@ -5088,7 +5951,46 @@ class SentinelleCoordinator:
             if cam in trigger_cams or self._is_camera_motion_active(cam)
         ]
         if not motion_cams:
-            self._append_event(
+            trigger_zone_low = (
+                str(self.trigger_zone_name or "").strip().lower()
+                if self.trigger_zone_name
+                else (
+                    str(self._zone_name(self._sensor_zone_id(trigger_entity_id))).strip().lower()
+                    if trigger_entity_id
+                    else ""
+                )
+            )
+            details_by_eid = {
+                str(m.get("entity_id") or m.get("id") or "").strip(): m
+                for m in self._get_cameras_detail()
+            }
+            fallback_candidates = [
+                cam
+                for cam in allowed
+                if bool(
+                    self.camera_overrides.get(cam, {}).get("fallback_record_on_zone_alarm")
+                    or details_by_eid.get(cam, {}).get("fallback_record_on_zone_alarm")
+                    or details_by_eid.get(cam, {}).get("fallbackRecordOnZoneAlarm")
+                )
+            ]
+            if fallback_candidates:
+                zone_matches = [
+                    cam
+                    for cam in fallback_candidates
+                    if trigger_zone_low
+                    and str(details_by_eid.get(cam, {}).get("zone") or "").strip().lower() == trigger_zone_low
+                ]
+                selected_fallback = zone_matches or fallback_candidates
+                self._append_diagnostic(
+                    "info",
+                    "Enregistrement de secours déclenché",
+                    f"Caméra(s) de secours : {', '.join(self._friendly_name(c) for c in selected_fallback)}.",
+                    "Stockage",
+                )
+                for cam in selected_fallback:
+                    await self._async_start_camera_on_motion(cam)
+                return
+            self._append_diagnostic(
                 "info",
                 "Caméras en veille de détection",
                 "Aucune caméra n'a détecté de mouvement au déclenchement ; l'enregistrement démarrera dès détection jusqu'au désarmement.",
@@ -5109,6 +6011,8 @@ class SentinelleCoordinator:
                 break
         if not cam_entity:
             return False, "Caméra introuvable."
+        if cam_entity in self._recording_cameras or self._is_ha_camera_recording(cam_entity):
+            return False, f"Enregistrement déjà en cours sur {cam_name}. Patientez quelques secondes."
 
         capture_mode = self._get_camera_capture_mode(cam_entity)
         want_snap = capture_mode in ("snapshot", "both")
@@ -5542,7 +6446,7 @@ class SentinelleCoordinator:
             detail += f" · Supprimé de : {', '.join(deleted_from)}"
         if errors:
             detail += f" · Échecs : {', '.join(errors)}"
-        self._append_event("warning" if errors else "info", "Média supprimé", detail, "Médias")
+        _LOGGER.info("Média supprimé : %s", detail)
         self._notify_entities()
         await self._async_save()
         if errors and not deleted_from:
@@ -5976,9 +6880,10 @@ class SentinelleCoordinator:
         notification_uniquement: bool | None = None,
         tag_alerte: str = "AlarmAlerte",
         prefer_targets: bool = False,
-    ) -> None:
+        enqueue_on_fail: bool = True,
+    ) -> bool:
         if not self.push_enabled and not force:
-            return
+            return False
 
         explicit_targets = [t for t in (targets or []) if t]
         effective_targets = explicit_targets or list(self.notify_services)
@@ -5989,7 +6894,7 @@ class SentinelleCoordinator:
         if prefer_targets and explicit_targets:
             sent = await self._async_send_notify_services(title, message, explicit_targets, critical=critical)
             if sent > 0:
-                return
+                return True
             if use_script:
                 if await self._async_call_custom_script(
                     title,
@@ -5997,9 +6902,18 @@ class SentinelleCoordinator:
                     critical=critical,
                     notification_uniquement=notification_uniquement,
                 ):
-                    return
+                    return True
             _LOGGER.warning("Aucune notification envoyée pour « %s » (destinataires : %s)", title, explicit_targets)
-            return
+            if enqueue_on_fail:
+                self._enqueue_network_push(
+                    title,
+                    message,
+                    explicit_targets,
+                    critical=critical,
+                    prefer_targets=True,
+                    notification_uniquement=notification_uniquement,
+                )
+            return False
 
         if use_script:
             if await self._async_call_custom_script(
@@ -6008,14 +6922,36 @@ class SentinelleCoordinator:
                 critical=critical,
                 notification_uniquement=notification_uniquement,
             ):
-                return
+                return True
 
         if effective_targets:
             sent = await self._async_send_notify_services(title, message, effective_targets, critical=critical)
             if sent > 0:
-                return
+                return True
+            if enqueue_on_fail:
+                self._enqueue_network_push(
+                    title,
+                    message,
+                    effective_targets,
+                    critical=critical,
+                    prefer_targets=prefer_targets,
+                    notification_uniquement=notification_uniquement,
+                )
+            return False
+
+        if use_script and enqueue_on_fail:
+            self._enqueue_network_push(
+                title,
+                message,
+                [],
+                critical=critical,
+                prefer_targets=prefer_targets,
+                notification_uniquement=notification_uniquement,
+            )
+            return False
 
         _LOGGER.warning("Aucune cible de notification push valide pour « %s ».", title)
+        return False
 
     async def async_send_push(
         self,
@@ -6807,6 +7743,7 @@ class SentinelleCoordinator:
             }
             motion_sensor_eid = str(payload.get("motionSensorEntityId") or payload.get("motion_sensor_entity_id") or "").strip()
             capture_mode = self._normalize_capture_mode(payload.get("captureMode") or payload.get("capture_mode"))
+            fallback_rec = bool(payload.get("fallbackRecordOnZoneAlarm") or payload.get("fallback_record_on_zone_alarm"))
             cameras.append(
                 {
                     "id": cid,
@@ -6816,12 +7753,14 @@ class SentinelleCoordinator:
                     "motion_sensor_entity_id": motion_sensor_eid,
                     "recording_modes": dict(rec_modes),
                     "capture_mode": capture_mode,
+                    "fallback_record_on_zone_alarm": fallback_rec,
                 }
             )
             self.custom_cameras = cameras
             ov = self.camera_overrides.setdefault(cid, {})
             ov["recording_modes"] = dict(rec_modes)
             ov["capture_mode"] = capture_mode
+            ov["fallback_record_on_zone_alarm"] = fallback_rec
             self._register_ha_listeners()
             self._notify_entities()
             await self._async_save()
@@ -6851,6 +7790,14 @@ class SentinelleCoordinator:
                         cm = self._normalize_capture_mode(raw_cm)
                         cam["capture_mode"] = cm
                         self.camera_overrides.setdefault(cam.get("entity_id") or cid, {})["capture_mode"] = cm
+                    if "fallbackRecordOnZoneAlarm" in patch or "fallback_record_on_zone_alarm" in patch:
+                        fb = bool(
+                            patch.get("fallbackRecordOnZoneAlarm")
+                            if "fallbackRecordOnZoneAlarm" in patch
+                            else patch.get("fallback_record_on_zone_alarm")
+                        )
+                        cam["fallback_record_on_zone_alarm"] = fb
+                        self.camera_overrides.setdefault(cam.get("entity_id") or cid, {})["fallback_record_on_zone_alarm"] = fb
                     if isinstance(patch.get("recordingModes"), dict) or isinstance(patch.get("recording_modes"), dict):
                         incoming_modes = patch.get("recordingModes") or patch.get("recording_modes")
                         cur_modes = dict(cam.get("recording_modes") or self.camera_overrides.get(cam.get("entity_id") or cid, {}).get("recording_modes") or {
@@ -7023,6 +7970,28 @@ class SentinelleCoordinator:
                 "geoReminderDistanceMeters": "geo_reminder_distance_meters",
                 "geoAutoDisarmEnabled": "geo_auto_disarm_enabled",
                 "geoLeaveNotifyEnabled": "geo_leave_notify_enabled",
+                "jammingDetectionEnabled": "jamming_detection_enabled",
+                "jamming_detection_enabled": "jamming_detection_enabled",
+                "jammingThresholdCount": "jamming_threshold_count",
+                "jamming_threshold_count": "jamming_threshold_count",
+                "jammingThresholdPercent": "jamming_threshold_percent",
+                "jamming_threshold_percent": "jamming_threshold_percent",
+                "jammingTriggerAlarmWhenArmed": "jamming_trigger_alarm_when_armed",
+                "jamming_trigger_alarm_when_armed": "jamming_trigger_alarm_when_armed",
+                "powerMonitorEntityId": "power_monitor_entity_id",
+                "power_monitor_entity_id": "power_monitor_entity_id",
+                "powerMonitorBatteryEntityId": "power_monitor_battery_entity_id",
+                "power_monitor_battery_entity_id": "power_monitor_battery_entity_id",
+                "heartbeatEnabled": "heartbeat_enabled",
+                "heartbeat_enabled": "heartbeat_enabled",
+                "heartbeatIntervalHours": "heartbeat_interval_hours",
+                "heartbeat_interval_hours": "heartbeat_interval_hours",
+                "weeklySelftestEnabled": "weekly_selftest_enabled",
+                "weekly_selftest_enabled": "weekly_selftest_enabled",
+                "weeklySelftestDay": "weekly_selftest_day",
+                "weekly_selftest_day": "weekly_selftest_day",
+                "weeklySelftestTime": "weekly_selftest_time",
+                "weekly_selftest_time": "weekly_selftest_time",
                 "schedules": "schedules",
                 "triggerActions": "trigger_actions",
                 "trigger_actions": "trigger_actions",
@@ -7167,10 +8136,29 @@ class SentinelleCoordinator:
 
         if action == "clear_events":
             self.events = []
-            self._append_event("info", "Journal effacé", "Historique réinitialisé par l’administrateur.", "Sentinelle")
+            self._append_event("info", "Journal effacé", "Historique sécurité réinitialisé par l’administrateur.", "Sentinelle")
             self._notify_entities()
             await self._async_save()
             return True, "OK"
+
+        if action == "clear_diagnostic_events":
+            self.diagnostic_events = []
+            self._append_diagnostic("info", "Diagnostic effacé", "Journal technique réinitialisé par l’administrateur.", "Sentinelle")
+            self._notify_entities()
+            await self._async_save()
+            return True, "OK"
+
+        if action == "flush_network_queue":
+            res = await self.async_flush_network_queue()
+            return True, f"File traitée : {res['sent_pushes']} push, {res['sent_uploads']} upload(s), {res['remaining']} restant(s)."
+
+        if action == "run_selftest":
+            res = await self.async_run_selftest(notify=bool(payload.get("notify", True)))
+            return res["status"] == "ok", str(res.get("summary") or "Auto-test terminé")
+
+        if action == "export_security_journal":
+            ok, msg, _path = await self.async_export_security_journal()
+            return ok, msg
 
         if action == "update_storage_config":
             local_in = payload.get("local") if isinstance(payload.get("local"), dict) else {}
@@ -8020,6 +9008,11 @@ class SentinelleCoordinator:
                     "last_motion_at": last_motion,
                     "recording_modes": rec_modes,
                     "capture_mode": self._get_camera_capture_mode(cam),
+                    "fallback_record_on_zone_alarm": bool(
+                        ov.get("fallback_record_on_zone_alarm")
+                        or cam_meta.get("fallback_record_on_zone_alarm")
+                        or cam_meta.get("fallbackRecordOnZoneAlarm")
+                    ),
                 }
             )
 
@@ -8211,5 +9204,9 @@ class SentinelleCoordinator:
                 }
                 for st in self.hass.states.async_all("person")
             ],
-            "events": self.events[:60],
+            "events": self.events[:200],
+            "diagnostic_events": self.diagnostic_events[:200],
+            "pending_queue_count": self._pending_queue_count(),
+            "last_selftest": self.last_selftest,
+            "power_status": self.power_status,
         }

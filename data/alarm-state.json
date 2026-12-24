@@ -55,7 +55,7 @@
     }
   },
   "triggerReason": null,
-  "lastUpdatedAt": "2026-12-24T17:19:23.231Z",
+  "lastUpdatedAt": "2026-12-24T17:57:19.961Z",
   "lastAuthBy": "Code utilisateur (PIN)",
   "sensors": [
     {
@@ -80,7 +80,7 @@
       "signalStrength": -58,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_patio_door",
@@ -104,7 +104,7 @@
       "signalStrength": -62,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_garage_door",
@@ -128,7 +128,7 @@
       "signalStrength": -71,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_win_kitchen",
@@ -152,7 +152,7 @@
       "signalStrength": -60,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_mot_hall",
@@ -176,7 +176,7 @@
       "signalStrength": -55,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_mot_living",
@@ -200,7 +200,7 @@
       "signalStrength": -57,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_mot_garden",
@@ -224,7 +224,7 @@
       "signalStrength": -74,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_tamp_panel",
@@ -248,7 +248,7 @@
       "signalStrength": -42,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_tamp_rfid",
@@ -272,7 +272,7 @@
       "signalStrength": -49,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_tamp_siren",
@@ -296,7 +296,7 @@
       "signalStrength": -67,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_tech_smoke_living",
@@ -321,7 +321,7 @@
       "signalStrength": -54,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_tech_no_boiler",
@@ -346,7 +346,7 @@
       "signalStrength": -64,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_tech_gas_kitchen",
@@ -371,7 +371,7 @@
       "signalStrength": -51,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     },
     {
       "id": "sen_tech_flood_laundry",
@@ -396,7 +396,7 @@
       "signalStrength": -69,
       "lastChanged": "2026-12-16T22:11:30.353Z",
       "online": true,
-      "lastPolledAt": "2026-12-24T17:19:23.231Z"
+      "lastPolledAt": "2026-12-24T17:57:19.961Z"
     }
   ],
   "cameras": [
