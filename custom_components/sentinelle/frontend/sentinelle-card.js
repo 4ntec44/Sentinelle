@@ -14827,93 +14827,106 @@ var pr = () => {
 					children: l(u ? "keypad.ready" : "keypad.locked")
 				})]
 			}),
-			u ? /* @__PURE__ */ X.jsxs("div", {
-				className: "space-y-2",
-				children: [/* @__PURE__ */ X.jsxs("div", {
-					className: "grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-800/80 border border-slate-700/60",
-					children: [
-						/* @__PURE__ */ X.jsx("button", {
-							type: "button",
-							disabled: !t.armed_away.enabled || s,
-							onClick: () => void O("armed_away"),
-							title: l("modes.armed_away.label"),
-							"aria-label": l("modes.armed_away.label"),
-							className: `min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${M ? "bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm" : d === "armed_away" ? "bg-white text-slate-900 shadow-sm" : "text-slate-300 hover:text-white"}`,
-							children: /* @__PURE__ */ X.jsx(ht, { className: "w-[19px] h-[19px] shrink-0" })
-						}),
-						/* @__PURE__ */ X.jsx("button", {
-							type: "button",
-							disabled: !t.armed_home.enabled || s,
-							onClick: () => void O("armed_home"),
-							title: l("modes.armed_home.label"),
-							"aria-label": l("modes.armed_home.label"),
-							className: `min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${M ? "bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm" : d === "armed_home" ? "bg-white text-slate-900 shadow-sm" : "text-slate-300 hover:text-white"}`,
-							children: /* @__PURE__ */ X.jsx(Te, { className: "w-[19px] h-[19px] shrink-0" })
-						}),
-						/* @__PURE__ */ X.jsx("button", {
-							type: "button",
-							disabled: !t.armed_night.enabled || s,
-							onClick: () => void O("armed_night"),
-							title: l("modes.armed_night.label"),
-							"aria-label": l("modes.armed_night.label"),
-							className: `min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${M ? "bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm" : d === "armed_night" ? "bg-white text-slate-900 shadow-sm" : "text-slate-300 hover:text-white"}`,
-							children: /* @__PURE__ */ X.jsx(rt, { className: "w-[19px] h-[19px] shrink-0" })
+			(() => {
+				let e = [
+					...u ? [] : [{
+						key: "disarm",
+						label: l("lovelaceCard.modeDisarmed"),
+						ariaLabel: l("keypad.disarmOption"),
+						icon: mt,
+						accent: "#10B981",
+						disabled: s,
+						onClick: () => void k(),
+						isActive: h === "disarm"
+					}],
+					{
+						key: "armed_home",
+						label: l("lovelaceCard.modeHome"),
+						ariaLabel: l("modes.armed_home.label"),
+						icon: ve,
+						accent: "#0EA5E9",
+						disabled: !t.armed_home.enabled || s,
+						onClick: () => void O("armed_home"),
+						isActive: u ? d === "armed_home" : h === "armed_home"
+					},
+					{
+						key: "armed_away",
+						label: l("lovelaceCard.modeAway"),
+						ariaLabel: l("modes.armed_away.label"),
+						icon: ht,
+						accent: "#6366F1",
+						disabled: !t.armed_away.enabled || s,
+						onClick: () => void O("armed_away"),
+						isActive: u ? d === "armed_away" : h === "armed_away"
+					},
+					{
+						key: "armed_night",
+						label: l("lovelaceCard.modeNight"),
+						ariaLabel: l("modes.armed_night.label"),
+						icon: rt,
+						accent: "#818CF8",
+						disabled: !t.armed_night.enabled || s,
+						onClick: () => void O("armed_night"),
+						isActive: u ? d === "armed_night" : h === "armed_night"
+					}
+				];
+				return /* @__PURE__ */ X.jsxs("div", {
+					className: "space-y-2",
+					children: [/* @__PURE__ */ X.jsx("div", {
+						className: `grid gap-2 ${u ? "grid-cols-3" : "grid-cols-4"}`,
+						role: "group",
+						"aria-label": l("keypad.title"),
+						children: e.map((e) => {
+							let t = e.icon, n = M ? e.key === "disarm" ? {
+								backgroundColor: `${e.accent}33`,
+								borderColor: `${e.accent}B3`,
+								color: "#FFFFFF",
+								boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), 0 6px 16px -8px ${e.accent}99`
+							} : {
+								backgroundColor: "rgba(255,255,255,0.08)",
+								borderColor: `${e.accent}99`,
+								color: "#F8FAFC"
+							} : e.isActive ? {
+								backgroundColor: `${e.accent}2B`,
+								borderColor: `${e.accent}85`,
+								color: "#FFFFFF",
+								boxShadow: `inset 0 1px 0 rgba(255,255,255,0.14), 0 6px 16px -8px ${e.accent}99`
+							} : {
+								backgroundColor: "rgba(255,255,255,0.035)",
+								borderColor: "rgba(255,255,255,0.07)",
+								color: "#CBD5E1"
+							};
+							return /* @__PURE__ */ X.jsxs("button", {
+								type: "button",
+								disabled: e.disabled,
+								onClick: e.onClick,
+								title: e.ariaLabel,
+								"aria-label": e.ariaLabel,
+								"aria-pressed": e.isActive,
+								style: n,
+								className: "group relative flex flex-col items-center justify-center gap-1.5 min-h-[62px] py-2 px-1.5 rounded-2xl border select-none transition-all duration-150 ease-out active:scale-[0.94] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed",
+								children: [/* @__PURE__ */ X.jsx("span", {
+									className: "transition-transform duration-150 group-hover:scale-105",
+									style: { color: e.isActive || M ? e.accent : "#94A3B8" },
+									children: /* @__PURE__ */ X.jsx(t, { className: "w-[18px] h-[18px] shrink-0" })
+								}), /* @__PURE__ */ X.jsx("span", {
+									className: "text-[11px] font-semibold leading-none whitespace-nowrap truncate max-w-full",
+									children: e.label
+								})]
+							}, e.key);
 						})
-					]
-				}), /* @__PURE__ */ X.jsxs("div", {
-					className: "text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums",
-					children: [/* @__PURE__ */ X.jsx("span", { children: l("keypad.sensorsCount", { count: I }) }), /* @__PURE__ */ X.jsx("span", { children: F.exitDelaySec === 0 && F.entryDelaySec === 0 ? l("dashboard.immediateArming") : l("keypad.delaysCompact", {
-						exit: F.exitDelaySec,
-						entry: F.entryDelaySec
-					}) })]
-				})]
-			}) : /* @__PURE__ */ X.jsxs("div", {
-				className: "space-y-2",
-				children: [/* @__PURE__ */ X.jsxs("div", {
-					className: "grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-800/80 border border-slate-700/60",
-					children: [
-						/* @__PURE__ */ X.jsx("button", {
-							type: "button",
-							disabled: s,
-							onClick: () => void k(),
-							title: l("keypad.disarmOption"),
-							"aria-label": l("keypad.disarmOption"),
-							className: `min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${M ? "bg-emerald-500 text-slate-950 hover:bg-emerald-400 ring-1 ring-emerald-300/70 shadow-sm" : h === "disarm" ? "bg-emerald-500 text-slate-950 shadow-sm" : "text-slate-300 hover:text-white"}`,
-							children: /* @__PURE__ */ X.jsx(mt, { className: "w-[19px] h-[19px] shrink-0" })
-						}),
-						/* @__PURE__ */ X.jsx("button", {
-							type: "button",
-							disabled: !t.armed_away.enabled || s,
-							onClick: () => void O("armed_away"),
-							title: l("modes.armed_away.label"),
-							"aria-label": l("modes.armed_away.label"),
-							className: `min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${M ? "bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm" : h === "armed_away" ? "bg-white text-slate-900 shadow-sm" : "text-slate-300 hover:text-white"}`,
-							children: /* @__PURE__ */ X.jsx(ht, { className: "w-[19px] h-[19px] shrink-0" })
-						}),
-						/* @__PURE__ */ X.jsx("button", {
-							type: "button",
-							disabled: !t.armed_home.enabled || s,
-							onClick: () => void O("armed_home"),
-							title: l("modes.armed_home.label"),
-							"aria-label": l("modes.armed_home.label"),
-							className: `min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${M ? "bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm" : h === "armed_home" ? "bg-white text-slate-900 shadow-sm" : "text-slate-300 hover:text-white"}`,
-							children: /* @__PURE__ */ X.jsx(Te, { className: "w-[19px] h-[19px] shrink-0" })
-						}),
-						/* @__PURE__ */ X.jsx("button", {
-							type: "button",
-							disabled: !t.armed_night.enabled || s,
-							onClick: () => void O("armed_night"),
-							title: l("modes.armed_night.label"),
-							"aria-label": l("modes.armed_night.label"),
-							className: `min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${M ? "bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm" : h === "armed_night" ? "bg-white text-slate-900 shadow-sm" : "text-slate-300 hover:text-white"}`,
-							children: /* @__PURE__ */ X.jsx(rt, { className: "w-[19px] h-[19px] shrink-0" })
-						})
-					]
-				}), /* @__PURE__ */ X.jsxs("div", {
-					className: "text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums",
-					children: [/* @__PURE__ */ X.jsx("span", { children: h === "disarm" ? l("keypad.disarmRequired") : l("keypad.switchModeHint", { mode: l(`modes.${h}.label`) }) }), h !== "disarm" && /* @__PURE__ */ X.jsx("span", { children: l("keypad.sensorsCount", { count: I }) })]
-				})]
-			}),
+					}), u ? /* @__PURE__ */ X.jsxs("div", {
+						className: "text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums",
+						children: [/* @__PURE__ */ X.jsx("span", { children: l("keypad.sensorsCount", { count: I }) }), /* @__PURE__ */ X.jsx("span", { children: F.exitDelaySec === 0 && F.entryDelaySec === 0 ? l("dashboard.immediateArming") : l("keypad.delaysCompact", {
+							exit: F.exitDelaySec,
+							entry: F.entryDelaySec
+						}) })]
+					}) : /* @__PURE__ */ X.jsxs("div", {
+						className: "text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums",
+						children: [/* @__PURE__ */ X.jsx("span", { children: h === "disarm" ? l("keypad.disarmRequired") : l("keypad.switchModeHint", { mode: l(`modes.${h}.label`) }) }), h !== "disarm" && /* @__PURE__ */ X.jsx("span", { children: l("keypad.sensorsCount", { count: I }) })]
+					})]
+				});
+			})(),
 			/* @__PURE__ */ X.jsxs("div", {
 				className: "rounded-xl bg-slate-950 border border-slate-800 px-4 py-3 flex items-center justify-between",
 				children: [/* @__PURE__ */ X.jsx("div", {

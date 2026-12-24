@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   CreditCard,
   Delete,
-  Lock,
+  Home,
   Moon,
   Shield,
   ShieldOff,
@@ -147,152 +147,154 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
         </span>
       </div>
 
-      {/* Mode Selector: 3 modes when disarmed, or Disarm + 3 modes when armed */}
-      {isDisarmed ? (
-        <div className="space-y-2">
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-800/80 border border-slate-700/60">
-            <button
-              type="button"
-              disabled={!armModeConfigs.armed_away.enabled || busy}
-              onClick={() => void handleModeIconClick('armed_away')}
-              title={t('modes.armed_away.label')}
-              aria-label={t('modes.armed_away.label')}
-              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
-                pinReady
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm'
-                  : selectedMode === 'armed_away'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Shield className="w-[19px] h-[19px] shrink-0" />
-            </button>
-            <button
-              type="button"
-              disabled={!armModeConfigs.armed_home.enabled || busy}
-              onClick={() => void handleModeIconClick('armed_home')}
-              title={t('modes.armed_home.label')}
-              aria-label={t('modes.armed_home.label')}
-              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
-                pinReady
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm'
-                  : selectedMode === 'armed_home'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Lock className="w-[19px] h-[19px] shrink-0" />
-            </button>
-            <button
-              type="button"
-              disabled={!armModeConfigs.armed_night.enabled || busy}
-              onClick={() => void handleModeIconClick('armed_night')}
-              title={t('modes.armed_night.label')}
-              aria-label={t('modes.armed_night.label')}
-              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
-                pinReady
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-500 ring-1 ring-emerald-400/60 shadow-sm'
-                  : selectedMode === 'armed_night'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Moon className="w-[19px] h-[19px] shrink-0" />
-            </button>
-          </div>
-          <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums">
-            <span>{t('keypad.sensorsCount', { count: activeSensorsForMode })}</span>
-            <span>
-              {activeModeCfg.exitDelaySec === 0 && activeModeCfg.entryDelaySec === 0
-                ? t('dashboard.immediateArming')
-                : t('keypad.delaysCompact', {
-                    exit: activeModeCfg.exitDelaySec,
-                    entry: activeModeCfg.entryDelaySec,
-                  })}
-            </span>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-800/80 border border-slate-700/60">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleDisarmIconClick()}
-              title={t('keypad.disarmOption')}
-              aria-label={t('keypad.disarmOption')}
-              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
-                pinReady
-                  ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 ring-1 ring-emerald-300/70 shadow-sm'
-                  : armedAction === 'disarm'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <ShieldOff className="w-[19px] h-[19px] shrink-0" />
-            </button>
-            <button
-              type="button"
-              disabled={!armModeConfigs.armed_away.enabled || busy}
-              onClick={() => void handleModeIconClick('armed_away')}
-              title={t('modes.armed_away.label')}
-              aria-label={t('modes.armed_away.label')}
-              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
-                pinReady
-                  ? 'bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm'
-                  : armedAction === 'armed_away'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Shield className="w-[19px] h-[19px] shrink-0" />
-            </button>
-            <button
-              type="button"
-              disabled={!armModeConfigs.armed_home.enabled || busy}
-              onClick={() => void handleModeIconClick('armed_home')}
-              title={t('modes.armed_home.label')}
-              aria-label={t('modes.armed_home.label')}
-              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
-                pinReady
-                  ? 'bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm'
-                  : armedAction === 'armed_home'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Lock className="w-[19px] h-[19px] shrink-0" />
-            </button>
-            <button
-              type="button"
-              disabled={!armModeConfigs.armed_night.enabled || busy}
-              onClick={() => void handleModeIconClick('armed_night')}
-              title={t('modes.armed_night.label')}
-              aria-label={t('modes.armed_night.label')}
-              className={`min-h-[48px] px-2 py-2 rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 ${
-                pinReady
-                  ? 'bg-slate-700 text-white hover:bg-white hover:text-slate-900 ring-1 ring-slate-400/50 shadow-sm'
-                  : armedAction === 'armed_night'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Moon className="w-[19px] h-[19px] shrink-0" />
-            </button>
-          </div>
+      {/* Mode Selector: separated cards matching Lovelace card icons & order */}
+      {(() => {
+        const modeItems: Array<{
+          key: 'disarm' | ArmMode;
+          label: string;
+          ariaLabel: string;
+          icon: React.FC<{ className?: string }>;
+          accent: string;
+          disabled: boolean;
+          onClick: () => void;
+          isActive: boolean;
+        }> = [
+          ...(!isDisarmed
+            ? [
+                {
+                  key: 'disarm' as const,
+                  label: t('lovelaceCard.modeDisarmed'),
+                  ariaLabel: t('keypad.disarmOption'),
+                  icon: ShieldOff,
+                  accent: '#10B981',
+                  disabled: busy,
+                  onClick: () => void handleDisarmIconClick(),
+                  isActive: armedAction === 'disarm',
+                },
+              ]
+            : []),
+          {
+            key: 'armed_home',
+            label: t('lovelaceCard.modeHome'),
+            ariaLabel: t('modes.armed_home.label'),
+            icon: Home,
+            accent: '#0EA5E9',
+            disabled: !armModeConfigs.armed_home.enabled || busy,
+            onClick: () => void handleModeIconClick('armed_home'),
+            isActive: isDisarmed ? selectedMode === 'armed_home' : armedAction === 'armed_home',
+          },
+          {
+            key: 'armed_away',
+            label: t('lovelaceCard.modeAway'),
+            ariaLabel: t('modes.armed_away.label'),
+            icon: Shield,
+            accent: '#6366F1',
+            disabled: !armModeConfigs.armed_away.enabled || busy,
+            onClick: () => void handleModeIconClick('armed_away'),
+            isActive: isDisarmed ? selectedMode === 'armed_away' : armedAction === 'armed_away',
+          },
+          {
+            key: 'armed_night',
+            label: t('lovelaceCard.modeNight'),
+            ariaLabel: t('modes.armed_night.label'),
+            icon: Moon,
+            accent: '#818CF8',
+            disabled: !armModeConfigs.armed_night.enabled || busy,
+            onClick: () => void handleModeIconClick('armed_night'),
+            isActive: isDisarmed ? selectedMode === 'armed_night' : armedAction === 'armed_night',
+          },
+        ];
 
-          <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums">
-            <span>
-              {armedAction === 'disarm'
-                ? t('keypad.disarmRequired')
-                : t('keypad.switchModeHint', { mode: t(`modes.${armedAction}.label`) })}
-            </span>
-            {armedAction !== 'disarm' && (
-              <span>{t('keypad.sensorsCount', { count: activeSensorsForMode })}</span>
+        return (
+          <div className="space-y-2">
+            <div
+              className={`grid gap-2 ${isDisarmed ? 'grid-cols-3' : 'grid-cols-4'}`}
+              role="group"
+              aria-label={t('keypad.title')}
+            >
+              {modeItems.map((item) => {
+                const Icon = item.icon;
+                const highlight = pinReady
+                  ? item.key === 'disarm'
+                    ? {
+                        backgroundColor: `${item.accent}33`,
+                        borderColor: `${item.accent}B3`,
+                        color: '#FFFFFF',
+                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), 0 6px 16px -8px ${item.accent}99`,
+                      }
+                    : {
+                        backgroundColor: 'rgba(255,255,255,0.08)',
+                        borderColor: `${item.accent}99`,
+                        color: '#F8FAFC',
+                      }
+                  : item.isActive
+                  ? {
+                      backgroundColor: `${item.accent}2B`,
+                      borderColor: `${item.accent}85`,
+                      color: '#FFFFFF',
+                      boxShadow: `inset 0 1px 0 rgba(255,255,255,0.14), 0 6px 16px -8px ${item.accent}99`,
+                    }
+                  : {
+                      backgroundColor: 'rgba(255,255,255,0.035)',
+                      borderColor: 'rgba(255,255,255,0.07)',
+                      color: '#CBD5E1',
+                    };
+
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    disabled={item.disabled}
+                    onClick={item.onClick}
+                    title={item.ariaLabel}
+                    aria-label={item.ariaLabel}
+                    aria-pressed={item.isActive}
+                    style={highlight}
+                    className="group relative flex flex-col items-center justify-center gap-1.5 min-h-[62px] py-2 px-1.5 rounded-2xl border select-none transition-all duration-150 ease-out active:scale-[0.94] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    <span
+                      className="transition-transform duration-150 group-hover:scale-105"
+                      style={{
+                        color: item.isActive || pinReady ? item.accent : '#94A3B8',
+                      }}
+                    >
+                      <Icon className="w-[18px] h-[18px] shrink-0" />
+                    </span>
+                    <span className="text-[11px] font-semibold leading-none whitespace-nowrap truncate max-w-full">
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {isDisarmed ? (
+              <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums">
+                <span>{t('keypad.sensorsCount', { count: activeSensorsForMode })}</span>
+                <span>
+                  {activeModeCfg.exitDelaySec === 0 && activeModeCfg.entryDelaySec === 0
+                    ? t('dashboard.immediateArming')
+                    : t('keypad.delaysCompact', {
+                        exit: activeModeCfg.exitDelaySec,
+                        entry: activeModeCfg.entryDelaySec,
+                      })}
+                </span>
+              </div>
+            ) : (
+              <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2 px-1 tabular-nums">
+                <span>
+                  {armedAction === 'disarm'
+                    ? t('keypad.disarmRequired')
+                    : t('keypad.switchModeHint', { mode: t(`modes.${armedAction}.label`) })}
+                </span>
+                {armedAction !== 'disarm' && (
+                  <span>{t('keypad.sensorsCount', { count: activeSensorsForMode })}</span>
+                )}
+              </div>
             )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* PIN Display */}
       <div className="rounded-xl bg-slate-950 border border-slate-800 px-4 py-3 flex items-center justify-between">

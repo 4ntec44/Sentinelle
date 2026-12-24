@@ -592,8 +592,20 @@ class SentinelleCoordinator:
             cat = preset_sensor.get("category", CATEGORY_OPENING)
             if eid and eid not in self.sensor_categories:
                 self.sensor_categories[eid] = cat
-                if eid not in self.sensor_rules and isinstance(preset_sensor.get("mode_rules"), dict):
-                    self.sensor_rules[eid] = dict(preset_sensor["mode_rules"])
+                if (
+                    eid not in self.sensor_rules
+                    and cat not in (CATEGORY_TECHNICAL, CATEGORY_TAMPER)
+                    and isinstance(preset_sensor.get("mode_rules"), dict)
+                ):
+                    overrides = {
+                        m: beh
+                        for m, beh in preset_sensor["mode_rules"].items()
+                        if m in ARM_MODES
+                        and beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT)
+                        and beh != self._get_category_default_behavior(cat, m)
+                    }
+                    if overrides:
+                        self.sensor_rules[eid] = overrides
 
         for eid, meta in self.custom_sensors.items():
             if eid not in self.deleted_sensors:
@@ -601,13 +613,6 @@ class SentinelleCoordinator:
 
         for eid in list(self.deleted_sensors):
             self.sensor_categories.pop(eid, None)
-
-        for eid, cat in self.sensor_categories.items():
-            if eid not in self.sensor_rules:
-                self.sensor_rules[eid] = {
-                    mode: self.mode_configs[mode]["category_defaults"].get(cat, BEHAVIOR_INSTANT)
-                    for mode in ARM_MODES
-                }
 
     async def async_initialize(self) -> None:
         """Charge l'état persisté et démarre les écouteurs Home Assistant."""
@@ -1006,6 +1011,8 @@ class SentinelleCoordinator:
             self.rfid_badges = list(saved.get("rfid_badges") or raw_badges)
 
         self._build_sensor_catalog()
+        if self._prune_redundant_sensor_rules():
+            needs_pin_save = True
 
         self._restore_pin_lockout(saved.get("pin_lockout"))
 
@@ -2706,6 +2713,54 @@ class SentinelleCoordinator:
             return False
         return str(st.state).lower() in ("unavailable", "unknown")
 
+    def _get_category_default_behavior(self, category: str, mode: str) -> str:
+        if category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+            return BEHAVIOR_INSTANT
+        return (
+            self.mode_configs.get(mode, DEFAULT_MODE_CONFIGS.get(mode, DEFAULT_MODE_CONFIGS[MODE_AWAY]))
+            .get("category_defaults", {})
+            .get(category, BEHAVIOR_INSTANT)
+        )
+
+    def _prune_redundant_sensor_rules(self) -> bool:
+        """Ne conserve dans sensor_rules que les exceptions différant des valeurs par défaut de catégorie."""
+        changed = False
+        for eid, rules in list(self.sensor_rules.items()):
+            if not isinstance(rules, dict):
+                self.sensor_rules.pop(eid, None)
+                changed = True
+                continue
+            cat = self.sensor_categories.get(eid)
+            if cat is not None:
+                if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+                    self.sensor_rules.pop(eid, None)
+                    changed = True
+                    continue
+                for mode, behavior in list(rules.items()):
+                    if mode not in ARM_MODES or behavior not in (
+                        BEHAVIOR_OFF,
+                        BEHAVIOR_DELAYED,
+                        BEHAVIOR_INSTANT,
+                    ):
+                        rules.pop(mode, None)
+                        changed = True
+                    elif behavior == self._get_category_default_behavior(cat, mode):
+                        rules.pop(mode, None)
+                        changed = True
+            else:
+                for mode, behavior in list(rules.items()):
+                    if mode not in ARM_MODES or behavior not in (
+                        BEHAVIOR_OFF,
+                        BEHAVIOR_DELAYED,
+                        BEHAVIOR_INSTANT,
+                    ):
+                        rules.pop(mode, None)
+                        changed = True
+            if not rules:
+                self.sensor_rules.pop(eid, None)
+                changed = True
+        return changed
+
     def get_sensor_behavior(self, entity_id: str, mode: str) -> str:
         cat = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
         if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
@@ -2713,11 +2768,7 @@ class SentinelleCoordinator:
         rules = self.sensor_rules.get(entity_id, {})
         if mode in rules and rules[mode] in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
             return rules[mode]
-        return (
-            self.mode_configs.get(mode, DEFAULT_MODE_CONFIGS[MODE_AWAY])
-            .get("category_defaults", {})
-            .get(cat, BEHAVIOR_INSTANT)
-        )
+        return self._get_category_default_behavior(cat, mode)
 
     async def async_arm(
         self,
@@ -2740,7 +2791,7 @@ class SentinelleCoordinator:
             if user:
                 self._reset_pin_failures(user_id)
                 user["last_used_at"] = datetime.now().isoformat()
-                actor = f"PIN {user['name']}"
+                actor = str(user["name"])
             else:
                 guest = self.find_guest_by_pin(code, purge_expired=False)
                 if not guest:
@@ -2958,7 +3009,7 @@ class SentinelleCoordinator:
         if user:
             self._reset_pin_failures(user_id)
             user["last_used_at"] = datetime.now().isoformat()
-            return True, "OK", f"PIN {user['name']}", False, None
+            return True, "OK", str(user["name"]), False, None
 
         guest = self.find_guest_by_pin(cleaned_code, purge_expired=False)
         if not guest:
@@ -3236,7 +3287,7 @@ class SentinelleCoordinator:
                 if user:
                     self._reset_pin_failures(user_id)
                     user["last_used_at"] = datetime.now().isoformat()
-                    actor = f"PIN {user['name']}"
+                    actor = str(user["name"])
                 else:
                     matched_guest = self.find_guest_by_pin(code, purge_expired=False)
                     if not matched_guest:
@@ -3516,6 +3567,54 @@ class SentinelleCoordinator:
 
         self.hass.async_create_task(self._async_handle_sensor_triggered(eid))
 
+    def _sensor_effective_arm_state(self, entity_id: str) -> tuple[bool, str | None]:
+        """Retourne (est_armé, mode_actif) d'après la zone du capteur, ou l'état global en repli."""
+        armed_states = (
+            STATE_ARMED_HOME,
+            STATE_ARMED_AWAY,
+            STATE_ARMED_NIGHT,
+            STATE_PARTIALLY_ARMED,
+            STATE_ARMING,
+            STATE_PENDING,
+            STATE_TRIGGERED,
+        )
+        zid = self._sensor_zone_id(entity_id)
+        if zid:
+            zs = self.zone_states.get(zid)
+            if isinstance(zs, dict):
+                z_state = str(zs.get("alarm_state") or STATE_DISARMED)
+                if z_state in armed_states:
+                    z_target = str(zs.get("target_mode") or "")
+                    z_mode = (
+                        z_target
+                        if z_target in ARM_MODES
+                        else (z_state if z_state in ARM_MODES else None)
+                    )
+                    if z_mode is None and self.target_mode in ARM_MODES:
+                        z_mode = self.target_mode
+                    return True, z_mode
+                return False, None
+        if self.alarm_state not in armed_states:
+            return False, None
+        g_mode = (
+            self.target_mode
+            if self.target_mode in ARM_MODES
+            else (self.alarm_state if self.alarm_state in ARM_MODES else None)
+        )
+        return True, g_mode
+
+    def _is_sensor_offline_critical(self, entity_id: str) -> bool:
+        """Évalue la criticité d'un capteur hors ligne selon sa catégorie et le mode de sa zone."""
+        category = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
+        if category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+            return True
+        is_armed, active_mode = self._sensor_effective_arm_state(entity_id)
+        if not is_armed:
+            return False
+        if active_mode not in ARM_MODES:
+            return True
+        return self.get_sensor_behavior(entity_id, active_mode) != BEHAVIOR_OFF
+
     async def _async_flush_unavailable_push(self) -> None:
         self._unsub_unavailable_push = None
         pending = sorted(self._pending_unavailable_sensors)
@@ -3523,15 +3622,15 @@ class SentinelleCoordinator:
         self._pending_unavailable_critical = False
         if not pending:
             return
-        is_armed = self.alarm_state in (
+        is_global_armed = self.alarm_state in (
             STATE_ARMED_HOME,
             STATE_ARMED_AWAY,
             STATE_ARMED_NIGHT,
             STATE_PARTIALLY_ARMED,
             STATE_ARMING,
             STATE_PENDING,
+            STATE_TRIGGERED,
         )
-        active_mode = self.target_mode or self.alarm_state
         sensors: list[str] = []
         is_critical = False
         for eid in pending:
@@ -3542,10 +3641,7 @@ class SentinelleCoordinator:
             if state_low not in ("unavailable", "unknown"):
                 continue
             sensors.append(eid)
-            category = self.sensor_categories.get(eid, CATEGORY_OPENING)
-            if category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER) or (
-                is_armed and self.get_sensor_behavior(eid, active_mode) != BEHAVIOR_OFF
-            ):
+            if self._is_sensor_offline_critical(eid):
                 is_critical = True
         count = len(sensors)
         if count == 0:
@@ -3576,7 +3672,10 @@ class SentinelleCoordinator:
             )
             self._append_event("critical", title, msg, "Supervision radio")
             await self.async_send_push(title, msg, critical=True, force=True)
-            if is_armed and bool(self.logics.get("jamming_trigger_alarm_when_armed", False)):
+            any_zone_armed = is_global_armed or any(
+                self._sensor_effective_arm_state(eid)[0] for eid in sensors
+            )
+            if any_zone_armed and bool(self.logics.get("jamming_trigger_alarm_when_armed", False)):
                 await self.async_trigger(
                     msg,
                     sensor_name="Supervision radio",
@@ -3600,20 +3699,8 @@ class SentinelleCoordinator:
         if entity_id in self.bypassed_sensors:
             self._notify_entities()
             return
-        category = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
         sensor_name = self._friendly_name(entity_id)
-        is_armed = self.alarm_state in (
-            STATE_ARMED_HOME,
-            STATE_ARMED_AWAY,
-            STATE_ARMED_NIGHT,
-            STATE_PARTIALLY_ARMED,
-            STATE_ARMING,
-            STATE_PENDING,
-        )
-        active_mode = self.target_mode or self.alarm_state
-        relevant = category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER) or (
-            is_armed and self.get_sensor_behavior(entity_id, active_mode) != BEHAVIOR_OFF
-        )
+        relevant = self._is_sensor_offline_critical(entity_id)
         severity = "critical" if relevant else "warning"
         msg = f"{sensor_name} est passé à l'état {state_str} (perte de signal ou brouillage possible)."
         self._append_event(severity, "Capteur indisponible (hors ligne)", msg, sensor_name, "sensor_trigger")
@@ -3992,9 +4079,17 @@ class SentinelleCoordinator:
     async def async_set_sensor_mode_rule(self, entity_id: str, mode: str, behavior: str) -> None:
         if mode not in ARM_MODES or behavior not in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
             return
-        if entity_id not in self.sensor_rules:
-            self.sensor_rules[entity_id] = {}
-        self.sensor_rules[entity_id][mode] = behavior
+        cat = self.sensor_categories.get(entity_id, CATEGORY_OPENING)
+        if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+            return
+        if behavior == self._get_category_default_behavior(cat, mode):
+            existing = self.sensor_rules.get(entity_id)
+            if isinstance(existing, dict):
+                existing.pop(mode, None)
+                if not existing:
+                    self.sensor_rules.pop(entity_id, None)
+        else:
+            self.sensor_rules.setdefault(entity_id, {})[mode] = behavior
         self._append_event("info", "Règle capteur modifiée", f"{self._friendly_name(entity_id)} -> {mode}: {behavior}", "Configuration")
         self._notify_entities()
         await self._async_save()
@@ -4006,6 +4101,20 @@ class SentinelleCoordinator:
         for key in ("exit_delay", "entry_delay", "siren_policy", "auto_bypass_open"):
             if key in patch and patch[key] is not None:
                 cfg[key] = patch[key]
+        raw_defaults = patch.get("category_defaults")
+        if isinstance(raw_defaults, dict):
+            merged_defaults = dict(cfg.get("category_defaults", {}))
+            defaults_changed = False
+            for cat, beh in raw_defaults.items():
+                if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+                    continue
+                if beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
+                    if merged_defaults.get(cat) != beh:
+                        merged_defaults[cat] = beh
+                        defaults_changed = True
+            cfg["category_defaults"] = merged_defaults
+            if defaults_changed:
+                self._prune_redundant_sensor_rules()
         self._append_event("info", "Mode mis à jour", f"Configuration du mode {cfg.get('label', mode)} enregistrée.", "Configuration")
         self._notify_entities()
         await self._async_save()
@@ -4612,7 +4721,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.23",
+            "User-Agent": "Sentinelle/1.4.24",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -7149,7 +7258,14 @@ class SentinelleCoordinator:
             if "autoBypassOpen" in payload:
                 cfg["auto_bypass_open"] = bool(payload["autoBypassOpen"])
             if isinstance(payload.get("categoryDefaults"), dict):
-                cfg["category_defaults"] = {**cfg.get("category_defaults", {}), **payload["categoryDefaults"]}
+                merged_defaults = dict(cfg.get("category_defaults", {}))
+                for cat, beh in payload["categoryDefaults"].items():
+                    if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+                        continue
+                    if beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
+                        merged_defaults[cat] = beh
+                cfg["category_defaults"] = merged_defaults
+                self._prune_redundant_sensor_rules()
             self._append_event("info", "Mode mis à jour", f"Configuration du mode {cfg.get('label', mode)} enregistrée.", "Configuration")
             self._notify_entities()
             await self._async_save()
@@ -7161,10 +7277,16 @@ class SentinelleCoordinator:
             behavior = str(payload.get("behavior") or "")
             if mode not in ARM_MODES or behavior not in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
                 return False, "Paramètres invalides"
+            if category in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+                return False, "Les capteurs techniques et de sabotage sont figés en mode 24h/24 immédiat."
             self.mode_configs.setdefault(mode, deepcopy(DEFAULT_MODE_CONFIGS[mode])).setdefault("category_defaults", {})[category] = behavior
             for eid, cat in self.sensor_categories.items():
                 if cat == category:
-                    self.sensor_rules.setdefault(eid, {})[mode] = behavior
+                    rules = self.sensor_rules.get(eid)
+                    if isinstance(rules, dict):
+                        rules.pop(mode, None)
+                        if not rules:
+                            self.sensor_rules.pop(eid, None)
             self._append_event("info", "Règle catégorie appliquée", f"{category} -> {behavior} ({mode}).", "Configuration")
             self._notify_entities()
             await self._async_save()
@@ -7195,13 +7317,21 @@ class SentinelleCoordinator:
             elif eid in self.sensor_zones:
                 self.sensor_zones.pop(eid, None)
             if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
-                self.sensor_rules[eid] = {m: BEHAVIOR_INSTANT for m in ARM_MODES}
+                self.sensor_rules.pop(eid, None)
             elif isinstance(payload.get("modeRules"), dict):
-                self.sensor_rules[eid] = {
-                    m: str(payload["modeRules"].get(m, BEHAVIOR_INSTANT))
-                    for m in ARM_MODES
-                    if m in payload["modeRules"] or m in ARM_MODES
+                overrides = {
+                    m: str(beh)
+                    for m, beh in payload["modeRules"].items()
+                    if m in ARM_MODES
+                    and str(beh) in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT)
+                    and str(beh) != self._get_category_default_behavior(cat, m)
                 }
+                if overrides:
+                    self.sensor_rules[eid] = overrides
+                else:
+                    self.sensor_rules.pop(eid, None)
+            else:
+                self.sensor_rules.pop(eid, None)
             self._build_sensor_catalog()
             self._register_ha_listeners()
             self._append_event("info", "Capteur ajouté", f"{self.custom_sensors[eid]['name']} ({eid})", "Configuration")
@@ -7276,10 +7406,17 @@ class SentinelleCoordinator:
                 return False, "Les capteurs techniques et de sabotage sont figés en mode 24h/24 immédiat."
             rules = payload.get("modeRules") or {}
             if eid and isinstance(rules, dict):
-                self.sensor_rules.setdefault(eid, {})
+                cat = self.sensor_categories.get(eid, CATEGORY_OPENING)
                 for m, beh in rules.items():
                     if m in ARM_MODES and beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
-                        self.sensor_rules[eid][m] = beh
+                        if beh == self._get_category_default_behavior(cat, m):
+                            existing = self.sensor_rules.get(eid)
+                            if isinstance(existing, dict):
+                                existing.pop(m, None)
+                                if not existing:
+                                    self.sensor_rules.pop(eid, None)
+                        else:
+                            self.sensor_rules.setdefault(eid, {})[m] = beh
                 self._notify_entities()
                 await self._async_save()
             return True, "OK"

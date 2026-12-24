@@ -10,6 +10,7 @@ from homeassistant.components.alarm_control_panel import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -54,7 +55,7 @@ class SentinelleAlarmControlPanel(AlarmControlPanelEntity):
             name=coordinator.name,
             manufacturer="Sentinelle",
             model="Centrale Domotique Multi-Modes",
-            sw_version="1.4.23",
+            sw_version="1.4.24",
         )
 
     async def async_added_to_hass(self) -> None:
@@ -115,22 +116,22 @@ class SentinelleAlarmControlPanel(AlarmControlPanelEntity):
     async def async_alarm_disarm(self, code: str | None = None) -> None:
         ok, msg = await self.coordinator.async_disarm(code=code, user_id=self._caller_user_id())
         if not ok:
-            raise ValueError(msg)
+            raise ServiceValidationError(msg)
 
     async def async_alarm_arm_home(self, code: str | None = None) -> None:
         ok, msg = await self.coordinator.async_arm(MODE_HOME, code=code, user_id=self._caller_user_id())
         if not ok:
-            raise ValueError(msg)
+            raise ServiceValidationError(msg)
 
     async def async_alarm_arm_away(self, code: str | None = None) -> None:
         ok, msg = await self.coordinator.async_arm(MODE_AWAY, code=code, user_id=self._caller_user_id())
         if not ok:
-            raise ValueError(msg)
+            raise ServiceValidationError(msg)
 
     async def async_alarm_arm_night(self, code: str | None = None) -> None:
         ok, msg = await self.coordinator.async_arm(MODE_NIGHT, code=code, user_id=self._caller_user_id())
         if not ok:
-            raise ValueError(msg)
+            raise ServiceValidationError(msg)
 
     async def async_alarm_trigger(self, code: str | None = None) -> None:
         await self.coordinator.async_trigger("Déclenchement manuel SOS")
