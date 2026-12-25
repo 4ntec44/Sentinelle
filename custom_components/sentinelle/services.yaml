@@ -100,5 +100,5 @@ silence_sirens:
   description: Désactive immédiatement l'ensemble des sirènes intérieures et extérieures.
 
 trigger_panic:
-  name: Déclencher Panic (Test)
-  description: Déclenche immédiatement l'alarme et les alertes pour tester la fonctionnalité Panic.
+  name: Déclencher Panic (Urgence)
+  description: Déclenche immédiatement l'alarme d'intrusion et l'ensemble des alertes (sirènes, caméras, push critiques et TTS).

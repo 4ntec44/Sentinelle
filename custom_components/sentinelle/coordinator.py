@@ -7318,7 +7318,7 @@ class SentinelleCoordinator:
             return True, "OK"
 
         if action == "trigger_panic":
-            await self.async_trigger("Déclenchement Panic (Test)", sensor_name="Bouton Panic", is_24h=True)
+            await self.async_trigger("Déclenchement Panic manuel", sensor_name="Bouton Panic", is_24h=True)
             return True, "OK"
 
         if action == "update_delays":

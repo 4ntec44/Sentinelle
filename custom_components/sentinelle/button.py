@@ -1,4 +1,4 @@
-"""Boutons de contrôle Sentinelle (Bouton Panic de test)."""
+"""Boutons de contrôle Sentinelle (Bouton Panic d'urgence)."""
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
@@ -21,7 +21,7 @@ async def async_setup_entry(
 
 
 class SentinellePanicButton(ButtonEntity):
-    """Bouton Panic permettant de tester immédiatement le déclenchement de l'alarme."""
+    """Bouton Panic permettant de déclencher immédiatement l'alarme en cas d'intrusion."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "panic"
@@ -34,9 +34,9 @@ class SentinellePanicButton(ButtonEntity):
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
 
     async def async_press(self) -> None:
-        """Déclenche immédiatement l'alarme en mode test Panic."""
+        """Déclenche immédiatement l'alarme d'intrusion (urgence Panic)."""
         await self.coordinator.async_trigger(
-            "Déclenchement Panic (Test)",
+            "Déclenchement Panic manuel",
             sensor_name="Bouton Panic",
             is_24h=True,
         )

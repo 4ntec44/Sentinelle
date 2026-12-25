@@ -27,7 +27,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
 - **Administration Home Assistant épurée** :
   - **Contrôles** :
     - `Sentinelle` : état et pilotage natif de l’alarme globale (`disarmed`, `arming`, `armed_home`, `armed_away`, `armed_night`, `pending`, `triggered`), accompagnée d’une entité `alarm_control_panel` dédiée pour **chaque zone personnalisée** (ex. 2 zones → 3 entités : *Globale*, *Zone 1*, *Zone 2*), synchronisées automatiquement à l’ajout, au renommage ou à la suppression.
-    - `Panic` : bouton de test permettant de déclencher immédiatement l’alarme en mode test.
+    - `Panic` : bouton d’urgence permettant de déclencher immédiatement l’alarme en cas d’intrusion (sirènes intérieures + extérieures, caméras, alertes push critiques et TTS).
   - **Capteurs** :
     - `Journal` : affiche le dernier évènement enregistré dans le journal (avec titre, détail, horodatage, sévérité et source en attributs).
   - **Configuration** :
@@ -40,7 +40,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Bouton **X** pour effacer rapidement une saisie erronée (remplace l’ancien bouton « Armer »).
   - Affichage minimaliste avec icônes agrandies (+56 % cumulé) séparées par mode (identiques à celles de la carte Lovelace) et sans libellés superflus.
   - Bascule directe d’un mode armé à un autre sans désarmement préalable ; en cas de code PIN invalide, les services natifs lèvent une `ServiceValidationError` (message utilisateur clair au lieu d’une erreur 500) et l’annonce vocale de désarmement indique directement le nom de l’utilisateur (sans préfixe « PIN »).
-  - **Bouton Panic** pleine largeur placé juste après les touches `Efface`, `0` et `X` (avant le lecteur RFID) permettant de déclencher immédiatement l’alarme.
+  - **Bouton Panic** pleine largeur placé juste après les touches `Efface`, `0` et `X` (avant le lecteur RFID) permettant de déclencher immédiatement l’alarme d’intrusion en un appui.
 - **Modes d’armement, capteurs & claviers physiques** :
   - Modes **Présent**, **Absent** et **Nuit** avec temporisations de sortie/entrée, politique de sirènes conditionnelle et auto-contournement par mode.
   - **Batterie et signal réels** : lecture directe des attributs du capteur et des entités sœurs du même appareil Home Assistant (aucune valeur fictive à `100%` lorsqu’un capteur ne remonte pas de batterie ou de signal), avec mise en évidence en **rouge** des batteries **≤ 20 %** dans *Paramètres → Capteurs* et dans l’onglet **Équipements** (compteur dédupliqué par appareil physique `device_id` afin de ne pas compter deux fois un capteur ouverture + sabotage).

@@ -202,7 +202,7 @@ def _register_services(hass: HomeAssistant) -> None:
     async def handle_panic(call: ServiceCall) -> None:
         coord = _get_first_coordinator(hass)
         if coord:
-            await coord.async_trigger("Déclenchement Panic (Test)", sensor_name="Panic", is_24h=True)
+            await coord.async_trigger("Déclenchement Panic manuel", sensor_name="Panic", is_24h=True)
 
     hass.services.async_register(
         DOMAIN,
@@ -386,7 +386,7 @@ def _register_websocket_commands(hass: HomeAssistant) -> None:
             connection.send_error(msg["id"], "not_ready", "Sentinelle non configuré.")
             return
         is_admin = bool(connection.user and getattr(connection.user, "is_admin", False))
-        await coord.async_trigger("Déclenchement Panic (Test)", sensor_name="Bouton Panic", is_24h=True)
+        await coord.async_trigger("Déclenchement Panic manuel", sensor_name="Bouton Panic", is_24h=True)
         connection.send_result(msg["id"], coord.serialize_for_frontend(is_admin=is_admin))
 
     @websocket_api.websocket_command(
