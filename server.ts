@@ -449,6 +449,7 @@ function createDefaultLogics(): LogicsConfig {
     intrusionConfirmationEnabled: false,
     intrusionConfirmationDelaySec: 30,
     bypassOpenSensors: false,
+    disarmAfterTrigger: false,
     geoAutoArmEnabled: false,
     geoReminderDistanceMeters: 250,
     geoAutoDisarmEnabled: false,
@@ -2479,6 +2480,23 @@ function scheduleSirenAutoOff(siren: SirenDevice): void {
       false,
       'system'
     );
+    if (
+      state.logics.disarmAfterTrigger &&
+      state.alarmState === 'triggered' &&
+      !state.sirens.some((s) => s.active) &&
+      sirenTimers.size === 0
+    ) {
+      appendEvent(
+        'info',
+        'state_change',
+        'Alarme désactivée automatiquement',
+        `Fin du temps de fonctionnement des sirènes (${durationSec}s) — désactivation après déclenchement activée.`,
+        'Logiques',
+        false,
+        'system'
+      );
+      disarmSystem('Auto (fin sirène)');
+    }
   }, durationSec * 1000);
   sirenTimers.set(siren.id, timer);
 }
@@ -6553,6 +6571,9 @@ async function startServer() {
     if (typeof body.geoLeaveNotifyEnabled === 'boolean') {
       state.logics.geoLeaveNotifyEnabled = body.geoLeaveNotifyEnabled;
     }
+    if (typeof body.disarmAfterTrigger === 'boolean') {
+      state.logics.disarmAfterTrigger = body.disarmAfterTrigger;
+    }
     if (typeof body.jammingDetectionEnabled === 'boolean') {
       state.logics.jammingDetectionEnabled = body.jammingDetectionEnabled;
     }
@@ -7245,6 +7266,7 @@ async function startServer() {
       intrusion_confirmation_enabled: state.logics.intrusionConfirmationEnabled,
       intrusion_confirmation_delay_sec: state.logics.intrusionConfirmationDelaySec,
       bypass_open_sensors: state.logics.bypassOpenSensors,
+      disarm_after_trigger: Boolean(state.logics.disarmAfterTrigger),
       geo_auto_arm_enabled: state.logics.geoAutoArmEnabled,
       geo_reminder_distance_meters: state.logics.geoReminderDistanceMeters,
       geo_auto_disarm_enabled: state.logics.geoAutoDisarmEnabled,

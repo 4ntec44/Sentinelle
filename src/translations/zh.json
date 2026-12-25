@@ -588,6 +588,8 @@
       "applyBtn": "应用",
       "bypassTitle": "旁路跳过",
       "bypassDesc": "即使门窗或移动传感器处于开启状态也允许强行布防",
+      "disarmAfterTriggerTitle": "触发后自动撤防",
+      "disarmAfterTriggerDesc": "警号运行时间结束后，完全撤防而不是保持或重新布防",
       "geoTitle": "地理围栏自动化",
       "geoSubtitle": "根据所选人员的地理位置自动布防与撤防",
       "geoAutoArmTitle": "地理围栏自动布防",

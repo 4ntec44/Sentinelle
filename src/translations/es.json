@@ -588,6 +588,8 @@
       "applyBtn": "Aplicar",
       "bypassTitle": "Contorneado / Anulación",
       "bypassDesc": "Permitir el armado incluso si un sensor de apertura o movimiento permanece abierto",
+      "disarmAfterTriggerTitle": "Desactivación tras disparo",
+      "disarmAfterTriggerDesc": "Cuando finaliza el tiempo de funcionamiento de la sirena, desactiva la alarma por completo en lugar de mantenerla o rearmarla",
       "geoTitle": "Geolocalización",
       "geoSubtitle": "Automatización del armado y desarmado según la ubicación de las personas seleccionadas",
       "geoAutoArmTitle": "Armado Automático Geolocalizado",

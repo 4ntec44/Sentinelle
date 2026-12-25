@@ -588,6 +588,8 @@
       "applyBtn": "Applica",
       "bypassTitle": "Esclusione (Bypass)",
       "bypassDesc": "Consenti l’inserimento anche se un sensore di apertura o movimento è rimasto aperto",
+      "disarmAfterTriggerTitle": "Disattivazione dopo allarme",
+      "disarmAfterTriggerDesc": "Al termine della durata della sirena, disattiva completamente l’allarme invece di mantenerlo o riattivarlo",
       "geoTitle": "Geolocalizzazione",
       "geoSubtitle": "Automazione di inserimento e disinserimento in base alla posizione delle persone selezionate",
       "geoAutoArmTitle": "Inserimento Automatico Geolocalizzato",

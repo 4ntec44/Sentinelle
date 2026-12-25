@@ -980,6 +980,16 @@ export function mapHaPayloadToAlarmState(
         lastPublishedAt: m.last_published_at ? String(m.last_published_at) : null,
       };
     })(),
+    zoneEntities: Array.isArray(raw.zone_entities)
+      ? (raw.zone_entities as Array<Record<string, unknown>>)
+          .map((ze) => ({
+            zoneId: String(ze.zone_id || 'global'),
+            name: String(ze.name || ze.zone_id || 'Globale'),
+            entityId: String(ze.entity_id || 'alarm_control_panel.sentinelle'),
+            isGlobal: Boolean(ze.is_global),
+          }))
+          .filter((ze) => ze.entityId)
+      : undefined,
     zonesAndPersons: {
       homeZoneId,
       selectedZones: Array.isArray(raw.zones) ? raw.zones.map(String) : [homeZoneId],
@@ -998,6 +1008,7 @@ export function mapHaPayloadToAlarmState(
       intrusionConfirmationEnabled: Boolean(logicsRaw.intrusion_confirmation_enabled),
       intrusionConfirmationDelaySec: Number(logicsRaw.intrusion_confirmation_delay_sec ?? 30),
       bypassOpenSensors: Boolean(logicsRaw.bypass_open_sensors),
+      disarmAfterTrigger: Boolean(logicsRaw.disarm_after_trigger),
       geoAutoArmEnabled: Boolean(logicsRaw.geo_auto_arm_enabled),
       geoReminderDistanceMeters: Number(logicsRaw.geo_reminder_distance_meters ?? 250),
       geoAutoDisarmEnabled: Boolean(logicsRaw.geo_auto_disarm_enabled),

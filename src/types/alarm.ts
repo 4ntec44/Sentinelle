@@ -291,6 +291,7 @@ export interface LogicsConfig {
   intrusionConfirmationEnabled: boolean;
   intrusionConfirmationDelaySec: number;
   bypassOpenSensors: boolean;
+  disarmAfterTrigger?: boolean;
   geoAutoArmEnabled: boolean;
   geoReminderDistanceMeters: number;
   geoAutoDisarmEnabled: boolean;
@@ -454,6 +455,7 @@ export interface AlarmSystemState {
   triggerZoneId?: string | null;
   triggerZoneName?: string | null;
   zoneStates?: Record<string, ZoneAlarmState>;
+  zoneEntities?: Array<{ zoneId: string; name: string; entityId: string; isGlobal?: boolean }>;
   lastUpdatedAt: string;
   lastAuthBy: string | null;
   isAdmin?: boolean;

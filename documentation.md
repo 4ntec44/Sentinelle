@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.25)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.26)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -26,11 +26,12 @@ Ce document décrit de façon exhaustive l’ensemble des paramètres disponible
 
 ## 1. Administration Home Assistant de l’intégration
 
-Dans *Paramètres → Appareils et services → Sentinelle*, la page de l’appareil est volontairement épurée afin d’éviter l’encombrement lié aux capteurs déjà gérés dans Home Assistant. Seules **4 entités** sont exposées :
+Dans *Paramètres → Appareils et services → Sentinelle*, la page de l’appareil est volontairement épurée afin d’éviter l’encombrement lié aux capteurs déjà gérés dans Home Assistant. Elle expose **4 entités principales**, complétées dynamiquement par **une entité `alarm_control_panel` dédiée pour chaque zone d’alarme personnalisée** (ex. si vous créez 2 zones, vous disposez de 3 entités de contrôle : **Sentinelle** globale, **Zone 1** et **Zone 2**) :
 
 | Section HA | Entité | Type | Rôle et conséquence |
 | :--- | :--- | :--- | :--- |
-| **Contrôles** | **Sentinelle** | `alarm_control_panel` | Reflète l’état temps réel de la centrale (`disarmed`, `arming`, `armed_home`, `armed_away`, `armed_night`, `pending`, `triggered`) et permet le pilotage dans les automatisations ou tableaux de bord Home Assistant. |
+| **Contrôles** | **Sentinelle** | `alarm_control_panel` | Reflète l’état temps réel de la centrale globale (`disarmed`, `arming`, `armed_home`, `armed_away`, `armed_night`, `pending`, `triggered`), expose l’attribut `zone_entities` listant toutes les entités (globale + zones) et permet le pilotage global dans les automatisations ou tableaux de bord Home Assistant. |
+| **Contrôles** | **Zone \<Nom\>** *(1 par zone)* | `alarm_control_panel` | Entité dédiée créée, renommée et supprimée automatiquement selon vos zones personnalisées (*Paramètres → Zones & Personnes*). Permet de suivre et de piloter chaque zone indépendamment (code PIN requis, `ServiceValidationError` si invalide) et de créer une carte Lovelace `custom:sentinelle-card` (ou `custom:sentinelle-compact-card`) distincte par zone. |
 | **Contrôles** | **Panic** | `button` | Déclenche immédiatement l’alarme en mode test (`is_24h=True`) : active les sirènes selon la politique `all`, envoie les alertes push/TTS et journalise l’évènement. |
 | **Capteurs** | **Journal** | `sensor` | Affiche le titre du **dernier évènement** enregistré dans le journal (tronqué à 250 caractères pour respecter la limite Home Assistant). Ses attributs contiennent `title`, `detail`, `timestamp`, `severity`, `source`, `type` et `count`. |
 | **Configuration** | **Panneau Latéral** | `switch` | **ON** : enregistre et affiche l’entrée **Sentinelle** dans la barre latérale gauche de Home Assistant (réservée aux administrateurs `require_admin=True`). **OFF** : retire immédiatement l’entrée de la barre latérale et mémorise ce choix aux redémarrages suivants. |
@@ -112,7 +113,18 @@ Sentinelle gère 3 modes d’armement distincts : **Présent** (`armed_home`), *
 | **Délai d’entrée (s)** | Temps laissé après ouverture d’un capteur en mode `delayed` avant déclenchement des sirènes (0 à 120 s). Si `0` ou capteur en mode `instant`, l’alarme se déclenche immédiatement. |
 | **Politique des sirènes** | Détermine quelles sirènes sonnent en cas d’intrusion dans ce mode : `all` (intérieures + extérieures), `interior_only` (intérieures seules) ou `silent` (aucune sirène — alertes push/TTS uniquement). Les alertes **24h** (technique/sabotage/Panic) forcent toujours `all`. |
 | **Auto-contournement des capteurs ouverts** | Si activé pour ce mode, les capteurs déjà ouverts au moment de l’armement sont automatiquement contournés au lieu de bloquer l’armement. |
-| **Règles par défaut par catégorie** | Définit le comportement (`off`, `delayed`, `instant`) par défaut de chaque catégorie pour un mode donné (modifiable via l’interface, `apply_category_rule` ou le service `set_mode_config` avec `category_defaults`). Seules les **exceptions** individuelles sont enregistrées dans `sensor_rules` : modifier une valeur par défaut met donc immédiatement à jour tous les capteurs sans exception (les règles existantes identiques aux défauts et celles des capteurs 24h sont nettoyées automatiquement par migration au démarrage). |
+| **Règles par défaut par catégorie** | Définit le comportement (`off`, `delayed`, `instant`) par défaut de chaque catégorie pour un mode donné (modifiable via l’interface, `apply_category_rule` ou le service `set_mode_config` avec `category_defaults`). Seules les **exceptions** individuelles sont enregistrées dans `sensor_rules` : les règles existantes identiques aux défauts et celles des capteurs 24h sont nettoyées automatiquement par migration au démarrage. |
+
+### Priorité entre règles par catégorie et règles individuelles
+
+- **Principe de priorité** : à l’exécution, le **réglage individuel d’un capteur** (`sensor_rules`) est **toujours prioritaire** sur la règle par défaut de sa catégorie (`category_defaults`). Les capteurs **Sabotage** et **Techniques** restent toutefois figés en **Immédiat 24h/24** dans tous les cas (ni la catégorie ni une exception ne peut modifier leur comportement).
+- **Comportement selon l’action effectuée lorsque les deux diffèrent** :
+
+| Action | Effet sur le défaut de catégorie | Effet sur les exceptions individuelles |
+| :--- | :--- | :--- |
+| **Modifier un capteur** (*Paramètres → Capteurs*) | Inchangé | Crée ou met à jour l’exception uniquement pour ce capteur (supprimée si la valeur redevient égale au défaut). |
+| **Modifier une catégorie depuis l’interface** (*Paramètres → Modes d’armement*, action `apply_category_rule`) | Mis à jour | **Efface toutes les exceptions** de cette catégorie pour ce mode : tous les capteurs de la catégorie prennent donc la nouvelle valeur. |
+| **Modifier via le service `set_mode_config` (`category_defaults`)** | Mis à jour | **Conserve les exceptions** différentes du nouveau défaut ; seuls les capteurs sans exception basculent immédiatement (et les exceptions devenues identiques au nouveau défaut sont nettoyées). |
 
 ---
 
@@ -144,6 +156,7 @@ Les capteurs sont classés en 4 catégories :
 ### Batterie et force du signal des capteurs
 - Sentinelle lit la valeur **réelle** directement depuis les attributs de l’entité (`battery_level`, `battery`, `signal_strength`, `rssi`, `linkquality`, `lqi`), puis depuis les capteurs frères rattachés au même appareil Home Assistant dans le registre d’entités (`sensor.*` de classe `battery` ou `signal_strength`).
 - **Conséquence** : aucune valeur fictive à `100%` n’est inventée. Si un équipement (ex. capteur filaire) ne remonte pas de batterie ni de signal, ces indicateurs sont simplement masqués.
+- **Mise en évidence des batteries faibles (`≤ 20 %`)** : dans *Paramètres → Capteurs*, tout niveau de batterie **inférieur ou égal à 20 %** est affiché avec un badge **rouge** (`text-red-700 bg-red-50`) et comptabilisé dans l’indicateur de batteries faibles pour faciliter le remplacement préventif.
 - **Détection de signal faible** : seuil automatique à `<= -85 dBm` pour les mesures négatives en dBm, ou `<= 20` pour une échelle positive (`lqi` / `%`).
 
 ### Recherche dans les menus déroulants
@@ -283,7 +296,8 @@ Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant
 - **Zone domicile de référence (géolocalisation)** : sélection de l’entité `zone.*` Home Assistant utilisée pour calculer la distance des personnes.
 - **Zones d’alarme personnalisées (multi-zones)** : créez, renommez et supprimez librement vos propres zones d’alarme (ex. *Maison*, *Garage*, *Jardin*), **indépendantes des zones Home Assistant**.
   - Chaque capteur peut être assigné à une zone depuis *Paramètres → Capteurs* (et à l’ajout d’un capteur).
-  - Chaque zone possède son propre état d’armement (`zone_states`) visible et pilotable indépendamment depuis le **Tableau de bord**.
+  - Chaque zone possède son propre état d’armement (`zone_states`) **et sa propre entité `alarm_control_panel` Home Assistant** (synchronisée automatiquement à la création, au renommage et à la suppression).
+  - Dans l’éditeur visuel de la carte Lovelace `custom:sentinelle-card` (et dans l’aperçu YAML de l’application compagnon), un sélecteur **Entité / Zone** permet de choisir librement l’entité **Globale** ou n’importe quelle zone afin de créer autant de cartes que de zones (ex. 2 zones → 3 cartes : Globale, Zone 1, Zone 2).
   - Si un capteur déclenche la zone *Garage*, la zone *Garage* passe en alarme **sans impacter la zone *Maison***, et l’alarme **Globale** passe en `triggered` en affichant explicitement la **zone d’origine**.
 - **Personnes** : sélection des entités `person.*` prises en compte par les logiques d’armement, de désarmement et d’alerte de sortie de zone.
   - **Boutons de simulation intelligents, persistance & diagnostic en direct** : l’état affiché (*Présent* / *Absent*) et l’activation des boutons reposent sur la même règle de distance que le moteur de géolocalisation (ex. une personne hors `zone.home` mais à moins de `250 m` reste considérée *Présente*). Une simulation explicite (**Simuler Absent** / **Simuler Présent**) reste active tant que vous ne cliquez pas sur le bouton opposé ou sur **État réel** (`clear_person_simulation`), sans jamais modifier l’entité `person.*` réelle dans Home Assistant.
@@ -299,6 +313,7 @@ Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant
 | **Confirmation d’intrusion (ON/OFF)** | Évite les fausses alarmes : en mode armé, un premier capteur déclenché arme un compte à rebours sans faire sonner l’alarme. Celle-ci ne se déclenche que si **au moins 2 capteurs distincts** sont activés dans le délai configuré. *(Ne s’applique pas aux alertes 24h techniques/sabotage.)* |
 | **Délai de confirmation (s)** | Fenêtre de temps (en secondes) pendant laquelle le second capteur doit se déclencher pour confirmer l’intrusion. |
 | **Contournement des capteurs ouverts** | Autorise l’armement global même si un capteur d’ouverture ou de mouvement est actuellement ouvert (les capteurs ouverts sont alors contournés). |
+| **Désactivation après déclenchement (`disarm_after_trigger`, ON/OFF)** | Par défaut **désactivé**. Lorsque ce switch est activé et que l’alarme est déclenchée (`triggered`), dès que le temps de fonctionnement de la **dernière sirène active** est écoulé, Sentinelle **désarme automatiquement l’alarme** (acteur *Auto (fin sirène)*) au lieu de la laisser en état déclenché/réactivée. |
 
 ### Géolocalisation
 | Option | Conséquence concrète |

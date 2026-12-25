@@ -588,6 +588,8 @@
       "applyBtn": "適用",
       "bypassTitle": "開放バイパス（コンターヌマン）",
       "bypassDesc": "開閉または人感センサーが反応中でも強制的に警戒セットを許可します",
+      "disarmAfterTriggerTitle": "発報後の自動解除",
+      "disarmAfterTriggerDesc": "サイレンの動作時間が終了した際、アラームを維持・再セットせずに完全に解除します",
       "geoTitle": "ジオロケーション自動化",
       "geoSubtitle": "選択した人物の位置情報に応じた自動警戒セットと解除",
       "geoAutoArmTitle": "位置情報による自動警戒",

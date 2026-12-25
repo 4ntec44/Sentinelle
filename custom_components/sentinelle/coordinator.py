@@ -12,6 +12,7 @@ import json
 import logging
 import math
 import os
+import re
 import secrets
 import shutil
 import ssl
@@ -360,6 +361,7 @@ class SentinelleCoordinator:
         ]
         self._recording_tasks: dict[str, asyncio.Task[None]] = {}
         self._recording_cameras: set[str] = set()
+        self._zone_entities_sync_cb: Any = None
         self.mode_configs: dict[str, dict[str, Any]] = deepcopy(DEFAULT_MODE_CONFIGS)
         self.logics: dict[str, Any] = deepcopy(DEFAULT_LOGICS)
         self.sensor_rules: dict[str, dict[str, str]] = {}
@@ -789,6 +791,11 @@ class SentinelleCoordinator:
                 saved["logics"]["bypass_open_sensors"]
                 if "logics" in saved and "bypass_open_sensors" in saved["logics"]
                 else self._merged_opt(CONF_BYPASS_OPEN, base_logics.get("bypass_open_sensors", False))
+            ),
+            "disarm_after_trigger": bool(
+                saved["logics"]["disarm_after_trigger"]
+                if "logics" in saved and "disarm_after_trigger" in saved["logics"]
+                else base_logics.get("disarm_after_trigger", False)
             ),
             "geo_auto_arm_enabled": bool(
                 saved["logics"]["geo_auto_arm_enabled"]
@@ -2175,6 +2182,63 @@ class SentinelleCoordinator:
     def _cancel_all_zone_timers(self) -> None:
         for zid in list(self._zone_timers.keys()):
             self._cancel_zone_timer(zid)
+
+    def set_zone_entities_sync_callback(self, cb: Any) -> None:
+        """Enregistre le callback chargé de synchroniser les entités alarm_control_panel par zone."""
+        self._zone_entities_sync_cb = cb
+
+    async def _async_sync_zone_entities(self) -> None:
+        cb = self._zone_entities_sync_cb
+        if cb is None:
+            return
+        try:
+            res = cb()
+            if asyncio.iscoroutine(res):
+                await res
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Échec de synchronisation des entités par zone : %s", err)
+
+    def get_zone_entities_payload(self) -> list[dict[str, Any]]:
+        """Retourne la liste des entités alarm_control_panel (Globale + chaque zone)."""
+        registry = er.async_get(self.hass) if getattr(self, "hass", None) is not None else None
+        entry_id = getattr(getattr(self, "entry", None), "entry_id", "")
+
+        def _resolve_eid(unique_id: str, fallback: str) -> str:
+            if registry is not None and entry_id:
+                try:
+                    eid = registry.async_get_entity_id("alarm_control_panel", DOMAIN, unique_id)
+                    if eid:
+                        return str(eid)
+                except Exception:  # noqa: BLE001
+                    pass
+            return fallback
+
+        items: list[dict[str, Any]] = [
+            {
+                "zone_id": "global",
+                "name": "Globale",
+                "entity_id": _resolve_eid(f"{entry_id}_alarm_panel", "alarm_control_panel.sentinelle"),
+                "is_global": True,
+            }
+        ]
+        for z in self.alarm_zones:
+            zid = str(z.get("id") or "").strip()
+            zname = str(z.get("name") or zid).strip()
+            if not zid:
+                continue
+            slug = re.sub(r"[^a-z0-9_]+", "_", self._normalize_field_key(zname)).strip("_") or zid
+            items.append(
+                {
+                    "zone_id": zid,
+                    "name": zname,
+                    "entity_id": _resolve_eid(
+                        f"{entry_id}_zone_{zid}_alarm_panel",
+                        f"alarm_control_panel.sentinelle_zone_{slug}",
+                    ),
+                    "is_global": False,
+                }
+            )
+        return items
 
     def _start_zone_countdown(self, zone_id: str, seconds: int, on_expire_coro) -> None:
         self._cancel_zone_timer(zone_id)
@@ -4462,6 +4526,16 @@ class SentinelleCoordinator:
                 "siren",
             )
             if not self._active_sirens and not self._siren_stop_unsubs and self.alarm_state == STATE_TRIGGERED:
+                if bool(self.logics.get("disarm_after_trigger", False)):
+                    self._append_event(
+                        "info",
+                        "Alarme désactivée automatiquement",
+                        f"Fin du temps de fonctionnement des sirènes ({duration}s) — désactivation après déclenchement activée.",
+                        "Logiques",
+                        "state_change",
+                    )
+                    await self.async_disarm(actor="Auto (fin sirène)")
+                    return
                 prev_z = self.trigger_zone_id or "global"
                 prev_m = self.target_mode
                 await self.async_execute_trigger_actions(
@@ -4721,7 +4795,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.25",
+            "User-Agent": "Sentinelle/1.4.26",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -8012,13 +8086,17 @@ class SentinelleCoordinator:
         if action == "update_zones_persons":
             if "homeZoneId" in payload:
                 self.custom_home_zone = str(payload["homeZoneId"])
+            zones_changed = False
             if isinstance(payload.get("alarmZones"), list):
                 self.alarm_zones = self._normalize_alarm_zones(payload["alarmZones"])
                 self._ensure_zone_states()
+                zones_changed = True
             if isinstance(payload.get("selectedZones"), list):
                 self.custom_zones = [str(z) for z in payload["selectedZones"]]
             if isinstance(payload.get("selectedPersons"), list):
                 self.custom_persons = [str(p) for p in payload["selectedPersons"]]
+            if zones_changed:
+                await self._async_sync_zone_entities()
             self._register_ha_listeners()
             await self._async_evaluate_geolocation()
             self._notify_entities()
@@ -8094,6 +8172,8 @@ class SentinelleCoordinator:
                 "intrusionConfirmationEnabled": "intrusion_confirmation_enabled",
                 "intrusionConfirmationDelaySec": "intrusion_confirmation_delay_sec",
                 "bypassOpenSensors": "bypass_open_sensors",
+                "disarmAfterTrigger": "disarm_after_trigger",
+                "disarm_after_trigger": "disarm_after_trigger",
                 "geoAutoArmEnabled": "geo_auto_arm_enabled",
                 "geoReminderDistanceMeters": "geo_reminder_distance_meters",
                 "geoAutoDisarmEnabled": "geo_auto_disarm_enabled",
@@ -9285,6 +9365,7 @@ class SentinelleCoordinator:
             "has_sirens": self.has_sirens,
             "mode_configs": self.mode_configs,
             "logics": self.logics,
+            "zone_entities": self.get_zone_entities_payload(),
             "sensors": sensors_payload,
             "interior_sirens": self.interior_sirens,
             "exterior_sirens": self.exterior_sirens,

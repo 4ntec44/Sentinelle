@@ -726,7 +726,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       system.cameras.length +
       system.sirens.length +
       system.speakers.length;
-    const lowBatterySensors = system.sensors.filter((s) => s.battery !== null && s.battery < 10);
+    const lowBatterySensors = system.sensors.filter((s) => s.battery !== null && s.battery <= 20);
 
     return {
       totalSensors,
@@ -1540,7 +1540,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           {sensor.battery !== null && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="tabular-nums">
+                              <span
+                                className={
+                                  sensor.battery <= 20
+                                    ? 'tabular-nums font-semibold text-red-700 bg-red-50 border border-red-200 rounded-md px-1.5 py-0.5'
+                                    : 'tabular-nums'
+                                }
+                              >
                                 {t('settings.sensorsSection.batteryPct', { pct: sensor.battery })}
                               </span>
                             </>
@@ -3236,6 +3242,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 }`}
               >
                 {system.logics?.bypassOpenSensors ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            {/* Désactivation après déclenchement */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-900">
+                  {t('settings.logicsSection.disarmAfterTriggerTitle')}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                  {t('settings.logicsSection.disarmAfterTriggerDesc')}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(system.logics?.disarmAfterTrigger)}
+                onClick={() =>
+                  void onUpdateLogics({
+                    disarmAfterTrigger: !system.logics?.disarmAfterTrigger,
+                  })
+                }
+                className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border cursor-pointer shrink-0 ${
+                  system.logics?.disarmAfterTrigger
+                    ? 'bg-emerald-600 border-emerald-700 text-white'
+                    : 'bg-white border-slate-300 text-slate-600'
+                }`}
+              >
+                {system.logics?.disarmAfterTrigger ? 'ON' : 'OFF'}
               </button>
             </div>
           </section>

@@ -50,6 +50,7 @@ function buildShadowCss(isCard: boolean): string {
 
 interface SentinelleCardHostConfig {
   entity?: string;
+  zone_id?: string;
   variant?: LovelaceCardVariant;
   theme?: LovelaceCardTheme;
   title?: string;
@@ -93,12 +94,37 @@ const SentinelleCardApp: React.FC<{
     }
   }, [system?.language, setLanguage]);
 
+  const resolvedZoneId = React.useMemo<string>(() => {
+    if (typeof config.zone_id === 'string' && config.zone_id.trim()) {
+      return config.zone_id.trim();
+    }
+    const eid = typeof config.entity === 'string' ? config.entity.trim() : '';
+    if (eid) {
+      const fromPayload = system?.zoneEntities?.find((ze) => ze.entityId === eid);
+      if (fromPayload) return fromPayload.zoneId;
+      const st = bridge.hass?.states?.[eid];
+      const attrZid = st?.attributes?.zone_id;
+      if (typeof attrZid === 'string' && attrZid.trim()) return attrZid.trim();
+    }
+    return 'global';
+  }, [bridge.hass?.states, config.entity, config.zone_id, system?.zoneEntities]);
+
   const handlePinAction = useCallback(
     async (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => {
       setBusy(true);
       setError(null);
       try {
-        const res = await bridge.callApi('/api/alarm/pin-action', { action, pin, mode });
+        const res =
+          resolvedZoneId && resolvedZoneId !== 'global'
+            ? action === 'arm'
+              ? await bridge.callApi(`/api/zones/${encodeURIComponent(resolvedZoneId)}/arm`, {
+                  pin,
+                  mode: mode || 'armed_away',
+                })
+              : await bridge.callApi(`/api/zones/${encodeURIComponent(resolvedZoneId)}/disarm`, {
+                  pin,
+                })
+            : await bridge.callApi('/api/alarm/pin-action', { action, pin, mode });
         if (res?.state) setSystem(res.state);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Code PIN invalide';
@@ -108,7 +134,7 @@ const SentinelleCardApp: React.FC<{
         setBusy(false);
       }
     },
-    [bridge]
+    [bridge, resolvedZoneId]
   );
 
   const handlePanic = useCallback(async () => {
@@ -137,6 +163,7 @@ const SentinelleCardApp: React.FC<{
       system={system}
       variant={variant}
       theme={theme}
+      zoneId={resolvedZoneId}
       title={typeof config.title === 'string' && config.title.trim() ? config.title.trim() : undefined}
       busy={busy}
       error={error || bridge.haError}
@@ -329,6 +356,7 @@ class SentinelleCustomElementBase extends HTMLElement {
         if (
           entityId &&
           (entityId === (this._config.entity || 'alarm_control_panel.sentinelle') ||
+            entityId.startsWith('alarm_control_panel.sentinelle') ||
             entityId.startsWith('binary_sensor.') ||
             entityId.startsWith('person.') ||
             entityId.startsWith('camera.') ||
@@ -507,11 +535,17 @@ class SentinelleErrorBoundary extends React.Component<
 // Native Home Assistant Lovelace visual config editor
 class SentinelleCardEditorElement extends HTMLElement {
   private _config: SentinelleCardHostConfig = {};
+  private _hass: HassLike | null = null;
   private _shadow: ShadowRoot;
 
   constructor() {
     super();
     this._shadow = this.attachShadow({ mode: 'open' });
+  }
+
+  set hass(hass: HassLike) {
+    this._hass = hass;
+    this._render();
   }
 
   setConfig(config: SentinelleCardHostConfig): void {
@@ -522,6 +556,49 @@ class SentinelleCardEditorElement extends HTMLElement {
       ...(config || {}),
     };
     this._render();
+  }
+
+  private _getEntityOptions(): Array<{ entityId: string; zoneId: string; label: string }> {
+    const found: Array<{ entityId: string; zoneId: string; label: string; isGlobal: boolean }> = [];
+    const states = this._hass?.states || {};
+    Object.entries(states).forEach(([eid, st]) => {
+      if (!eid.startsWith('alarm_control_panel.')) return;
+      const attrs = (st?.attributes || {}) as Record<string, unknown>;
+      const isSentinelle =
+        attrs.sentinelle_state !== undefined ||
+        eid === 'alarm_control_panel.sentinelle' ||
+        eid.startsWith('alarm_control_panel.sentinelle_');
+      if (!isSentinelle) return;
+      const isGlobal =
+        attrs.is_global === true ||
+        attrs.zone_id === 'global' ||
+        eid === 'alarm_control_panel.sentinelle';
+      const zoneId = isGlobal ? 'global' : String(attrs.zone_id || '');
+      const friendly = String(
+        attrs.friendly_name || (isGlobal ? 'Sentinelle (Globale)' : attrs.zone_name || eid)
+      );
+      found.push({
+        entityId: eid,
+        zoneId,
+        label: isGlobal ? `${friendly} — Globale` : `${friendly}`,
+        isGlobal,
+      });
+    });
+
+    if (found.length === 0) {
+      found.push({
+        entityId: 'alarm_control_panel.sentinelle',
+        zoneId: 'global',
+        label: 'Sentinelle — Globale',
+        isGlobal: true,
+      });
+    }
+
+    found.sort((a, b) => {
+      if (a.isGlobal !== b.isGlobal) return a.isGlobal ? -1 : 1;
+      return a.label.localeCompare(b.label);
+    });
+    return found;
   }
 
   private _emit(patch: Partial<SentinelleCardHostConfig>): void {
@@ -537,9 +614,23 @@ class SentinelleCardEditorElement extends HTMLElement {
   }
 
   private _render(): void {
+    const options = this._getEntityOptions();
+    const currentEntity = this._config.entity || 'alarm_control_panel.sentinelle';
     const variant = this._config.variant === 'compact' ? 'compact' : 'keypad';
     const theme = this._config.theme === 'light' ? 'light' : 'dark';
     const title = this._config.title || '';
+
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const entityOptionsHtml = options
+      .map(
+        (opt) =>
+          `<option value="${escapeHtml(opt.entityId)}" data-zone-id="${escapeHtml(opt.zoneId)}" ${
+            opt.entityId === currentEntity ? 'selected' : ''
+          }>${escapeHtml(opt.label)} (${escapeHtml(opt.entityId)})</option>`
+      )
+      .join('');
 
     this._shadow.innerHTML = `
       <style>
@@ -557,6 +648,13 @@ class SentinelleCardEditorElement extends HTMLElement {
       </style>
       <div class="wrap">
         <label>
+          Entité / Zone
+          <select id="entity">
+            ${entityOptionsHtml}
+          </select>
+          <span class="hint">Choisissez l’entité Globale ou une zone dédiée pour créer une carte par zone.</span>
+        </label>
+        <label>
           Style de carte
           <select id="variant">
             <option value="keypad" ${variant === 'keypad' ? 'selected' : ''}>Clavier intégré (modes + PIN + Panic)</option>
@@ -572,12 +670,21 @@ class SentinelleCardEditorElement extends HTMLElement {
         </label>
         <label>
           Titre (optionnel)
-          <input id="title" type="text" placeholder="Ex : Entrée principale" value="${title.replace(/"/g, '&quot;')}" />
-          <span class="hint">Laissez vide pour une carte ultra-épurée.</span>
+          <input id="title" type="text" placeholder="Ex : Entrée principale" value="${escapeHtml(title)}" />
+          <span class="hint">Laissez vide pour afficher le nom de la zone ou une carte ultra-épurée.</span>
         </label>
       </div>
     `;
 
+    this._shadow.getElementById('entity')?.addEventListener('change', (e) => {
+      const sel = e.target as HTMLSelectElement;
+      const val = sel.value;
+      const opt = options.find((o) => o.entityId === val);
+      this._emit({
+        entity: val,
+        zone_id: opt?.zoneId && opt.zoneId !== 'global' ? opt.zoneId : undefined,
+      });
+    });
     this._shadow.getElementById('variant')?.addEventListener('change', (e) => {
       const val = (e.target as HTMLSelectElement).value as LovelaceCardVariant;
       this._emit({ variant: val });

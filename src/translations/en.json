@@ -588,6 +588,8 @@
       "applyBtn": "Apply",
       "bypassTitle": "Bypass",
       "bypassDesc": "Allow arming even if an opening or motion sensor remains open",
+      "disarmAfterTriggerTitle": "Disarm after trigger",
+      "disarmAfterTriggerDesc": "When the siren duration expires, completely disarm the alarm instead of keeping or re-arming it",
       "geoTitle": "Geolocation",
       "geoSubtitle": "Automate arming and disarming based on the location of selected persons",
       "geoAutoArmTitle": "Geolocation Auto-Arm",

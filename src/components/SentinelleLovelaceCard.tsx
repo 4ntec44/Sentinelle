@@ -23,6 +23,7 @@ export interface SentinelleLovelaceCardProps {
   variant?: LovelaceCardVariant;
   theme?: LovelaceCardTheme;
   title?: string;
+  zoneId?: string;
   onPinAction: (action: 'arm' | 'disarm', pin: string, mode?: ArmMode) => Promise<void>;
   onPanic: () => Promise<void>;
   busy?: boolean;
@@ -511,6 +512,7 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
   variant = 'keypad',
   theme = 'dark',
   title,
+  zoneId,
   onPinAction,
   onPanic,
   busy = false,
@@ -519,7 +521,37 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
 }) => {
   const { t } = useI18n();
   const isDark = theme === 'dark';
-  const alarmState: AlarmState = system?.alarmState || 'disarmed';
+  const isScopedZone = Boolean(zoneId && zoneId !== 'global');
+  const zoneEntry = useMemo(() => {
+    if (!isScopedZone || !zoneId) return null;
+    if (system?.zoneStates && system.zoneStates[zoneId]) {
+      return system.zoneStates[zoneId];
+    }
+    const meta = system?.zonesAndPersons?.alarmZones?.find((z) => z.id === zoneId);
+    if (meta) {
+      return {
+        id: meta.id,
+        name: meta.name,
+        alarmState: 'disarmed' as AlarmState,
+        targetMode: null,
+        countdownRemaining: 0,
+        triggerReason: null,
+        lastUpdatedAt: '',
+      };
+    }
+    return null;
+  }, [isScopedZone, system?.zoneStates, system?.zonesAndPersons?.alarmZones, zoneId]);
+
+  const effectiveTitle = title || (zoneEntry ? zoneEntry.name : undefined);
+  const alarmState: AlarmState = isScopedZone
+    ? zoneEntry?.alarmState || 'disarmed'
+    : system?.alarmState || 'disarmed';
+  const targetMode: ArmMode | null = isScopedZone
+    ? zoneEntry?.targetMode ?? null
+    : system?.targetMode ?? null;
+  const countdownRemaining = isScopedZone
+    ? zoneEntry?.countdownRemaining ?? 0
+    : system?.countdownRemaining ?? 0;
   const visual = STATE_VISUALS[alarmState] || STATE_VISUALS.disarmed;
 
   const defaultTarget = useMemo<CardTargetAction>(() => {
@@ -720,29 +752,35 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
   const countdownProgress = useMemo<number | null>(() => {
     if (!system) return null;
     if (alarmState === 'arming' && system.exitDelaySec > 0) {
-      return system.countdownRemaining / system.exitDelaySec;
+      return countdownRemaining / system.exitDelaySec;
     }
     if (alarmState === 'pending' && system.entryDelaySec > 0) {
-      return system.countdownRemaining / system.entryDelaySec;
+      return countdownRemaining / system.entryDelaySec;
     }
     return null;
-  }, [alarmState, system]);
+  }, [alarmState, countdownRemaining, system]);
 
   const openSensorCount = useMemo(() => {
     if (!system?.sensors) return 0;
-    return system.sensors.filter((s) => !s.bypassed && (s.triggered || s.tampered)).length;
-  }, [system?.sensors]);
+    return system.sensors.filter(
+      (s) =>
+        (!isScopedZone || s.zoneId === zoneId) &&
+        !s.bypassed &&
+        (s.triggered || s.tampered)
+    ).length;
+  }, [isScopedZone, system?.sensors, zoneId]);
 
   // Quiet single metadata line below state title
   const metaText = useMemo(() => {
     if (!system) return t('lovelaceCard.loading');
     if (alarmState === 'triggered') {
-      return system.triggerZoneName
-        ? `${t('lovelaceCard.zonePrefix')} : ${system.triggerZoneName}`
-        : title || t('lovelaceCard.defaultTitle');
+      const trigZone = isScopedZone ? effectiveTitle : system.triggerZoneName;
+      return trigZone
+        ? `${t('lovelaceCard.zonePrefix')} : ${trigZone}`
+        : effectiveTitle || t('lovelaceCard.defaultTitle');
     }
     if (alarmState === 'arming' || alarmState === 'pending') {
-      return `${system.countdownRemaining} ${t('lovelaceCard.secondsShort')}`;
+      return `${countdownRemaining} ${t('lovelaceCard.secondsShort')}`;
     }
     if (openSensorCount > 0) {
       return t('lovelaceCard.openSensors').replace('{count}', String(openSensorCount));
@@ -750,8 +788,16 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
     if (alarmState === 'disarmed') {
       return t('lovelaceCard.ready');
     }
-    return title || t('lovelaceCard.defaultTitle');
-  }, [alarmState, openSensorCount, system, t, title]);
+    return effectiveTitle || t('lovelaceCard.defaultTitle');
+  }, [
+    alarmState,
+    countdownRemaining,
+    effectiveTitle,
+    isScopedZone,
+    openSensorCount,
+    system,
+    t,
+  ]);
 
   const activeModalMeta = MODE_META.find((m) => m.key === selectedTarget) || MODE_META[0];
   const ActiveModalIcon = activeModalMeta.icon;
@@ -831,13 +877,13 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
               {metaText}
             </p>
           </div>
-          {title && title !== t('lovelaceCard.defaultTitle') && (
+          {effectiveTitle && effectiveTitle !== t('lovelaceCard.defaultTitle') && (
             <span
-              className={`text-[11px] font-medium truncate max-w-[100px] shrink-0 ${
-                isDark ? 'text-slate-500' : 'text-slate-400'
+              className={`text-[11px] font-medium truncate max-w-[120px] shrink-0 ${
+                isDark ? 'text-slate-400' : 'text-slate-500'
               }`}
             >
-              {title}
+              {effectiveTitle}
             </span>
           )}
         </div>
@@ -848,14 +894,14 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
             variant === 'compact' ? 'mb-3.5' : 'mb-4'
           }`}
           role="group"
-          aria-label={title || t('lovelaceCard.defaultTitle')}
+          aria-label={effectiveTitle || t('lovelaceCard.defaultTitle')}
         >
           {MODE_META.map((mode) => {
             const Icon = mode.icon;
             const isActiveState =
               alarmState === mode.key ||
-              (alarmState === 'arming' && system?.targetMode === mode.key) ||
-              (alarmState === 'pending' && system?.targetMode === mode.key);
+              (alarmState === 'arming' && targetMode === mode.key) ||
+              (alarmState === 'pending' && targetMode === mode.key);
             const isSelectedTarget = variant === 'keypad' && selectedTarget === mode.key;
             const disabled = isModeDisabled(mode.key) || busy;
 
@@ -1029,7 +1075,7 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
                     isDark ? 'text-slate-400' : 'text-slate-500'
                   }`}
                 >
-                  {title || t('lovelaceCard.defaultTitle')}
+                  {effectiveTitle || t('lovelaceCard.defaultTitle')}
                 </p>
               </div>
               <button

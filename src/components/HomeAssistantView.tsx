@@ -36,6 +36,7 @@ export const HomeAssistantView: React.FC<HomeAssistantViewProps> = ({
   const [yamlTab, setYamlTab] = useState<'automations' | 'config' | 'esphome'>('automations');
   const [copied, setCopied] = useState(false);
   const [cardTheme, setCardTheme] = useState<LovelaceCardTheme>('dark');
+  const [selectedCardZoneId, setSelectedCardZoneId] = useState<string>('global');
   const [copiedCardYaml, setCopiedCardYaml] = useState<'keypad' | 'compact' | null>(null);
   const [cardBusy, setCardBusy] = useState(false);
 
@@ -273,13 +274,50 @@ binary_sensor:
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const cardEntityOptions = useMemo(() => {
+    if (system.zoneEntities && system.zoneEntities.length > 0) {
+      return system.zoneEntities;
+    }
+    const slugify = (s: string) =>
+      s
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+    const items = [
+      {
+        zoneId: 'global',
+        name: 'Globale',
+        entityId: alarmEntityId || 'alarm_control_panel.sentinelle',
+        isGlobal: true,
+      },
+    ];
+    (system.zonesAndPersons.alarmZones || []).forEach((z) => {
+      items.push({
+        zoneId: z.id,
+        name: z.name,
+        entityId: `alarm_control_panel.sentinelle_zone_${slugify(z.name) || z.id}`,
+        isGlobal: false,
+      });
+    });
+    return items;
+  }, [alarmEntityId, system.zoneEntities, system.zonesAndPersons.alarmZones]);
+
+  const activeCardOption =
+    cardEntityOptions.find((o) => o.zoneId === selectedCardZoneId) || cardEntityOptions[0];
+
   const keypadCardYaml = `type: custom:sentinelle-card
-entity: ${alarmEntityId}
+entity: ${activeCardOption.entityId}${
+    activeCardOption.zoneId !== 'global' ? `\nzone_id: ${activeCardOption.zoneId}` : ''
+  }
 variant: keypad
 theme: ${cardTheme}`;
 
   const compactCardYaml = `type: custom:sentinelle-compact-card
-entity: ${alarmEntityId}
+entity: ${activeCardOption.entityId}${
+    activeCardOption.zoneId !== 'global' ? `\nzone_id: ${activeCardOption.zoneId}` : ''
+  }
 variant: compact
 theme: ${cardTheme}`;
 
@@ -452,29 +490,43 @@ theme: ${cardTheme}`;
               {t('lovelaceCard.previewSubtitle')}
             </p>
           </div>
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
-            <button
-              type="button"
-              onClick={() => setCardTheme('dark')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-                cardTheme === 'dark'
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <select
+              aria-label="Entité / Zone"
+              value={activeCardOption.zoneId}
+              onChange={(e) => setSelectedCardZoneId(e.target.value)}
+              className="min-h-[36px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800"
             >
-              {t('lovelaceCard.themeDark')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCardTheme('light')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-                cardTheme === 'light'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {t('lovelaceCard.themeLight')}
-            </button>
+              {cardEntityOptions.map((opt) => (
+                <option key={opt.zoneId} value={opt.zoneId}>
+                  {opt.isGlobal ? `${opt.name} (${opt.entityId})` : `Zone : ${opt.name} (${opt.entityId})`}
+                </option>
+              ))}
+            </select>
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCardTheme('dark')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                  cardTheme === 'dark'
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t('lovelaceCard.themeDark')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCardTheme('light')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                  cardTheme === 'light'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t('lovelaceCard.themeLight')}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -515,6 +567,7 @@ theme: ${cardTheme}`;
                   system={system}
                   variant="keypad"
                   theme={cardTheme}
+                  zoneId={activeCardOption.zoneId}
                   busy={cardBusy}
                   onPinAction={runCardPinAction}
                   onPanic={runCardPanic}
@@ -562,6 +615,7 @@ theme: ${cardTheme}`;
                   system={system}
                   variant="compact"
                   theme={cardTheme}
+                  zoneId={activeCardOption.zoneId}
                   busy={cardBusy}
                   onPinAction={runCardPinAction}
                   onPanic={runCardPanic}
