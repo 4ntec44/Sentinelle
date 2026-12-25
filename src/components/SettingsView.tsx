@@ -726,7 +726,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       system.cameras.length +
       system.sirens.length +
       system.speakers.length;
-    const lowBatterySensors = system.sensors.filter((s) => s.battery !== null && s.battery <= 20);
+    const lowBatteryByDevice = new Map<string, (typeof system.sensors)[number]>();
+    for (const s of system.sensors) {
+      if (s.battery === null || s.battery > 20) continue;
+      const physicalKey = s.deviceId ? `dev:${s.deviceId}` : `ent:${s.entityId}`;
+      const existing = lowBatteryByDevice.get(physicalKey);
+      if (!existing) {
+        lowBatteryByDevice.set(physicalKey, s);
+      } else {
+        const preferCandidate =
+          (existing.category === 'tamper' && s.category !== 'tamper') ||
+          ((s.battery ?? 100) < (existing.battery ?? 100));
+        if (preferCandidate) {
+          lowBatteryByDevice.set(physicalKey, s);
+        }
+      }
+    }
+    const lowBatterySensors = Array.from(lowBatteryByDevice.values());
 
     return {
       totalSensors,

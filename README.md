@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.26`  
+**Version :** `1.4.27`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
@@ -43,7 +43,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - **Bouton Panic** pleine largeur placé juste après les touches `Efface`, `0` et `X` (avant le lecteur RFID) permettant de déclencher immédiatement l’alarme.
 - **Modes d’armement, capteurs & claviers physiques** :
   - Modes **Présent**, **Absent** et **Nuit** avec temporisations de sortie/entrée, politique de sirènes conditionnelle et auto-contournement par mode.
-  - **Batterie et signal réels** : lecture directe des attributs du capteur et des entités sœurs du même appareil Home Assistant (aucune valeur fictive à `100%` lorsqu’un capteur ne remonte pas de batterie ou de signal), avec mise en évidence en **rouge** des batteries **≤ 20 %** dans *Paramètres → Capteurs* (badge et compteur KPI).
+  - **Batterie et signal réels** : lecture directe des attributs du capteur et des entités sœurs du même appareil Home Assistant (aucune valeur fictive à `100%` lorsqu’un capteur ne remonte pas de batterie ou de signal), avec mise en évidence en **rouge** des batteries **≤ 20 %** dans *Paramètres → Capteurs* et dans l’onglet **Équipements** (compteur dédupliqué par appareil physique `device_id` afin de ne pas compter deux fois un capteur ouverture + sabotage).
   - **Tableau de bord ergonomique** :
     - Sur **mobile** dans Home Assistant, le bouton **menu « burger »** reste affiché à gauche du titre **Sentinelle** afin d’ouvrir la barre latérale et de changer de tableau de bord à tout moment (via `hass-toggle-menu`).
     - Sur **mobile**, le **clavier PIN / RFID** s’affiche automatiquement en 2e position juste sous le **bloc d’état de l’alarme**.

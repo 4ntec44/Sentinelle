@@ -4795,7 +4795,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.26",
+            "User-Agent": "Sentinelle/1.4.27",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -9126,10 +9126,23 @@ class SentinelleCoordinator:
 
     def serialize_for_frontend(self, is_admin: bool = True) -> dict[str, Any]:
         sensors_payload = []
+        ent_reg = None
+        try:
+            ent_reg = er.async_get(self.hass)
+        except Exception:  # noqa: BLE001
+            ent_reg = None
         for eid, cat in self.sensor_categories.items():
             st = self.hass.states.get(eid)
             meta = self.custom_sensors.get(eid, {})
             batt, sig, sig_unit = self._read_entity_battery_and_signal(eid)
+            device_id: str | None = None
+            if ent_reg is not None:
+                try:
+                    ent_entry = ent_reg.async_get(eid)
+                    if ent_entry and ent_entry.device_id:
+                        device_id = str(ent_entry.device_id)
+                except Exception:  # noqa: BLE001
+                    device_id = None
             valid_tech_subtypes = {"smoke", "no_co", "gas", "flood"}
             raw_tech = str(meta.get("technical_subtype") or "").strip()
             tech_sub = raw_tech if (cat == CATEGORY_TECHNICAL and raw_tech in valid_tech_subtypes) else None
@@ -9147,6 +9160,7 @@ class SentinelleCoordinator:
                 {
                     "id": eid,
                     "entity_id": eid,
+                    "device_id": device_id,
                     "name": str(meta.get("name") or self._friendly_name(eid)),
                     "room": room_name,
                     "category": cat,

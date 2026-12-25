@@ -310,7 +310,13 @@ export const EquipmentsView: React.FC<EquipmentsViewProps> = ({ system }) => {
                         {sensor.battery !== null && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="tabular-nums">
+                            <span
+                              className={
+                                sensor.battery <= 20
+                                  ? 'tabular-nums font-semibold text-red-700 bg-red-50 border border-red-200 rounded-md px-1.5 py-0.5'
+                                  : 'tabular-nums'
+                              }
+                            >
                               {t('equipments.battery', { pct: sensor.battery })}
                             </span>
                           </>

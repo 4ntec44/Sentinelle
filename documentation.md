@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.26)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.27)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -156,7 +156,7 @@ Les capteurs sont classés en 4 catégories :
 ### Batterie et force du signal des capteurs
 - Sentinelle lit la valeur **réelle** directement depuis les attributs de l’entité (`battery_level`, `battery`, `signal_strength`, `rssi`, `linkquality`, `lqi`), puis depuis les capteurs frères rattachés au même appareil Home Assistant dans le registre d’entités (`sensor.*` de classe `battery` ou `signal_strength`).
 - **Conséquence** : aucune valeur fictive à `100%` n’est inventée. Si un équipement (ex. capteur filaire) ne remonte pas de batterie ni de signal, ces indicateurs sont simplement masqués.
-- **Mise en évidence des batteries faibles (`≤ 20 %`)** : dans *Paramètres → Capteurs*, tout niveau de batterie **inférieur ou égal à 20 %** est affiché avec un badge **rouge** (`text-red-700 bg-red-50`) et comptabilisé dans l’indicateur de batteries faibles pour faciliter le remplacement préventif.
+- **Mise en évidence des batteries faibles (`≤ 20 %`)** : dans *Paramètres → Capteurs* et dans la liste des capteurs de l’onglet **Équipements**, tout niveau de batterie **inférieur ou égal à 20 %** est affiché avec un badge **rouge** (`text-red-700 bg-red-50`). Le compteur global de *Paramètres → Capteurs* déduplique par appareil physique Home Assistant (`device_id`, avec repli sur `entity_id`) afin qu’un capteur combiné (ex. ouverture + sabotage) ne soit compté qu’une seule fois.
 - **Détection de signal faible** : seuil automatique à `<= -85 dBm` pour les mesures négatives en dBm, ou `<= 20` pour une échelle positive (`lqi` / `%`).
 
 ### Recherche dans les menus déroulants

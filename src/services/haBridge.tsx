@@ -423,10 +423,18 @@ export function mapHaPayloadToAlarmState(
       rawRoom && rawRoom.toLowerCase() !== 'home assistant'
         ? rawRoom
         : resolveHaAreaName(hass, entityId, hass?.states?.[entityId]?.attributes);
+    const rawDeviceId = s.device_id
+      ? String(s.device_id).trim()
+      : s.deviceId
+        ? String(s.deviceId).trim()
+        : hass?.entities?.[entityId]?.device_id
+          ? String(hass.entities[entityId].device_id).trim()
+          : '';
     return {
       id: String(s.id || entityId),
       name: String(s.name || entityId),
       entityId,
+      deviceId: rawDeviceId || undefined,
       room: resolvedRoom,
       category: cat,
       technicalSubtype: validSub,

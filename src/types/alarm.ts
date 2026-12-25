@@ -34,6 +34,7 @@ export interface AlarmSensor {
   id: string;
   name: string;
   entityId: string;
+  deviceId?: string;
   room: string;
   category: SensorCategory;
   technicalSubtype?: TechnicalSubtype;
