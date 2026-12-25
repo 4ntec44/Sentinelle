@@ -54547,10 +54547,13 @@ var rk = ({ bridge: e, config: t, defaultVariant: n }) => {
 	}
 }, ok = class extends HTMLElement {
 	constructor() {
-		super(), this._config = {}, this._hass = null, this._shadow = this.attachShadow({ mode: "open" });
+		super(), this._config = {}, this._hass = null, this._domReady = !1, this._lastOptionsKey = "", this._currentOptions = [], this._entitySelect = null, this._variantSelect = null, this._themeSelect = null, this._titleInput = null, this._shadow = this.attachShadow({ mode: "open" });
+	}
+	connectedCallback() {
+		this._ensureDom(), this._syncControls();
 	}
 	set hass(e) {
-		this._hass = e, this._render();
+		this._hass = e, this._ensureDom(), this._syncEntityOptions();
 	}
 	setConfig(e) {
 		this._config = {
@@ -54558,7 +54561,7 @@ var rk = ({ bridge: e, config: t, defaultVariant: n }) => {
 			variant: "keypad",
 			theme: "dark",
 			...e || {}
-		}, this._render();
+		}, this._ensureDom(), this._syncControls();
 	}
 	_getEntityOptions() {
 		let e = [], t = this._hass?.states || {};
@@ -54588,68 +54591,51 @@ var rk = ({ bridge: e, config: t, defaultVariant: n }) => {
 			detail: { config: { ...this._config } },
 			bubbles: !0,
 			composed: !0
-		})), this._render();
+		})), this._syncControls();
 	}
-	_render() {
-		let e = this._getEntityOptions(), t = this._config.entity || "alarm_control_panel.sentinelle", n = this._config.variant === "compact" ? "compact" : "keypad", r = this._config.theme === "light" ? "light" : "dark", i = this._config.title || "", a = (e) => e.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"), o = e.map((e) => `<option value="${a(e.entityId)}" data-zone-id="${a(e.zoneId)}" ${e.entityId === t ? "selected" : ""}>${a(e.label)} (${a(e.entityId)})</option>`).join("");
-		this._shadow.innerHTML = `
-      <style>
-        .wrap { display: grid; gap: 14px; font-family: system-ui, -apple-system, sans-serif; color: var(--primary-text-color, #1e293b); padding: 6px 0; }
-        label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
-        select, input {
-          width: 100%; box-sizing: border-box;
-          padding: 9px 12px; border-radius: 10px;
-          border: 1px solid var(--divider-color, #cbd5e1);
-          background: var(--card-background-color, #ffffff);
-          color: var(--primary-text-color, #0f172a);
-          font-size: 14px;
-        }
-        .hint { font-size: 12px; font-weight: 400; color: var(--secondary-text-color, #64748b); }
-      </style>
-      <div class="wrap">
-        <label>
-          Entité / Zone
-          <select id="entity">
-            ${o}
-          </select>
-          <span class="hint">Choisissez l’entité Globale ou une zone dédiée pour créer une carte par zone.</span>
-        </label>
-        <label>
-          Style de carte
-          <select id="variant">
-            <option value="keypad" ${n === "keypad" ? "selected" : ""}>Clavier intégré (modes + PIN + Panic)</option>
-            <option value="compact" ${n === "compact" ? "selected" : ""}>Compacte (icônes + Panic, clavier au clic)</option>
-          </select>
-        </label>
-        <label>
-          Thème visuel
-          <select id="theme">
-            <option value="dark" ${r === "dark" ? "selected" : ""}>Sombre — Obsidienne</option>
-            <option value="light" ${r === "light" ? "selected" : ""}>Clair — Céramique</option>
-          </select>
-        </label>
-        <label>
-          Titre (optionnel)
-          <input id="title" type="text" placeholder="Ex : Entrée principale" value="${a(i)}" />
-          <span class="hint">Laissez vide pour afficher le nom de la zone ou une carte ultra-épurée.</span>
-        </label>
-      </div>
-    `, this._shadow.getElementById("entity")?.addEventListener("change", (t) => {
-			let n = t.target.value, r = e.find((e) => e.entityId === n);
+	_ensureDom() {
+		this._domReady || (this._domReady = !0, this._shadow.innerHTML = "\n      <style>\n        .wrap { display: grid; gap: 14px; font-family: system-ui, -apple-system, sans-serif; color: var(--primary-text-color, #1e293b); padding: 6px 0; }\n        label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }\n        select, input {\n          width: 100%; box-sizing: border-box;\n          padding: 9px 12px; border-radius: 10px;\n          border: 1px solid var(--divider-color, #cbd5e1);\n          background: var(--card-background-color, #ffffff);\n          color: var(--primary-text-color, #0f172a);\n          font-size: 14px;\n        }\n        .hint { font-size: 12px; font-weight: 400; color: var(--secondary-text-color, #64748b); }\n      </style>\n      <div class=\"wrap\">\n        <label>\n          Entité / Zone\n          <select id=\"entity\"></select>\n          <span class=\"hint\">Choisissez l’entité Globale ou une zone dédiée pour créer une carte par zone.</span>\n        </label>\n        <label>\n          Style de carte\n          <select id=\"variant\">\n            <option value=\"keypad\">Clavier intégré (modes + PIN + Panic)</option>\n            <option value=\"compact\">Compacte (icônes + Panic, clavier au clic)</option>\n          </select>\n        </label>\n        <label>\n          Thème visuel\n          <select id=\"theme\">\n            <option value=\"dark\">Sombre — Obsidienne</option>\n            <option value=\"light\">Clair — Céramique</option>\n          </select>\n        </label>\n        <label>\n          Titre (optionnel)\n          <input id=\"title\" type=\"text\" placeholder=\"Ex : Entrée principale\" />\n          <span class=\"hint\">Laissez vide pour afficher le nom de la zone ou une carte ultra-épurée.</span>\n        </label>\n      </div>\n    ", this._entitySelect = this._shadow.getElementById("entity"), this._variantSelect = this._shadow.getElementById("variant"), this._themeSelect = this._shadow.getElementById("theme"), this._titleInput = this._shadow.getElementById("title"), this._entitySelect?.addEventListener("change", (e) => {
+			let t = e.target.value, n = this._currentOptions.find((e) => e.entityId === t);
 			this._emit({
-				entity: n,
-				zone_id: r?.zoneId && r.zoneId !== "global" ? r.zoneId : void 0
+				entity: t,
+				zone_id: n?.zoneId && n.zoneId !== "global" ? n.zoneId : void 0
 			});
-		}), this._shadow.getElementById("variant")?.addEventListener("change", (e) => {
+		}), this._variantSelect?.addEventListener("change", (e) => {
 			let t = e.target.value;
 			this._emit({ variant: t });
-		}), this._shadow.getElementById("theme")?.addEventListener("change", (e) => {
+		}), this._themeSelect?.addEventListener("change", (e) => {
 			let t = e.target.value;
 			this._emit({ theme: t });
-		}), this._shadow.getElementById("title")?.addEventListener("change", (e) => {
+		}), this._titleInput?.addEventListener("change", (e) => {
 			let t = e.target.value.trim();
 			this._emit({ title: t || void 0 });
+		}));
+	}
+	_syncEntityOptions() {
+		let e = this._entitySelect;
+		if (!e) return;
+		let t = this._getEntityOptions(), n = this._config.entity || "alarm_control_panel.sentinelle";
+		t.some((e) => e.entityId === n) || t.push({
+			entityId: n,
+			zoneId: typeof this._config.zone_id == "string" ? this._config.zone_id : "global",
+			label: n
 		});
+		let r = t.map((e) => `${e.entityId}|${e.zoneId}|${e.label}`).join("||");
+		if (r !== this._lastOptionsKey && this._shadow.activeElement !== e) {
+			this._lastOptionsKey = r, this._currentOptions = t;
+			let n = document.createDocumentFragment();
+			for (let e of t) {
+				let t = document.createElement("option");
+				t.value = e.entityId, t.dataset.zoneId = e.zoneId, t.textContent = `${e.label} (${e.entityId})`, n.appendChild(t);
+			}
+			e.replaceChildren(n);
+		}
+		this._shadow.activeElement !== e && e.value !== n && (e.value = n);
+	}
+	_syncControls() {
+		this._syncEntityOptions();
+		let e = this._config.variant === "compact" ? "compact" : "keypad", t = this._config.theme === "light" ? "light" : "dark", n = this._config.title || "";
+		this._variantSelect && this._shadow.activeElement !== this._variantSelect && this._variantSelect.value !== e && (this._variantSelect.value = e), this._themeSelect && this._shadow.activeElement !== this._themeSelect && this._themeSelect.value !== t && (this._themeSelect.value = t), this._titleInput && this._shadow.activeElement !== this._titleInput && this._titleInput.value !== n && (this._titleInput.value = n);
 	}
 }, sk = class extends ik {
 	constructor() {

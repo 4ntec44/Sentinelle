@@ -537,15 +537,28 @@ class SentinelleCardEditorElement extends HTMLElement {
   private _config: SentinelleCardHostConfig = {};
   private _hass: HassLike | null = null;
   private _shadow: ShadowRoot;
+  private _domReady = false;
+  private _lastOptionsKey = '';
+  private _currentOptions: Array<{ entityId: string; zoneId: string; label: string }> = [];
+  private _entitySelect: HTMLSelectElement | null = null;
+  private _variantSelect: HTMLSelectElement | null = null;
+  private _themeSelect: HTMLSelectElement | null = null;
+  private _titleInput: HTMLInputElement | null = null;
 
   constructor() {
     super();
     this._shadow = this.attachShadow({ mode: 'open' });
   }
 
+  connectedCallback(): void {
+    this._ensureDom();
+    this._syncControls();
+  }
+
   set hass(hass: HassLike) {
     this._hass = hass;
-    this._render();
+    this._ensureDom();
+    this._syncEntityOptions();
   }
 
   setConfig(config: SentinelleCardHostConfig): void {
@@ -555,7 +568,8 @@ class SentinelleCardEditorElement extends HTMLElement {
       theme: 'dark',
       ...(config || {}),
     };
-    this._render();
+    this._ensureDom();
+    this._syncControls();
   }
 
   private _getEntityOptions(): Array<{ entityId: string; zoneId: string; label: string }> {
@@ -610,27 +624,12 @@ class SentinelleCardEditorElement extends HTMLElement {
         composed: true,
       })
     );
-    this._render();
+    this._syncControls();
   }
 
-  private _render(): void {
-    const options = this._getEntityOptions();
-    const currentEntity = this._config.entity || 'alarm_control_panel.sentinelle';
-    const variant = this._config.variant === 'compact' ? 'compact' : 'keypad';
-    const theme = this._config.theme === 'light' ? 'light' : 'dark';
-    const title = this._config.title || '';
-
-    const escapeHtml = (s: string) =>
-      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-    const entityOptionsHtml = options
-      .map(
-        (opt) =>
-          `<option value="${escapeHtml(opt.entityId)}" data-zone-id="${escapeHtml(opt.zoneId)}" ${
-            opt.entityId === currentEntity ? 'selected' : ''
-          }>${escapeHtml(opt.label)} (${escapeHtml(opt.entityId)})</option>`
-      )
-      .join('');
+  private _ensureDom(): void {
+    if (this._domReady) return;
+    this._domReady = true;
 
     this._shadow.innerHTML = `
       <style>
@@ -649,54 +648,117 @@ class SentinelleCardEditorElement extends HTMLElement {
       <div class="wrap">
         <label>
           Entité / Zone
-          <select id="entity">
-            ${entityOptionsHtml}
-          </select>
+          <select id="entity"></select>
           <span class="hint">Choisissez l’entité Globale ou une zone dédiée pour créer une carte par zone.</span>
         </label>
         <label>
           Style de carte
           <select id="variant">
-            <option value="keypad" ${variant === 'keypad' ? 'selected' : ''}>Clavier intégré (modes + PIN + Panic)</option>
-            <option value="compact" ${variant === 'compact' ? 'selected' : ''}>Compacte (icônes + Panic, clavier au clic)</option>
+            <option value="keypad">Clavier intégré (modes + PIN + Panic)</option>
+            <option value="compact">Compacte (icônes + Panic, clavier au clic)</option>
           </select>
         </label>
         <label>
           Thème visuel
           <select id="theme">
-            <option value="dark" ${theme === 'dark' ? 'selected' : ''}>Sombre — Obsidienne</option>
-            <option value="light" ${theme === 'light' ? 'selected' : ''}>Clair — Céramique</option>
+            <option value="dark">Sombre — Obsidienne</option>
+            <option value="light">Clair — Céramique</option>
           </select>
         </label>
         <label>
           Titre (optionnel)
-          <input id="title" type="text" placeholder="Ex : Entrée principale" value="${escapeHtml(title)}" />
+          <input id="title" type="text" placeholder="Ex : Entrée principale" />
           <span class="hint">Laissez vide pour afficher le nom de la zone ou une carte ultra-épurée.</span>
         </label>
       </div>
     `;
 
-    this._shadow.getElementById('entity')?.addEventListener('change', (e) => {
+    this._entitySelect = this._shadow.getElementById('entity') as HTMLSelectElement | null;
+    this._variantSelect = this._shadow.getElementById('variant') as HTMLSelectElement | null;
+    this._themeSelect = this._shadow.getElementById('theme') as HTMLSelectElement | null;
+    this._titleInput = this._shadow.getElementById('title') as HTMLInputElement | null;
+
+    this._entitySelect?.addEventListener('change', (e) => {
       const sel = e.target as HTMLSelectElement;
       const val = sel.value;
-      const opt = options.find((o) => o.entityId === val);
+      const opt = this._currentOptions.find((o) => o.entityId === val);
       this._emit({
         entity: val,
         zone_id: opt?.zoneId && opt.zoneId !== 'global' ? opt.zoneId : undefined,
       });
     });
-    this._shadow.getElementById('variant')?.addEventListener('change', (e) => {
+    this._variantSelect?.addEventListener('change', (e) => {
       const val = (e.target as HTMLSelectElement).value as LovelaceCardVariant;
       this._emit({ variant: val });
     });
-    this._shadow.getElementById('theme')?.addEventListener('change', (e) => {
+    this._themeSelect?.addEventListener('change', (e) => {
       const val = (e.target as HTMLSelectElement).value as LovelaceCardTheme;
       this._emit({ theme: val });
     });
-    this._shadow.getElementById('title')?.addEventListener('change', (e) => {
+    this._titleInput?.addEventListener('change', (e) => {
       const val = (e.target as HTMLInputElement).value.trim();
       this._emit({ title: val || undefined });
     });
+  }
+
+  private _syncEntityOptions(): void {
+    const sel = this._entitySelect;
+    if (!sel) return;
+    const options = this._getEntityOptions();
+    const currentEntity = this._config.entity || 'alarm_control_panel.sentinelle';
+    if (!options.some((o) => o.entityId === currentEntity)) {
+      options.push({
+        entityId: currentEntity,
+        zoneId: typeof this._config.zone_id === 'string' ? this._config.zone_id : 'global',
+        label: currentEntity,
+      });
+    }
+    const key = options.map((o) => `${o.entityId}|${o.zoneId}|${o.label}`).join('||');
+    if (key !== this._lastOptionsKey && this._shadow.activeElement !== sel) {
+      this._lastOptionsKey = key;
+      this._currentOptions = options;
+      const frag = document.createDocumentFragment();
+      for (const opt of options) {
+        const el = document.createElement('option');
+        el.value = opt.entityId;
+        el.dataset.zoneId = opt.zoneId;
+        el.textContent = `${opt.label} (${opt.entityId})`;
+        frag.appendChild(el);
+      }
+      sel.replaceChildren(frag);
+    }
+    if (this._shadow.activeElement !== sel && sel.value !== currentEntity) {
+      sel.value = currentEntity;
+    }
+  }
+
+  private _syncControls(): void {
+    this._syncEntityOptions();
+    const variant = this._config.variant === 'compact' ? 'compact' : 'keypad';
+    const theme = this._config.theme === 'light' ? 'light' : 'dark';
+    const title = this._config.title || '';
+
+    if (
+      this._variantSelect &&
+      this._shadow.activeElement !== this._variantSelect &&
+      this._variantSelect.value !== variant
+    ) {
+      this._variantSelect.value = variant;
+    }
+    if (
+      this._themeSelect &&
+      this._shadow.activeElement !== this._themeSelect &&
+      this._themeSelect.value !== theme
+    ) {
+      this._themeSelect.value = theme;
+    }
+    if (
+      this._titleInput &&
+      this._shadow.activeElement !== this._titleInput &&
+      this._titleInput.value !== title
+    ) {
+      this._titleInput.value = title;
+    }
   }
 }
 
