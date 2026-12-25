@@ -48680,15 +48680,40 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 	let n = e.trim().replace(/^\/+|\/+$/g, "");
 	return !n || /[+#\r\n\t]/.test(n) ? t : n;
 }, lO = ({ system: e, onSaveMqtt: t, onTestMqtt: n, onPublishMqtt: r }) => {
-	let { t: i } = En(), a = e.mqttConfig, [o, s] = E.useState(!!a?.enabled), [c, l] = E.useState(a?.host || ""), [u, d] = E.useState(String(a?.port || (a?.useTls ? 8883 : 1883))), [f, p] = E.useState(!!a?.useTls), [m, h] = E.useState(a?.verifySsl !== !1), [g, _] = E.useState(a?.clientId || "sentinelle_alarm"), [v, y] = E.useState(a?.username || ""), [b, x] = E.useState(""), [S, C] = E.useState(a?.baseTopic || "sentinelle/alarm"), [w, T] = E.useState(a?.stateTopic || ""), [D, O] = E.useState(a?.commandTopic || ""), [k, A] = E.useState(a?.availabilityTopic || ""), [j, M] = E.useState(a?.qos ?? 1), [N, P] = E.useState(a?.retain !== !1), [F, I] = E.useState(a?.publishDetails !== !1), [ee, R] = E.useState(!!a?.homeAssistantDiscovery), [z, B] = E.useState(a?.discoveryPrefix || "homeassistant"), [re, V] = E.useState(a?.requirePin !== !1), [ae, oe] = E.useState(a?.allowArm !== !1), [se, H] = E.useState(a?.allowDisarm !== !1), [U, ce] = E.useState(a?.allowPanic !== !1), [le, ue] = E.useState(!1), [W, G] = E.useState(!1), [K, de] = E.useState(!1), [fe, pe] = E.useState(null), [me, he] = E.useState(!1), [ge, _e] = E.useState(null), [ve, ye] = E.useState(null);
+	let { t: i } = En(), a = e.mqttConfig, [o, s] = E.useState(!!a?.enabled), [c, l] = E.useState(a?.host || ""), [u, d] = E.useState(String(a?.port || (a?.useTls ? 8883 : 1883))), [f, p] = E.useState(!!a?.useTls), [m, h] = E.useState(a?.verifySsl !== !1), [g, _] = E.useState(a?.clientId || "sentinelle_alarm"), [v, y] = E.useState(a?.username || ""), [b, x] = E.useState(""), [S, C] = E.useState(a?.baseTopic || "sentinelle/alarm"), [w, T] = E.useState(a?.stateTopic || ""), [D, O] = E.useState(a?.commandTopic || ""), [k, A] = E.useState(a?.availabilityTopic || ""), [j, M] = E.useState(a?.qos ?? 1), [N, P] = E.useState(a?.retain !== !1), [F, I] = E.useState(a?.publishDetails !== !1), [ee, R] = E.useState(!!a?.homeAssistantDiscovery), [z, B] = E.useState(a?.discoveryPrefix || "homeassistant"), [re, V] = E.useState(a?.requirePin !== !1), [ae, oe] = E.useState(a?.allowArm !== !1), [se, H] = E.useState(a?.allowDisarm !== !1), [U, ce] = E.useState(a?.allowPanic !== !1), [le, ue] = E.useState(!1), [W, G] = E.useState(!1), [K, de] = E.useState(!1), [fe, pe] = E.useState(null), [me, he] = E.useState(!1), [ge, _e] = E.useState(null), [ve, ye] = E.useState(null), be = E.useRef(!1), xe = E.useRef(null), Se = (e) => JSON.stringify({
+		enabled: !!e.enabled,
+		host: e.host || "",
+		port: e.port || (e.useTls ? 8883 : 1883),
+		useTls: !!e.useTls,
+		verifySsl: e.verifySsl !== !1,
+		clientId: e.clientId || "sentinelle_alarm",
+		username: e.username || "",
+		baseTopic: e.baseTopic || "sentinelle/alarm",
+		stateTopic: e.stateTopic || "",
+		commandTopic: e.commandTopic || "",
+		availabilityTopic: e.availabilityTopic || "",
+		qos: e.qos === 0 || e.qos === 1 || e.qos === 2 ? e.qos : 1,
+		retain: e.retain !== !1,
+		publishDetails: e.publishDetails !== !1,
+		homeAssistantDiscovery: !!e.homeAssistantDiscovery,
+		discoveryPrefix: e.discoveryPrefix || "homeassistant",
+		requirePin: e.requirePin !== !1,
+		allowArm: e.allowArm !== !1,
+		allowDisarm: e.allowDisarm !== !1,
+		allowPanic: e.allowPanic !== !1
+	}), q = () => {
+		be.current = !0;
+	};
 	E.useEffect(() => {
-		a && (s(!!a.enabled), l(a.host || ""), d(String(a.port || (a.useTls ? 8883 : 1883))), p(!!a.useTls), h(a.verifySsl !== !1), _(a.clientId || "sentinelle_alarm"), y(a.username || ""), C(a.baseTopic || "sentinelle/alarm"), T(a.stateTopic || ""), O(a.commandTopic || ""), A(a.availabilityTopic || ""), M(a.qos === 0 || a.qos === 1 || a.qos === 2 ? a.qos : 1), P(a.retain !== !1), I(a.publishDetails !== !1), R(!!a.homeAssistantDiscovery), B(a.discoveryPrefix || "homeassistant"), V(a.requirePin !== !1), oe(a.allowArm !== !1), H(a.allowDisarm !== !1), ce(a.allowPanic !== !1));
+		if (!a) return;
+		let e = Se(a);
+		e !== xe.current && (be.current && xe.current !== null || (xe.current = e, s(!!a.enabled), l(a.host || ""), d(String(a.port || (a.useTls ? 8883 : 1883))), p(!!a.useTls), h(a.verifySsl !== !1), _(a.clientId || "sentinelle_alarm"), y(a.username || ""), C(a.baseTopic || "sentinelle/alarm"), T(a.stateTopic || ""), O(a.commandTopic || ""), A(a.availabilityTopic || ""), M(a.qos === 0 || a.qos === 1 || a.qos === 2 ? a.qos : 1), P(a.retain !== !1), I(a.publishDetails !== !1), R(!!a.homeAssistantDiscovery), B(a.discoveryPrefix || "homeassistant"), V(a.requirePin !== !1), oe(a.allowArm !== !1), H(a.allowDisarm !== !1), ce(a.allowPanic !== !1)));
 	}, [a]);
-	let be = cO(S, "sentinelle/alarm");
-	cO(w, `${be}/state`);
-	let xe = cO(D, `${be}/set`);
-	cO(k, `${be}/status`);
-	let Se = `${be}/details`, q = `${be}/command_result`, Te = (e) => {
+	let Te = cO(S, "sentinelle/alarm");
+	cO(w, `${Te}/state`);
+	let Ee = cO(D, `${Te}/set`);
+	cO(k, `${Te}/status`);
+	let et = `${Te}/details`, tt = `${Te}/command_result`, nt = (e) => {
 		let t = Number(u);
 		return {
 			enabled: e === void 0 ? o : e,
@@ -48699,10 +48724,10 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 			clientId: g.trim() || "sentinelle_alarm",
 			username: v.trim(),
 			...b ? { password: b } : {},
-			baseTopic: be,
-			stateTopic: cO(w, `${be}/state`),
-			commandTopic: cO(D, `${be}/set`),
-			availabilityTopic: cO(k, `${be}/status`),
+			baseTopic: Te,
+			stateTopic: cO(w, `${Te}/state`),
+			commandTopic: cO(D, `${Te}/set`),
+			availabilityTopic: cO(k, `${Te}/status`),
 			qos: j,
 			retain: N,
 			publishDetails: F,
@@ -48713,22 +48738,23 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 			allowDisarm: se,
 			allowPanic: U
 		};
-	}, Ee = async (e) => {
+	}, it = async (e) => {
 		ue(!0), G(!1);
 		try {
-			await t(Te(e)), x(""), G(!0), window.setTimeout(() => G(!1), 2400);
+			let n = nt(e);
+			await t(n), be.current = !1, xe.current = Se(n), x(""), G(!0), window.setTimeout(() => G(!1), 2400);
 		} finally {
 			ue(!1);
 		}
-	}, et = async () => {
+	}, at = async () => {
 		let e = !o;
-		s(e), await Ee(e);
-	}, tt = (e) => {
-		p(e), e && u.trim() === "1883" && d("8883"), !e && u.trim() === "8883" && d("1883");
-	}, nt = async () => {
+		s(e), await it(e);
+	}, ot = (e) => {
+		q(), p(e), e && u.trim() === "1883" && d("8883"), !e && u.trim() === "8883" && d("1883");
+	}, ct = async () => {
 		de(!0), pe(null);
 		try {
-			let e = await n(Te());
+			let e = await n(nt());
 			e.ok ? pe({
 				ok: !0,
 				text: e.message || "OK"
@@ -48744,7 +48770,7 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 		} finally {
 			de(!1);
 		}
-	}, it = async () => {
+	}, lt = async () => {
 		he(!0), _e(null);
 		try {
 			let e = await r();
@@ -48763,30 +48789,30 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 		} finally {
 			he(!1);
 		}
-	}, at = [
+	}, J = [
 		{
 			label: "Armer (Absent)",
-			topic: xe,
+			topic: Ee,
 			payload: re ? "{\"command\":\"ARM_AWAY\",\"code\":\"1234\"}" : "ARM_AWAY"
 		},
 		{
 			label: "Armer (Présent / Nuit)",
-			topic: xe,
+			topic: Ee,
 			payload: re ? "{\"command\":\"ARM_HOME\",\"code\":\"1234\"}" : "ARM_HOME"
 		},
 		{
 			label: "Désarmer",
-			topic: xe,
+			topic: Ee,
 			payload: re ? "{\"command\":\"DISARM\",\"code\":\"1234\"}" : "DISARM"
 		},
 		{
 			label: "Panic",
-			topic: xe,
+			topic: Ee,
 			payload: "PANIC"
 		}
-	], ot = async (e, t) => {
+	], ut = async (e, t) => {
 		await navigator.clipboard.writeText(e), ye(t), window.setTimeout(() => ye(null), 1600);
-	}, ct = o ? a?.connected ? i("settings.mqttSection.statusConnected") : i("settings.mqttSection.statusDisconnected") : i("settings.mqttSection.statusDisabled"), lt = o ? a?.connected ? "text-emerald-700" : "text-amber-700" : "text-slate-500";
+	}, Y = o ? a?.connected ? i("settings.mqttSection.statusConnected") : i("settings.mqttSection.statusDisconnected") : i("settings.mqttSection.statusDisabled"), ft = o ? a?.connected ? "text-emerald-700" : "text-amber-700" : "text-slate-500";
 	return /* @__PURE__ */ X.jsxs("div", {
 		className: "space-y-5",
 		children: [
@@ -48798,15 +48824,15 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 					className: "flex flex-wrap items-center gap-3",
 					children: [
 						/* @__PURE__ */ X.jsx("span", {
-							className: `text-xs font-medium ${lt}`,
-							children: ct
+							className: `text-xs font-medium ${ft}`,
+							children: Y
 						}),
 						/* @__PURE__ */ X.jsxs("button", {
 							type: "button",
 							role: "switch",
 							"aria-checked": o,
 							"aria-label": i("settings.mqttSection.enableLabel"),
-							onClick: () => void et(),
+							onClick: () => void at(),
 							className: `min-h-[40px] px-3 rounded-xl border inline-flex items-center gap-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${o ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-slate-50 border-slate-200 text-slate-600"}`,
 							children: [/* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.enableLabel") }), /* @__PURE__ */ X.jsx("span", {
 								className: `relative w-9 h-5 rounded-full transition-colors ${o ? "bg-emerald-600" : "bg-slate-300"}`,
@@ -48816,7 +48842,7 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 						/* @__PURE__ */ X.jsxs("button", {
 							type: "button",
 							disabled: le,
-							onClick: () => void Ee(),
+							onClick: () => void it(),
 							className: "min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap",
 							children: [le ? /* @__PURE__ */ X.jsx(Ce, { className: "w-4 h-4 animate-spin" }) : W ? /* @__PURE__ */ X.jsx(L, { className: "w-4 h-4 text-emerald-400" }) : null, /* @__PURE__ */ X.jsx("span", { children: i(W ? "settings.mqttSection.saved" : "settings.mqttSection.saveBtn") })]
 						})
@@ -48846,7 +48872,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 								}), /* @__PURE__ */ X.jsx("input", {
 									type: "text",
 									value: c,
-									onChange: (e) => l(e.target.value),
+									onChange: (e) => {
+										q(), l(e.target.value);
+									},
 									placeholder: i("settings.mqttSection.hostPlaceholder"),
 									className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 								})]
@@ -48861,7 +48889,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 									min: 1,
 									max: 65535,
 									value: u,
-									onChange: (e) => d(e.target.value),
+									onChange: (e) => {
+										q(), d(e.target.value);
+									},
 									className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono tabular-nums text-slate-900"
 								})]
 							}),
@@ -48873,7 +48903,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 								}), /* @__PURE__ */ X.jsx("input", {
 									type: "text",
 									value: g,
-									onChange: (e) => _(e.target.value),
+									onChange: (e) => {
+										q(), _(e.target.value);
+									},
 									placeholder: "sentinelle_alarm",
 									className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 								})]
@@ -48886,7 +48918,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 								}), /* @__PURE__ */ X.jsx("input", {
 									type: "text",
 									value: v,
-									onChange: (e) => y(e.target.value),
+									onChange: (e) => {
+										q(), y(e.target.value);
+									},
 									autoComplete: "off",
 									className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900"
 								})]
@@ -48898,7 +48932,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 									children: i("settings.mqttSection.passwordLabel")
 								}), /* @__PURE__ */ X.jsx(tO, {
 									value: b,
-									onChange: (e) => x(e.target.value),
+									onChange: (e) => {
+										q(), x(e.target.value);
+									},
 									placeholder: a?.hasPassword ? i("settings.mqttSection.passwordSavedPlaceholder") : "",
 									autoComplete: "new-password",
 									className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900"
@@ -48913,7 +48949,7 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 							children: [/* @__PURE__ */ X.jsx("input", {
 								type: "checkbox",
 								checked: f,
-								onChange: (e) => tt(e.target.checked),
+								onChange: (e) => ot(e.target.checked),
 								className: "w-4 h-4 rounded border-slate-300 accent-slate-900"
 							}), /* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.useTlsLabel") })]
 						}), f && /* @__PURE__ */ X.jsxs("label", {
@@ -48921,7 +48957,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 							children: [/* @__PURE__ */ X.jsx("input", {
 								type: "checkbox",
 								checked: m,
-								onChange: (e) => h(e.target.checked),
+								onChange: (e) => {
+									q(), h(e.target.checked);
+								},
 								className: "w-4 h-4 rounded border-slate-300 accent-slate-900"
 							}), /* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.verifySslLabel") })]
 						})]
@@ -48931,7 +48969,7 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 						children: [/* @__PURE__ */ X.jsxs("button", {
 							type: "button",
 							disabled: K || !c.trim(),
-							onClick: () => void nt(),
+							onClick: () => void ct(),
 							className: "min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-45 text-slate-800 text-xs font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap",
 							children: [K ? /* @__PURE__ */ X.jsx(Ce, { className: "w-4 h-4 animate-spin" }) : /* @__PURE__ */ X.jsx(rt, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: i(K ? "settings.mqttSection.testingBtn" : "settings.mqttSection.testBtn") })]
 						}), fe && /* @__PURE__ */ X.jsxs("span", {
@@ -48958,7 +48996,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 							}), /* @__PURE__ */ X.jsx("input", {
 								type: "text",
 								value: S,
-								onChange: (e) => C(e.target.value),
+								onChange: (e) => {
+									q(), C(e.target.value);
+								},
 								placeholder: "sentinelle/alarm",
 								className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 							})] }),
@@ -48967,7 +49007,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 								children: i("settings.mqttSection.qosLabel")
 							}), /* @__PURE__ */ X.jsxs("select", {
 								value: j,
-								onChange: (e) => M(Number(e.target.value)),
+								onChange: (e) => {
+									q(), M(Number(e.target.value));
+								},
 								className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white text-slate-900",
 								children: [
 									/* @__PURE__ */ X.jsx("option", {
@@ -48990,8 +49032,10 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 							}), /* @__PURE__ */ X.jsx("input", {
 								type: "text",
 								value: w,
-								onChange: (e) => T(e.target.value),
-								placeholder: `${be}/state`,
+								onChange: (e) => {
+									q(), T(e.target.value);
+								},
+								placeholder: `${Te}/state`,
 								className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 							})] }),
 							/* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsx("label", {
@@ -49000,8 +49044,10 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 							}), /* @__PURE__ */ X.jsx("input", {
 								type: "text",
 								value: D,
-								onChange: (e) => O(e.target.value),
-								placeholder: `${be}/set`,
+								onChange: (e) => {
+									q(), O(e.target.value);
+								},
+								placeholder: `${Te}/set`,
 								className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 							})] }),
 							/* @__PURE__ */ X.jsxs("div", {
@@ -49012,8 +49058,10 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 								}), /* @__PURE__ */ X.jsx("input", {
 									type: "text",
 									value: k,
-									onChange: (e) => A(e.target.value),
-									placeholder: `${be}/status`,
+									onChange: (e) => {
+										q(), A(e.target.value);
+									},
+									placeholder: `${Te}/status`,
 									className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 								})]
 							})
@@ -49027,7 +49075,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 								children: [/* @__PURE__ */ X.jsx("input", {
 									type: "checkbox",
 									checked: N,
-									onChange: (e) => P(e.target.checked),
+									onChange: (e) => {
+										q(), P(e.target.checked);
+									},
 									className: "w-4 h-4 rounded border-slate-300 accent-slate-900"
 								}), /* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.retainLabel") })]
 							}),
@@ -49036,16 +49086,20 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 								children: [/* @__PURE__ */ X.jsx("input", {
 									type: "checkbox",
 									checked: F,
-									onChange: (e) => I(e.target.checked),
+									onChange: (e) => {
+										q(), I(e.target.checked);
+									},
 									className: "w-4 h-4 rounded border-slate-300 accent-slate-900"
-								}), /* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.publishDetailsLabel", { topic: Se }) })]
+								}), /* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.publishDetailsLabel", { topic: et }) })]
 							}),
 							/* @__PURE__ */ X.jsxs("label", {
 								className: "inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer md:col-span-2",
 								children: [/* @__PURE__ */ X.jsx("input", {
 									type: "checkbox",
 									checked: ee,
-									onChange: (e) => R(e.target.checked),
+									onChange: (e) => {
+										q(), R(e.target.checked);
+									},
 									className: "w-4 h-4 rounded border-slate-300 accent-slate-900"
 								}), /* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.discoveryLabel") })]
 							})
@@ -49059,7 +49113,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 						}), /* @__PURE__ */ X.jsx("input", {
 							type: "text",
 							value: z,
-							onChange: (e) => B(e.target.value),
+							onChange: (e) => {
+								q(), B(e.target.value);
+							},
 							placeholder: "homeassistant",
 							className: "w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
 						})]
@@ -49071,7 +49127,7 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 							children: [/* @__PURE__ */ X.jsxs("button", {
 								type: "button",
 								disabled: me || !o || !c.trim(),
-								onClick: () => void it(),
+								onClick: () => void lt(),
 								className: "min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-45 text-slate-800 text-xs font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap",
 								children: [me ? /* @__PURE__ */ X.jsx(Ce, { className: "w-4 h-4 animate-spin" }) : /* @__PURE__ */ X.jsx(dt, { className: "w-4 h-4" }), /* @__PURE__ */ X.jsx("span", { children: i(me ? "settings.mqttSection.publishingBtn" : "settings.mqttSection.publishNowBtn") })]
 							}), ge && /* @__PURE__ */ X.jsxs("span", {
@@ -49111,7 +49167,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 								children: [/* @__PURE__ */ X.jsx("input", {
 									type: "checkbox",
 									checked: re,
-									onChange: (e) => V(e.target.checked),
+									onChange: (e) => {
+										q(), V(e.target.checked);
+									},
 									className: "w-4 h-4 mt-0.5 rounded border-slate-300 accent-slate-900"
 								}), /* @__PURE__ */ X.jsxs("div", { children: [/* @__PURE__ */ X.jsxs("div", {
 									className: "text-xs font-semibold text-slate-900 inline-flex items-center gap-1.5",
@@ -49129,7 +49187,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 									children: [/* @__PURE__ */ X.jsx("input", {
 										type: "checkbox",
 										checked: ae,
-										onChange: (e) => oe(e.target.checked),
+										onChange: (e) => {
+											q(), oe(e.target.checked);
+										},
 										className: "w-4 h-4 rounded border-slate-300 accent-slate-900"
 									}), /* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.allowArmLabel") })]
 								}),
@@ -49138,7 +49198,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 									children: [/* @__PURE__ */ X.jsx("input", {
 										type: "checkbox",
 										checked: se,
-										onChange: (e) => H(e.target.checked),
+										onChange: (e) => {
+											q(), H(e.target.checked);
+										},
 										className: "w-4 h-4 rounded border-slate-300 accent-slate-900"
 									}), /* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.allowDisarmLabel") })]
 								}),
@@ -49147,7 +49209,9 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 									children: [/* @__PURE__ */ X.jsx("input", {
 										type: "checkbox",
 										checked: U,
-										onChange: (e) => ce(e.target.checked),
+										onChange: (e) => {
+											q(), ce(e.target.checked);
+										},
 										className: "w-4 h-4 rounded border-slate-300 accent-slate-900"
 									}), /* @__PURE__ */ X.jsx("span", { children: i("settings.mqttSection.allowPanicLabel") })]
 								})
@@ -49163,7 +49227,7 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 							}),
 							/* @__PURE__ */ X.jsx("div", {
 								className: "divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden",
-								children: at.map((e, t) => /* @__PURE__ */ X.jsxs("div", {
+								children: J.map((e, t) => /* @__PURE__ */ X.jsxs("div", {
 									className: "flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-slate-50/60",
 									children: [/* @__PURE__ */ X.jsxs("div", {
 										className: "min-w-0 flex-1 space-y-0.5",
@@ -49183,7 +49247,7 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 										})]
 									}), /* @__PURE__ */ X.jsxs("button", {
 										type: "button",
-										onClick: () => void ot(e.payload, t),
+										onClick: () => void ut(e.payload, t),
 										className: "min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 inline-flex items-center gap-1 cursor-pointer shrink-0",
 										children: [ve === t ? /* @__PURE__ */ X.jsx(L, { className: "w-3.5 h-3.5 text-emerald-600" }) : /* @__PURE__ */ X.jsx(ie, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ X.jsx("span", { children: i(ve === t ? "settings.mqttSection.copiedBtn" : "settings.mqttSection.copyBtn") })]
 									})]
@@ -49196,7 +49260,7 @@ var aO = ({ guests: e, recipients: t, availableRecipients: n, onAddGuest: r, onU
 									" ",
 									/* @__PURE__ */ X.jsx("code", {
 										className: "font-mono text-slate-700",
-										children: q
+										children: tt
 									}),
 									"."
 								]

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -68,8 +68,43 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
   const [publishResult, setPublishResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
+  const isDirtyRef = useRef(false);
+  const lastSyncedConfigKeyRef = useRef<string | null>(null);
+
+  const buildConfigKey = (cfg: MqttConfig): string =>
+    JSON.stringify({
+      enabled: Boolean(cfg.enabled),
+      host: cfg.host || '',
+      port: cfg.port || (cfg.useTls ? 8883 : 1883),
+      useTls: Boolean(cfg.useTls),
+      verifySsl: cfg.verifySsl !== false,
+      clientId: cfg.clientId || 'sentinelle_alarm',
+      username: cfg.username || '',
+      baseTopic: cfg.baseTopic || 'sentinelle/alarm',
+      stateTopic: cfg.stateTopic || '',
+      commandTopic: cfg.commandTopic || '',
+      availabilityTopic: cfg.availabilityTopic || '',
+      qos: cfg.qos === 0 || cfg.qos === 1 || cfg.qos === 2 ? cfg.qos : 1,
+      retain: cfg.retain !== false,
+      publishDetails: cfg.publishDetails !== false,
+      homeAssistantDiscovery: Boolean(cfg.homeAssistantDiscovery),
+      discoveryPrefix: cfg.discoveryPrefix || 'homeassistant',
+      requirePin: cfg.requirePin !== false,
+      allowArm: cfg.allowArm !== false,
+      allowDisarm: cfg.allowDisarm !== false,
+      allowPanic: cfg.allowPanic !== false,
+    });
+
+  const markDirty = () => {
+    isDirtyRef.current = true;
+  };
+
   useEffect(() => {
     if (!src) return;
+    const nextKey = buildConfigKey(src);
+    if (nextKey === lastSyncedConfigKeyRef.current) return;
+    if (isDirtyRef.current && lastSyncedConfigKeyRef.current !== null) return;
+    lastSyncedConfigKeyRef.current = nextKey;
     setEnabled(Boolean(src.enabled));
     setHost(src.host || '');
     setPort(String(src.port || (src.useTls ? 8883 : 1883)));
@@ -134,7 +169,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
     setSaving(true);
     setSavedNotice(false);
     try {
-      await onSaveMqtt(buildPayload(overrideEnabled));
+      const payload = buildPayload(overrideEnabled);
+      await onSaveMqtt(payload);
+      isDirtyRef.current = false;
+      lastSyncedConfigKeyRef.current = buildConfigKey(payload as MqttConfig);
       setPassword('');
       setSavedNotice(true);
       window.setTimeout(() => setSavedNotice(false), 2400);
@@ -150,6 +188,7 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
   };
 
   const handleToggleTls = (checked: boolean) => {
+    markDirty();
     setUseTls(checked);
     if (checked && port.trim() === '1883') setPort('8883');
     if (!checked && port.trim() === '8883') setPort('1883');
@@ -312,7 +351,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="text"
               value={host}
-              onChange={(e) => setHost(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setHost(e.target.value);
+              }}
               placeholder={t('settings.mqttSection.hostPlaceholder')}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
             />
@@ -326,7 +368,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
               min={1}
               max={65535}
               value={port}
-              onChange={(e) => setPort(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setPort(e.target.value);
+              }}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono tabular-nums text-slate-900"
             />
           </div>
@@ -337,7 +382,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="text"
               value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setClientId(e.target.value);
+              }}
               placeholder="sentinelle_alarm"
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
             />
@@ -349,7 +397,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="text"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setUsername(e.target.value);
+              }}
               autoComplete="off"
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900"
             />
@@ -360,7 +411,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             </label>
             <PasswordInput
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setPassword(e.target.value);
+              }}
               placeholder={
                 src?.hasPassword ? t('settings.mqttSection.passwordSavedPlaceholder') : ''
               }
@@ -385,7 +439,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
               <input
                 type="checkbox"
                 checked={verifySsl}
-                onChange={(e) => setVerifySsl(e.target.checked)}
+                onChange={(e) => {
+                  markDirty();
+                  setVerifySsl(e.target.checked);
+                }}
                 className="w-4 h-4 rounded border-slate-300 accent-slate-900"
               />
               <span>{t('settings.mqttSection.verifySslLabel')}</span>
@@ -439,7 +496,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="text"
               value={baseTopic}
-              onChange={(e) => setBaseTopic(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setBaseTopic(e.target.value);
+              }}
               placeholder="sentinelle/alarm"
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
             />
@@ -450,7 +510,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             </label>
             <select
               value={qos}
-              onChange={(e) => setQos(Number(e.target.value) as 0 | 1 | 2)}
+              onChange={(e) => {
+                markDirty();
+                setQos(Number(e.target.value) as 0 | 1 | 2);
+              }}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white text-slate-900"
             >
               <option value={0}>QoS 0 — Au plus une fois</option>
@@ -465,7 +528,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="text"
               value={stateTopic}
-              onChange={(e) => setStateTopic(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setStateTopic(e.target.value);
+              }}
               placeholder={`${effectiveBase}/state`}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
             />
@@ -477,7 +543,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="text"
               value={commandTopic}
-              onChange={(e) => setCommandTopic(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setCommandTopic(e.target.value);
+              }}
               placeholder={`${effectiveBase}/set`}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
             />
@@ -489,7 +558,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="text"
               value={availabilityTopic}
-              onChange={(e) => setAvailabilityTopic(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setAvailabilityTopic(e.target.value);
+              }}
               placeholder={`${effectiveBase}/status`}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
             />
@@ -501,7 +573,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="checkbox"
               checked={retain}
-              onChange={(e) => setRetain(e.target.checked)}
+              onChange={(e) => {
+                markDirty();
+                setRetain(e.target.checked);
+              }}
               className="w-4 h-4 rounded border-slate-300 accent-slate-900"
             />
             <span>{t('settings.mqttSection.retainLabel')}</span>
@@ -510,7 +585,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="checkbox"
               checked={publishDetails}
-              onChange={(e) => setPublishDetails(e.target.checked)}
+              onChange={(e) => {
+                markDirty();
+                setPublishDetails(e.target.checked);
+              }}
               className="w-4 h-4 rounded border-slate-300 accent-slate-900"
             />
             <span>{t('settings.mqttSection.publishDetailsLabel', { topic: detailsTopic })}</span>
@@ -519,7 +597,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="checkbox"
               checked={haDiscovery}
-              onChange={(e) => setHaDiscovery(e.target.checked)}
+              onChange={(e) => {
+                markDirty();
+                setHaDiscovery(e.target.checked);
+              }}
               className="w-4 h-4 rounded border-slate-300 accent-slate-900"
             />
             <span>{t('settings.mqttSection.discoveryLabel')}</span>
@@ -534,7 +615,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
             <input
               type="text"
               value={discoveryPrefix}
-              onChange={(e) => setDiscoveryPrefix(e.target.value)}
+              onChange={(e) => {
+                markDirty();
+                setDiscoveryPrefix(e.target.value);
+              }}
               placeholder="homeassistant"
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900"
             />
@@ -600,7 +684,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
               <input
                 type="checkbox"
                 checked={requirePin}
-                onChange={(e) => setRequirePin(e.target.checked)}
+                onChange={(e) => {
+                  markDirty();
+                  setRequirePin(e.target.checked);
+                }}
                 className="w-4 h-4 mt-0.5 rounded border-slate-300 accent-slate-900"
               />
               <div>
@@ -620,7 +707,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
               <input
                 type="checkbox"
                 checked={allowArm}
-                onChange={(e) => setAllowArm(e.target.checked)}
+                onChange={(e) => {
+                  markDirty();
+                  setAllowArm(e.target.checked);
+                }}
                 className="w-4 h-4 rounded border-slate-300 accent-slate-900"
               />
               <span>{t('settings.mqttSection.allowArmLabel')}</span>
@@ -629,7 +719,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
               <input
                 type="checkbox"
                 checked={allowDisarm}
-                onChange={(e) => setAllowDisarm(e.target.checked)}
+                onChange={(e) => {
+                  markDirty();
+                  setAllowDisarm(e.target.checked);
+                }}
                 className="w-4 h-4 rounded border-slate-300 accent-slate-900"
               />
               <span>{t('settings.mqttSection.allowDisarmLabel')}</span>
@@ -638,7 +731,10 @@ export const MqttSettingsView: React.FC<MqttSettingsViewProps> = ({
               <input
                 type="checkbox"
                 checked={allowPanic}
-                onChange={(e) => setAllowPanic(e.target.checked)}
+                onChange={(e) => {
+                  markDirty();
+                  setAllowPanic(e.target.checked);
+                }}
                 className="w-4 h-4 rounded border-slate-300 accent-slate-900"
               />
               <span>{t('settings.mqttSection.allowPanicLabel')}</span>
