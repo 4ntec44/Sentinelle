@@ -4189,14 +4189,36 @@ async function startServer() {
     zObj.targetMode = chosenMode;
     zObj.triggerReason = null;
     zObj.lastUpdatedAt = nowIso();
+    const modeWithZone = `${modeLabel(chosenMode)} (${zObj.name})`;
+    const verb = wasArmed ? 'Bascule directe vers' : 'Armement immédiat en mode';
     if (exitDelay <= 0) {
       zObj.alarmState = chosenMode;
       zObj.countdownRemaining = 0;
+      appendEvent(
+        'info',
+        'state_change',
+        `Zone ${zObj.name} armée (${modeLabel(chosenMode)})`,
+        `${verb} ${modeLabel(chosenMode)} sur la zone ${zObj.name} par ${auth.actor}.`,
+        auth.actor,
+        true,
+        'user'
+      );
       executeAlarmActions('armed', `Zone ${zObj.name} armée (${modeLabel(chosenMode)})`, zid, chosenMode);
+      void dispatchTts('armed', { mode: modeWithZone, actor: auth.actor });
     } else {
       zObj.alarmState = 'arming';
       zObj.countdownRemaining = exitDelay;
+      appendEvent(
+        'info',
+        'state_change',
+        `Armement ${zObj.name} (${modeLabel(chosenMode)})`,
+        `Temporisation de sortie ${exitDelay}s sur la zone ${zObj.name} par ${auth.actor}.`,
+        auth.actor,
+        false,
+        'user'
+      );
       executeAlarmActions('exit_delay', `Délai de sortie ${exitDelay}s (${zObj.name})`, zid, chosenMode);
+      void dispatchTts('arming', { delay: exitDelay, mode: modeWithZone, actor: auth.actor });
       const t = setInterval(() => {
         const cur = ensureZoneStates()[zid];
         if (!cur || cur.alarmState !== 'arming') {
@@ -4209,7 +4231,16 @@ async function startServer() {
           cur.alarmState = chosenMode;
           cur.lastUpdatedAt = nowIso();
           reconcileGlobalStateFromZones();
+          appendEvent(
+            'info',
+            'state_change',
+            `Zone ${cur.name} armée (${modeLabel(chosenMode)})`,
+            `Protection active sur la zone ${cur.name} (${modeLabel(chosenMode)}).`,
+            'Centrale HA',
+            true
+          );
           executeAlarmActions('armed', `Zone ${cur.name} armée (${modeLabel(chosenMode)})`, zid, chosenMode);
+          void dispatchTts('armed', { mode: `${modeLabel(chosenMode)} (${cur.name})`, actor: auth.actor });
         }
         saveState(state);
         broadcastSse('state_update', state);
@@ -4217,7 +4248,6 @@ async function startServer() {
       zoneTimers.set(zid, t);
     }
     reconcileGlobalStateFromZones();
-    appendEvent('info', 'state_change', `Zone ${zObj.name} armée (${modeLabel(chosenMode)})`, `Armement indépendant de la zone ${zObj.name} par ${auth.actor}.`, auth.actor, false, 'user');
     saveState(state);
     broadcastSse('state_update', state);
     res.json({ ok: true, zone: zObj, state: sanitizeStateForClient(state) });
@@ -4314,7 +4344,8 @@ async function startServer() {
       }
     }
     if (!auth.isDuress) {
-      appendEvent('info', 'state_change', `Zone ${zObj.name} désarmée`, `Désarmement indépendant de la zone ${zObj.name} par ${auth.actor}.`, auth.actor, false, 'user');
+      appendEvent('info', 'state_change', `Zone ${zObj.name} désarmée`, `Désarmement indépendant de la zone ${zObj.name} par ${auth.actor}.`, auth.actor, true, 'user');
+      void dispatchTts('disarmed', { actor: `${auth.actor} (zone ${zObj.name})` });
     }
     reconcileGlobalStateFromZones();
     saveState(state);

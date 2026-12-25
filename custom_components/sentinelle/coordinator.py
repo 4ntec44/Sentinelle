@@ -3175,6 +3175,8 @@ class SentinelleCoordinator:
         was_armed = zs.get("alarm_state") in (STATE_ARMED_HOME, STATE_ARMED_AWAY, STATE_ARMED_NIGHT)
         exit_delay = 0 if was_armed else int(mode_cfg.get("exit_delay", 15))
         label = mode_cfg.get("label", mode)
+        mode_with_zone = f"{label} ({z_name})"
+        verb = "Bascule directe vers" if was_armed else "Armement immédiat en mode"
         self._cancel_zone_timer(zone_id)
         self._zone_recent_triggers.pop(zone_id, None)
         zs["target_mode"] = mode
@@ -3184,12 +3186,19 @@ class SentinelleCoordinator:
         if exit_delay <= 0:
             zs["alarm_state"] = mode
             zs["countdown_remaining"] = 0
-            self._append_event("info", f"Zone {z_name} armée ({label})", f"Armement immédiat de {z_name} par {actor}.", actor)
+            self._append_event("info", f"Zone {z_name} armée ({label})", f"{verb} {label} sur {z_name} par {actor}.", actor)
+            await self.async_announce_rule("armed", mode=mode_with_zone, actor=actor)
+            push_msg = (
+                self._render_announcement_rule("armed", mode=mode_with_zone, actor=actor)
+                or f"{verb} {label} sur {z_name} ({actor})."
+            )
+            await self.async_send_push(f"Zone {z_name} armée — {label}", push_msg)
             await self.async_execute_trigger_actions("armed", f"Zone {z_name} armée ({label})", zone_id=zone_id, mode=mode)
         else:
             zs["alarm_state"] = STATE_ARMING
             zs["countdown_remaining"] = exit_delay
             self._append_event("info", f"Armement {z_name} ({label})", f"Temporisation de sortie {exit_delay}s sur {z_name}.", actor)
+            await self.async_announce_rule("arming", mode=mode_with_zone, delay=exit_delay, actor=actor)
             await self.async_execute_trigger_actions("exit_delay", f"Délai de sortie {exit_delay}s ({z_name})", zone_id=zone_id, mode=mode)
 
             async def _finish_zone() -> None:
@@ -3200,6 +3209,12 @@ class SentinelleCoordinator:
                 cur["countdown_remaining"] = 0
                 cur["last_updated_at"] = datetime.now().isoformat()
                 self._append_event("info", f"Zone {z_name} armée ({label})", f"Protection active sur {z_name} ({label}).", "Centrale Sentinelle")
+                await self.async_announce_rule("armed", mode=mode_with_zone)
+                push_msg = (
+                    self._render_announcement_rule("armed", mode=mode_with_zone)
+                    or f"La surveillance en mode {label} est désormais active sur la zone {z_name}."
+                )
+                await self.async_send_push(f"Zone {z_name} armée — {label}", push_msg)
                 await self.async_execute_trigger_actions("armed", f"Zone {z_name} armée ({label})", zone_id=zone_id, mode=mode)
                 self._reconcile_global_state_from_zones()
                 self._notify_entities()
@@ -3323,7 +3338,14 @@ class SentinelleCoordinator:
                 self.alarm_state = self.target_mode if self.target_mode in ARM_MODES else STATE_DISARMED
 
         if not is_duress:
+            zone_actor = f"{actor} (zone {z_name})"
             self._append_event("info", f"Zone {z_name} désarmée", f"Zone {z_name} désarmée par {actor}.", actor)
+            await self.async_announce_rule("disarmed", actor=zone_actor)
+            push_msg = (
+                self._render_announcement_rule("disarmed", actor=zone_actor)
+                or f"Zone {z_name} désarmée par {actor}."
+            )
+            await self.async_send_push(f"Zone {z_name} désarmée", push_msg)
         self._reconcile_global_state_from_zones()
         self._notify_entities()
         await self._async_save()
@@ -4795,7 +4817,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.27.1",
+            "User-Agent": "Sentinelle/1.4.28",
             "OCS-APIRequest": "true",
             **headers,
         }
