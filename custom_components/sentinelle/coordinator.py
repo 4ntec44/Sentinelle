@@ -3475,17 +3475,23 @@ class SentinelleCoordinator:
         self._cancel_timer()
         resolved_z_id = zone_id if (zone_id and zone_id != "global") else None
         resolved_z_name = (zone_name or self._zone_name(resolved_z_id)) if resolved_z_id else None
+        zone_target_mode: str | None = None
         if resolved_z_id:
             self._ensure_zone_states()
             self._cancel_zone_timer(resolved_z_id)
             zs = self.zone_states.get(resolved_z_id)
             if isinstance(zs, dict):
+                raw_z_mode = zs.get("target_mode") or (
+                    zs.get("alarm_state") if zs.get("alarm_state") in ARM_MODES else None
+                )
+                if raw_z_mode in ARM_MODES:
+                    zone_target_mode = str(raw_z_mode)
                 zs["alarm_state"] = STATE_TRIGGERED
                 zs["countdown_remaining"] = 0
                 zs["trigger_reason"] = reason
                 zs["last_updated_at"] = datetime.now().isoformat()
 
-        active_mode = mode or self.target_mode or MODE_AWAY
+        active_mode = mode or zone_target_mode or self.target_mode or MODE_AWAY
         self.alarm_state = STATE_TRIGGERED
         self.trigger_zone_id = resolved_z_id
         self.trigger_zone_name = resolved_z_name

@@ -1,0 +1,20 @@
+diff --git a/custom_components/sentinelle/coordinator.py b/custom_components/sentinelle/coordinator.py
+index 86b0da8..62229ec 100644
+--- a/custom_components/sentinelle/coordinator.py
++++ b/custom_components/sentinelle/coordinator.py
+@@ -4556,7 +4556,14 @@ class SentinelleCoordinator:
+                         "Logiques",
+                         "state_change",
+                     )
+-                    await self.async_disarm(actor="Auto (fin sirène)")
++                    triggered = [
++                        z for z, zs in self.zone_states.items()
++                        if zs.get("alarm_state") == STATE_TRIGGERED
++                    ]
++                    for zid in triggered:
++                        await self.async_disarm_zone(zid, actor="Auto (fin sirène)")
++                    if not triggered:
++                        await self.async_disarm(actor="Auto (fin sirène)")
+                     return
+                 prev_z = self.trigger_zone_id or "global"
+                 prev_m = self.target_mode

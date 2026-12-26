@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component==0.13.375
+smbprotocol>=1.14.0
+paho-mqtt>=1.6.1
+ruff
