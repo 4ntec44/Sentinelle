@@ -220,13 +220,13 @@ async def test_camera_fallback_catches_record_error_with_blocking_true(
 
     with (
         patch("custom_components.sentinelle.coordinator.os.makedirs"),
-        patch.object(hass.services, "async_call", wraps=hass.services.async_call) as spy_call,
+        patch.object(type(hass.services), "async_call", autospec=True, side_effect=type(hass.services).async_call) as spy_call,
     ):
         await coord._async_start_camera_on_motion("camera.garage")
         await hass.async_block_till_done()
 
     assert "camera.garage" not in coord._recording_cameras
-    record_calls = [call for call in spy_call.call_args_list if call.args[:2] == ("camera", "record")]
+    record_calls = [call for call in spy_call.call_args_list if call.args[1:3] == ("camera", "record")]
     assert len(record_calls) == 1
     assert record_calls[0].kwargs.get("blocking") is True
     assert "disk full" in caplog.text
@@ -364,7 +364,7 @@ async def test_websocket_commands_enforce_require_admin(
     coord.async_set_sensor_mode_rule = AsyncMock()
     coord.async_set_mode_config = AsyncMock()
 
-    refresh_token = await hass.auth.async_create_refresh_token(hass_read_only_user)
+    refresh_token = await hass.auth.async_create_refresh_token(hass_read_only_user, "http://example.com/")
     non_admin_token = hass.auth.async_create_access_token(refresh_token)
     non_admin_client = await hass_ws_client(hass, access_token=non_admin_token)
 
