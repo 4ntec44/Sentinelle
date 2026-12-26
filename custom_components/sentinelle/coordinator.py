@@ -281,6 +281,7 @@ class SentinelleCoordinator:
         self.deleted_sensors: set[str] = set()
         self.siren_durations: dict[str, int] = {}
         self._siren_stop_unsubs: dict[str, CALLBACK_TYPE] = {}
+        self._silent_trigger_stop_unsub: CALLBACK_TYPE | None = None
         self._active_sirens: set[str] = set()
         self._last_schedule_fired: set[str] = set()
         self.camera_overrides: dict[str, dict[str, Any]] = {}
@@ -3512,8 +3513,29 @@ class SentinelleCoordinator:
         elif category == CATEGORY_TECHNICAL:
             rule_key = "technical"
 
-        await self.async_announce_rule(rule_key, sensor=sensor_name or full_reason)
-        push_msg = self._render_announcement_rule(rule_key, sensor=sensor_name or full_reason) or full_reason
+        mode_label = self.mode_configs.get(active_mode, {}).get("label", active_mode)
+        room_name = (
+            (self._resolve_area_name(trigger_entity_id) if trigger_entity_id else "")
+            or resolved_z_name
+            or "Domicile"
+        )
+        await self.async_announce_rule(
+            rule_key,
+            sensor=sensor_name or full_reason,
+            room=room_name,
+            mode=mode_label,
+            entity_id=trigger_entity_id,
+        )
+        push_msg = (
+            self._render_announcement_rule(
+                rule_key,
+                sensor=sensor_name or full_reason,
+                room=room_name,
+                mode=mode_label,
+                entity_id=trigger_entity_id,
+            )
+            or full_reason
+        )
         await self.async_send_push(
             f"ALERTE CRITIQUE SENTINELLE ({resolved_z_name})" if resolved_z_name else "ALERTE CRITIQUE SENTINELLE",
             push_msg,
@@ -3822,8 +3844,6 @@ class SentinelleCoordinator:
     @callback
     def _async_on_person_change(self, event: Event) -> None:
         entity_id = str(event.data.get("entity_id") or "")
-        old_state = event.data.get("old_state")
-        new_state = event.data.get("new_state")
         if entity_id and entity_id in self.simulated_persons:
             return
         self.hass.async_create_task(self._async_evaluate_geolocation())
@@ -4085,8 +4105,27 @@ class SentinelleCoordinator:
                     self.trigger_zone_name = z_name
                     self.trigger_reason = f"[{z_name}] Délai d'entrée : {sensor_name}"
                 self._append_event("warning", f"Temporisation d'entrée ({z_name})", f"Détection sur {sensor_name} ({entry_delay}s).", sensor_name)
-                await self.async_announce_rule("entry_delay", sensor=sensor_name, delay=entry_delay)
-                push_msg = self._render_announcement_rule("entry_delay", sensor=sensor_name, delay=entry_delay) or f"{sensor_name} ({z_name}) activé. Désarmez sous {entry_delay}s."
+                entry_room = self._resolve_area_name(entity_id) or z_name or "Domicile"
+                mode_label = self.mode_configs.get(mode, {}).get("label", mode)
+                await self.async_announce_rule(
+                    "entry_delay",
+                    sensor=sensor_name,
+                    delay=entry_delay,
+                    room=entry_room,
+                    mode=mode_label,
+                    entity_id=entity_id,
+                )
+                push_msg = (
+                    self._render_announcement_rule(
+                        "entry_delay",
+                        sensor=sensor_name,
+                        delay=entry_delay,
+                        room=entry_room,
+                        mode=mode_label,
+                        entity_id=entity_id,
+                    )
+                    or f"{sensor_name} ({z_name}) activé. Désarmez sous {entry_delay}s."
+                )
                 await self.async_send_push(f"Temporisation d'entrée — {z_name}", push_msg)
                 await self.async_execute_trigger_actions("entry_delay", f"Délai d'entrée ({sensor_name})", zone_id=z_id, mode=mode)
 
@@ -4110,8 +4149,27 @@ class SentinelleCoordinator:
             self.alarm_state = STATE_PENDING
             self.trigger_reason = f"Délai d'entrée : {sensor_name}"
             self._append_event("warning", "Temporisation d'entrée", f"Détection sur {sensor_name} ({entry_delay}s).", sensor_name)
-            await self.async_announce_rule("entry_delay", sensor=sensor_name, delay=entry_delay)
-            push_msg = self._render_announcement_rule("entry_delay", sensor=sensor_name, delay=entry_delay) or f"{sensor_name} activé. Désarmez sous {entry_delay}s."
+            entry_room = self._resolve_area_name(entity_id) or "Domicile"
+            mode_label = self.mode_configs.get(mode, {}).get("label", mode)
+            await self.async_announce_rule(
+                "entry_delay",
+                sensor=sensor_name,
+                delay=entry_delay,
+                room=entry_room,
+                mode=mode_label,
+                entity_id=entity_id,
+            )
+            push_msg = (
+                self._render_announcement_rule(
+                    "entry_delay",
+                    sensor=sensor_name,
+                    delay=entry_delay,
+                    room=entry_room,
+                    mode=mode_label,
+                    entity_id=entity_id,
+                )
+                or f"{sensor_name} activé. Désarmez sous {entry_delay}s."
+            )
             await self.async_send_push("Temporisation d'entrée", push_msg)
             await self.async_execute_trigger_actions("entry_delay", f"Délai d'entrée ({sensor_name})", zone_id="global", mode=mode)
 
@@ -4490,6 +4548,9 @@ class SentinelleCoordinator:
         for unsub in list(self._siren_stop_unsubs.values()):
             unsub()
         self._siren_stop_unsubs.clear()
+        if self._silent_trigger_stop_unsub is not None:
+            self._silent_trigger_stop_unsub()
+            self._silent_trigger_stop_unsub = None
 
     def _get_all_siren_entities(self) -> list[str]:
         entities: list[str] = []
@@ -4531,7 +4592,104 @@ class SentinelleCoordinator:
                     _LOGGER.warning("Échec %s.%s pour %s : %s", srv_domain, service, entity_id, err)
         return False
 
+    def _default_trigger_timeout_sec(self) -> int:
+        durations = []
+        for raw in (self.siren_durations or {}).values():
+            try:
+                durations.append(max(10, min(1800, int(raw))))
+            except (TypeError, ValueError):
+                continue
+        return max(durations) if durations else 180
+
+    def _cancel_silent_trigger_timer(self) -> None:
+        if self._silent_trigger_stop_unsub is not None:
+            self._silent_trigger_stop_unsub()
+            self._silent_trigger_stop_unsub = None
+
+    async def _async_handle_trigger_timeout(self, duration: int, silent: bool = False) -> None:
+        if self.alarm_state != STATE_TRIGGERED:
+            return
+        if bool(self.logics.get("disarm_after_trigger", False)):
+            actor = "Auto (fin alerte silencieuse)" if silent else "Auto (fin sirène)"
+            reason_prefix = (
+                f"Fin de l'alerte silencieuse ({duration}s)"
+                if silent
+                else f"Fin du temps de fonctionnement des sirènes ({duration}s)"
+            )
+            triggered_zone_ids = [
+                zid
+                for zid, zs in self.zone_states.items()
+                if isinstance(zs, dict) and zs.get("alarm_state") == STATE_TRIGGERED
+            ]
+            if triggered_zone_ids:
+                zone_names = ", ".join(self._zone_name(zid) for zid in triggered_zone_ids)
+                self._append_event(
+                    "info",
+                    "Zone(s) déclenchée(s) désarmée(s) automatiquement",
+                    f"{reason_prefix} — désactivation après déclenchement limitée aux zones déclenchées ({zone_names}).",
+                    "Logiques",
+                    "state_change",
+                )
+                for zid in triggered_zone_ids:
+                    await self.async_disarm_zone(zid, actor=actor)
+                # Filet de sécurité si trigger_zone_id ne pointait vers aucune des zones désarmées.
+                if self.alarm_state == STATE_TRIGGERED and not any(
+                    isinstance(zs, dict) and zs.get("alarm_state") == STATE_TRIGGERED
+                    for zs in self.zone_states.values()
+                ):
+                    await self.async_silence_sirens(explicit=False, was_triggered=True)
+                    self._stop_alarm_recording()
+                    self.trigger_zone_id = None
+                    self.trigger_zone_name = None
+                    self.trigger_reason = None
+                    self.alarm_state = self.target_mode if self.target_mode in ARM_MODES else STATE_DISARMED
+                    await self.async_execute_trigger_actions(
+                        "trigger_cleared",
+                        f"Fin d'alerte automatique ({zone_names})",
+                        zone_id="global",
+                        mode=self.target_mode,
+                    )
+                    self._reconcile_global_state_from_zones()
+                    self._notify_entities()
+                    await self._async_save()
+                return
+
+            self._append_event(
+                "info",
+                "Alarme désactivée automatiquement",
+                f"{reason_prefix} — désactivation après déclenchement activée.",
+                "Logiques",
+                "state_change",
+            )
+            await self.async_disarm(actor=actor)
+            return
+
+        prev_z = self.trigger_zone_id or "global"
+        prev_m = self.target_mode
+        await self.async_execute_trigger_actions(
+            "trigger_cleared",
+            f"Fin du temps de déclenchement ({duration}s)",
+            zone_id=prev_z,
+            mode=prev_m,
+        )
+        self._notify_entities()
+        await self._async_save()
+
+    def _schedule_silent_trigger_auto_stop(self, duration: int) -> None:
+        self._cancel_silent_trigger_timer()
+        safe_duration = max(10, min(1800, int(duration or 180)))
+
+        async def _silent_auto_stop(_now: Any) -> None:
+            self._silent_trigger_stop_unsub = None
+            if not self._active_sirens and not self._siren_stop_unsubs and self.alarm_state == STATE_TRIGGERED:
+                await self._async_handle_trigger_timeout(safe_duration, silent=True)
+
+        self._silent_trigger_stop_unsub = async_call_later(
+            self.hass, timedelta(seconds=safe_duration), _silent_auto_stop
+        )
+
     def _schedule_siren_auto_stop(self, entity_id: str) -> None:
+        self._cancel_silent_trigger_timer()
         self._cancel_siren_timer(entity_id)
         duration = max(10, min(1800, int(self.siren_durations.get(entity_id, 180) or 180)))
 
@@ -4548,24 +4706,8 @@ class SentinelleCoordinator:
                 "siren",
             )
             if not self._active_sirens and not self._siren_stop_unsubs and self.alarm_state == STATE_TRIGGERED:
-                if bool(self.logics.get("disarm_after_trigger", False)):
-                    self._append_event(
-                        "info",
-                        "Alarme désactivée automatiquement",
-                        f"Fin du temps de fonctionnement des sirènes ({duration}s) — désactivation après déclenchement activée.",
-                        "Logiques",
-                        "state_change",
-                    )
-                    await self.async_disarm(actor="Auto (fin sirène)")
-                    return
-                prev_z = self.trigger_zone_id or "global"
-                prev_m = self.target_mode
-                await self.async_execute_trigger_actions(
-                    "trigger_cleared",
-                    f"Fin du temps de déclenchement ({duration}s)",
-                    zone_id=prev_z,
-                    mode=prev_m,
-                )
+                await self._async_handle_trigger_timeout(duration, silent=False)
+                return
             self._notify_entities()
             await self._async_save()
 
@@ -4575,10 +4717,17 @@ class SentinelleCoordinator:
 
     async def _async_activate_sirens(self, policy: str) -> None:
         if policy == SIREN_SILENT:
+            if bool(self.logics.get("disarm_after_trigger", False)) and not self._siren_stop_unsubs:
+                self._schedule_silent_trigger_auto_stop(self._default_trigger_timeout_sec())
             return
         targets = list(self.interior_sirens)
         if policy == SIREN_ALL:
             targets.extend(self.exterior_sirens)
+
+        if not targets:
+            if bool(self.logics.get("disarm_after_trigger", False)) and not self._siren_stop_unsubs:
+                self._schedule_silent_trigger_auto_stop(self._default_trigger_timeout_sec())
+            return
 
         for entity_id in targets:
             await self._async_call_siren_service(entity_id, True)
@@ -4817,7 +4966,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.29",
+            "User-Agent": "Sentinelle/1.4.30",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -6078,24 +6227,8 @@ class SentinelleCoordinator:
                 self._recording_tasks.pop(cam, None)
             self._notify_entities()
 
-    async def _async_start_camera_on_motion(self, cam: str) -> None:
-        """Démarre l'enregistrement d'une caméra suite à détection de mouvement pendant une alarme."""
-        if self.alarm_state != STATE_TRIGGERED:
-            return
-        if cam in self._recording_cameras:
-            return
-        existing = self._recording_tasks.get(cam)
-        if existing and not existing.done():
-            return
-        self._recording_cameras.add(cam)
-        if self._has_any_storage_enabled():
-            task = self.hass.async_create_task(self._async_camera_recording_loop(cam))
-            if task is not None:
-                self._recording_tasks[cam] = task
-            else:
-                self._recording_cameras.discard(cam)
-            self._notify_entities()
-            return
+    async def _async_fallback_camera_capture(self, cam: str) -> None:
+        """Capture de secours (sans stockage configuré) en tâche dédiée pour intercepter les erreurs de camera.record."""
         try:
             fallback_dir = "/media/sentinelle"
             try:
@@ -6106,29 +6239,66 @@ class SentinelleCoordinator:
             safe_cam = cam.replace(".", "_")
             if capture_mode in ("snapshot", "both") and self.hass.services.has_service("camera", "snapshot"):
                 try:
-                    await self.hass.services.async_call(
-                        "camera",
-                        "snapshot",
-                        {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.jpg"},
-                        blocking=False,
+                    await asyncio.wait_for(
+                        self.hass.services.async_call(
+                            "camera",
+                            "snapshot",
+                            {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.jpg"},
+                            blocking=True,
+                        ),
+                        timeout=30,
                     )
+                except asyncio.TimeoutError:
+                    _LOGGER.warning("Délai dépassé pour camera.snapshot sur %s.", cam)
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.warning("Échec snapshot %s : %s", cam, err)
             if capture_mode in ("video", "both") and self.hass.services.has_service("camera", "record"):
                 try:
-                    await self.hass.services.async_call(
-                        "camera",
-                        "record",
-                        {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.mp4", "duration": 30, "lookback": 0},
-                        blocking=False,
+                    await asyncio.wait_for(
+                        self.hass.services.async_call(
+                            "camera",
+                            "record",
+                            {"entity_id": cam, "filename": f"{fallback_dir}/sentinelle_{safe_cam}.mp4", "duration": 30, "lookback": 0},
+                            blocking=True,
+                        ),
+                        timeout=45,
                     )
+                except asyncio.TimeoutError:
+                    _LOGGER.warning("Délai dépassé pour camera.record sur %s.", cam)
                 except Exception as err:  # noqa: BLE001
                     if "already recording" in str(err).lower():
                         _LOGGER.debug("Caméra %s déjà en enregistrement : %s", cam, err)
                     else:
                         _LOGGER.warning("Échec camera.record %s : %s", cam, err)
+        except asyncio.CancelledError:
+            pass
         finally:
             self._recording_cameras.discard(cam)
+            if self._recording_tasks.get(cam) is asyncio.current_task():
+                self._recording_tasks.pop(cam, None)
+            self._notify_entities()
+
+    async def _async_start_camera_on_motion(self, cam: str) -> None:
+        """Démarre l'enregistrement d'une caméra suite à détection de mouvement pendant une alarme."""
+        if self.alarm_state != STATE_TRIGGERED:
+            return
+        if cam in self._recording_cameras:
+            return
+        existing = self._recording_tasks.get(cam)
+        if existing and not existing.done():
+            return
+        self._recording_cameras.add(cam)
+        coro = (
+            self._async_camera_recording_loop(cam)
+            if self._has_any_storage_enabled()
+            else self._async_fallback_camera_capture(cam)
+        )
+        task = self.hass.async_create_task(coro)
+        if task is not None:
+            self._recording_tasks[cam] = task
+        else:
+            self._recording_cameras.discard(cam)
+        self._notify_entities()
 
     async def _async_trigger_cameras(
         self,
@@ -6656,15 +6826,37 @@ class SentinelleCoordinator:
         template = str(rule.get("template", "")).strip()
         if not template:
             return ""
-        try:
-            return template.format(
-                mode=kwargs.get("mode", ""),
-                delay=kwargs.get("delay", 0),
-                actor=kwargs.get("actor", "utilisateur"),
-                sensor=kwargs.get("sensor", "capteur"),
-            )
-        except Exception:
-            return template
+        room_val = kwargs.get("room")
+        if not room_val:
+            entity_id = kwargs.get("entity_id")
+            if entity_id:
+                room_val = self._resolve_area_name(str(entity_id))
+            if not room_val:
+                room_val = self.trigger_zone_name or "Domicile"
+        values: dict[str, Any] = {
+            "mode": kwargs.get("mode") if kwargs.get("mode") is not None else "",
+            "delay": kwargs.get("delay") if kwargs.get("delay") is not None else 0,
+            "actor": kwargs.get("actor") or "utilisateur",
+            "sensor": kwargs.get("sensor") or "capteur",
+            "room": room_val,
+        }
+        for key, value in kwargs.items():
+            if key not in values and value is not None:
+                values[key] = value
+
+        # Remplace les variables {{var}} (interface web) puis {var} (défauts Python)
+        # sans risque de KeyError ni d'échappement littéral de {{sensor}}/{{room}}.
+        rendered = re.sub(
+            r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}",
+            lambda m: str(values[m.group(1)]) if m.group(1) in values else m.group(0),
+            template,
+        )
+        rendered = re.sub(
+            r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}",
+            lambda m: str(values[m.group(1)]) if m.group(1) in values else m.group(0),
+            rendered,
+        )
+        return re.sub(r"\s{2,}", " ", rendered).strip()
 
     async def async_announce_rule(self, rule_key: str, **kwargs: Any) -> None:
         if not self.tts_enabled:
@@ -8828,7 +9020,7 @@ class SentinelleCoordinator:
             return
         port = max(1, min(65535, int(cfg.get("port") or (8883 if cfg.get("use_tls") else 1883))))
         client_id = str(cfg.get("client_id") or "sentinelle_alarm").strip() or "sentinelle_alarm"
-        state_topic, cmd_topic, avail_topic, _, _ = self._effective_mqtt_topics(cfg)
+        _, cmd_topic, avail_topic, _, _ = self._effective_mqtt_topics(cfg)
         qos = int(cfg.get("qos", 1)) if int(cfg.get("qos", 1)) in (0, 1, 2) else 1
 
         try:

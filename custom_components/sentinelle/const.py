@@ -1,7 +1,6 @@
 """Constantes et configuration par défaut de l'intégration Sentinelle."""
 from __future__ import annotations
 
-import json
 from typing import Any, Final
 
 DOMAIN: Final = "sentinelle"
@@ -10,7 +9,7 @@ PLATFORMS: Final = ["alarm_control_panel", "button", "sensor", "switch"]
 STORAGE_KEY: Final = "sentinelle.state"
 STORAGE_VERSION: Final = 1
 
-FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.4.29.js"
+FRONTEND_SCRIPT_URL: Final = "/sentinelle_static/sentinelle-card-1.4.30.js"
 PANEL_URL_PATH: Final = "sentinelle"
 PANEL_TITLE: Final = "Sentinelle"
 PANEL_ICON: Final = "mdi:shield-home"

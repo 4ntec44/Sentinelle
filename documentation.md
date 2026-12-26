@@ -1,4 +1,4 @@
-# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.29)
+# Documentation complète — Paramétrage et conséquences (Sentinelle v1.4.30)
 
 Ce document décrit de façon exhaustive l’ensemble des paramètres disponibles dans **Sentinelle** (intégration Home Assistant, tableau de bord et panneau de configuration) ainsi que leurs **conséquences concrètes** sur le comportement de la centrale d’alarme, la sécurité du domicile, les notifications et l’expérience utilisateur.
 
@@ -314,7 +314,7 @@ Accessible via le bouton d’ajout ou le bouton modifier (icône crayon) ouvrant
 | **Confirmation d’intrusion (ON/OFF)** | Évite les fausses alarmes : en mode armé, un premier capteur déclenché arme un compte à rebours sans faire sonner l’alarme. Celle-ci ne se déclenche que si **au moins 2 capteurs distincts** sont activés dans le délai configuré. *(Ne s’applique pas aux alertes 24h techniques/sabotage.)* |
 | **Délai de confirmation (s)** | Fenêtre de temps (en secondes) pendant laquelle le second capteur doit se déclencher pour confirmer l’intrusion. |
 | **Contournement des capteurs ouverts** | Autorise l’armement global même si un capteur d’ouverture ou de mouvement est actuellement ouvert (les capteurs ouverts sont alors contournés). |
-| **Désactivation après déclenchement (`disarm_after_trigger`, ON/OFF)** | Par défaut **désactivé**. Lorsque ce switch est activé et que l’alarme est déclenchée (`triggered`), dès que le temps de fonctionnement de la **dernière sirène active** est écoulé, Sentinelle **désarme automatiquement l’alarme** (acteur *Auto (fin sirène)*) au lieu de la laisser en état déclenché/réactivée. |
+| **Désactivation après déclenchement (`disarm_after_trigger`, ON/OFF)** | Par défaut **désactivé**. Lorsque ce switch est activé et que l’alarme est déclenchée (`triggered`), dès que le temps de fonctionnement de la **dernière sirène active** est écoulé, Sentinelle **désarme automatiquement uniquement les zones déclenchées** (les autres zones armées, par exemple *Maison* pendant un déclenchement au *Garage*, restent armées ; un déclenchement global sans zone désarme toute la centrale). En politique **silencieuse** (`silent`) ou si aucune sirène n’est configurée, un minuteur de secours (durée maximale configurée des sirènes, ou `180 s` par défaut) assure également ce désarmement automatique ; si l’option est désactivée, une alerte silencieuse reste en état `triggered` jusqu’au désarmement manuel. |
 
 ### Géolocalisation
 | Option | Conséquence concrète |

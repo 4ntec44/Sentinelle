@@ -5,7 +5,7 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
-**Version :** `1.4.29`  
+**Version :** `1.4.30`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
@@ -94,7 +94,7 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
   - Purge automatique des codes invités expirés (en heure locale Home Assistant) et **notification mobile prioritaire aux destinataires configurés** si un code invité (y compris expiré le jour même) est utilisé en dehors de sa période autorisée, même lorsque le mode script personnalisé est actif.
   - **Code de désactivation sous contrainte** : désarme silencieusement tout en déclenchant une alerte **push critique réelle** (`notification_uniquement: true` sur script personnalisé, priorité Android `high`/`alarm_stream`, iOS `interruption-level: critical`).
 - **Logiques avancées, Géolocalisation & Planification** :
-  - **Confirmation d’intrusion, contournement & désactivation après déclenchement** : confirmation multi-capteurs avec délai configurable, contournement des capteurs ouverts (automatiquement réinitialisé au désarmement), revérification post-temporisation de sortie avec alerte critique si un capteur devient indisponible (`unavailable`), et option ON/OFF **Désactivation après déclenchement** (`disarm_after_trigger`) pour désarmer complètement l’alarme lorsque le temps de fonctionnement des sirènes est écoulé.
+  - **Confirmation d’intrusion, contournement & désactivation après déclenchement** : confirmation multi-capteurs avec délai configurable, contournement des capteurs ouverts (automatiquement réinitialisé au désarmement), revérification post-temporisation de sortie avec alerte critique si un capteur devient indisponible (`unavailable`), et option ON/OFF **Désactivation après déclenchement** (`disarm_after_trigger`) pour désarmer automatiquement uniquement les zones déclenchées (les autres zones restent armées ; déclenchement global désarmé entièrement ; minuteur de secours actif en politique silencieuse ou sans sirène).
   - **Armement automatique géolocalisé** : dès que toutes les personnes suivies sont absentes, **arme ou bascule systématiquement l’alarme en mode Absent (`armed_away`)**, quel que soit l’état précédent (`désarmé`, `Présent`, `Nuit` ou armement vers un autre mode), sans annonce vocale inutile. Par sécurité, une alarme **déclenchée** ou un **délai d’entrée** (`pending`) en cours n’est jamais interrompu.
   - **Désarmement automatique géolocalisé** : s’exécute **uniquement lorsque l’alarme est armée en mode Absent** (aucun désarmement si armée en mode **Présent** ou **Nuit**). Si l’alarme a été désarmée par géolocalisation, elle se **réactive automatiquement en mode Présent après 5 minutes de présence** dans la zone définie.
   - **Notification de sortie de zone** : option On/Off alertant par notification mobile lorsqu’une personne quitte la zone alors que l’alarme n’est pas armée.
