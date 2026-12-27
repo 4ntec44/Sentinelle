@@ -2,17 +2,22 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import time
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.exceptions import Unauthorized
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
     async_fire_time_changed,
     async_mock_service,
 )
 
 from custom_components.sentinelle.const import (
+    CATEGORY_OPENING,
+    CATEGORY_TAMPER,
     DOMAIN,
     MODE_AWAY,
     SERVICE_SET_MODE_CONFIG,
@@ -419,3 +424,155 @@ async def test_websocket_commands_enforce_require_admin(
 
     assert coord.async_set_sensor_mode_rule.await_count == 1
     assert coord.async_set_mode_config.await_count == 1
+
+
+def _register_test_sensor(hass: HomeAssistant, coord, platform: str, unique_id: str, category: str = CATEGORY_OPENING) -> str:
+    ent_reg = er.async_get(hass)
+    cfg = MockConfigEntry(domain=platform, data={}, title=platform)
+    cfg.add_to_hass(hass)
+    entry = ent_reg.async_get_or_create(
+        "binary_sensor",
+        platform,
+        unique_id,
+        config_entry=cfg,
+    )
+    coord.sensor_categories[entry.entity_id] = category
+    coord.sensor_zones[entry.entity_id] = GARAGE
+    return entry.entity_id
+
+
+async def test_offline_sensor_debounced_60s_and_ignored_if_recovered(
+    hass: HomeAssistant, coord, freezer
+) -> None:
+    coord._startup_grace_until = 0.0
+    coord.async_send_push = AsyncMock()
+    coord.events.clear()
+
+    eid = _register_test_sensor(hass, coord, "mqtt", "porte_garage_flap")
+    hass.states.async_set(eid, "unavailable")
+    await coord._async_handle_sensor_unavailable(eid, "unavailable")
+
+    assert not any("hors ligne" in str(e.get("title", "")).lower() for e in coord.events)
+    assert coord.async_send_push.await_count == 0
+
+    # Le capteur revient en ligne avant 60 s : aucune alerte ne doit être émise.
+    freezer.tick(timedelta(seconds=30))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    hass.states.async_set(eid, "off")
+    coord._pending_unavailable_sensors.discard(eid)
+
+    freezer.tick(timedelta(seconds=31))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert not any("hors ligne" in str(e.get("title", "")).lower() for e in coord.events)
+    assert coord.async_send_push.await_count == 0
+
+
+async def test_offline_sensors_grouped_per_integration(
+    hass: HomeAssistant, coord, freezer
+) -> None:
+    coord._startup_grace_until = 0.0
+    coord.logics["jamming_detection_enabled"] = False
+    coord.async_send_push = AsyncMock()
+    coord.events.clear()
+    await arm_both(coord, mode=MODE_AWAY)
+
+    mqtt_ids = [
+        _register_test_sensor(hass, coord, "mqtt", f"mqtt_capteur_{i}") for i in range(3)
+    ]
+    zha_ids = [
+        _register_test_sensor(hass, coord, "zha", f"zha_capteur_{i}") for i in range(2)
+    ]
+    for eid in mqtt_ids + zha_ids:
+        hass.states.async_set(eid, "unavailable")
+        await coord._async_handle_sensor_unavailable(eid, "unavailable")
+
+    # Aucune entrée immédiate avant la fin du délai de 60 s.
+    assert not any("hors ligne" in str(e.get("title", "")).lower() for e in coord.events)
+
+    freezer.tick(timedelta(seconds=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    offline_events = [e for e in coord.events if "hors ligne" in str(e.get("title", "")).lower()]
+    assert len(offline_events) == 2
+    titles = {str(e.get("title", "")) for e in offline_events}
+    assert any("3 capteurs hors ligne (mqtt)" in t for t in titles)
+    assert any("2 capteurs hors ligne (zha)" in t for t in titles)
+    assert coord.async_send_push.await_count == 2
+
+
+async def test_offline_sensor_suppressed_during_startup_then_reported_if_persistent(
+    hass: HomeAssistant, coord, freezer
+) -> None:
+    coord._startup_grace_until = time.monotonic() + 90.0
+    coord.async_send_push = AsyncMock()
+    coord.events.clear()
+
+    eid = _register_test_sensor(hass, coord, "mqtt", "capteur_boot_persist")
+    hass.states.async_set(eid, "unavailable")
+    await coord._async_handle_sensor_unavailable(eid, "unavailable")
+
+    # Pendant la période de grâce de démarrage, aucun signalement n'est émis.
+    freezer.tick(timedelta(seconds=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert not any("hors ligne" in str(e.get("title", "")).lower() for e in coord.events)
+    assert coord.async_send_push.await_count == 0
+    assert eid in coord._pending_unavailable_sensors
+
+    # Une fois le démarrage terminé, le capteur toujours hors ligne est bien signalé.
+    coord._startup_grace_until = 0.0
+    freezer.tick(timedelta(seconds=91))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    offline_events = [e for e in coord.events if "hors ligne" in str(e.get("title", "")).lower()]
+    assert len(offline_events) == 1
+    assert "(mqtt)" in str(offline_events[0].get("detail", ""))
+
+
+async def test_single_durable_offline_sensor_logged_when_disarmed(
+    hass: HomeAssistant, coord, freezer
+) -> None:
+    coord._startup_grace_until = 0.0
+    coord.async_send_push = AsyncMock()
+    coord.events.clear()
+
+    eid = _register_test_sensor(hass, coord, "zwave_js", "capteur_brouillage")
+    hass.states.async_set(eid, "unavailable")
+    await coord._async_handle_sensor_unavailable(eid, "unavailable")
+
+    freezer.tick(timedelta(seconds=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    offline_events = [e for e in coord.events if "hors ligne" in str(e.get("title", "")).lower()]
+    assert len(offline_events) == 1
+    assert offline_events[0].get("severity") == "warning"
+    assert coord.async_send_push.await_count == 0
+
+
+async def test_real_tamper_detected_triggers_immediately_during_startup_grace(
+    hass: HomeAssistant, coord
+) -> None:
+    coord._startup_grace_until = time.monotonic() + 90.0
+    coord.async_trigger = AsyncMock()
+
+    eid = _register_test_sensor(hass, coord, "mqtt", "sabotage_couvercle", category=CATEGORY_TAMPER)
+    hass.states.async_set(eid, "unavailable")
+    old_state = hass.states.get(eid)
+    hass.states.async_set(eid, "detected")
+    new_state = hass.states.get(eid)
+
+    event = type("Evt", (), {"data": {"entity_id": eid, "old_state": old_state, "new_state": new_state}})()
+    coord._async_on_sensor_change(event)
+    await hass.async_block_till_done()
+
+    assert coord.async_trigger.await_count == 1
+    assert coord.async_trigger.await_args.kwargs.get("category") == CATEGORY_TAMPER
+    assert coord.async_trigger.await_args.kwargs.get("is_24h") is True
+

@@ -3658,11 +3658,14 @@ class SentinelleCoordinator:
             if old_state is None or old_low in ("unavailable", "unknown"):
                 self._sensor_offline_at.pop(eid, None)
                 self._sensor_mass_loss.discard(eid)
+                self._pending_unavailable_sensors.discard(eid)
             self._notify_entities()
             return
 
         category = self.sensor_categories.get(eid, CATEGORY_OPENING)
         was_missing_or_unavailable = old_state is None or old_low in ("unavailable", "unknown")
+        if was_missing_or_unavailable:
+            self._pending_unavailable_sensors.discard(eid)
         if was_missing_or_unavailable and category not in (CATEGORY_TAMPER, CATEGORY_TECHNICAL):
             lost_at = self._sensor_offline_at.pop(eid, None)
             was_mass_loss = eid in self._sensor_mass_loss
@@ -3729,6 +3732,35 @@ class SentinelleCoordinator:
             return True
         return self.get_sensor_behavior(entity_id, active_mode) != BEHAVIOR_OFF
 
+    def _resolve_sensor_integration(self, entity_id: str) -> str:
+        """Retourne l'intégration (platform) Home Assistant associée au capteur."""
+        try:
+            ent_reg = er.async_get(self.hass)
+            ent = ent_reg.async_get(entity_id) if ent_reg is not None else None
+            platform = str(getattr(ent, "platform", "") or "").strip() if ent is not None else ""
+            if platform:
+                return platform
+        except Exception:  # noqa: BLE001
+            pass
+        return ""
+
+    def _is_ha_starting(self) -> bool:
+        """Indique si Home Assistant est encore en démarrage ou dans la période de grâce."""
+        if not getattr(self.hass, "is_running", True):
+            return True
+        return time.monotonic() < self._startup_grace_until
+
+    def _schedule_unavailable_flush(self, delay_sec: float = 60.0) -> None:
+        if self._unsub_unavailable_push is not None:
+            return
+        safe_delay = max(5.0, float(delay_sec))
+
+        @callback
+        def _schedule_flush(_now: Any) -> None:
+            self.hass.async_create_task(self._async_flush_unavailable_push())
+
+        self._unsub_unavailable_push = async_call_later(self.hass, safe_delay, _schedule_flush)
+
     async def _async_flush_unavailable_push(self) -> None:
         self._unsub_unavailable_push = None
         pending = sorted(self._pending_unavailable_sensors)
@@ -3736,6 +3768,32 @@ class SentinelleCoordinator:
         self._pending_unavailable_critical = False
         if not pending:
             return
+        sensors: list[str] = []
+        for eid in pending:
+            if eid in self.bypassed_sensors:
+                continue
+            state_obj = self.hass.states.get(eid)
+            state_low = str(state_obj.state).lower() if state_obj is not None else "unavailable"
+            if state_low not in ("unavailable", "unknown"):
+                continue
+            sensors.append(eid)
+        if not sensors:
+            return
+
+        # Aucun signalement pendant le démarrage de Home Assistant : on conserve
+        # les capteurs toujours hors ligne pour les revérifier après la grâce.
+        if self._is_ha_starting():
+            self._pending_unavailable_sensors.update(sensors)
+            self._pending_unavailable_critical = any(
+                self._is_sensor_offline_critical(eid) for eid in sensors
+            )
+            if not getattr(self.hass, "is_running", True):
+                delay = 60.0
+            else:
+                delay = max(5.0, min(90.0, self._startup_grace_until - time.monotonic()))
+            self._schedule_unavailable_flush(delay)
+            return
+
         is_global_armed = self.alarm_state in (
             STATE_ARMED_HOME,
             STATE_ARMED_AWAY,
@@ -3745,21 +3803,7 @@ class SentinelleCoordinator:
             STATE_PENDING,
             STATE_TRIGGERED,
         )
-        sensors: list[str] = []
-        is_critical = False
-        for eid in pending:
-            if eid in self.bypassed_sensors:
-                continue
-            state_obj = self.hass.states.get(eid)
-            state_low = str(state_obj.state).lower() if state_obj is not None else "unavailable"
-            if state_low not in ("unavailable", "unknown"):
-                continue
-            sensors.append(eid)
-            if self._is_sensor_offline_critical(eid):
-                is_critical = True
         count = len(sensors)
-        if count == 0:
-            return
         jam_enabled = bool(self.logics.get("jamming_detection_enabled", True))
         jam_count_th = max(2, int(self.logics.get("jamming_threshold_count") or 8))
         jam_pct_th = max(0, min(100, int(self.logics.get("jamming_threshold_percent") or 0)))
@@ -3776,13 +3820,15 @@ class SentinelleCoordinator:
             or offline_total >= jam_count_th
             or (jam_pct_th > 0 and pct_offline >= jam_pct_th)
         )
-        if not is_critical and not jam_triggered:
-            return
         if jam_triggered:
+            integrations = sorted(
+                {plat for eid in sensors if (plat := self._resolve_sensor_integration(eid))}
+            )
+            int_info = f" Intégration(s) : {', '.join(integrations)}." if integrations else ""
             title = "Brouillage radio / perte massive détectée"
             msg = (
                 f"Perte de communication massive : {count} nouveau(x) capteur(s) hors ligne "
-                f"({offline_total}/{total_sensors}, {pct_offline:.0f}% indisponibles)."
+                f"depuis au moins 60 s ({offline_total}/{total_sensors}, {pct_offline:.0f}% indisponibles).{int_info}"
             )
             self._append_event("critical", title, msg, "Supervision radio")
             await self.async_send_push(title, msg, critical=True, force=True)
@@ -3799,38 +3845,49 @@ class SentinelleCoordinator:
             self._notify_entities()
             await self._async_save()
             return
-        if count == 1:
-            sensor_name = self._friendly_name(sensors[0])
-            title = f"Capteur hors ligne — {sensor_name}"
-            msg = f"{sensor_name} est passé hors ligne (perte de signal ou brouillage possible)."
-        else:
-            names = ", ".join(self._friendly_name(eid) for eid in sensors)
-            title = f"{count} capteurs hors ligne"
-            msg = f"Capteurs indisponibles : {names}."
-        await self.async_send_push(title, msg, critical=is_critical)
 
-    async def _async_handle_sensor_unavailable(self, entity_id: str, state_str: str) -> None:
-        if entity_id in self.bypassed_sensors:
-            self._notify_entities()
-            return
-        sensor_name = self._friendly_name(entity_id)
-        relevant = self._is_sensor_offline_critical(entity_id)
-        severity = "critical" if relevant else "warning"
-        msg = f"{sensor_name} est passé à l'état {state_str} (perte de signal ou brouillage possible)."
-        self._append_event(severity, "Capteur indisponible (hors ligne)", msg, sensor_name, "sensor_trigger")
+        # Une seule alerte groupée par intégration lorsque plusieurs capteurs tombent ensemble.
+        groups: dict[str, list[str]] = {}
+        for eid in sensors:
+            platform = self._resolve_sensor_integration(eid)
+            groups.setdefault(platform, []).append(eid)
 
-        self._pending_unavailable_sensors.add(entity_id)
-        if relevant:
-            self._pending_unavailable_critical = True
-        if self._unsub_unavailable_push is None:
-            @callback
-            def _schedule_flush(_now: Any) -> None:
-                self.hass.async_create_task(self._async_flush_unavailable_push())
-
-            self._unsub_unavailable_push = async_call_later(self.hass, 60, _schedule_flush)
+        for platform in sorted(groups.keys()):
+            group_eids = groups[platform]
+            group_critical = any(self._is_sensor_offline_critical(eid) for eid in group_eids)
+            severity = "critical" if group_critical else "warning"
+            label = f" ({platform})" if platform else ""
+            if len(group_eids) == 1:
+                sensor_name = self._friendly_name(group_eids[0])
+                title = f"Capteur hors ligne — {sensor_name}"
+                msg = (
+                    f"{sensor_name}{label} est hors ligne depuis au moins 60 s "
+                    "(perte de signal ou brouillage possible)."
+                )
+                source = sensor_name
+            else:
+                names = ", ".join(self._friendly_name(eid) for eid in group_eids)
+                title = f"{len(group_eids)} capteurs hors ligne{label}"
+                msg = f"Capteurs indisponibles depuis au moins 60 s{label} : {names}."
+                source = platform or "Supervision capteurs"
+            self._append_event(severity, title, msg, source, "sensor_trigger")
+            if group_critical:
+                await self.async_send_push(title, msg, critical=True)
 
         self._notify_entities()
         await self._async_save()
+
+    async def _async_handle_sensor_unavailable(self, entity_id: str, _state_str: str) -> None:
+        if entity_id in self.bypassed_sensors:
+            self._notify_entities()
+            return
+        self._pending_unavailable_sensors.add(entity_id)
+        if self._is_sensor_offline_critical(entity_id):
+            self._pending_unavailable_critical = True
+        # Ne journalise ni n'envoie de push immédiatement : attend ~60 s (et la fin du démarrage HA)
+        # pour éviter le spam lors des micro-coupures et regrouper les capteurs d'une même intégration.
+        self._schedule_unavailable_flush(60.0)
+        self._notify_entities()
 
     @callback
     def _async_on_camera_change(self, event: Event) -> None:
