@@ -31,6 +31,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -3656,6 +3657,8 @@ class SentinelleCoordinator:
 
         if state_low not in OPEN_STATES:
             if old_state is None or old_low in ("unavailable", "unknown"):
+                if eid in self._pending_unavailable_sensors:
+                    self._record_short_offline_diagnostic(eid, old_state, now_mono)
                 self._sensor_offline_at.pop(eid, None)
                 self._sensor_mass_loss.discard(eid)
                 self._pending_unavailable_sensors.discard(eid)
@@ -3665,6 +3668,8 @@ class SentinelleCoordinator:
         category = self.sensor_categories.get(eid, CATEGORY_OPENING)
         was_missing_or_unavailable = old_state is None or old_low in ("unavailable", "unknown")
         if was_missing_or_unavailable:
+            if eid in self._pending_unavailable_sensors:
+                self._record_short_offline_diagnostic(eid, old_state, now_mono)
             self._pending_unavailable_sensors.discard(eid)
         if was_missing_or_unavailable and category not in (CATEGORY_TAMPER, CATEGORY_TECHNICAL):
             lost_at = self._sensor_offline_at.pop(eid, None)
@@ -3750,6 +3755,35 @@ class SentinelleCoordinator:
             return True
         return time.monotonic() < self._startup_grace_until
 
+    def _record_short_offline_diagnostic(
+        self, entity_id: str, old_state: Any, now_mono: float
+    ) -> None:
+        """Trace en diagnostic une coupure brève (< 60 s) sans alerte ni notification."""
+        if self._is_ha_starting():
+            return
+        duration_sec: float | None = None
+        old_lc = getattr(old_state, "last_changed", None) if old_state is not None else None
+        if old_lc is not None:
+            try:
+                duration_sec = max(0.0, (dt_util.utcnow() - old_lc).total_seconds())
+            except TypeError:
+                duration_sec = None
+        if duration_sec is None:
+            lost_at = self._sensor_offline_at.get(entity_id)
+            if lost_at is not None:
+                duration_sec = max(0.0, now_mono - lost_at)
+        sensor_name = self._friendly_name(entity_id)
+        platform = self._resolve_sensor_integration(entity_id)
+        label = f" ({platform})" if platform else ""
+        dur_txt = f"{int(round(duration_sec))} s" if duration_sec is not None else "< 60 s"
+        self._append_diagnostic(
+            "info",
+            f"Micro-coupure capteur — {sensor_name}",
+            f"{sensor_name}{label} revenu en ligne après {dur_txt} (non signalé dans le journal principal, aucune notification).",
+            platform or sensor_name,
+            evt_type="sensor_offline_short",
+        )
+
     def _schedule_unavailable_flush(self, delay_sec: float = 60.0) -> None:
         if self._unsub_unavailable_push is not None:
             return
@@ -3793,6 +3827,21 @@ class SentinelleCoordinator:
                 delay = max(5.0, min(90.0, self._startup_grace_until - time.monotonic()))
             self._schedule_unavailable_flush(delay)
             return
+
+        # Chaque capteur doit être hors ligne depuis ~60 s ; les plus récents attendent.
+        now = dt_util.utcnow()
+        ages = {
+            e: (now - st.last_changed).total_seconds()
+            for e in sensors
+            if (st := self.hass.states.get(e)) is not None and st.last_changed is not None
+        }
+        young = [e for e, age in ages.items() if age < 58]
+        if young:
+            self._pending_unavailable_sensors.update(young)
+            self._schedule_unavailable_flush(60 - max(ages[e] for e in young))
+            sensors = [e for e in sensors if e not in young]
+            if not sensors:
+                return
 
         is_global_armed = self.alarm_state in (
             STATE_ARMED_HOME,
@@ -5029,7 +5078,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.32",
+            "User-Agent": "Sentinelle/1.4.33",
             "OCS-APIRequest": "true",
             **headers,
         }

@@ -1,0 +1,75 @@
+diff --git a/custom_components/sentinelle/coordinator.py b/custom_components/sentinelle/coordinator.py
+index fb8e257..c667f97 100644
+--- a/custom_components/sentinelle/coordinator.py
++++ b/custom_components/sentinelle/coordinator.py
+@@ -29,6 +29,7 @@ import uuid
+ 
+ from homeassistant.config_entries import ConfigEntry
+ from homeassistant.const import __version__ as HA_VERSION
++from homeassistant.util import dt as dt_util
+ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+ from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+ from homeassistant.helpers.event import (
+@@ -3794,6 +3795,18 @@ class SentinelleCoordinator:
+             self._schedule_unavailable_flush(delay)
+             return
+ 
++        # Chaque capteur doit être hors ligne depuis ~60 s ; les plus récents attendent.
++        now = dt_util.utcnow()
++        ages = {e: (now - self.hass.states.get(e).last_changed).total_seconds()
++                for e in sensors if self.hass.states.get(e) is not None}
++        young = [e for e, age in ages.items() if age < 58]
++        if young:
++            self._pending_unavailable_sensors.update(young)
++            self._schedule_unavailable_flush(60 - max(ages[e] for e in young))
++            sensors = [e for e in sensors if e not in young]
++            if not sensors:
++                return
++
+         is_global_armed = self.alarm_state in (
+             STATE_ARMED_HOME,
+             STATE_ARMED_AWAY,
+diff --git a/tests/test_sentinelle_fixes.py b/tests/test_sentinelle_fixes.py
+index c59e5ca..a26afb8 100644
+--- a/tests/test_sentinelle_fixes.py
++++ b/tests/test_sentinelle_fixes.py
+@@ -479,6 +479,8 @@ async def test_offline_sensors_grouped_per_integration(
+     coord.events.clear()
+     await arm_both(coord, mode=MODE_AWAY)
+ 
++    coord.async_send_push.reset_mock()
++
+     mqtt_ids = [
+         _register_test_sensor(hass, coord, "mqtt", f"mqtt_capteur_{i}") for i in range(3)
+     ]
+@@ -576,3 +578,30 @@ async def test_real_tamper_detected_triggers_immediately_during_startup_grace(
+     assert coord.async_trigger.await_args.kwargs.get("category") == CATEGORY_TAMPER
+     assert coord.async_trigger.await_args.kwargs.get("is_24h") is True
+ 
++
++
++async def test_capteur_tardif_attend_ses_60_secondes(hass, coord, freezer) -> None:
++    coord._startup_grace_until = 0.0
++    coord.events.clear()
++    a = _register_test_sensor(hass, coord, "mqtt", "tardif_a")
++    b = _register_test_sensor(hass, coord, "mqtt", "tardif_b")
++
++    async def drop(eid):
++        hass.states.async_set(eid, "unavailable")
++        await coord._async_handle_sensor_unavailable(eid, "unavailable")
++
++    async def step(seconds):
++        freezer.tick(timedelta(seconds=seconds))
++        async_fire_time_changed(hass)
++        await hass.async_block_till_done()
++
++    await drop(a)
++    await step(55)
++    await drop(b)
++    await step(6)
++    offline = [e for e in coord.events if "hors ligne" in str(e.get("title", "")).lower()]
++    assert len(offline) == 1
++    hass.states.async_set(b, "off")
++    await step(60)
++    offline = [e for e in coord.events if "hors ligne" in str(e.get("title", "")).lower()]
++    assert len(offline) == 1

@@ -479,6 +479,8 @@ async def test_offline_sensors_grouped_per_integration(
     coord.events.clear()
     await arm_both(coord, mode=MODE_AWAY)
 
+    coord.async_send_push.reset_mock()
+
     mqtt_ids = [
         _register_test_sensor(hass, coord, "mqtt", f"mqtt_capteur_{i}") for i in range(3)
     ]
@@ -575,4 +577,66 @@ async def test_real_tamper_detected_triggers_immediately_during_startup_grace(
     assert coord.async_trigger.await_count == 1
     assert coord.async_trigger.await_args.kwargs.get("category") == CATEGORY_TAMPER
     assert coord.async_trigger.await_args.kwargs.get("is_24h") is True
+
+
+async def test_capteur_tardif_attend_ses_60_secondes(hass, coord, freezer) -> None:
+    coord._startup_grace_until = 0.0
+    coord.events.clear()
+    a = _register_test_sensor(hass, coord, "mqtt", "tardif_a")
+    b = _register_test_sensor(hass, coord, "mqtt", "tardif_b")
+
+    async def drop(eid):
+        hass.states.async_set(eid, "unavailable")
+        await coord._async_handle_sensor_unavailable(eid, "unavailable")
+
+    async def step(seconds):
+        freezer.tick(timedelta(seconds=seconds))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    await drop(a)
+    await step(55)
+    await drop(b)
+    await step(6)
+    offline = [e for e in coord.events if "hors ligne" in str(e.get("title", "")).lower()]
+    assert len(offline) == 1
+    hass.states.async_set(b, "off")
+    await step(60)
+    offline = [e for e in coord.events if "hors ligne" in str(e.get("title", "")).lower()]
+    assert len(offline) == 1
+
+
+async def test_short_outage_logged_in_diagnostic_without_notification(
+    hass: HomeAssistant, coord, freezer
+) -> None:
+    coord._startup_grace_until = 0.0
+    coord.async_send_push = AsyncMock()
+    coord.events.clear()
+    coord.diagnostic_events.clear()
+
+    eid = _register_test_sensor(hass, coord, "zwave_js", "zwave_micro_coupure")
+    hass.states.async_set(eid, "unavailable")
+    old_state = hass.states.get(eid)
+    await coord._async_handle_sensor_unavailable(eid, "unavailable")
+
+    freezer.tick(timedelta(seconds=15))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    hass.states.async_set(eid, "off")
+    new_state = hass.states.get(eid)
+    event = type("Evt", (), {"data": {"entity_id": eid, "old_state": old_state, "new_state": new_state}})()
+    coord._async_on_sensor_change(event)
+
+    freezer.tick(timedelta(seconds=50))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert not any("hors ligne" in str(e.get("title", "")).lower() for e in coord.events)
+    assert coord.async_send_push.await_count == 0
+    diag = [e for e in coord.diagnostic_events if e.get("type") == "sensor_offline_short"]
+    assert len(diag) == 1
+    assert "15 s" in str(diag[0].get("detail", ""))
+    assert "(zwave_js)" in str(diag[0].get("detail", ""))
+
 
