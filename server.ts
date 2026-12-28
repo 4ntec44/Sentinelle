@@ -7365,20 +7365,77 @@ async function startServer() {
     return latest;
   };
 
+  const computeDirDigest = (dirs: string[], extraFiles: string[]): string => {
+    const hash = crypto.createHash('sha256');
+    const visit = (dir: string) => {
+      if (!fs.existsSync(dir)) return;
+      const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+      for (const entry of entries) {
+        if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          visit(full);
+        } else {
+          try {
+            hash.update(path.relative(__dirname, full));
+            hash.update('\0');
+            hash.update(fs.readFileSync(full));
+            hash.update('\0');
+          } catch {
+            // Ignore transient read error
+          }
+        }
+      }
+    };
+    for (const d of dirs) visit(d);
+    for (const f of extraFiles) {
+      if (!fs.existsSync(f)) continue;
+      try {
+        hash.update(path.relative(__dirname, f));
+        hash.update('\0');
+        hash.update(fs.readFileSync(f));
+        hash.update('\0');
+      } catch {
+        // Ignore transient read error
+      }
+    }
+    return hash.digest('hex');
+  };
+
+  let lastBuiltBundleStamp: { srcHash: string; jsHash: string } | null = null;
+
   const ensureValidHaFrontendBundle = (): void => {
     const cardPath = path.join(HA_CUSTOM_COMPONENTS_DIR, 'frontend', 'sentinelle-card.js');
+    const srcHash = computeDirDigest(
+      [path.join(__dirname, 'src')],
+      [path.join(__dirname, 'vite.ha.config.ts')]
+    );
     let needsBuild = !fs.existsSync(cardPath);
     if (!needsBuild) {
       try {
         const cardMtime = fs.statSync(cardPath).mtimeMs;
         const latestSrcMtime = getLatestMtimeMs(path.join(__dirname, 'src'));
-        const js = fs.readFileSync(cardPath, 'utf-8');
+        const jsBuf = fs.readFileSync(cardPath);
+        const js = jsBuf.toString('utf-8');
+        const jsHash = crypto.createHash('sha256').update(jsBuf).digest('hex');
+        const matchesStamp =
+          lastBuiltBundleStamp !== null &&
+          lastBuiltBundleStamp.srcHash === srcHash &&
+          lastBuiltBundleStamp.jsHash === jsHash;
         if (
-          latestSrcMtime > cardMtime ||
-          /\bjsxDEV\b/.test(js) ||
-          !js.includes('sentinelle-panel')
+          !matchesStamp &&
+          (latestSrcMtime > cardMtime ||
+            /\bjsxDEV\b/.test(js) ||
+            !js.includes('sentinelle-panel') ||
+            !js.includes('data-kp-role') ||
+            !js.includes('data-slc-role') ||
+            !js.includes('NumpadEnter'))
         ) {
           needsBuild = true;
+        } else if (lastBuiltBundleStamp && !matchesStamp) {
+          needsBuild = true;
+        } else if (!lastBuiltBundleStamp && !needsBuild) {
+          lastBuiltBundleStamp = { srcHash, jsHash };
         }
       } catch {
         needsBuild = true;
@@ -7390,6 +7447,13 @@ async function startServer() {
         env: { ...process.env, NODE_ENV: 'production' },
         stdio: 'ignore',
       });
+      if (fs.existsSync(cardPath)) {
+        const rebuiltHash = crypto
+          .createHash('sha256')
+          .update(fs.readFileSync(cardPath))
+          .digest('hex');
+        lastBuiltBundleStamp = { srcHash, jsHash: rebuiltHash };
+      }
     }
   };
 
