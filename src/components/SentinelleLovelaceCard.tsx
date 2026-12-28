@@ -18,6 +18,63 @@ export type LovelaceCardVariant = 'keypad' | 'compact';
 export type LovelaceCardTheme = 'dark' | 'light';
 export type CardTargetAction = 'disarmed' | ArmMode;
 
+const AZERTY_DIGIT_MAP: Record<string, string> = {
+  '&': '1',
+  'é': '2',
+  '"': '3',
+  "'": '4',
+  '(': '5',
+  '-': '6',
+  'è': '7',
+  '_': '8',
+  'ç': '9',
+  'à': '0',
+};
+
+const extractCardDigit = (ev: KeyboardEvent): string | null => {
+  if (/^[0-9]$/.test(ev.key)) return ev.key;
+  if (/^Digit[0-9]$/.test(ev.code) && ev.key in AZERTY_DIGIT_MAP) {
+    return AZERTY_DIGIT_MAP[ev.key];
+  }
+  return null;
+};
+
+const mountedKeypadIds = new Set<string>();
+let lastActiveKeypadId: string | null = null;
+let keypadIdSeq = 0;
+
+const isEditableOrForeignDialog = (
+  ev: KeyboardEvent,
+  ownContainers: Array<HTMLElement | null>
+): boolean => {
+  const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
+  for (const node of path) {
+    if (!(node instanceof HTMLElement)) continue;
+    const tag = node.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (node.isContentEditable) return true;
+    if (node.getAttribute('role') === 'textbox') return true;
+    if (tag === 'HA-DIALOG' || tag === 'HUI-DIALOG-EDIT-CARD' || tag === 'MWC-DIALOG') {
+      return true;
+    }
+    if (node.getAttribute('role') === 'dialog') {
+      const isOwn = ownContainers.some((el) => el && (el === node || el.contains(node)));
+      if (!isOwn) return true;
+    }
+  }
+  return false;
+};
+
+const isNativeCardEnterTarget = (ev: KeyboardEvent): boolean => {
+  const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
+  for (const node of path) {
+    if (!(node instanceof HTMLElement)) continue;
+    const role = node.getAttribute('data-slc-role');
+    if (role === 'panic' || role === 'panic-cancel' || role === 'modal-close') return true;
+  }
+  return false;
+};
+
 export interface SentinelleLovelaceCardProps {
   system: AlarmSystemState | null;
   variant?: LovelaceCardVariant;
@@ -569,13 +626,53 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
   const panicTimerRef = useRef<number | null>(null);
   const panicSentTimerRef = useRef<number | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const pinRef = useRef('');
+  const keypadInstanceIdRef = useRef<string>('');
+  if (!keypadInstanceIdRef.current) {
+    keypadIdSeq += 1;
+    keypadInstanceIdRef.current = `slc-kp-${keypadIdSeq}`;
+  }
 
-  // Keep target aligned with current alarm state when keypad is empty / modal closed
+  const updatePin = useCallback((next: string) => {
+    pinRef.current = next;
+    setPin(next);
+  }, []);
+
+  // Register inline keypad instances so physical keyboard works immediately
+  // when there is a single keypad card, or routes cleanly to the last interacted card.
   useEffect(() => {
-    if (variant === 'keypad' && pin.length === 0) {
+    if (variant !== 'keypad') return;
+    const id = keypadInstanceIdRef.current;
+    mountedKeypadIds.add(id);
+    if (!lastActiveKeypadId || !mountedKeypadIds.has(lastActiveKeypadId)) {
+      lastActiveKeypadId = id;
+    }
+    return () => {
+      mountedKeypadIds.delete(id);
+      if (lastActiveKeypadId === id) {
+        lastActiveKeypadId = mountedKeypadIds.values().next().value ?? null;
+      }
+    };
+  }, [variant]);
+
+  // Move focus into the compact PIN dialog when opened so Escape/Enter work cleanly.
+  useEffect(() => {
+    if (variant === 'compact' && modalOpen) {
+      const raf = window.requestAnimationFrame(() => {
+        modalRef.current?.focus();
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+  }, [modalOpen, variant]);
+
+  // Keep target aligned with current alarm state when alarm state actually changes
+  // (do not override the user's selected mode when clearing/retyping the PIN).
+  useEffect(() => {
+    if (variant === 'keypad') {
       setSelectedTarget(defaultTarget);
     }
-  }, [defaultTarget, pin.length, variant]);
+  }, [defaultTarget, variant]);
 
   useEffect(() => {
     if (error) {
@@ -612,7 +709,7 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
         } else {
           await onPinAction('arm', code, target);
         }
-        setPin('');
+        updatePin('');
         if (variant === 'compact') {
           setModalOpen(false);
         }
@@ -620,54 +717,57 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
         const msg = err instanceof Error ? err.message : t('lovelaceCard.invalidPin');
         setLocalError(msg);
         setShakeKey((k) => k + 1);
-        setPin('');
+        updatePin('');
       }
     },
-    [busy, clearErrors, onPinAction, t, variant]
+    [busy, clearErrors, onPinAction, t, updatePin, variant]
   );
 
   const handleDigit = useCallback(
     (d: string) => {
       if (busy) return;
       clearErrors();
-      setPin((prev) => (prev.length >= MAX_PIN ? prev : prev + d));
+      if (pinRef.current.length >= MAX_PIN) return;
+      updatePin(pinRef.current + d);
     },
-    [busy, clearErrors]
+    [busy, clearErrors, updatePin]
   );
 
   const handleBackspace = useCallback(() => {
     clearErrors();
-    setPin((prev) => prev.slice(0, -1));
-  }, [clearErrors]);
+    if (pinRef.current.length === 0) return;
+    updatePin(pinRef.current.slice(0, -1));
+  }, [clearErrors, updatePin]);
 
   const handleClear = useCallback(() => {
     clearErrors();
-    setPin('');
-  }, [clearErrors]);
+    updatePin('');
+  }, [clearErrors, updatePin]);
 
   const handleModeClick = useCallback(
     (mode: CardTargetAction) => {
       if (busy) return;
       clearErrors();
+      lastActiveKeypadId = keypadInstanceIdRef.current;
       setSelectedTarget(mode);
       if (variant === 'compact') {
-        setPin('');
+        updatePin('');
         setModalOpen(true);
         return;
       }
       // In inline keypad mode: if PIN is already complete, submit directly on mode tap
-      if (pin.length >= MIN_PIN) {
-        void submitForTarget(mode, pin);
+      if (pinRef.current.length >= MIN_PIN) {
+        void submitForTarget(mode, pinRef.current);
       }
     },
-    [busy, clearErrors, pin, submitForTarget, variant]
+    [busy, clearErrors, submitForTarget, updatePin, variant]
   );
 
   const handleCloseModal = useCallback(() => {
     setModalOpen(false);
-    setPin('');
+    updatePin('');
     clearErrors();
-  }, [clearErrors]);
+  }, [clearErrors, updatePin]);
 
   const handlePanicClick = useCallback(async () => {
     if (!panicArmed) {
@@ -706,43 +806,80 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
     setPanicArmed(false);
   }, []);
 
-  // Physical keyboard support when modal is open or keypad card is focused
+  // Physical keyboard support (Shadow DOM safe): works inside compact modal,
+  // when the inline keypad card is focused, or automatically on the sole/last-interacted keypad card.
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (variant === 'compact' && !modalOpen) return;
+
+      const ownContainers =
+        variant === 'compact' ? [cardRef.current, modalRef.current] : [cardRef.current];
+      if (isEditableOrForeignDialog(ev, ownContainers)) return;
+
       if (variant === 'keypad') {
-        const root = cardRef.current?.getRootNode();
-        const active =
-          root instanceof ShadowRoot ? root.activeElement : document.activeElement;
-        if (!active || !cardRef.current || !cardRef.current.contains(active)) return;
-      }
-      if (/^[0-9]$/.test(ev.key)) {
-        ev.preventDefault();
-        handleDigit(ev.key);
-      } else if (ev.key === 'Backspace') {
-        ev.preventDefault();
-        handleBackspace();
-      } else if (ev.key === 'Enter' && pin.length >= MIN_PIN) {
-        ev.preventDefault();
-        void submitForTarget(selectedTarget, pin);
-      } else if (ev.key === 'Escape') {
-        ev.preventDefault();
-        if (variant === 'compact' && modalOpen) {
-          handleCloseModal();
+        const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
+        const focusedInsideCard = Boolean(cardRef.current && path.includes(cardRef.current));
+        if (focusedInsideCard) {
+          lastActiveKeypadId = keypadInstanceIdRef.current;
         } else {
+          const isOnlyCard = mountedKeypadIds.size === 1;
+          const isLastActive = lastActiveKeypadId === keypadInstanceIdRef.current;
+          if (!isOnlyCard && !isLastActive) return;
+        }
+      }
+
+      const digit = extractCardDigit(ev);
+      if (digit !== null) {
+        if (busy) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        handleDigit(digit);
+      } else if (ev.key === 'Backspace') {
+        if (pinRef.current.length === 0 && variant === 'keypad') return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        handleBackspace();
+      } else if (ev.key === 'Enter' || ev.code === 'NumpadEnter') {
+        if (isNativeCardEnterTarget(ev)) return;
+        const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
+        const focusedInsideOwn = ownContainers.some((el) => el && path.includes(el));
+        if (pinRef.current.length >= MIN_PIN && !busy) {
+          if (ev.repeat) {
+            ev.preventDefault();
+            return;
+          }
+          ev.preventDefault();
+          ev.stopPropagation();
+          void submitForTarget(selectedTarget, pinRef.current);
+        } else if (focusedInsideOwn && (modalOpen || pinRef.current.length > 0)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (pinRef.current.length > 0) {
+            void submitForTarget(selectedTarget, pinRef.current);
+          }
+        }
+      } else if (ev.key === 'Escape') {
+        if (variant === 'compact' && modalOpen) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          handleCloseModal();
+        } else if (pinRef.current.length > 0) {
+          ev.preventDefault();
+          ev.stopPropagation();
           handleClear();
         }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [
+    busy,
     handleBackspace,
     handleClear,
     handleCloseModal,
     handleDigit,
     modalOpen,
-    pin,
     selectedTarget,
     submitForTarget,
     variant,
@@ -837,6 +974,16 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
       <div
         ref={cardRef}
         tabIndex={variant === 'keypad' ? 0 : undefined}
+        onPointerDownCapture={() => {
+          if (variant === 'keypad') {
+            lastActiveKeypadId = keypadInstanceIdRef.current;
+          }
+        }}
+        onFocusCapture={() => {
+          if (variant === 'keypad') {
+            lastActiveKeypadId = keypadInstanceIdRef.current;
+          }
+        }}
         style={shellStyle}
         className={`relative w-full rounded-[28px] border transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 ${
           variant === 'compact' ? 'p-4 sm:p-5' : 'p-5 sm:p-6'
@@ -986,6 +1133,7 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
         {/* Panic button — safe 2-tap inline confirmation */}
         <button
           type="button"
+          data-slc-role="panic"
           disabled={busy}
           onClick={() => void handlePanicClick()}
           className={`relative w-full min-h-[48px] rounded-2xl border overflow-hidden flex items-center justify-center gap-2 text-[13px] font-semibold tracking-wide transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/80 disabled:opacity-50 ${
@@ -1014,6 +1162,7 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
             <span
               role="button"
               tabIndex={0}
+              data-slc-role="panic-cancel"
               onClick={cancelPanic}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -1040,6 +1189,8 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
           aria-label={t(activeModalMeta.promptKey)}
         >
           <div
+            ref={modalRef}
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: isDark ? '#0D1219' : '#FFFFFF',
@@ -1051,7 +1202,7 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
                 ? '0 32px 72px -20px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.09)'
                 : '0 28px 64px -20px rgba(15,23,42,0.32), inset 0 1px 0 rgba(255,255,255,0.95)',
             }}
-            className={`slc-sheet-in relative w-full max-w-[340px] rounded-[28px] border p-5 ${
+            className={`slc-sheet-in relative w-full max-w-[340px] rounded-[28px] border p-5 focus:outline-none ${
               isDark ? 'text-slate-50' : 'text-slate-900'
             }`}
           >
@@ -1080,6 +1231,7 @@ export const SentinelleLovelaceCard: React.FC<SentinelleLovelaceCardProps> = ({
               </div>
               <button
                 type="button"
+                data-slc-role="modal-close"
                 onClick={handleCloseModal}
                 aria-label={t('lovelaceCard.close')}
                 className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors shrink-0 ${

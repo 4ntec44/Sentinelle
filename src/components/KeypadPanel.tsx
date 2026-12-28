@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  CornerDownLeft,
   CreditCard,
   Delete,
   Home,
@@ -25,6 +26,58 @@ interface KeypadPanelProps {
   errorMessage?: string | null;
 }
 
+const AZERTY_DIGIT_MAP: Record<string, string> = {
+  '&': '1',
+  'é': '2',
+  '"': '3',
+  "'": '4',
+  '(': '5',
+  '-': '6',
+  'è': '7',
+  '_': '8',
+  'ç': '9',
+  'à': '0',
+};
+
+const extractKeypadDigit = (ev: KeyboardEvent): string | null => {
+  if (/^[0-9]$/.test(ev.key)) return ev.key;
+  if (/^Digit[0-9]$/.test(ev.code) && ev.key in AZERTY_DIGIT_MAP) {
+    return AZERTY_DIGIT_MAP[ev.key];
+  }
+  return null;
+};
+
+const isEditableOrDialogEvent = (ev: KeyboardEvent, container: HTMLElement | null): boolean => {
+  const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
+  for (const node of path) {
+    if (!(node instanceof HTMLElement)) continue;
+    const tag = node.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (node.isContentEditable) return true;
+    if (node.getAttribute('role') === 'textbox') return true;
+    if (
+      tag === 'HA-DIALOG' ||
+      tag === 'HUI-DIALOG-EDIT-CARD' ||
+      tag === 'MWC-DIALOG' ||
+      (node.getAttribute('role') === 'dialog' && (!container || !node.contains(container)))
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const isNativeEnterTarget = (ev: KeyboardEvent): boolean => {
+  const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
+  for (const node of path) {
+    if (!(node instanceof HTMLElement)) continue;
+    if (node.tagName === 'FORM') return true;
+    const kpRole = node.getAttribute('data-kp-role');
+    if (kpRole === 'panic' || kpRole === 'rfid' || kpRole === 'nfc') return true;
+  }
+  return false;
+};
+
 export const KeypadPanel: React.FC<KeypadPanelProps> = ({
   alarmState,
   armModeConfigs,
@@ -45,6 +98,13 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
   const [customUid, setCustomUid] = useState('');
   const [nfcSupported] = useState(() => typeof window !== 'undefined' && 'NDEFReader' in window);
   const [nfcReading, setNfcReading] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const pinRef = useRef('');
+
+  const updatePin = useCallback((next: string) => {
+    pinRef.current = next;
+    setPin(next);
+  }, []);
 
   useEffect(() => {
     setModeManuallySelected(false);
@@ -53,42 +113,23 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
     }
   }, [isDisarmed, alarmState]);
 
-  const appendDigit = (digit: string) => {
-    if (pin.length < 8) {
-      setPin((prev) => prev + digit);
-    }
-  };
+  const appendDigit = useCallback((digit: string) => {
+    if (pinRef.current.length >= 8) return;
+    const next = pinRef.current + digit;
+    pinRef.current = next;
+    setPin(next);
+  }, []);
 
-  const handleBackspace = () => {
-    setPin((prev) => prev.slice(0, -1));
-  };
+  const handleBackspace = useCallback(() => {
+    if (pinRef.current.length === 0) return;
+    const next = pinRef.current.slice(0, -1);
+    pinRef.current = next;
+    setPin(next);
+  }, []);
 
-  const handleClearPin = () => {
-    setPin('');
-  };
-
-  const handleModeIconClick = async (mode: ArmMode) => {
-    if (isDisarmed) {
-      setSelectedMode(mode);
-      setModeManuallySelected(true);
-    } else {
-      setArmedAction(mode);
-    }
-    if (pin.length >= 4 && !busy) {
-      const code = pin;
-      setPin('');
-      await onPinAction('arm', code, mode);
-    }
-  };
-
-  const handleDisarmIconClick = async () => {
-    setArmedAction('disarm');
-    if (pin.length >= 4 && !busy) {
-      const code = pin;
-      setPin('');
-      await onPinAction('disarm', code);
-    }
-  };
+  const handleClearPin = useCallback(() => {
+    updatePin('');
+  }, [updatePin]);
 
   const effectiveAction: 'arm' | 'disarm' = isDisarmed
     ? 'arm'
@@ -101,6 +142,93 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
     ? selectedMode
     : armedAction;
   const pinReady = pin.length >= 4 && !busy;
+
+  const submitCurrentPin = useCallback(async () => {
+    const code = pinRef.current;
+    if (code.length < 4 || busy) return;
+    updatePin('');
+    if (effectiveAction === 'disarm') {
+      await onPinAction('disarm', code);
+    } else {
+      await onPinAction('arm', code, effectiveMode);
+    }
+  }, [busy, effectiveAction, effectiveMode, onPinAction, updatePin]);
+
+  const handleModeIconClick = async (mode: ArmMode) => {
+    if (isDisarmed) {
+      setSelectedMode(mode);
+      setModeManuallySelected(true);
+    } else {
+      setArmedAction(mode);
+    }
+    if (pinRef.current.length >= 4 && !busy) {
+      const code = pinRef.current;
+      updatePin('');
+      await onPinAction('arm', code, mode);
+    }
+  };
+
+  const handleDisarmIconClick = async () => {
+    setArmedAction('disarm');
+    if (pinRef.current.length >= 4 && !busy) {
+      const code = pinRef.current;
+      updatePin('');
+      await onPinAction('disarm', code);
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (isEditableOrDialogEvent(ev, panelRef.current)) return;
+
+      const digit = extractKeypadDigit(ev);
+      if (digit !== null) {
+        if (busy) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        appendDigit(digit);
+        return;
+      }
+
+      if (ev.key === 'Backspace') {
+        if (pinRef.current.length === 0) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        handleBackspace();
+        return;
+      }
+
+      if (ev.key === 'Escape') {
+        if (pinRef.current.length === 0) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        handleClearPin();
+        return;
+      }
+
+      if (ev.key === 'Enter' || ev.code === 'NumpadEnter') {
+        if (isNativeEnterTarget(ev)) return;
+        const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [];
+        const focusedInsidePanel = Boolean(panelRef.current && path.includes(panelRef.current));
+        if (pinRef.current.length >= 4 && !busy) {
+          if (ev.repeat) {
+            ev.preventDefault();
+            return;
+          }
+          ev.preventDefault();
+          ev.stopPropagation();
+          void submitCurrentPin();
+        } else if (focusedInsidePanel && pinRef.current.length > 0) {
+          ev.preventDefault();
+          ev.stopPropagation();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [appendDigit, busy, handleBackspace, handleClearPin, submitCurrentPin]);
 
   const handleWebNfc = async () => {
     if (!nfcSupported || nfcReading) return;
@@ -134,7 +262,11 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
   ).length;
 
   return (
-    <div className="rounded-2xl bg-slate-900 text-slate-50 border border-slate-800 p-4 sm:p-5 flex flex-col gap-4 h-full">
+    <div
+      ref={panelRef}
+      tabIndex={-1}
+      className="rounded-2xl bg-slate-900 text-slate-50 border border-slate-800 p-4 sm:p-5 flex flex-col gap-4 h-full focus:outline-none"
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-white">{t('keypad.title')}</h2>
@@ -214,25 +346,18 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
             >
               {modeItems.map((item) => {
                 const Icon = item.icon;
-                const highlight = pinReady
-                  ? item.key === 'disarm'
-                    ? {
-                        backgroundColor: `${item.accent}33`,
-                        borderColor: `${item.accent}B3`,
-                        color: '#FFFFFF',
-                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), 0 6px 16px -8px ${item.accent}99`,
-                      }
-                    : {
-                        backgroundColor: 'rgba(255,255,255,0.08)',
-                        borderColor: `${item.accent}99`,
-                        color: '#F8FAFC',
-                      }
-                  : item.isActive
+                const highlight = item.isActive
                   ? {
-                      backgroundColor: `${item.accent}2B`,
-                      borderColor: `${item.accent}85`,
+                      backgroundColor: `${item.accent}${pinReady ? '33' : '2B'}`,
+                      borderColor: `${item.accent}${pinReady ? 'CC' : '85'}`,
                       color: '#FFFFFF',
-                      boxShadow: `inset 0 1px 0 rgba(255,255,255,0.14), 0 6px 16px -8px ${item.accent}99`,
+                      boxShadow: `inset 0 1px 0 rgba(255,255,255,0.16), 0 6px 16px -8px ${item.accent}AA`,
+                    }
+                  : pinReady
+                  ? {
+                      backgroundColor: 'rgba(255,255,255,0.06)',
+                      borderColor: `${item.accent}70`,
+                      color: '#E2E8F0',
                     }
                   : {
                       backgroundColor: 'rgba(255,255,255,0.035)',
@@ -312,9 +437,22 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
             ))
           )}
         </div>
-        <span className="text-xs font-mono text-slate-400 tabular-nums">
-          {pin.length}/8
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          {pinReady && (
+            <button
+              type="button"
+              onClick={() => void submitCurrentPin()}
+              aria-label={t('lovelaceCard.confirm')}
+              title={t('lovelaceCard.confirm')}
+              className="w-7 h-7 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-300 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <CornerDownLeft className="w-3.5 h-3.5" />
+            </button>
+          )}
+          <span className="text-xs font-mono text-slate-400 tabular-nums">
+            {pin.length}/8
+          </span>
+        </div>
       </div>
 
       {errorMessage && (
@@ -372,6 +510,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
       {onPanic && (
         <button
           type="button"
+          data-kp-role="panic"
           disabled={busy}
           onClick={() => void onPanic()}
           className="w-full min-h-[48px] rounded-xl bg-red-600 hover:bg-red-500 active:scale-[0.98] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
@@ -393,6 +532,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
           {nfcSupported && (
             <button
               type="button"
+              data-kp-role="nfc"
               onClick={() => void handleWebNfc()}
               className="text-xs font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1 cursor-pointer"
             >
@@ -410,6 +550,7 @@ export const KeypadPanel: React.FC<KeypadPanelProps> = ({
               <button
                 key={badge.id}
                 type="button"
+                data-kp-role="rfid"
                 disabled={busy}
                 onClick={() => void onRfidScan(badge.uid, badgeMode, effectiveAction)}
                 className="min-h-[44px] w-full rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 px-3 py-2 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
