@@ -5,6 +5,16 @@
   <img src="custom_components/sentinelle/brand/logo.png" alt="Logo Sentinelle" width="96" height="96" />
 </p>
 
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2F4ntec44%2FSentinelle%2Fmain%2Fcustom_components%2Fsentinelle%2Fmanifest.json&query=%24.version&prefix=v&label=version&color=03a9f4)](https://github.com/4ntec44/Sentinelle/releases)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-%E2%89%A5%202026.10.0-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://github.com/hacs/integration)
+[![CI](https://img.shields.io/github/actions/workflow/status/4ntec44/Sentinelle/validate.yml?label=CI%20%28HACS%20%2F%20Hassfest%20%2F%20Tests%29)](https://github.com/4ntec44/Sentinelle/actions/workflows/validate.yml)
+[![IoT Class](https://img.shields.io/badge/IoT%20class-local__push-2e7d32)](https://developers.home-assistant.io/docs/creating_integration_manifest/#iot-class)
+[![Licence](https://img.shields.io/github/license/4ntec44/Sentinelle)](LICENSE)
+[![Dernier commit](https://img.shields.io/github/last-commit/4ntec44/Sentinelle)](https://github.com/4ntec44/Sentinelle/commits)
+[![Issues](https://img.shields.io/github/issues/4ntec44/Sentinelle)](https://github.com/4ntec44/Sentinelle/issues)
+[![GitHub Stars](https://img.shields.io/github/stars/4ntec44/Sentinelle?style=social)](https://github.com/4ntec44/Sentinelle)
+
 **Version :** `1.4.36`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
