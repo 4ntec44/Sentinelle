@@ -18,6 +18,21 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
 
 ---
 
+## Aperçu de l’interface
+
+> *Illustrations réalisées avec des données entièrement fictives (aucune donnée personnelle).*
+
+### Tableau de bord
+![Tableau de bord Sentinelle (données fictives)](docs/screenshots/dashboard.jpg)
+
+### Paramètres — Modes d’armement & Temporisations
+![Paramètres des modes d’armement Sentinelle (données fictives)](docs/screenshots/settings-modes.jpg)
+
+### Paramètres — Caméras & Sirènes
+![Paramètres des caméras et sirènes Sentinelle (données fictives)](docs/screenshots/settings-cameras.jpg)
+
+---
+
 ## Documentation des principales fonctionnalités
 
 - **Installation simplifiée (Zero-Config) & ressources graphiques `brand/`** :
