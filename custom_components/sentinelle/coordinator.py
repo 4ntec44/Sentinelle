@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from copy import deepcopy
-from datetime import datetime, timedelta
 import ftplib
 import hashlib
 import hmac
@@ -20,24 +18,28 @@ import subprocess
 import tempfile
 import threading
 import time
-from typing import Any
 import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from copy import deepcopy
+from datetime import datetime, timedelta
+from typing import Any, ClassVar
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
-from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
-from homeassistant.util import dt as dt_util
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
     async_track_time_interval,
 )
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ARM_MODES,
@@ -94,9 +96,9 @@ from .const import (
     STATE_ARMED_AWAY,
     STATE_ARMED_HOME,
     STATE_ARMED_NIGHT,
-    STATE_PARTIALLY_ARMED,
     STATE_ARMING,
     STATE_DISARMED,
+    STATE_PARTIALLY_ARMED,
     STATE_PENDING,
     STATE_TRIGGERED,
     STORAGE_KEY,
@@ -1067,7 +1069,7 @@ class SentinelleCoordinator:
             self.trigger_zone_id = saved.get("trigger_zone_id")
             self.trigger_zone_name = saved.get("trigger_zone_name")
             rem = (
-                int(math.ceil(float(saved_deadline) - now_wall))
+                math.ceil(float(saved_deadline) - now_wall)
                 if isinstance(saved_deadline, (int, float))
                 else saved_rem
             )
@@ -1098,7 +1100,7 @@ class SentinelleCoordinator:
             target = saved_target or STATE_ARMED_AWAY
             self.target_mode = target
             rem = (
-                int(math.ceil(float(saved_deadline) - now_wall))
+                math.ceil(float(saved_deadline) - now_wall)
                 if isinstance(saved_deadline, (int, float))
                 else saved_rem
             )
@@ -1143,7 +1145,7 @@ class SentinelleCoordinator:
                 continue
             z_dl = saved_zone_deadlines.get(zid)
             z_rem = (
-                int(math.ceil(float(z_dl) - now_wall))
+                math.ceil(float(z_dl) - now_wall)
                 if isinstance(z_dl, (int, float))
                 else int(zs.get("countdown_remaining") or 0)
             )
@@ -1249,7 +1251,7 @@ class SentinelleCoordinator:
         await self.async_refresh_available_storage_folders()
         try:
             await self.async_refresh_scripts()
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Découverte initiale des scripts HA échouée : %s", err)
 
         if generated_admin_pin is not None:
@@ -1516,9 +1518,7 @@ class SentinelleCoordinator:
             "capteur supprimé",
             "zone capteur mise à jour",
         )
-        if any(t_low.startswith(p) for p in blocked_prefixes):
-            return False
-        return True
+        return not any(t_low.startswith(p) for p in blocked_prefixes)
 
     def _append_diagnostic(self, severity: str, title: str, detail: str, source: str, evt_type: str = "diagnostic") -> None:
         self.diagnostic_events.insert(
@@ -2211,8 +2211,8 @@ class SentinelleCoordinator:
                     eid = registry.async_get_entity_id("alarm_control_panel", DOMAIN, unique_id)
                     if eid:
                         return str(eid)
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.debug("Résolution d'entité de zone impossible (%s) : %s", unique_id, err)
             return fallback
 
         items: list[dict[str, Any]] = [
@@ -2332,8 +2332,8 @@ class SentinelleCoordinator:
                         area = area_reg.async_get_area(dev.area_id)
                         if area and area.name:
                             return str(area.name)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Résolution de la pièce impossible pour %s : %s", entity_id, err)
         st = self.hass.states.get(entity_id)
         if st and st.attributes:
             raw = str(st.attributes.get("area_name") or "").strip()
@@ -2372,7 +2372,7 @@ class SentinelleCoordinator:
             for key in ("battery_level", "battery"):
                 val = self._parse_numeric_value(attrs.get(key))
                 if val is not None and 0 <= val <= 100:
-                    batt = int(round(val))
+                    batt = round(val)
                     break
             for key, unit in (
                 ("signal_strength", "dBm"),
@@ -2382,7 +2382,7 @@ class SentinelleCoordinator:
             ):
                 val = self._parse_numeric_value(attrs.get(key))
                 if val is not None:
-                    signal = int(round(val)) if float(val).is_integer() else round(val, 1)
+                    signal = round(val) if float(val).is_integer() else round(val, 1)
                     signal_unit = unit
                     break
 
@@ -2416,7 +2416,7 @@ class SentinelleCoordinator:
                             if is_batt_sensor:
                                 val = self._parse_numeric_value(sib_st.state)
                                 if val is not None and 0 <= val <= 100:
-                                    batt = int(round(val))
+                                    batt = round(val)
 
                         if signal is None:
                             is_signal_sensor = dc == "signal_strength" or any(
@@ -2425,7 +2425,7 @@ class SentinelleCoordinator:
                             if is_signal_sensor:
                                 val = self._parse_numeric_value(sib_st.state)
                                 if val is not None:
-                                    signal = int(round(val)) if float(val).is_integer() else round(val, 1)
+                                    signal = round(val) if float(val).is_integer() else round(val, 1)
                                     if sib_unit:
                                         signal_unit = sib_unit
                                     elif "linkquality" in sib_id_low or "lqi" in sib_id_low:
@@ -2435,8 +2435,8 @@ class SentinelleCoordinator:
 
                         if batt is not None and signal is not None:
                             break
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("Lecture batterie/signal impossible pour %s : %s", entity_id, err)
 
         return batt, signal, signal_unit
 
@@ -2456,7 +2456,8 @@ class SentinelleCoordinator:
             from homeassistant.util import dt as dt_util
 
             return dt_util.now()
-        except Exception:
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Repli datetime.now() utilisé : %s", err)
             return datetime.now()
 
     def _is_guest_expired(self, guest: dict[str, Any], now: datetime | None = None) -> bool:
@@ -2468,9 +2469,14 @@ class SentinelleCoordinator:
         time_to = str(guest.get("time_to") or guest.get("timeTo") or "").strip()
         if valid_to and today > valid_to:
             return True
-        if valid_to and today == valid_to and time_to and cur_time > time_to:
-            if not time_from or time_from <= time_to:
-                return True
+        if (
+            valid_to
+            and today == valid_to
+            and time_to
+            and cur_time > time_to
+            and (not time_from or time_from <= time_to)
+        ):
+            return True
         return False
 
     def _is_guest_within_window(self, guest: dict[str, Any], now: datetime | None = None) -> bool:
@@ -2545,7 +2551,7 @@ class SentinelleCoordinator:
                 },
                 blocking=False,
             )
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Impossible de créer la notification persistante %s : %s", notification_id, err)
 
     def _is_pin_in_use(
@@ -2567,9 +2573,7 @@ class SentinelleCoordinator:
                 continue
             if _verify_pin_value(code, g.get("code")):
                 return True
-        if not exclude_duress and self.duress_code and _verify_pin_value(code, self.duress_code):
-            return True
-        return False
+        return bool(not exclude_duress and self.duress_code and _verify_pin_value(code, self.duress_code))
 
     @staticmethod
     def _pin_lock_key(user_id: str | None = None) -> str:
@@ -2645,12 +2649,12 @@ class SentinelleCoordinator:
     def _is_pin_locked(self, user_id: str | None = None, now_mono: float | None = None) -> tuple[bool, int]:
         now = time.monotonic() if now_mono is None else now_mono
         if now < self._pin_global_locked_until:
-            remaining = max(1, int(math.ceil(self._pin_global_locked_until - now)))
+            remaining = max(1, math.ceil(self._pin_global_locked_until - now))
             return True, remaining
         key = self._pin_lock_key(user_id)
         until = self._pin_locked_until.get(key, 0.0)
         if now < until:
-            remaining = max(1, int(math.ceil(until - now)))
+            remaining = max(1, math.ceil(until - now))
             return True, remaining
         return False, 0
 
@@ -2803,14 +2807,15 @@ class SentinelleCoordinator:
                     changed = True
                     continue
                 for mode, behavior in list(rules.items()):
-                    if mode not in ARM_MODES or behavior not in (
-                        BEHAVIOR_OFF,
-                        BEHAVIOR_DELAYED,
-                        BEHAVIOR_INSTANT,
+                    if (
+                        mode not in ARM_MODES
+                        or behavior not in (
+                            BEHAVIOR_OFF,
+                            BEHAVIOR_DELAYED,
+                            BEHAVIOR_INSTANT,
+                        )
+                        or behavior == self._get_category_default_behavior(cat, mode)
                     ):
-                        rules.pop(mode, None)
-                        changed = True
-                    elif behavior == self._get_category_default_behavior(cat, mode):
                         rules.pop(mode, None)
                         changed = True
             else:
@@ -3745,8 +3750,8 @@ class SentinelleCoordinator:
             platform = str(getattr(ent, "platform", "") or "").strip() if ent is not None else ""
             if platform:
                 return platform
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Résolution de l'intégration impossible pour %s : %s", entity_id, err)
         return ""
 
     def _is_ha_starting(self) -> bool:
@@ -3775,7 +3780,7 @@ class SentinelleCoordinator:
         sensor_name = self._friendly_name(entity_id)
         platform = self._resolve_sensor_integration(entity_id)
         label = f" ({platform})" if platform else ""
-        dur_txt = f"{int(round(duration_sec))} s" if duration_sec is not None else "< 60 s"
+        dur_txt = f"{round(duration_sec)} s" if duration_sec is not None else "< 60 s"
         self._append_diagnostic(
             "info",
             f"Micro-coupure capteur — {sensor_name}",
@@ -3983,7 +3988,7 @@ class SentinelleCoordinator:
         if None in (p_lat, p_lon, h_lat, h_lon):
             return None
         try:
-            return int(round(_haversine_meters(float(p_lat), float(p_lon), float(h_lat), float(h_lon))))
+            return round(_haversine_meters(float(p_lat), float(p_lon), float(h_lat), float(h_lon)))
         except (TypeError, ValueError):
             return None
 
@@ -4364,10 +4369,12 @@ class SentinelleCoordinator:
             for cat, beh in raw_defaults.items():
                 if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
                     continue
-                if beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
-                    if merged_defaults.get(cat) != beh:
-                        merged_defaults[cat] = beh
-                        defaults_changed = True
+                if (
+                    beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT)
+                    and merged_defaults.get(cat) != beh
+                ):
+                    merged_defaults[cat] = beh
+                    defaults_changed = True
             cfg["category_defaults"] = merged_defaults
             if defaults_changed:
                 self._prune_redundant_sensor_rules()
@@ -5055,7 +5062,7 @@ class SentinelleCoordinator:
     def _webdav_auth_header(username: str, password: str) -> dict[str, str]:
         if not username and not password:
             return {}
-        token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
+        token = base64.b64encode(f"{username}:{password}".encode()).decode("ascii")
         return {"Authorization": f"Basic {token}"}
 
     @staticmethod
@@ -5078,7 +5085,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.35",
+            "User-Agent": "Sentinelle/1.4.36",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -5136,9 +5143,7 @@ class SentinelleCoordinator:
             ct_low = content_type.lower()
             if "xml" in ct_low:
                 return True
-            if b"multistatus" in body.lower():
-                return True
-            return False
+            return b"multistatus" in body.lower()
         return False
 
     def _resolve_working_webdav_endpoint(
@@ -5185,8 +5190,8 @@ class SentinelleCoordinator:
                     )
                     if 200 <= opt_status < 300:
                         return cand, opt_status, "options_only", idx > 0
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.debug("Sonde OPTIONS WebDAV échouée sur %s : %s", probe_url, err)
             if status in (200, 301, 302, 404, 405):
                 last_err = f"HTTP {status} sur {probe_url}" + (" (page HTML détectée — endpoint WebDAV incorrect)" if "html" in ctype.lower() else "")
                 continue
@@ -5411,8 +5416,8 @@ class SentinelleCoordinator:
             finally:
                 try:
                     conn.disconnect(close=True)
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as close_err:  # noqa: BLE001
+                    _LOGGER.debug("Fermeture connexion Samba (test) échouée : %s", close_err)
         except ImportError:
             pass
 
@@ -5527,8 +5532,8 @@ class SentinelleCoordinator:
             finally:
                 try:
                     conn.disconnect(close=True)
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as close_err:  # noqa: BLE001
+                    _LOGGER.debug("Fermeture connexion Samba (upload) échouée : %s", close_err)
         except ImportError:
             pass
 
@@ -5600,8 +5605,8 @@ class SentinelleCoordinator:
         finally:
             try:
                 ftp.close()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as close_err:  # noqa: BLE001
+                _LOGGER.debug("Fermeture connexion FTP (test) échouée : %s", close_err)
 
     def _upload_ftp_file_sync(self, cfg: dict[str, Any], local_path: str, filename: str) -> None:
         host = self._clean_ftp_host(str(cfg.get("host") or ""))
@@ -5628,8 +5633,8 @@ class SentinelleCoordinator:
         finally:
             try:
                 ftp.close()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as close_err:  # noqa: BLE001
+                _LOGGER.debug("Fermeture connexion FTP (upload) échouée : %s", close_err)
 
     @staticmethod
     def _normalize_capture_mode(val: Any) -> str:
@@ -5672,9 +5677,8 @@ class SentinelleCoordinator:
         for meta in self._get_cameras_detail():
             cam_eid = str(meta.get("entity_id") or meta.get("id") or "").strip()
             ms_eid = str(meta.get("motion_sensor_entity_id") or "").strip()
-            if cam_eid and (cam_eid == target or (ms_eid and ms_eid == target)):
-                if cam_eid not in matched:
-                    matched.append(cam_eid)
+            if cam_eid and (cam_eid == target or (ms_eid and ms_eid == target)) and cam_eid not in matched:
+                matched.append(cam_eid)
         return matched
 
     def _is_camera_motion_active(self, cam_eid: str) -> bool:
@@ -5901,7 +5905,8 @@ class SentinelleCoordinator:
                 if d_status in (200, 204, 404):
                     purged_count += 1
                     purged_bytes += sz
-            except Exception:  # noqa: BLE001
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("Suppression WebDAV ignorée (%s) : %s", del_url, err)
                 continue
         return purged_count, purged_bytes
 
@@ -5953,14 +5958,14 @@ class SentinelleCoordinator:
                     mtime = 0.0
                     try:
                         size = int(ftp.size(base) or 0)
-                    except Exception:  # noqa: BLE001
-                        pass
+                    except Exception as err:  # noqa: BLE001
+                        _LOGGER.debug("Lecture taille FTP ignorée (%s) : %s", base, err)
                     try:
                         resp = ftp.sendcmd(f"MDTM {base}")
                         if resp.startswith("213 ") and len(resp) >= 18:
                             mtime = datetime.strptime(resp[4:18], "%Y%m%d%H%M%S").timestamp()
-                    except Exception:  # noqa: BLE001
-                        pass
+                    except Exception as err:  # noqa: BLE001
+                        _LOGGER.debug("Lecture date MDTM FTP ignorée (%s) : %s", base, err)
                     items.append((mtime, size, base))
 
             victims = self._select_files_to_prune(items, max_files, max_size_mb, max_days)
@@ -5969,14 +5974,15 @@ class SentinelleCoordinator:
                     ftp.delete(fname)
                     purged_count += 1
                     purged_bytes += sz
-                except Exception:  # noqa: BLE001
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.debug("Suppression FTP ignorée (%s) : %s", fname, err)
                     continue
             ftp.quit()
         finally:
             try:
                 ftp.close()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as close_err:  # noqa: BLE001
+                _LOGGER.debug("Fermeture connexion FTP (purge) échouée : %s", close_err)
         return purged_count, purged_bytes
 
     def _enforce_samba_storage_quota_sync(self, cfg: dict[str, Any]) -> tuple[int, int]:
@@ -6064,15 +6070,16 @@ class SentinelleCoordinator:
                         f_open.close()
                         purged_count += 1
                         purged_bytes += sz
-                    except Exception:  # noqa: BLE001
+                    except Exception as err:  # noqa: BLE001
+                        _LOGGER.debug("Suppression Samba ignorée : %s", err)
                         continue
                 tree.disconnect()
                 session.disconnect()
             finally:
                 try:
                     conn.disconnect(close=True)
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as close_err:  # noqa: BLE001
+                    _LOGGER.debug("Fermeture connexion Samba (purge) échouée : %s", close_err)
         except ImportError:
             return 0, 0
         except Exception as err:  # noqa: BLE001
@@ -6301,7 +6308,7 @@ class SentinelleCoordinator:
                         record_elapsed = time.monotonic() - call_started
                         pending_files.append((mp4_path, mp4_name))
                         video_started = True
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         record_timed_out = True
                         pending_files.append((mp4_path, mp4_name))
                         _LOGGER.warning("Délai dépassé pour camera.record sur %s (%ss).", cam, chunk_duration + 30)
@@ -6360,7 +6367,7 @@ class SentinelleCoordinator:
                         ),
                         timeout=30,
                     )
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     _LOGGER.warning("Délai dépassé pour camera.snapshot sur %s.", cam)
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.warning("Échec snapshot %s : %s", cam, err)
@@ -6375,7 +6382,7 @@ class SentinelleCoordinator:
                         ),
                         timeout=45,
                     )
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     _LOGGER.warning("Délai dépassé pour camera.record sur %s.", cam)
                 except Exception as err:  # noqa: BLE001
                     if "already recording" in str(err).lower():
@@ -6661,7 +6668,7 @@ class SentinelleCoordinator:
 
     _MEDIA_VIDEO_EXTS = (".mp4", ".mkv", ".mov", ".webm")
     _MEDIA_IMAGE_EXTS = (".jpg", ".jpeg", ".png")
-    _MEDIA_MIME_MAP = {
+    _MEDIA_MIME_MAP: ClassVar[dict[str, str]] = {
         ".mp4": "video/mp4",
         ".mkv": "video/x-matroska",
         ".mov": "video/quicktime",
@@ -6788,8 +6795,8 @@ class SentinelleCoordinator:
         finally:
             try:
                 ftp.close()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as close_err:  # noqa: BLE001
+                _LOGGER.debug("Fermeture connexion FTP (suppression) échouée : %s", close_err)
 
     def _delete_samba_file_sync(self, cfg: dict[str, Any], filename: str) -> bool:
         host = self._clean_samba_host(str(cfg.get("host") or ""))
@@ -6838,7 +6845,7 @@ class SentinelleCoordinator:
                         CreateOptions.FILE_NON_DIRECTORY_FILE | CreateOptions.FILE_DELETE_ON_CLOSE,
                     )
                     f_open.close()
-                except Exception as err:  # noqa: BLE001
+                except Exception as err:
                     if "STATUS_OBJECT_NAME_NOT_FOUND" not in str(err) and "STATUS_OBJECT_PATH_NOT_FOUND" not in str(err):
                         raise
                 tree.disconnect()
@@ -6847,8 +6854,8 @@ class SentinelleCoordinator:
             finally:
                 try:
                     conn.disconnect(close=True)
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as close_err:  # noqa: BLE001
+                    _LOGGER.debug("Fermeture connexion Samba (suppression) échouée : %s", close_err)
         except ImportError:
             pass
 
@@ -7070,7 +7077,7 @@ class SentinelleCoordinator:
                             }
                         )
                 scripts_map[eid] = {"entity_id": eid, "name": friendly, "fields": fields_out}
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Impossible de récupérer la description des scripts: %s", err)
 
         for st in self.hass.states.async_all("script"):
@@ -7214,7 +7221,7 @@ class SentinelleCoordinator:
                 elif ("titre" in norm_fn or "title" in norm_fn) and not payload.get(f_name):
                     payload[f_name] = title
         else:
-            for key in (self.push_custom_script_params or {}).keys():
+            for key in self.push_custom_script_params or {}:
                 key_str = str(key)
                 if self._is_script_message_field(key_str):
                     payload[key_str] = message
@@ -7305,11 +7312,11 @@ class SentinelleCoordinator:
                 sent += 1
                 if succeeded_out is not None:
                     succeeded_out.append(clean)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 sent += 1
                 if succeeded_out is not None:
                     succeeded_out.append(clean)
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001
                 msg = f"{clean} : {err}"
                 _LOGGER.warning("Échec d'envoi de notification vers %s (%s) : %s", clean, title, err)
                 if errors_out is not None:
@@ -7345,7 +7352,7 @@ class SentinelleCoordinator:
         ):
             try:
                 await self.async_refresh_scripts()
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001
                 _LOGGER.debug("Impossible d'actualiser les scripts HA : %s", err)
         script_data = self._build_custom_script_payload(
             title,
@@ -7360,9 +7367,9 @@ class SentinelleCoordinator:
             else:
                 await coro
             return True
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return True
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             msg = f"Échec du script {script_id} : {err}"
             _LOGGER.warning("%s (%s)", msg, title)
             if error_out is not None:
@@ -7395,14 +7402,13 @@ class SentinelleCoordinator:
             sent = await self._async_send_notify_services(title, message, explicit_targets, critical=critical)
             if sent > 0:
                 return True
-            if use_script:
-                if await self._async_call_custom_script(
-                    title,
-                    message,
-                    critical=critical,
-                    notification_uniquement=notification_uniquement,
-                ):
-                    return True
+            if use_script and await self._async_call_custom_script(
+                title,
+                message,
+                critical=critical,
+                notification_uniquement=notification_uniquement,
+            ):
+                return True
             _LOGGER.warning("Aucune notification envoyée pour « %s » (destinataires : %s)", title, explicit_targets)
             if enqueue_on_fail:
                 self._enqueue_network_push(
@@ -7415,14 +7421,13 @@ class SentinelleCoordinator:
                 )
             return False
 
-        if use_script:
-            if await self._async_call_custom_script(
-                title,
-                message,
-                critical=critical,
-                notification_uniquement=notification_uniquement,
-            ):
-                return True
+        if use_script and await self._async_call_custom_script(
+            title,
+            message,
+            critical=critical,
+            notification_uniquement=notification_uniquement,
+        ):
+            return True
 
         if effective_targets:
             sent = await self._async_send_notify_services(title, message, effective_targets, critical=critical)
@@ -9112,16 +9117,16 @@ class SentinelleCoordinator:
         try:
             _, _, avail_topic, _, _ = self._effective_mqtt_topics(self.mqtt_config)
             client.publish(avail_topic, "offline", qos=1, retain=True)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Publication LWT MQTT offline ignorée : %s", err)
         try:
             client.loop_stop()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Arrêt boucle MQTT ignoré : %s", err)
         try:
             client.disconnect()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Déconnexion client MQTT ignorée : %s", err)
 
     def _start_mqtt_client(self) -> None:
         cfg = self.mqtt_config
@@ -9289,8 +9294,8 @@ class SentinelleCoordinator:
             if error:
                 payload["error"] = error
             client.publish(result_topic, json.dumps(payload, ensure_ascii=False), qos=0, retain=False)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Publication résultat commande MQTT ignorée : %s", err)
 
     @staticmethod
     def _parse_mqtt_command(raw_text: str) -> tuple[str, str | None]:
@@ -9446,8 +9451,8 @@ class SentinelleCoordinator:
             try:
                 client.loop_stop()
                 client.disconnect()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as close_err:  # noqa: BLE001
+                _LOGGER.debug("Nettoyage client MQTT de test ignoré : %s", close_err)
             return False, f"Échec de connexion MQTT ({host}:{port}) : {err}"
 
     def serialize_for_frontend(self, is_admin: bool = True) -> dict[str, Any]:

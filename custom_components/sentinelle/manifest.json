@@ -11,5 +11,5 @@
   "loggers": ["paho", "smbprotocol"],
   "requirements": ["paho-mqtt>=1.6.1", "smbprotocol>=1.14.0"],
   "single_config_entry": true,
-  "version": "1.4.35"
+  "version": "1.4.36"
 }

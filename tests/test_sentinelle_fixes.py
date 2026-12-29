@@ -1,8 +1,8 @@
 """Tests des correctifs Sentinelle alignés sur l'environnement de tests/conftest.py."""
 from __future__ import annotations
 
-from datetime import timedelta
 import time
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest

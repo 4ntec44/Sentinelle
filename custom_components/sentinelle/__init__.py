@@ -5,15 +5,15 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from aiohttp import web
 import voluptuous as vol
-
+from aiohttp import web
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import Unauthorized
-from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 
 from .const import (
     ARM_MODES,
@@ -121,8 +121,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not coordinator.sidebar_enabled:
         try:
             frontend.async_remove_panel(hass, PANEL_URL_PATH)
-        except Exception:
-            pass
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Impossible de retirer le panneau latéral : %s", err)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

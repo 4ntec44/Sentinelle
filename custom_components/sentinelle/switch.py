@@ -1,6 +1,8 @@
 """Interrupteur de configuration Panneau Latéral Sentinelle."""
 from __future__ import annotations
 
+import logging
+
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
@@ -17,6 +19,8 @@ from .const import (
     PANEL_URL_PATH,
 )
 from .coordinator import SentinelleCoordinator
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
@@ -73,7 +77,7 @@ class SentinelleSidebarSwitch(SwitchEntity):
         self.coordinator.sidebar_enabled = False
         try:
             frontend.async_remove_panel(self.hass, PANEL_URL_PATH)
-        except Exception:
-            pass
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Impossible de retirer le panneau latéral : %s", err)
         self.coordinator._notify_entities()
         await self.coordinator._async_save()

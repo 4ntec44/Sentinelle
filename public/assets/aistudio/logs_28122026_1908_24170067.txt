@@ -1,0 +1,1315 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> custom_components/sentinelle/__init__.py:2:1
+   |
+ 1 |   """Point d'entrée de l'intégration personnalisée Home Assistant Sentinelle."""
+ 2 | / from __future__ import annotations
+ 3 | |
+ 4 | | import logging
+ 5 | | from pathlib import Path
+ 6 | | from typing import Any
+ 7 | |
+ 8 | | from aiohttp import web
+ 9 | | import voluptuous as vol
+10 | |
+11 | | from homeassistant.components import frontend, panel_custom, websocket_api
+12 | | from homeassistant.components.http import HomeAssistantView, StaticPathConfig
+13 | | from homeassistant.config_entries import ConfigEntry
+14 | | from homeassistant.core import HomeAssistant, ServiceCall, callback
+15 | | from homeassistant.exceptions import Unauthorized
+16 | | from homeassistant.helpers import config_validation as cv, entity_registry as er
+17 | |
+18 | | from .const import (
+19 | |     ARM_MODES,
+20 | |     DOMAIN,
+21 | |     FRONTEND_SCRIPT_URL,
+22 | |     PANEL_ICON,
+23 | |     PANEL_TITLE,
+24 | |     PANEL_URL_PATH,
+25 | |     PLATFORMS,
+26 | |     SERVICE_ANNOUNCE_TTS,
+27 | |     SERVICE_PANIC,
+28 | |     SERVICE_SCAN_RFID,
+29 | |     SERVICE_SET_MODE_CONFIG,
+30 | |     SERVICE_SET_SENSOR_RULE,
+31 | |     SERVICE_SILENCE_SIRENS,
+32 | |     VALID_BEHAVIORS,
+33 | |     VALID_SIREN_POLICIES,
+34 | | )
+35 | | from .coordinator import SentinelleCoordinator
+   | |______________________________________________^
+36 |
+37 |   _LOGGER = logging.getLogger(__name__)
+   |
+help: Organize imports
+   |
+7  |
+   - from aiohttp import web
+8  | import voluptuous as vol
+   -
+9  + from aiohttp import web
+10 | from homeassistant.components import frontend, panel_custom, websocket_api
+--------------------------------------------------------------------------------
+14 | from homeassistant.exceptions import Unauthorized
+   - from homeassistant.helpers import config_validation as cv, entity_registry as er
+15 + from homeassistant.helpers import config_validation as cv
+16 + from homeassistant.helpers import entity_registry as er
+17 |
+   |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> custom_components/sentinelle/__init__.py:124:9
+    |
+122 |           try:
+123 |               frontend.async_remove_panel(hass, PANEL_URL_PATH)
+124 | /         except Exception:
+125 | |             pass
+    | |________________^
+126 |
+127 |       await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> custom_components/sentinelle/__init__.py:124:16
+    |
+122 |         try:
+123 |             frontend.async_remove_panel(hass, PANEL_URL_PATH)
+124 |         except Exception:
+    |                ^^^^^^^^^
+125 |             pass
+    |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+  --> custom_components/sentinelle/alarm_control_panel.py:89:17
+   |
+87 |                   try:
+88 |                       await ent.async_remove()
+89 | /                 except Exception:  # noqa: BLE001
+90 | |                     pass
+   | |________________________^
+91 |                   if entity_id:
+92 |                       try:
+   |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+  --> custom_components/sentinelle/alarm_control_panel.py:95:21
+   |
+93 |                           if registry.async_get(entity_id) is not None:
+94 |                               registry.async_remove(entity_id)
+95 | /                     except Exception:  # noqa: BLE001
+96 | |                         pass
+   | |____________________________^
+97 |
+98 |           # Purge éventuelle des anciennes entités orphelines dans le registre
+   |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> custom_components/sentinelle/alarm_control_panel.py:110:21
+    |
+108 |                       try:
+109 |                           registry.async_remove(reg_entry.entity_id)
+110 | /                     except Exception:  # noqa: BLE001
+111 | |                         pass
+    | |____________________________^
+112 |
+113 |           # Rafraîchit les libellés/états des zones conservées (ex. renommage)
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> custom_components/sentinelle/config_flow.py:2:1
+   |
+ 1 |   """Assistant de configuration UI (ConfigFlow sans étape initiale & OptionsFlow) pour Sentinelle."""
+ 2 | / from __future__ import annotations
+ 3 | |
+ 4 | | from typing import Any
+ 5 | |
+ 6 | | import voluptuous as vol
+ 7 | |
+ 8 | | from homeassistant import config_entries
+ 9 | | from homeassistant.core import callback
+10 | | from homeassistant.helpers import selector
+11 | |
+12 | | from .const import (
+13 | |     CONF_ALEXA_SPEAKERS,
+14 | |     CONF_BYPASS_OPEN,
+15 | |     CONF_CAMERAS,
+16 | |     CONF_EXTERIOR_SIRENS,
+17 | |     CONF_GEO_AUTO_ARM,
+18 | |     CONF_GEO_AUTO_DISARM,
+19 | |     CONF_GEO_DISTANCE,
+20 | |     CONF_GOOGLE_SPEAKERS,
+21 | |     CONF_HOME_ZONE,
+22 | |     CONF_INTERIOR_SIRENS,
+23 | |     CONF_INTRUSION_CONFIRMATION,
+24 | |     CONF_INTRUSION_DELAY,
+25 | |     CONF_MOTION_SENSORS,
+26 | |     CONF_NOTIFY_SERVICES,
+27 | |     CONF_OPENING_SENSORS,
+28 | |     CONF_PERSONS,
+29 | |     CONF_PUSH_ENABLED,
+30 | |     CONF_RFID_BADGES,
+31 | |     CONF_TAMPER_SENSORS,
+32 | |     CONF_TECHNICAL_SENSORS,
+33 | |     CONF_ZONES,
+34 | |     DOMAIN,
+35 | |     PRESET_EXPORT_CONFIG,
+36 | | )
+   | |_^
+help: Organize imports
+  |
+6 | import voluptuous as vol
+  -
+7 | from homeassistant import config_entries
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> custom_components/sentinelle/coordinator.py:2:1
+    |
+  1 |   """Coordinateur central Python pour l'alarme domotique Sentinelle."""
+  2 | / from __future__ import annotations
+  3 | |
+  4 | | import asyncio
+  5 | | import base64
+  6 | | from copy import deepcopy
+  7 | | from datetime import datetime, timedelta
+  8 | | import ftplib
+  9 | | import hashlib
+ 10 | | import hmac
+ 11 | | import json
+ 12 | | import logging
+ 13 | | import math
+ 14 | | import os
+ 15 | | import re
+ 16 | | import secrets
+ 17 | | import shutil
+ 18 | | import ssl
+ 19 | | import subprocess
+ 20 | | import tempfile
+ 21 | | import threading
+ 22 | | import time
+ 23 | | from typing import Any
+ 24 | | import unicodedata
+ 25 | | import urllib.error
+ 26 | | import urllib.parse
+ 27 | | import urllib.request
+ 28 | | import uuid
+ 29 | |
+ 30 | | from homeassistant.config_entries import ConfigEntry
+ 31 | | from homeassistant.const import __version__ as HA_VERSION
+ 32 | | from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+ 33 | | from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+ 34 | | from homeassistant.util import dt as dt_util
+ 35 | | from homeassistant.helpers.event import (
+ 36 | |     async_call_later,
+ 37 | |     async_track_state_change_event,
+ 38 | |     async_track_time_interval,
+ 39 | | )
+ 40 | | from homeassistant.helpers.storage import Store
+ 41 | |
+ 42 | | from .const import (
+ 43 | |     ARM_MODES,
+ 44 | |     BEHAVIOR_DELAYED,
+ 45 | |     BEHAVIOR_INSTANT,
+ 46 | |     BEHAVIOR_OFF,
+ 47 | |     CATEGORY_MOTION,
+ 48 | |     CATEGORY_OPENING,
+ 49 | |     CATEGORY_TAMPER,
+ 50 | |     CATEGORY_TECHNICAL,
+ 51 | |     CONF_ALEXA_SPEAKERS,
+ 52 | |     CONF_BYPASS_OPEN,
+ 53 | |     CONF_CAMERAS,
+ 54 | |     CONF_EXTERIOR_SIRENS,
+ 55 | |     CONF_GEO_AUTO_ARM,
+ 56 | |     CONF_GEO_AUTO_DISARM,
+ 57 | |     CONF_GEO_DISTANCE,
+ 58 | |     CONF_GOOGLE_SPEAKERS,
+ 59 | |     CONF_HOME_ZONE,
+ 60 | |     CONF_INTERIOR_SIRENS,
+ 61 | |     CONF_INTRUSION_CONFIRMATION,
+ 62 | |     CONF_INTRUSION_DELAY,
+ 63 | |     CONF_MODE_CONFIGS,
+ 64 | |     CONF_MOTION_SENSORS,
+ 65 | |     CONF_NAME,
+ 66 | |     CONF_NOTIFY_SERVICES,
+ 67 | |     CONF_OPENING_SENSORS,
+ 68 | |     CONF_PERSONS,
+ 69 | |     CONF_PIN_USERS,
+ 70 | |     CONF_PUSH_ENABLED,
+ 71 | |     CONF_RFID_BADGES,
+ 72 | |     CONF_SENSOR_RULES,
+ 73 | |     CONF_TAMPER_SENSORS,
+ 74 | |     CONF_TECHNICAL_SENSORS,
+ 75 | |     CONF_TTS_ENABLED,
+ 76 | |     CONF_TTS_RULES,
+ 77 | |     CONF_ZONES,
+ 78 | |     DEFAULT_ALARM_ZONES,
+ 79 | |     DEFAULT_LOGICS,
+ 80 | |     DEFAULT_MODE_CONFIGS,
+ 81 | |     DEFAULT_TTS_RULES,
+ 82 | |     DOMAIN,
+ 83 | |     MODE_AWAY,
+ 84 | |     MODE_HOME,
+ 85 | |     MODE_NIGHT,
+ 86 | |     PIN_FAILURE_WINDOW_SEC,
+ 87 | |     PIN_GLOBAL_MAX_FAILED_ATTEMPTS,
+ 88 | |     PIN_LOCKOUT_DURATION_SEC,
+ 89 | |     PIN_MAX_FAILED_ATTEMPTS,
+ 90 | |     PIN_PBKDF2_ITERATIONS,
+ 91 | |     PRESET_EXPORT_CONFIG,
+ 92 | |     SIREN_ALL,
+ 93 | |     SIREN_SILENT,
+ 94 | |     STATE_ARMED_AWAY,
+ 95 | |     STATE_ARMED_HOME,
+ 96 | |     STATE_ARMED_NIGHT,
+ 97 | |     STATE_PARTIALLY_ARMED,
+ 98 | |     STATE_ARMING,
+ 99 | |     STATE_DISARMED,
+100 | |     STATE_PENDING,
+101 | |     STATE_TRIGGERED,
+102 | |     STORAGE_KEY,
+103 | |     STORAGE_VERSION,
+104 | | )
+    | |_^
+105 |
+106 |   _LOGGER = logging.getLogger(__name__)
+    |
+help: Organize imports
+    |
+5   | import base64
+    - from copy import deepcopy
+    - from datetime import datetime, timedelta
+6   | import ftplib
+--------------------------------------------------------------------------------
+20  | import time
+    - from typing import Any
+21  | import unicodedata
+--------------------------------------------------------------------------------
+25  | import uuid
+26  + from copy import deepcopy
+27  + from datetime import datetime, timedelta
+28  + from typing import Any
+29  |
+30  | from homeassistant.config_entries import ConfigEntry
+31  | from homeassistant.const import __version__ as HA_VERSION
+32  | from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+    - from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+    - from homeassistant.util import dt as dt_util
+33  + from homeassistant.helpers import area_registry as ar
+34  + from homeassistant.helpers import device_registry as dr
+35  + from homeassistant.helpers import entity_registry as er
+36  | from homeassistant.helpers.event import (
+--------------------------------------------------------------------------------
+41  | from homeassistant.helpers.storage import Store
+42  + from homeassistant.util import dt as dt_util
+43  |
+--------------------------------------------------------------------------------
+98  |     STATE_ARMED_NIGHT,
+    -     STATE_PARTIALLY_ARMED,
+99  |     STATE_ARMING,
+100 |     STATE_DISARMED,
+101 +     STATE_PARTIALLY_ARMED,
+102 |     STATE_PENDING,
+    |
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:1070:17
+     |
+1068 |             self.trigger_zone_name = saved.get("trigger_zone_name")
+1069 |             rem = (
+1070 |                 int(math.ceil(float(saved_deadline) - now_wall))
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1071 |                 if isinstance(saved_deadline, (int, float))
+1072 |                 else saved_rem
+     |
+help: Remove unnecessary `int` call
+     |
+1069 |             rem = (
+     -                 int(math.ceil(float(saved_deadline) - now_wall))
+1070 +                 math.ceil(float(saved_deadline) - now_wall)
+1071 |                 if isinstance(saved_deadline, (int, float))
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:1101:17
+     |
+1099 |             self.target_mode = target
+1100 |             rem = (
+1101 |                 int(math.ceil(float(saved_deadline) - now_wall))
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1102 |                 if isinstance(saved_deadline, (int, float))
+1103 |                 else saved_rem
+     |
+help: Remove unnecessary `int` call
+     |
+1100 |             rem = (
+     -                 int(math.ceil(float(saved_deadline) - now_wall))
+1101 +                 math.ceil(float(saved_deadline) - now_wall)
+1102 |                 if isinstance(saved_deadline, (int, float))
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:1146:17
+     |
+1144 |             z_dl = saved_zone_deadlines.get(zid)
+1145 |             z_rem = (
+1146 |                 int(math.ceil(float(z_dl) - now_wall))
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1147 |                 if isinstance(z_dl, (int, float))
+1148 |                 else int(zs.get("countdown_remaining") or 0)
+     |
+help: Remove unnecessary `int` call
+     |
+1145 |             z_rem = (
+     -                 int(math.ceil(float(z_dl) - now_wall))
+1146 +                 math.ceil(float(z_dl) - now_wall)
+1147 |                 if isinstance(z_dl, (int, float))
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+BLE001 Do not catch blind exception: `Exception`
+    --> custom_components/sentinelle/coordinator.py:1252:16
+     |
+1250 |         try:
+1251 |             await self.async_refresh_scripts()
+1252 |         except Exception as err:
+     |                ^^^^^^^^^
+1253 |             _LOGGER.debug("Découverte initiale des scripts HA échouée : %s", err)
+     |
+
+SIM103 Return the negated condition directly
+    --> custom_components/sentinelle/coordinator.py:1519:9
+     |
+1517 |               "zone capteur mise à jour",
+1518 |           )
+1519 | /         if any(t_low.startswith(p) for p in blocked_prefixes):
+1520 | |             return False
+1521 | |         return True
+     | |___________________^
+1522 |
+1523 |       def _append_diagnostic(self, severity: str, title: str, detail: str, source: str, evt_type: str = "diagnostic") -> None:
+     |
+help: Inline condition
+     |
+1518 |         )
+     -         if any(t_low.startswith(p) for p in blocked_prefixes):
+     -             return False
+     -         return True
+1519 +         return not any(t_low.startswith(p) for p in blocked_prefixes)
+1520 |
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:2214:17
+     |
+2212 |                       if eid:
+2213 |                           return str(eid)
+2214 | /                 except Exception:  # noqa: BLE001
+2215 | |                     pass
+     | |________________________^
+2216 |               return fallback
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:2335:9
+     |
+2333 |                           if area and area.name:
+2334 |                               return str(area.name)
+2335 | /         except Exception:  # noqa: BLE001
+2336 | |             pass
+     | |________________^
+2337 |           st = self.hass.states.get(entity_id)
+2338 |           if st and st.attributes:
+     |
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:2375:28
+     |
+2373 |                 val = self._parse_numeric_value(attrs.get(key))
+2374 |                 if val is not None and 0 <= val <= 100:
+2375 |                     batt = int(round(val))
+     |                            ^^^^^^^^^^^^^^^
+2376 |                     break
+2377 |             for key, unit in (
+     |
+help: Remove unnecessary `int` call
+     |
+2374 |                 if val is not None and 0 <= val <= 100:
+     -                     batt = int(round(val))
+2375 +                     batt = round(val)
+2376 |                     break
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:2385:30
+     |
+2383 |                 val = self._parse_numeric_value(attrs.get(key))
+2384 |                 if val is not None:
+2385 |                     signal = int(round(val)) if float(val).is_integer() else round(val, 1)
+     |                              ^^^^^^^^^^^^^^^
+2386 |                     signal_unit = unit
+2387 |                     break
+     |
+help: Remove unnecessary `int` call
+     |
+2384 |                 if val is not None:
+     -                     signal = int(round(val)) if float(val).is_integer() else round(val, 1)
+2385 +                     signal = round(val) if float(val).is_integer() else round(val, 1)
+2386 |                     signal_unit = unit
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:2419:44
+     |
+2417 |                                 val = self._parse_numeric_value(sib_st.state)
+2418 |                                 if val is not None and 0 <= val <= 100:
+2419 |                                     batt = int(round(val))
+     |                                            ^^^^^^^^^^^^^^^
+2420 |
+2421 |                         if signal is None:
+     |
+help: Remove unnecessary `int` call
+     |
+2418 |                                 if val is not None and 0 <= val <= 100:
+     -                                     batt = int(round(val))
+2419 +                                     batt = round(val)
+2420 |
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:2428:46
+     |
+2426 | …                     val = self._parse_numeric_value(sib_st.state)
+2427 | …                     if val is not None:
+2428 | …                         signal = int(round(val)) if float(val).is_integer() else round(val, 1)
+     |                                    ^^^^^^^^^^^^^^^
+2429 | …                         if sib_unit:
+2430 | …                             signal_unit = sib_unit
+     |
+help: Remove unnecessary `int` call
+     |
+2427 |                                 if val is not None:
+     -                                     signal = int(round(val)) if float(val).is_integer() else round(val, 1)
+2428 +                                     signal = round(val) if float(val).is_integer() else round(val, 1)
+2429 |                                     if sib_unit:
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:2438:13
+     |
+2436 |                           if batt is not None and signal is not None:
+2437 |                               break
+2438 | /             except Exception:  # noqa: BLE001
+2439 | |                 pass
+     | |____________________^
+2440 |
+2441 |           return batt, signal, signal_unit
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> custom_components/sentinelle/coordinator.py:2459:16
+     |
+2458 |             return dt_util.now()
+2459 |         except Exception:
+     |                ^^^^^^^^^
+2460 |             return datetime.now()
+     |
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+    --> custom_components/sentinelle/coordinator.py:2471:9
+     |
+2469 |           if valid_to and today > valid_to:
+2470 |               return True
+2471 | /         if valid_to and today == valid_to and time_to and cur_time > time_to:
+2472 | |             if not time_from or time_from <= time_to:
+     | |_____________________________________________________^
+2473 |                   return True
+2474 |           return False
+     |
+help: Combine `if` statements using `and`
+
+BLE001 Do not catch blind exception: `Exception`
+    --> custom_components/sentinelle/coordinator.py:2548:16
+     |
+2546 |                 blocking=False,
+2547 |             )
+2548 |         except Exception as err:
+     |                ^^^^^^^^^
+2549 |             _LOGGER.warning("Impossible de créer la notification persistante %s : %s", notification_id, err)
+     |
+
+SIM103 Return the condition directly
+    --> custom_components/sentinelle/coordinator.py:2570:9
+     |
+2568 |               if _verify_pin_value(code, g.get("code")):
+2569 |                   return True
+2570 | /         if not exclude_duress and self.duress_code and _verify_pin_value(code, self.duress_code):
+2571 | |             return True
+2572 | |         return False
+     | |____________________^
+2573 |
+2574 |       @staticmethod
+     |
+help: Inline condition
+     |
+2569 |                 return True
+     -         if not exclude_duress and self.duress_code and _verify_pin_value(code, self.duress_code):
+     -             return True
+     -         return False
+2570 +         return bool(not exclude_duress and self.duress_code and _verify_pin_value(code, self.duress_code))
+2571 |
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:2648:32
+     |
+2646 |         now = time.monotonic() if now_mono is None else now_mono
+2647 |         if now < self._pin_global_locked_until:
+2648 |             remaining = max(1, int(math.ceil(self._pin_global_locked_until - now)))
+     |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2649 |             return True, remaining
+2650 |         key = self._pin_lock_key(user_id)
+     |
+help: Remove unnecessary `int` call
+     |
+2647 |         if now < self._pin_global_locked_until:
+     -             remaining = max(1, int(math.ceil(self._pin_global_locked_until - now)))
+2648 +             remaining = max(1, math.ceil(self._pin_global_locked_until - now))
+2649 |             return True, remaining
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:2653:32
+     |
+2651 |         until = self._pin_locked_until.get(key, 0.0)
+2652 |         if now < until:
+2653 |             remaining = max(1, int(math.ceil(until - now)))
+     |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2654 |             return True, remaining
+2655 |         return False, 0
+     |
+help: Remove unnecessary `int` call
+     |
+2652 |         if now < until:
+     -             remaining = max(1, int(math.ceil(until - now)))
+2653 +             remaining = max(1, math.ceil(until - now))
+2654 |             return True, remaining
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+SIM114 [*] Combine `if` branches using logical `or` operator
+    --> custom_components/sentinelle/coordinator.py:2806:21
+     |
+2804 |                       continue
+2805 |                   for mode, behavior in list(rules.items()):
+2806 | /                     if mode not in ARM_MODES or behavior not in (
+2807 | |                         BEHAVIOR_OFF,
+2808 | |                         BEHAVIOR_DELAYED,
+2809 | |                         BEHAVIOR_INSTANT,
+2810 | |                     ):
+2811 | |                         rules.pop(mode, None)
+2812 | |                         changed = True
+2813 | |                     elif behavior == self._get_category_default_behavior(cat, mode):
+2814 | |                         rules.pop(mode, None)
+2815 | |                         changed = True
+     | |______________________________________^
+2816 |               else:
+2817 |                   for mode, behavior in list(rules.items()):
+     |
+help: Combine `if` branches
+     |
+2809 |                         BEHAVIOR_INSTANT,
+     -                     ):
+     -                         rules.pop(mode, None)
+     -                         changed = True
+     -                     elif behavior == self._get_category_default_behavior(cat, mode):
+2810 +                     ) or behavior == self._get_category_default_behavior(cat, mode):
+2811 |                         rules.pop(mode, None)
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:3748:9
+     |
+3746 |               if platform:
+3747 |                   return platform
+3748 | /         except Exception:  # noqa: BLE001
+3749 | |             pass
+     | |________________^
+3750 |           return ""
+     |
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:3778:22
+     |
+3776 |         platform = self._resolve_sensor_integration(entity_id)
+3777 |         label = f" ({platform})" if platform else ""
+3778 |         dur_txt = f"{int(round(duration_sec))} s" if duration_sec is not None else "< 60 s"
+     |                      ^^^^^^^^^^^^^^^^^^^^^^^^
+3779 |         self._append_diagnostic(
+3780 |             "info",
+     |
+help: Remove unnecessary `int` call
+     |
+3777 |         label = f" ({platform})" if platform else ""
+     -         dur_txt = f"{int(round(duration_sec))} s" if duration_sec is not None else "< 60 s"
+3778 +         dur_txt = f"{round(duration_sec)} s" if duration_sec is not None else "< 60 s"
+3779 |         self._append_diagnostic(
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF046 Value being cast to `int` is already an integer
+    --> custom_components/sentinelle/coordinator.py:3986:20
+     |
+3984 |             return None
+3985 |         try:
+3986 |             return int(round(_haversine_meters(float(p_lat), float(p_lon), float(h_lat), float(h_lon))))
+     |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+3987 |         except (TypeError, ValueError):
+3988 |             return None
+     |
+help: Remove unnecessary `int` call
+     |
+3985 |         try:
+     -             return int(round(_haversine_meters(float(p_lat), float(p_lon), float(h_lat), float(h_lon))))
+3986 +             return round(_haversine_meters(float(p_lat), float(p_lon), float(h_lat), float(h_lon)))
+3987 |         except (TypeError, ValueError):
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+    --> custom_components/sentinelle/coordinator.py:4367:17
+     |
+4365 |                   if cat in (CATEGORY_TECHNICAL, CATEGORY_TAMPER):
+4366 |                       continue
+4367 | /                 if beh in (BEHAVIOR_OFF, BEHAVIOR_DELAYED, BEHAVIOR_INSTANT):
+4368 | |                     if merged_defaults.get(cat) != beh:
+     | |_______________________________________________________^
+4369 |                           merged_defaults[cat] = beh
+4370 |                           defaults_changed = True
+     |
+help: Combine `if` statements using `and`
+
+UP012 [*] Unnecessary UTF-8 `encoding` argument to `encode`
+    --> custom_components/sentinelle/coordinator.py:5058:34
+     |
+5056 |         if not username and not password:
+5057 |             return {}
+5058 |         token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
+     |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+5059 |         return {"Authorization": f"Basic {token}"}
+     |
+help: Remove unnecessary `encoding` argument
+     |
+5057 |             return {}
+     -         token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
+5058 +         token = base64.b64encode(f"{username}:{password}".encode()).decode("ascii")
+5059 |         return {"Authorization": f"Basic {token}"}
+     |
+
+SIM103 Return the condition `b"multistatus" in body.lower()` directly
+    --> custom_components/sentinelle/coordinator.py:5139:13
+     |
+5137 |               if "xml" in ct_low:
+5138 |                   return True
+5139 | /             if b"multistatus" in body.lower():
+5140 | |                 return True
+5141 | |             return False
+     | |________________________^
+5142 |           return False
+     |
+help: Replace with `return b"multistatus" in body.lower()`
+     |
+5138 |                 return True
+     -             if b"multistatus" in body.lower():
+     -                 return True
+     -             return False
+5139 +             return b"multistatus" in body.lower()
+5140 |         return False
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5188:17
+     |
+5186 |   …             if 200 <= opt_status < 300:
+5187 |   …                 return cand, opt_status, "options_only", idx > 0
+5188 | / …         except Exception:  # noqa: BLE001
+5189 | | …             pass
+     | |__________________^
+5190 |   …     if status in (200, 301, 302, 404, 405):
+5191 |   …         last_err = f"HTTP {status} sur {probe_url}" + (" (page HTML détectée — endpoint WebDAV incorrect)" if "html" in ctype.lo…
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5414:17
+     |
+5412 |                   try:
+5413 |                       conn.disconnect(close=True)
+5414 | /                 except Exception:  # noqa: BLE001
+5415 | |                     pass
+     | |________________________^
+5416 |           except ImportError:
+5417 |               pass
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5530:17
+     |
+5528 |                   try:
+5529 |                       conn.disconnect(close=True)
+5530 | /                 except Exception:  # noqa: BLE001
+5531 | |                     pass
+     | |________________________^
+5532 |           except ImportError:
+5533 |               pass
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5603:13
+     |
+5601 |               try:
+5602 |                   ftp.close()
+5603 | /             except Exception:  # noqa: BLE001
+5604 | |                 pass
+     | |____________________^
+5605 |
+5606 |       def _upload_ftp_file_sync(self, cfg: dict[str, Any], local_path: str, filename: str) -> None:
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5631:13
+     |
+5629 |               try:
+5630 |                   ftp.close()
+5631 | /             except Exception:  # noqa: BLE001
+5632 | |                 pass
+     | |____________________^
+5633 |
+5634 |       @staticmethod
+     |
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+    --> custom_components/sentinelle/coordinator.py:5675:13
+     |
+5673 |               cam_eid = str(meta.get("entity_id") or meta.get("id") or "").strip()
+5674 |               ms_eid = str(meta.get("motion_sensor_entity_id") or "").strip()
+5675 | /             if cam_eid and (cam_eid == target or (ms_eid and ms_eid == target)):
+5676 | |                 if cam_eid not in matched:
+     | |__________________________________________^
+5677 |                       matched.append(cam_eid)
+5678 |           return matched
+     |
+help: Combine `if` statements using `and`
+
+S112 `try`-`except`-`continue` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5904:13
+     |
+5902 |                       purged_count += 1
+5903 |                       purged_bytes += sz
+5904 | /             except Exception:  # noqa: BLE001
+5905 | |                 continue
+     | |________________________^
+5906 |           return purged_count, purged_bytes
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5956:21
+     |
+5954 |                       try:
+5955 |                           size = int(ftp.size(base) or 0)
+5956 | /                     except Exception:  # noqa: BLE001
+5957 | |                         pass
+     | |____________________________^
+5958 |                       try:
+5959 |                           resp = ftp.sendcmd(f"MDTM {base}")
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5962:21
+     |
+5960 |                           if resp.startswith("213 ") and len(resp) >= 18:
+5961 |                               mtime = datetime.strptime(resp[4:18], "%Y%m%d%H%M%S").timestamp()
+5962 | /                     except Exception:  # noqa: BLE001
+5963 | |                         pass
+     | |____________________________^
+5964 |                       items.append((mtime, size, base))
+     |
+
+S112 `try`-`except`-`continue` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5972:17
+     |
+5970 |                       purged_count += 1
+5971 |                       purged_bytes += sz
+5972 | /                 except Exception:  # noqa: BLE001
+5973 | |                     continue
+     | |____________________________^
+5974 |               ftp.quit()
+5975 |           finally:
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:5978:13
+     |
+5976 |               try:
+5977 |                   ftp.close()
+5978 | /             except Exception:  # noqa: BLE001
+5979 | |                 pass
+     | |____________________^
+5980 |           return purged_count, purged_bytes
+     |
+
+S112 `try`-`except`-`continue` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:6067:21
+     |
+6065 |                           purged_count += 1
+6066 |                           purged_bytes += sz
+6067 | /                     except Exception:  # noqa: BLE001
+6068 | |                         continue
+     | |________________________________^
+6069 |                   tree.disconnect()
+6070 |                   session.disconnect()
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:6074:17
+     |
+6072 |                   try:
+6073 |                       conn.disconnect(close=True)
+6074 | /                 except Exception:  # noqa: BLE001
+6075 | |                     pass
+     | |________________________^
+6076 |           except ImportError:
+6077 |               return 0, 0
+     |
+
+UP041 [*] Replace aliased errors with `TimeoutError`
+    --> custom_components/sentinelle/coordinator.py:6304:28
+     |
+6302 |                         pending_files.append((mp4_path, mp4_name))
+6303 |                         video_started = True
+6304 |                     except asyncio.TimeoutError:
+     |                            ^^^^^^^^^^^^^^^^^^^^
+6305 |                         record_timed_out = True
+6306 |                         pending_files.append((mp4_path, mp4_name))
+     |
+help: Replace `asyncio.TimeoutError` with builtin `TimeoutError`
+     |
+6303 |                         video_started = True
+     -                     except asyncio.TimeoutError:
+6304 +                     except TimeoutError:
+6305 |                         record_timed_out = True
+     |
+
+UP041 [*] Replace aliased errors with `TimeoutError`
+    --> custom_components/sentinelle/coordinator.py:6363:24
+     |
+6361 |                         timeout=30,
+6362 |                     )
+6363 |                 except asyncio.TimeoutError:
+     |                        ^^^^^^^^^^^^^^^^^^^^
+6364 |                     _LOGGER.warning("Délai dépassé pour camera.snapshot sur %s.", cam)
+6365 |                 except Exception as err:  # noqa: BLE001
+     |
+help: Replace `asyncio.TimeoutError` with builtin `TimeoutError`
+     |
+6362 |                     )
+     -                 except asyncio.TimeoutError:
+6363 +                 except TimeoutError:
+6364 |                     _LOGGER.warning("Délai dépassé pour camera.snapshot sur %s.", cam)
+     |
+
+UP041 [*] Replace aliased errors with `TimeoutError`
+    --> custom_components/sentinelle/coordinator.py:6378:24
+     |
+6376 |                         timeout=45,
+6377 |                     )
+6378 |                 except asyncio.TimeoutError:
+     |                        ^^^^^^^^^^^^^^^^^^^^
+6379 |                     _LOGGER.warning("Délai dépassé pour camera.record sur %s.", cam)
+6380 |                 except Exception as err:  # noqa: BLE001
+     |
+help: Replace `asyncio.TimeoutError` with builtin `TimeoutError`
+     |
+6377 |                     )
+     -                 except asyncio.TimeoutError:
+6378 +                 except TimeoutError:
+6379 |                     _LOGGER.warning("Délai dépassé pour camera.record sur %s.", cam)
+     |
+
+RUF012 Mutable default value for class attribute
+    --> custom_components/sentinelle/coordinator.py:6664:23
+     |
+6662 |       _MEDIA_VIDEO_EXTS = (".mp4", ".mkv", ".mov", ".webm")
+6663 |       _MEDIA_IMAGE_EXTS = (".jpg", ".jpeg", ".png")
+6664 |       _MEDIA_MIME_MAP = {
+     |  _______________________^
+6665 | |         ".mp4": "video/mp4",
+6666 | |         ".mkv": "video/x-matroska",
+6667 | |         ".mov": "video/quicktime",
+6668 | |         ".webm": "video/webm",
+6669 | |         ".jpg": "image/jpeg",
+6670 | |         ".jpeg": "image/jpeg",
+6671 | |         ".png": "image/png",
+6672 | |     }
+     | |_____^
+6673 |
+6674 |       def _get_media_folder(self) -> tuple[str, bool]:
+     |
+help: Consider initializing in `__init__` or annotating with `typing.ClassVar`
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:6791:13
+     |
+6789 |               try:
+6790 |                   ftp.close()
+6791 | /             except Exception:  # noqa: BLE001
+6792 | |                 pass
+     | |____________________^
+6793 |
+6794 |       def _delete_samba_file_sync(self, cfg: dict[str, Any], filename: str) -> bool:
+     |
+
+RUF100 [*] Unused `noqa` directive (unused: `BLE001`)
+    --> custom_components/sentinelle/coordinator.py:6841:43
+     |
+6839 |                     )
+6840 |                     f_open.close()
+6841 |                 except Exception as err:  # noqa: BLE001
+     |                                           ^^^^^^^^^^^^^^
+6842 |                     if "STATUS_OBJECT_NAME_NOT_FOUND" not in str(err) and "STATUS_OBJECT_PATH_NOT_FOUND" not in str(err):
+6843 |                         raise
+     |
+help: Remove unused `noqa` directive
+     |
+6840 |                     f_open.close()
+     -                 except Exception as err:  # noqa: BLE001
+6841 +                 except Exception as err:
+6842 |                     if "STATUS_OBJECT_NAME_NOT_FOUND" not in str(err) and "STATUS_OBJECT_PATH_NOT_FOUND" not in str(err):
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:6850:17
+     |
+6848 |                   try:
+6849 |                       conn.disconnect(close=True)
+6850 | /                 except Exception:  # noqa: BLE001
+6851 | |                     pass
+     | |________________________^
+6852 |           except ImportError:
+6853 |               pass
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> custom_components/sentinelle/coordinator.py:7073:16
+     |
+7071 |                         )
+7072 |                 scripts_map[eid] = {"entity_id": eid, "name": friendly, "fields": fields_out}
+7073 |         except Exception as err:
+     |                ^^^^^^^^^
+7074 |             _LOGGER.debug("Impossible de récupérer la description des scripts: %s", err)
+     |
+
+SIM118 Use `key in dict` instead of `key in dict.keys()`
+    --> custom_components/sentinelle/coordinator.py:7217:17
+     |
+7215 |                     payload[f_name] = title
+7216 |         else:
+7217 |             for key in (self.push_custom_script_params or {}).keys():
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+7218 |                 key_str = str(key)
+7219 |                 if self._is_script_message_field(key_str):
+     |
+help: Remove `.keys()`
+     |
+7216 |         else:
+     -             for key in (self.push_custom_script_params or {}).keys():
+7217 +             for key in (self.push_custom_script_params or {}):
+7218 |                 key_str = str(key)
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+UP041 [*] Replace aliased errors with `TimeoutError`
+    --> custom_components/sentinelle/coordinator.py:7308:20
+     |
+7306 |                 if succeeded_out is not None:
+7307 |                     succeeded_out.append(clean)
+7308 |             except asyncio.TimeoutError:
+     |                    ^^^^^^^^^^^^^^^^^^^^
+7309 |                 sent += 1
+7310 |                 if succeeded_out is not None:
+     |
+help: Replace `asyncio.TimeoutError` with builtin `TimeoutError`
+     |
+7307 |                     succeeded_out.append(clean)
+     -             except asyncio.TimeoutError:
+7308 +             except TimeoutError:
+7309 |                 sent += 1
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> custom_components/sentinelle/coordinator.py:7312:20
+     |
+7310 |                 if succeeded_out is not None:
+7311 |                     succeeded_out.append(clean)
+7312 |             except Exception as err:
+     |                    ^^^^^^^^^
+7313 |                 msg = f"{clean} : {err}"
+7314 |                 _LOGGER.warning("Échec d'envoi de notification vers %s (%s) : %s", clean, title, err)
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> custom_components/sentinelle/coordinator.py:7348:20
+     |
+7346 |             try:
+7347 |                 await self.async_refresh_scripts()
+7348 |             except Exception as err:
+     |                    ^^^^^^^^^
+7349 |                 _LOGGER.debug("Impossible d'actualiser les scripts HA : %s", err)
+7350 |         script_data = self._build_custom_script_payload(
+     |
+
+UP041 [*] Replace aliased errors with `TimeoutError`
+    --> custom_components/sentinelle/coordinator.py:7363:16
+     |
+7361 |                 await coro
+7362 |             return True
+7363 |         except asyncio.TimeoutError:
+     |                ^^^^^^^^^^^^^^^^^^^^
+7364 |             return True
+7365 |         except Exception as err:
+     |
+help: Replace `asyncio.TimeoutError` with builtin `TimeoutError`
+     |
+7362 |             return True
+     -         except asyncio.TimeoutError:
+7363 +         except TimeoutError:
+7364 |             return True
+     |
+
+BLE001 Do not catch blind exception: `Exception`
+    --> custom_components/sentinelle/coordinator.py:7365:16
+     |
+7363 |         except asyncio.TimeoutError:
+7364 |             return True
+7365 |         except Exception as err:
+     |                ^^^^^^^^^
+7366 |             msg = f"Échec du script {script_id} : {err}"
+7367 |             _LOGGER.warning("%s (%s)", msg, title)
+     |
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+    --> custom_components/sentinelle/coordinator.py:7398:13
+     |
+7396 |               if sent > 0:
+7397 |                   return True
+7398 | /             if use_script:
+7399 | |                 if await self._async_call_custom_script(
+7400 | |                     title,
+7401 | |                     message,
+7402 | |                     critical=critical,
+7403 | |                     notification_uniquement=notification_uniquement,
+7404 | |                 ):
+     | |__________________^
+7405 |                       return True
+7406 |               _LOGGER.warning("Aucune notification envoyée pour « %s » (destinataires : %s)", title, explicit_targets)
+     |
+help: Combine `if` statements using `and`
+     |
+7397 |                 return True
+     -             if use_script:
+     -                 if await self._async_call_custom_script(
+     -                     title,
+     -                     message,
+     -                     critical=critical,
+     -                     notification_uniquement=notification_uniquement,
+     -                 ):
+     -                     return True
+7398 +             if use_script and await self._async_call_custom_script(
+7399 +                 title,
+7400 +                 message,
+7401 +                 critical=critical,
+7402 +                 notification_uniquement=notification_uniquement,
+7403 +             ):
+7404 +                 return True
+7405 |             _LOGGER.warning("Aucune notification envoyée pour « %s » (destinataires : %s)", title, explicit_targets)
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+    --> custom_components/sentinelle/coordinator.py:7418:9
+     |
+7416 |               return False
+7417 |
+7418 | /         if use_script:
+7419 | |             if await self._async_call_custom_script(
+7420 | |                 title,
+7421 | |                 message,
+7422 | |                 critical=critical,
+7423 | |                 notification_uniquement=notification_uniquement,
+7424 | |             ):
+     | |______________^
+7425 |                   return True
+     |
+help: Combine `if` statements using `and`
+     |
+7417 |
+     -         if use_script:
+     -             if await self._async_call_custom_script(
+     -                 title,
+     -                 message,
+     -                 critical=critical,
+     -                 notification_uniquement=notification_uniquement,
+     -             ):
+     -                 return True
+7418 +         if use_script and await self._async_call_custom_script(
+7419 +             title,
+7420 +             message,
+7421 +             critical=critical,
+7422 +             notification_uniquement=notification_uniquement,
+7423 +         ):
+7424 +             return True
+7425 |
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:9115:9
+     |
+9113 |               _, _, avail_topic, _, _ = self._effective_mqtt_topics(self.mqtt_config)
+9114 |               client.publish(avail_topic, "offline", qos=1, retain=True)
+9115 | /         except Exception:  # noqa: BLE001
+9116 | |             pass
+     | |________________^
+9117 |           try:
+9118 |               client.loop_stop()
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:9119:9
+     |
+9117 |           try:
+9118 |               client.loop_stop()
+9119 | /         except Exception:  # noqa: BLE001
+9120 | |             pass
+     | |________________^
+9121 |           try:
+9122 |               client.disconnect()
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:9123:9
+     |
+9121 |           try:
+9122 |               client.disconnect()
+9123 | /         except Exception:  # noqa: BLE001
+9124 | |             pass
+     | |________________^
+9125 |
+9126 |       def _start_mqtt_client(self) -> None:
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:9292:9
+     |
+9290 |                   payload["error"] = error
+9291 |               client.publish(result_topic, json.dumps(payload, ensure_ascii=False), qos=0, retain=False)
+9292 | /         except Exception:  # noqa: BLE001
+9293 | |             pass
+     | |________________^
+9294 |
+9295 |       @staticmethod
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+    --> custom_components/sentinelle/coordinator.py:9449:13
+     |
+9447 |                   client.loop_stop()
+9448 |                   client.disconnect()
+9449 | /             except Exception:  # noqa: BLE001
+9450 | |                 pass
+     | |____________________^
+9451 |               return False, f"Échec de connexion MQTT ({host}:{port}) : {err}"
+     |
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+  --> custom_components/sentinelle/switch.py:76:9
+   |
+74 |           try:
+75 |               frontend.async_remove_panel(self.hass, PANEL_URL_PATH)
+76 | /         except Exception:
+77 | |             pass
+   | |________________^
+78 |           self.coordinator._notify_entities()
+79 |           await self.coordinator._async_save()
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> custom_components/sentinelle/switch.py:76:16
+   |
+74 |         try:
+75 |             frontend.async_remove_panel(self.hass, PANEL_URL_PATH)
+76 |         except Exception:
+   |                ^^^^^^^^^
+77 |             pass
+78 |         self.coordinator._notify_entities()
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/test_sentinelle_fixes.py:2:1
+   |
+ 1 |   """Tests des correctifs Sentinelle alignés sur l'environnement de tests/conftest.py."""
+ 2 | / from __future__ import annotations
+ 3 | |
+ 4 | | from datetime import timedelta
+ 5 | | import time
+ 6 | | from unittest.mock import AsyncMock, patch
+ 7 | |
+ 8 | | import pytest
+ 9 | | from homeassistant.core import Context, HomeAssistant, ServiceCall
+10 | | from homeassistant.exceptions import Unauthorized
+11 | | from homeassistant.helpers import entity_registry as er
+12 | | from pytest_homeassistant_custom_component.common import (
+13 | |     MockConfigEntry,
+14 | |     async_fire_time_changed,
+15 | |     async_mock_service,
+16 | | )
+17 | |
+18 | | from custom_components.sentinelle.const import (
+19 | |     CATEGORY_OPENING,
+20 | |     CATEGORY_TAMPER,
+21 | |     DOMAIN,
+22 | |     MODE_AWAY,
+23 | |     SERVICE_SET_MODE_CONFIG,
+24 | |     SERVICE_SET_SENSOR_RULE,
+25 | |     SIREN_SILENT,
+26 | |     STATE_ARMED_AWAY,
+27 | |     STATE_ARMED_HOME,
+28 | |     STATE_DISARMED,
+29 | |     STATE_PARTIALLY_ARMED,
+30 | |     STATE_TRIGGERED,
+31 | | )
+32 | |
+33 | | from .conftest import CODE, GARAGE, MAISON, arm_both, zone
+   | |__________________________________________________________^
+34 |
+35 |   JARDIN = "zone_jardin"
+   |
+help: Organize imports
+  |
+3 |
+4 + import time
+5 | from datetime import timedelta
+  - import time
+6 | from unittest.mock import AsyncMock, patch
+  |
+
+Found 70 errors.
+[*] 12 fixable with `--fix` (17 unsafe fixes available with `--fix --unsafe-fixes`).
+Error: Process completed with exit code 1.

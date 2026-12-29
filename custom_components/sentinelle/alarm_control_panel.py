@@ -1,6 +1,7 @@
 """Entités AlarmControlPanel officielles pour Sentinelle (Globale + par zone)."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from homeassistant.components.alarm_control_panel import (
@@ -23,7 +24,8 @@ except ImportError:  # Compatibilité versions antérieures
 from .const import DOMAIN, MODE_AWAY, MODE_HOME, MODE_NIGHT, STATE_DISARMED
 from .coordinator import SentinelleCoordinator
 
-SW_VERSION = "1.4.35"
+SW_VERSION = "1.4.36"
+_LOGGER = logging.getLogger(__name__)
 
 
 def _map_alarm_state(state_str: str) -> Any:
@@ -86,14 +88,14 @@ async def async_setup_entry(
                 entity_id = getattr(ent, "entity_id", None)
                 try:
                     await ent.async_remove()
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.debug("Impossible de supprimer l'entité de zone %s : %s", entity_id, err)
                 if entity_id:
                     try:
                         if registry.async_get(entity_id) is not None:
                             registry.async_remove(entity_id)
-                    except Exception:  # noqa: BLE001
-                        pass
+                    except Exception as err:  # noqa: BLE001
+                        _LOGGER.debug("Impossible de retirer %s du registre : %s", entity_id, err)
 
         # Purge éventuelle des anciennes entités orphelines dans le registre
         prefix = f"{entry.entry_id}_zone_"
@@ -107,8 +109,8 @@ async def async_setup_entry(
                 if zid not in desired_ids:
                     try:
                         registry.async_remove(reg_entry.entity_id)
-                    except Exception:  # noqa: BLE001
-                        pass
+                    except Exception as err:  # noqa: BLE001
+                        _LOGGER.debug("Impossible de purger l'entité orpheline %s : %s", reg_entry.entity_id, err)
 
         # Rafraîchit les libellés/états des zones conservées (ex. renommage)
         for ent in list(zone_entities.values()):
