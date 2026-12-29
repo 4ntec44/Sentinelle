@@ -10,6 +10,8 @@
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.
 
+[![Ouvrir votre instance Home Assistant et ouvrir un dépôt dans le Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=4ntec44&repository=Sentinelle&category=integration)
+
 ## Description
 
 **Sentinelle** est une intégration complète de centrale d’alarme domotique pour Home Assistant, pensée pour fonctionner immédiatement dès l’installation (sans assistant de paramétrage initial bloquant) tout en offrant une administration moderne des capteurs, claviers physiques, caméras, sirènes, diffuseurs TTS, notifications push mobiles (natives ou par script personnalisé), utilisateurs/invités, badges RFID, zones de géolocalisation et planifications horaires.
