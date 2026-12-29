@@ -20,6 +20,11 @@ def _enable(enable_custom_integrations):
     yield
 
 
+@pytest.fixture(autouse=True)
+def mock_bluetooth_adapters() -> None:
+    """Sentinelle n'utilise pas Bluetooth : évite l'erreur habluetooth.util.recover_adapter dans pytest-homeassistant-custom-component."""
+
+
 @pytest.fixture
 async def coord(hass):
     for name in ("frontend", "panel_custom"):

@@ -1,0 +1,1813 @@
+  pytest
+  shell: /usr/bin/bash -e {0}
+  env:
+    pythonLocation: /opt/hostedtoolcache/Python/3.14.11/x64
+    PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.11/x64/lib/pkgconfig
+    Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.11/x64
+    Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.11/x64
+    Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.11/x64
+    LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.11/x64/lib
+============================= test session starts ==============================
+platform linux -- Python 3.14.11, pytest-9.0.3, pluggy-1.7.0
+codspeed: 5.0.3 (disabled, mode: walltime, callgraph: enabled, timer_resolution: 1.0ns)
+rootdir: /home/runner/work/Sentinelle/Sentinelle
+configfile: pytest.ini
+testpaths: tests
+plugins: codspeed-5.0.3, syrupy-6.1.1, asyncio-1.4.0, xdist-3.8.0, picked-0.5.1, aiohttp-1.1.1, socket-0.8.1, cov-7.1.0, requests-mock-1.12.1, unordered-0.8.0, homeassistant-custom-component-0.13.375, pytest_freezer-0.4.9, anyio-4.17.0, github-actions-annotate-failures-0.4.2, timeout-2.4.0, respx-0.23.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 33 items
+
+tests/test_auth.py EEEEEE                                                [ 18%]
+tests/test_regressions.py EE                                             [ 24%]
+tests/test_sentinelle_fixes.py EEEEEEEEEEEEEEEEEEE                       [ 81%]
+tests/test_zones.py EEEEEE                                               [100%]
+
+==================================== ERRORS ====================================
+___________ ERROR at setup of test_desarmement_refuse[data0-global] ____________
+
+self = <Coroutine test_desarmement_refuse[data0-global]>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_________ ERROR at setup of test_desarmement_refuse[data0-zone_maison] _________
+
+self = <Coroutine test_desarmement_refuse[data0-zone_maison]>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+___________ ERROR at setup of test_desarmement_refuse[data1-global] ____________
+
+self = <Coroutine test_desarmement_refuse[data1-global]>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_________ ERROR at setup of test_desarmement_refuse[data1-zone_maison] _________
+
+self = <Coroutine test_desarmement_refuse[data1-zone_maison]>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+____________ ERROR at setup of test_bon_code_desarme_une_seule_zone ____________
+
+self = <Coroutine test_bon_code_desarme_une_seule_zone>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_______________ ERROR at setup of test_verrouillage_apres_echecs _______________
+
+self = <Coroutine test_verrouillage_apres_echecs>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+___________________ ERROR at setup of test_journaux_separes ____________________
+
+self = <Coroutine test_journaux_separes>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+________ ERROR at setup of test_enregistrement_camera_en_etat_recording ________
+
+self = <Coroutine test_enregistrement_camera_en_etat_recording>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+__ ERROR at setup of test_multi_zone_disarm_after_trigger_keeps_maison_armed ___
+
+self = <Coroutine test_multi_zone_disarm_after_trigger_keeps_maison_armed>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_multi_zone_disarm_after_trigger_disarms_all_triggered_zones_only _
+
+self = <Coroutine test_multi_zone_disarm_after_trigger_disarms_all_triggered_zones_only>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_global_trigger_disarm_after_trigger_disarms_globally __
+
+self = <Coroutine test_global_trigger_disarm_after_trigger_disarms_globally>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_____ ERROR at setup of test_disarm_after_trigger_disabled_keeps_triggered _____
+
+self = <Coroutine test_disarm_after_trigger_disabled_keeps_triggered>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_silent_siren_schedules_fallback_auto_disarm_when_enabled _
+
+self = <Coroutine test_silent_siren_schedules_fallback_auto_disarm_when_enabled>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+__ ERROR at setup of test_no_sirens_configured_schedules_fallback_auto_disarm __
+
+self = <Coroutine test_no_sirens_configured_schedules_fallback_auto_disarm>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_silent_siren_without_disarm_after_trigger_has_no_timer _
+
+self = <Coroutine test_silent_siren_without_disarm_after_trigger_has_no_timer>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_camera_fallback_catches_record_error_with_blocking_true _
+
+self = <Coroutine test_camera_fallback_catches_record_error_with_blocking_true>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_______ ERROR at setup of test_camera_fallback_handles_already_recording _______
+
+self = <Coroutine test_camera_fallback_handles_already_recording>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_render_announcement_rule_replaces_all_variables_single_and_double_braces _
+
+self = <Coroutine test_render_announcement_rule_replaces_all_variables_single_and_double_braces>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_services_require_admin_for_sensor_rule_and_mode_config _
+
+self = <Coroutine test_services_require_admin_for_sensor_rule_and_mode_config>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_______ ERROR at setup of test_websocket_commands_enforce_require_admin ________
+
+self = <Coroutine test_websocket_commands_enforce_require_admin>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_offline_sensor_debounced_60s_and_ignored_if_recovered _
+
+self = <Coroutine test_offline_sensor_debounced_60s_and_ignored_if_recovered>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+________ ERROR at setup of test_offline_sensors_grouped_per_integration ________
+
+self = <Coroutine test_offline_sensors_grouped_per_integration>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_offline_sensor_suppressed_during_startup_then_reported_if_persistent _
+
+self = <Coroutine test_offline_sensor_suppressed_during_startup_then_reported_if_persistent>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+__ ERROR at setup of test_single_durable_offline_sensor_logged_when_disarmed ___
+
+self = <Coroutine test_single_durable_offline_sensor_logged_when_disarmed>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_real_tamper_detected_triggers_immediately_during_startup_grace _
+
+self = <Coroutine test_real_tamper_detected_triggers_immediately_during_startup_grace>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_________ ERROR at setup of test_capteur_tardif_attend_ses_60_secondes _________
+
+self = <Coroutine test_capteur_tardif_attend_ses_60_secondes>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_short_outage_logged_in_diagnostic_without_notification _
+
+self = <Coroutine test_short_outage_logged_in_diagnostic_without_notification>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+__________________ ERROR at setup of test_une_entite_par_zone __________________
+
+self = <Coroutine test_une_entite_par_zone>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+______________ ERROR at setup of test_declenchement_garage_isole _______________
+
+self = <Coroutine test_declenchement_garage_isole>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_sirene_suit_le_mode_de_la_zone[armed_away-armed_home] _
+
+self = <Coroutine test_sirene_suit_le_mode_de_la_zone[armed_away-armed_home]>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_ ERROR at setup of test_sirene_suit_le_mode_de_la_zone[armed_home-armed_away] _
+
+self = <Coroutine test_sirene_suit_le_mode_de_la_zone[armed_home-armed_away]>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+____ ERROR at setup of test_desarmement_auto_ne_touche_pas_les_autres_zones ____
+
+self = <Coroutine test_desarmement_auto_ne_touche_pas_les_autres_zones>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+_________ ERROR at setup of test_suppression_de_zone_retire_son_entite _________
+
+self = <Coroutine test_suppression_de_zone_retire_son_entite>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/pytest_homeassistant_custom_component/plugins.py:2040: in mock_bluetooth_adapters
+    patch("habluetooth.util.recover_adapter"),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1510: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <unittest.mock._patch object at 0x7f131a60b4d0>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+
+/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/unittest/mock.py:1480: AttributeError
+=========================== short test summary info ============================
+ERROR tests/test_auth.py::test_desarmement_refuse[data0-global] - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_auth.py::test_desarmement_refuse[data0-zone_maison] - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_auth.py::test_desarmement_refuse[data1-global] - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_auth.py::test_desarmement_refuse[data1-zone_maison] - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_auth.py::test_bon_code_desarme_une_seule_zone - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_auth.py::test_verrouillage_apres_echecs - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_regressions.py::test_journaux_separes - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_regressions.py::test_enregistrement_camera_en_etat_recording - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_multi_zone_disarm_after_trigger_keeps_maison_armed - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_multi_zone_disarm_after_trigger_disarms_all_triggered_zones_only - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_global_trigger_disarm_after_trigger_disarms_globally - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_disarm_after_trigger_disabled_keeps_triggered - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_silent_siren_schedules_fallback_auto_disarm_when_enabled - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_no_sirens_configured_schedules_fallback_auto_disarm - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_silent_siren_without_disarm_after_trigger_has_no_timer - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_camera_fallback_catches_record_error_with_blocking_true - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_camera_fallback_handles_already_recording - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_render_announcement_rule_replaces_all_variables_single_and_double_braces - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_services_require_admin_for_sensor_rule_and_mode_config - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_websocket_commands_enforce_require_admin - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_offline_sensor_debounced_60s_and_ignored_if_recovered - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_offline_sensors_grouped_per_integration - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_offline_sensor_suppressed_during_startup_then_reported_if_persistent - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_single_durable_offline_sensor_logged_when_disarmed - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_real_tamper_detected_triggers_immediately_during_startup_grace - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_capteur_tardif_attend_ses_60_secondes - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_sentinelle_fixes.py::test_short_outage_logged_in_diagnostic_without_notification - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_zones.py::test_une_entite_par_zone - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_zones.py::test_declenchement_garage_isole - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_zones.py::test_sirene_suit_le_mode_de_la_zone[armed_away-armed_home] - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_zones.py::test_sirene_suit_le_mode_de_la_zone[armed_home-armed_away] - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_zones.py::test_desarmement_auto_ne_touche_pas_les_autres_zones - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+ERROR tests/test_zones.py::test_suppression_de_zone_retire_son_entite - AttributeError: <module 'habluetooth.util' from '/opt/hostedtoolcache/Python/3.14.11/x64/lib/python3.14/site-packages/habluetooth/util.py'> does not have the attribute 'recover_adapter'
+============================== 33 errors in 3.46s ==============================
+Error: Process completed with exit code 1.
