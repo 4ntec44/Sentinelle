@@ -2469,15 +2469,13 @@ class SentinelleCoordinator:
         time_to = str(guest.get("time_to") or guest.get("timeTo") or "").strip()
         if valid_to and today > valid_to:
             return True
-        if (
+        return bool(
             valid_to
             and today == valid_to
             and time_to
             and cur_time > time_to
             and (not time_from or time_from <= time_to)
-        ):
-            return True
-        return False
+        )
 
     def _is_guest_within_window(self, guest: dict[str, Any], now: datetime | None = None) -> bool:
         if not guest.get("active", True):

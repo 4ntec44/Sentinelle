@@ -1,0 +1,47 @@
+  ruff check custom_components/sentinelle tests
+  shell: /usr/bin/bash -e {0}
+  env:
+    pythonLocation: /opt/hostedtoolcache/Python/3.14.11/x64
+    PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.11/x64/lib/pkgconfig
+    Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.11/x64
+    Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.11/x64
+    Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.11/x64
+    LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.11/x64/lib
+SIM103 Return the condition directly
+    --> custom_components/sentinelle/coordinator.py:2472:9
+     |
+2470 |           if valid_to and today > valid_to:
+2471 |               return True
+2472 | /         if (
+2473 | |             valid_to
+2474 | |             and today == valid_to
+2475 | |             and time_to
+2476 | |             and cur_time > time_to
+2477 | |             and (not time_from or time_from <= time_to)
+2478 | |         ):
+2479 | |             return True
+2480 | |         return False
+     | |____________________^
+2481 |
+2482 |       def _is_guest_within_window(self, guest: dict[str, Any], now: datetime | None = None) -> bool:
+     |
+help: Inline condition
+     |
+2471 |             return True
+     -         if (
+     -             valid_to
+     -             and today == valid_to
+     -             and time_to
+     -             and cur_time > time_to
+     -             and (not time_from or time_from <= time_to)
+     -         ):
+     -             return True
+     -         return False
+2472 +         return bool(valid_to and today == valid_to and time_to and cur_time > time_to and (not time_from or time_from <= time_to))
+2473 |
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+Found 1 error.
+1 unsafe fix available with `--fix --unsafe-fixes`.
+Error: Process completed with exit code 1.
