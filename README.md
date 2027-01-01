@@ -37,6 +37,9 @@ Elle expose une interface épurée dans Home Assistant (`alarm_control_panel.sen
 ### Tableau de bord
 ![Tableau de bord Sentinelle (données fictives)](docs/screenshots/dashboard.jpg)
 
+### Cartes Lovelace (`custom:sentinelle-card` & compacte)
+![Cartes Lovelace Sentinelle avec clavier PIN physique et touche Entrée (données fictives)](docs/screenshots/lovelace-cards.jpg)
+
 ### Paramètres — Modes d’armement & Temporisations
 ![Paramètres des modes d’armement Sentinelle (données fictives)](docs/screenshots/settings-modes.jpg)
 

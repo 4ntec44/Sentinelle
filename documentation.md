@@ -50,10 +50,14 @@ Au démarrage (`async_setup_entry`), Sentinelle purge automatiquement du registr
 
 ## 2. Tableau de bord & Clavier PIN / RFID
 
+![Tableau de bord Sentinelle (données fictives)](docs/screenshots/dashboard.jpg)
+
+![Cartes Lovelace Sentinelle avec saisie clavier physique et touche Entrée (données fictives)](docs/screenshots/lovelace-cards.jpg)
+
 ### Fonctionnement du clavier
-- **Saisie rapide en 2 étapes** :
-  1. Tapez votre code PIN numérique (4 à 8 chiffres).
-  2. Touchez directement l’icône du mode souhaité (**Présent**, **Absent**, **Nuit** ou **Désarmé** — icônes séparées alignées sur la carte Lovelace `custom:sentinelle-card`).
+- **Saisie rapide en 2 étapes (tactile, souris ou clavier physique)** :
+  1. Tapez votre code PIN numérique (4 à 8 chiffres) à l’écran **ou avec les touches du clavier physique** (pavé numérique, rangée supérieure AZERTY/QWERTY, `Retour arrière` pour effacer un chiffre, `Échap` pour vider le code).
+  2. Touchez directement l’icône du mode souhaité (**Présent**, **Absent**, **Nuit** ou **Désarmé** — icônes séparées alignées sur la carte Lovelace `custom:sentinelle-card`), ou sélectionnez d’abord le mode puis validez avec la touche **`Entrée`** du clavier physique (ou le bouton inline `↵` affiché dès 4 chiffres saisis).
 - **Bouton `X`** : efface instantanément le code en cours de saisie (remplace l’ancien bouton « Armer »).
 - **Erreurs PIN & annonce vocale** : un code PIN refusé sur les services `alarm_control_panel` lève une `ServiceValidationError` affichant clairement le motif (ex. *« Code PIN invalide. »*) au lieu d’une erreur serveur HTTP 500. L’annonce vocale de désarmement énonce directement le nom de l’utilisateur (sans préfixe « PIN »).
 - **Bascule directe entre modes** : si l’alarme est déjà armée (ex. **Présent**), taper le code puis cliquer sur **Nuit** ou **Absent** bascule immédiatement sans passer par un désarmement et sans délai de sortie.
@@ -104,6 +108,8 @@ Placé juste après l’onglet **Journal**, l’onglet **Médias** recense exclu
 ---
 
 ## 6. Paramètres → Modes d’armement
+
+![Paramètres des modes d’armement Sentinelle (données fictives)](docs/screenshots/settings-modes.jpg)
 
 Sentinelle gère 3 modes d’armement distincts : **Présent** (`armed_home`), **Absent** (`armed_away`) et **Nuit** (`armed_night`).
 
@@ -165,6 +171,8 @@ Toutes les listes déroulantes comportant **plus de 10 options** intègrent auto
 ---
 
 ## 8. Paramètres → Caméras & Sirènes
+
+![Paramètres des caméras et sirènes Sentinelle (données fictives)](docs/screenshots/settings-cameras.jpg)
 
 Cet onglet est placé immédiatement après **Capteurs**.  
 **Important :** aucune caméra n’est enregistrée par défaut lors de l’installation de Sentinelle.
