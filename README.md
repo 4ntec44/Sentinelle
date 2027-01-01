@@ -15,7 +15,7 @@
 [![Issues](https://img.shields.io/github/issues/4ntec44/Sentinelle)](https://github.com/4ntec44/Sentinelle/issues)
 [![GitHub Stars](https://img.shields.io/github/stars/4ntec44/Sentinelle?style=social)](https://github.com/4ntec44/Sentinelle)
 
-**Version :** `1.4.36`  
+**Version :** `1.4.37`  
 **Domaine Home Assistant :** `sentinelle` · **Compatibilité :** Home Assistant `>= 2026.10.0`, HACS & installation manuelle (`local_push`)  
 **Dépôt & suivi :** [`4ntec44/Sentinelle`](https://github.com/4ntec44/Sentinelle) · [Signaler un problème](https://github.com/4ntec44/Sentinelle/issues)  
 **Documentation détaillée :** consultez [`documentation.md`](documentation.md) pour le guide exhaustif du paramétrage et de ses conséquences.

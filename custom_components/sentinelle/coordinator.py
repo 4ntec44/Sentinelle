@@ -1692,6 +1692,17 @@ class SentinelleCoordinator:
             "pushes": remaining_pushes[-50:],
             "uploads": remaining_uploads[-30:],
         }
+        # Nettoyage des fichiers de transit (_tmp) désormais envoyés ou abandonnés
+        still_queued = {
+            str(u.get("local_path") or "") for u in self.pending_network_queue["uploads"]
+        }
+        cleanup_paths = [
+            p
+            for p in {str(u.get("local_path") or "") for u in uploads}
+            if p and p not in still_queued and self._is_staging_path(p)
+        ]
+        if cleanup_paths:
+            await self.hass.async_add_executor_job(self._remove_files_sync, cleanup_paths)
         remaining_total = self._pending_queue_count()
         if sent_pushes > 0 or sent_uploads > 0:
             self._append_diagnostic(
@@ -5083,7 +5094,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.36",
+            "User-Agent": "Sentinelle/1.4.37",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -6157,7 +6168,44 @@ class SentinelleCoordinator:
             await self._async_save()
         return totals
 
-    async def _async_upload_file_to_remotes(self, local_path: str, filename: str) -> None:
+    @staticmethod
+    def _is_staging_path(local_path: str) -> bool:
+        """Indique si un chemin appartient au dossier de transit Sentinelle (_tmp)."""
+        norm = os.path.normpath(str(local_path or ""))
+        return (
+            os.path.basename(os.path.dirname(norm)) == "_tmp"
+            and os.path.basename(norm).startswith("sentinelle_")
+        )
+
+    def _get_staging_dir(self, local_folder: str | None = None) -> str:
+        """Retourne un dossier de transit autorisé par Home Assistant quand le stockage local est désactivé."""
+        base = self._sanitize_local_folder(str(local_folder or "/media/sentinelle"))
+        candidates = [
+            os.path.join(base, "_tmp"),
+            "/media/sentinelle/_tmp",
+            "/share/sentinelle/_tmp",
+        ]
+        seen: set[str] = set()
+        ordered: list[str] = []
+        for cand in candidates:
+            norm = os.path.normpath(cand)
+            if norm not in seen:
+                seen.add(norm)
+                ordered.append(norm)
+        is_allowed = getattr(getattr(self.hass, "config", None), "is_allowed_path", None)
+        if callable(is_allowed):
+            for cand in ordered:
+                parent = os.path.dirname(cand)
+                try:
+                    if is_allowed(cand) or is_allowed(parent):
+                        return cand
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.debug("Vérification is_allowed_path ignorée pour %s : %s", cand, err)
+        return ordered[0]
+
+    async def _async_upload_file_to_remotes(self, local_path: str, filename: str) -> bool:
+        """Envoie un fichier vers tous les stockages distants actifs. Retourne False si au moins un envoi a échoué."""
+        all_ok = True
         wd_cfg = self.storage_config.get("webdav", {})
         if wd_cfg.get("enabled") and wd_cfg.get("url"):
             try:
@@ -6165,6 +6213,7 @@ class SentinelleCoordinator:
                     self._upload_webdav_file_sync, wd_cfg, local_path, filename
                 )
             except Exception as err:  # noqa: BLE001
+                all_ok = False
                 _LOGGER.warning("Échec upload WebDAV (%s) : %s", filename, err)
                 self._append_diagnostic(
                     "warning",
@@ -6180,6 +6229,7 @@ class SentinelleCoordinator:
                     self._upload_ftp_file_sync, ftp_cfg, local_path, filename
                 )
             except Exception as err:  # noqa: BLE001
+                all_ok = False
                 _LOGGER.warning("Échec upload FTP (%s) : %s", filename, err)
                 self._append_diagnostic(
                     "warning",
@@ -6195,6 +6245,7 @@ class SentinelleCoordinator:
                     self._upload_samba_file_sync, smb_cfg, local_path, filename
                 )
             except Exception as err:  # noqa: BLE001
+                all_ok = False
                 _LOGGER.warning("Échec upload Samba (%s) : %s", filename, err)
                 self._append_diagnostic(
                     "warning",
@@ -6203,6 +6254,7 @@ class SentinelleCoordinator:
                     "Stockage Samba",
                 )
                 self._enqueue_network_upload("samba", local_path, filename)
+        return all_ok
 
     async def _async_camera_recording_loop(self, cam: str) -> None:
         """Enregistre en continu une caméra (vidéo, instantané ou les 2) jusqu'au désarmement ou quota atteint."""
@@ -6217,7 +6269,7 @@ class SentinelleCoordinator:
         base_dir = (
             self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
             if use_local
-            else tempfile.gettempdir()
+            else self._get_staging_dir(loc_cfg.get("folder"))
         )
         try:
             await self.hass.async_add_executor_job(lambda: os.makedirs(base_dir, exist_ok=True))
@@ -6329,12 +6381,13 @@ class SentinelleCoordinator:
                     written = await self.hass.async_add_executor_job(
                         self._existing_nonempty_paths_sync, pending_files
                     )
+                    to_remove: list[str] = []
                     for fpath, fname in written:
-                        await self._async_upload_file_to_remotes(fpath, fname)
-                    if not use_local and written:
-                        await self.hass.async_add_executor_job(
-                            self._remove_files_sync, [p for p, _ in written]
-                        )
+                        all_uploaded = await self._async_upload_file_to_remotes(fpath, fname)
+                        if not use_local and all_uploaded:
+                            to_remove.append(fpath)
+                    if to_remove:
+                        await self.hass.async_add_executor_job(self._remove_files_sync, to_remove)
                     await self._async_prune_all_storage(reason="Quota après capture")
         except asyncio.CancelledError:
             pass
@@ -6521,7 +6574,7 @@ class SentinelleCoordinator:
         base_dir = (
             self._sanitize_local_folder(str(loc_cfg.get("folder") or "/media/sentinelle"))
             if use_local
-            else tempfile.gettempdir()
+            else self._get_staging_dir(loc_cfg.get("folder"))
         )
         try:
             await self.hass.async_add_executor_job(lambda: os.makedirs(base_dir, exist_ok=True))

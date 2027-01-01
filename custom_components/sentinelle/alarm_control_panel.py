@@ -24,7 +24,7 @@ except ImportError:  # Compatibilité versions antérieures
 from .const import DOMAIN, MODE_AWAY, MODE_HOME, MODE_NIGHT, STATE_DISARMED
 from .coordinator import SentinelleCoordinator
 
-SW_VERSION = "1.4.36"
+SW_VERSION = "1.4.37"
 _LOGGER = logging.getLogger(__name__)
 
 
