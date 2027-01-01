@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sentinelle Kurulumu",
+        "description": "İlk yapılandırma gerektirmeden doğrudan kurulum."
+      }
+    },
+    "abort": {
+      "already_configured": "Sentinelle bu örnekte zaten yapılandırılmış."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sentinelle Ayarları ve Cihazları",
+        "data": {
+          "opening_sensors": "Açılma sensörleri",
+          "motion_sensors": "Hareket sensörleri",
+          "tamper_sensors": "Sabotaj sensörleri (7/24)",
+          "technical_sensors": "24 saat teknik dedektörler (Duman, NO/CO, Gaz, Su Baskını)",
+          "interior_sirens": "İç mekan sirenleri",
+          "exterior_sirens": "Dış mekan sirenleri",
+          "google_speakers": "Google Home / Nest hoparlörleri (TTS)",
+          "alexa_speakers": "Alexa TTS servisleri (virgülle ayrılmış)",
+          "cameras": "Bağlı kameralar",
+          "home_zone": "Referans ev bölgesi",
+          "zones": "İzlenen Home Assistant bölgeleri",
+          "persons": "Home Assistant kişileri (coğrafi konum)",
+          "intrusion_confirmation_enabled": "İzinsiz giriş doğrulaması (>= 2 sensör)",
+          "intrusion_confirmation_delay_sec": "İzinsiz giriş doğrulama gecikmesi (saniye)",
+          "bypass_open_sensors": "Kurulum sırasında açık sensörleri yoksay",
+          "geo_auto_arm_enabled": "Coğrafi konumla otomatik kurulum",
+          "geo_reminder_distance_meters": "Hatırlatma mesafesi (metre)",
+          "geo_auto_disarm_enabled": "Coğrafi konumla otomatik devre dışı bırakma",
+          "push_enabled": "Mobil Push bildirimlerini etkinleştir",
+          "notify_services": "Mobil Push servisleri (örn. notify.mobile_app_iphone)",
+          "rfid_badges": "Yetkili RFID kart UID'leri (virgülle ayrılmış)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "Panik"
+      }
+    }
+  }
+}

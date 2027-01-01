@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "تثبيت Sentinelle",
+        "description": "تثبيت مباشر دون الحاجة إلى إعداد أولي."
+      }
+    },
+    "abort": {
+      "already_configured": "تم إعداد Sentinelle بالفعل على هذا المثيل."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "إعدادات وأجهزة Sentinelle",
+        "data": {
+          "opening_sensors": "مستشعرات الفتح",
+          "motion_sensors": "مستشعرات الحركة",
+          "tamper_sensors": "مستشعرات العبث (24/7)",
+          "technical_sensors": "الكواشف التقنية 24 ساعة (دخان، NO/CO، غاز، فيضان)",
+          "interior_sirens": "صافرات الإنذار الداخلية",
+          "exterior_sirens": "صافرات الإنذار الخارجية",
+          "google_speakers": "مكبرات صوت Google Home / Nest (TTS)",
+          "alexa_speakers": "خدمات Alexa TTS (مفصولة بفواصل)",
+          "cameras": "الكاميرات المتصلة",
+          "home_zone": "منطقة المنزل المرجعية",
+          "zones": "مناطق Home Assistant المراقبة",
+          "persons": "أشخاص Home Assistant (تحديد الموقع الجغرافي)",
+          "intrusion_confirmation_enabled": "تأكيد التسلل (>= 2 مستشعر)",
+          "intrusion_confirmation_delay_sec": "مهلة تأكيد التسلل (ثوانٍ)",
+          "bypass_open_sensors": "تجاوز المستشعرات المفتوحة عند التفعيل",
+          "geo_auto_arm_enabled": "التفعيل التلقائي عبر الموقع الجغرافي",
+          "geo_reminder_distance_meters": "مسافة التذكير (أمتار)",
+          "geo_auto_disarm_enabled": "إلغاء التفعيل التلقائي عبر الموقع الجغرافي",
+          "push_enabled": "تفعيل إشعارات الدفع للجوال",
+          "notify_services": "خدمات إشعارات الجوال (مثل notify.mobile_app_iphone)",
+          "rfid_badges": "معرفات UID لبطاقات RFID المصرح بها (مفصولة بفواصل)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "طوارئ"
+      }
+    }
+  }
+}

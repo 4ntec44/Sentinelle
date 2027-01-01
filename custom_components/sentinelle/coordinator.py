@@ -826,16 +826,25 @@ class SentinelleCoordinator:
                 if "logics" in saved and "jamming_detection_enabled" in saved["logics"]
                 else base_logics.get("jamming_detection_enabled", True)
             ),
-            "jamming_threshold_count": max(
-                2,
-                min(
-                    100,
-                    int(
-                        saved["logics"]["jamming_threshold_count"]
-                        if "logics" in saved and "jamming_threshold_count" in saved["logics"]
-                        else base_logics.get("jamming_threshold_count", 8)
+            "jamming_threshold_count": (
+                0
+                if int(
+                    saved["logics"]["jamming_threshold_count"]
+                    if "logics" in saved and "jamming_threshold_count" in saved["logics"]
+                    else base_logics.get("jamming_threshold_count", 8)
+                )
+                <= 0
+                else max(
+                    2,
+                    min(
+                        100,
+                        int(
+                            saved["logics"]["jamming_threshold_count"]
+                            if "logics" in saved and "jamming_threshold_count" in saved["logics"]
+                            else base_logics.get("jamming_threshold_count", 8)
+                        ),
                     ),
-                ),
+                )
             ),
             "jamming_threshold_percent": max(
                 0,
@@ -3868,7 +3877,9 @@ class SentinelleCoordinator:
         )
         count = len(sensors)
         jam_enabled = bool(self.logics.get("jamming_detection_enabled", True))
-        jam_count_th = max(2, int(self.logics.get("jamming_threshold_count") or 8))
+        raw_jam_count = self.logics.get("jamming_threshold_count")
+        parsed_jam_count = 8 if raw_jam_count is None else int(raw_jam_count)
+        jam_count_th = 0 if parsed_jam_count <= 0 else max(2, min(100, parsed_jam_count))
         jam_pct_th = max(0, min(100, int(self.logics.get("jamming_threshold_percent") or 0)))
         total_sensors = max(1, len(self.all_sensor_entities))
         offline_total = sum(
@@ -3879,8 +3890,7 @@ class SentinelleCoordinator:
         )
         pct_offline = (offline_total / total_sensors) * 100.0
         jam_triggered = jam_enabled and (
-            count >= jam_count_th
-            or offline_total >= jam_count_th
+            (jam_count_th > 0 and (count >= jam_count_th or offline_total >= jam_count_th))
             or (jam_pct_th > 0 and pct_offline >= jam_pct_th)
         )
         if jam_triggered:
@@ -4644,6 +4654,11 @@ class SentinelleCoordinator:
                     self.logics[key] = self._normalize_schedules(patch[key])
                 elif key == "trigger_actions":
                     self.logics[key] = self._normalize_trigger_actions(patch[key])
+                elif key == "jamming_threshold_count":
+                    raw_cnt = int(patch[key])
+                    self.logics[key] = 0 if raw_cnt <= 0 else max(2, min(100, raw_cnt))
+                elif key == "jamming_threshold_percent":
+                    self.logics[key] = max(0, min(100, int(patch[key])))
                 else:
                     self.logics[key] = patch[key]
                     if key.startswith("geo_"):
@@ -5094,7 +5109,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.37",
+            "User-Agent": "Sentinelle/1.4.38",
             "OCS-APIRequest": "true",
             **headers,
         }
@@ -7076,7 +7091,26 @@ class SentinelleCoordinator:
                 )
 
     async def async_refresh_scripts(self) -> list[dict[str, Any]]:
-        """Découvre les scripts Home Assistant et leurs paramètres d'entrée."""
+        """Découvre uniquement les scripts Home Assistant réellement actifs et leurs paramètres d'entrée."""
+        ignored_services = {"turn_on", "turn_off", "toggle", "reload"}
+        all_services = self.hass.services.async_services()
+        script_services_dict = all_services.get("script") if isinstance(all_services, dict) else None
+        live_services = (
+            {srv for srv in script_services_dict if srv not in ignored_services}
+            if isinstance(script_services_dict, dict)
+            else set()
+        )
+        live_states: dict[str, Any] = {}
+        for st in self.hass.states.async_all("script"):
+            attrs = st.attributes or {}
+            srv_slug = st.entity_id.split(".", 1)[1] if "." in st.entity_id else st.entity_id
+            # Ignorer les entités fantômes restaurées (scripts supprimés/renommés)
+            if attrs.get("restored") is True:
+                continue
+            if str(st.state).lower() == "unavailable" and srv_slug not in live_services:
+                continue
+            live_states[st.entity_id] = st
+
         scripts_map: dict[str, dict[str, Any]] = {}
         try:
             from homeassistant.helpers.service import async_get_all_descriptions
@@ -7084,13 +7118,18 @@ class SentinelleCoordinator:
             descriptions = await async_get_all_descriptions(self.hass)
             script_descs = descriptions.get("script", {}) if isinstance(descriptions, dict) else {}
             for srv_name, meta in script_descs.items():
-                if srv_name in ("turn_on", "turn_off", "toggle", "reload"):
+                if srv_name in ignored_services:
                     continue
                 eid = f"script.{srv_name}"
-                st = self.hass.states.get(eid)
+                # Exclure les descriptions résiduelles de scripts supprimés ou renommés
+                if srv_name not in live_services and eid not in live_states:
+                    continue
+                st = live_states.get(eid)
+                if st is None and (old_st := self.hass.states.get(eid)) is not None and (old_st.attributes or {}).get("restored") is True:
+                    continue
                 friendly = str(
-                    (meta or {}).get("name")
-                    or ((st.attributes or {}).get("friendly_name") if st else None)
+                    ((st.attributes or {}).get("friendly_name") if st else None)
+                    or (meta or {}).get("name")
                     or srv_name.replace("_", " ")
                 )
                 raw_fields = (meta or {}).get("fields") or {}
@@ -7131,11 +7170,11 @@ class SentinelleCoordinator:
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Impossible de récupérer la description des scripts: %s", err)
 
-        for st in self.hass.states.async_all("script"):
-            if st.entity_id not in scripts_map:
-                scripts_map[st.entity_id] = {
-                    "entity_id": st.entity_id,
-                    "name": str((st.attributes or {}).get("friendly_name") or st.entity_id),
+        for eid, st in live_states.items():
+            if eid not in scripts_map:
+                scripts_map[eid] = {
+                    "entity_id": eid,
+                    "name": str((st.attributes or {}).get("friendly_name") or eid),
                     "fields": [],
                 }
 

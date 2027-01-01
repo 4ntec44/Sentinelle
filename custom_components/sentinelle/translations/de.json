@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sentinelle installieren",
+        "description": "Direkte Installation ohne erforderliche Erstkonfiguration."
+      }
+    },
+    "abort": {
+      "already_configured": "Sentinelle ist auf dieser Instanz bereits konfiguriert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sentinelle-Einstellungen & Geräte",
+        "data": {
+          "opening_sensors": "Öffnungssensoren",
+          "motion_sensors": "Bewegungsmelder",
+          "tamper_sensors": "Sabotagesensoren (24/7)",
+          "technical_sensors": "Technische 24h-Melder (Rauch, NO/CO, Gas, Wasser)",
+          "interior_sirens": "Innensirenen",
+          "exterior_sirens": "Außensirenen",
+          "google_speakers": "Google Home / Nest Lautsprecher (TTS)",
+          "alexa_speakers": "Alexa TTS-Dienste (kommagetrennt)",
+          "cameras": "Verbundene Kameras",
+          "home_zone": "Referenz-Heimzone",
+          "zones": "Überwachte Home Assistant Zonen",
+          "persons": "Home Assistant Personen (Geolokalisierung)",
+          "intrusion_confirmation_enabled": "Einbruchbestätigung (>= 2 Sensoren)",
+          "intrusion_confirmation_delay_sec": "Verzögerung der Einbruchbestätigung (Sekunden)",
+          "bypass_open_sensors": "Offene Sensoren beim Scharfschalten überbrücken",
+          "geo_auto_arm_enabled": "Automatisches Scharfschalten per Geolokalisierung",
+          "geo_reminder_distance_meters": "Entfernung für Erinnerung (Meter)",
+          "geo_auto_disarm_enabled": "Automatisches Unscharfschalten per Geolokalisierung",
+          "push_enabled": "Mobile Push-Benachrichtigungen aktivieren",
+          "notify_services": "Mobile Push-Dienste (z. B. notify.mobile_app_iphone)",
+          "rfid_badges": "Autorisierte RFID-Tag-UIDs (kommagetrennt)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "Panik"
+      }
+    }
+  }
+}

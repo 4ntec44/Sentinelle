@@ -406,6 +406,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     void loadHaEntities();
   }, [
     loadHaEntities,
+    section,
     system.sensors.length,
     system.speakers.length,
     system.cameras.length,
@@ -440,17 +441,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const availableScripts = useMemo(() => {
     const map = new Map<string, HaScriptOption>();
-    for (const item of system.availableScripts || []) {
-      if (item.entityId) map.set(item.entityId, item);
-    }
-    for (const item of haScriptsCatalog) {
-      const existing = map.get(item.entityId);
-      if (!existing || (existing.fields.length === 0 && item.fields.length > 0)) {
-        map.set(item.entityId, item);
+    const hasLiveBackendList = Array.isArray(system.availableScripts);
+    if (hasLiveBackendList && haBridge?.isHaEmbedded) {
+      // Source de vérité : la liste rafraîchie par le backend HA (exclut les scripts supprimés/renommés)
+      const catalogById = new Map<string, HaScriptOption>();
+      for (const item of haScriptsCatalog) {
+        if (item.entityId) catalogById.set(item.entityId, item);
+      }
+      for (const item of system.availableScripts || []) {
+        if (!item.entityId) continue;
+        const cat = catalogById.get(item.entityId);
+        map.set(
+          item.entityId,
+          item.fields.length === 0 && cat && cat.fields.length > 0
+            ? { ...item, fields: cat.fields }
+            : item
+        );
+      }
+    } else if (haScriptsCatalog.length > 0) {
+      // Mode serveur compagnon : préférer la liste live retournée par /api/ha/entities
+      for (const item of haScriptsCatalog) {
+        if (item.entityId) map.set(item.entityId, item);
+      }
+    } else {
+      for (const item of system.availableScripts || []) {
+        if (item.entityId) map.set(item.entityId, item);
       }
     }
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [system.availableScripts, haScriptsCatalog]);
+  }, [system.availableScripts, haScriptsCatalog, haBridge?.isHaEmbedded]);
 
   const availableTriggerActionEntities = useMemo(() => {
     const map = new Map<string, { entityId: string; name: string; type: 'automation' | 'script' }>();
@@ -4107,16 +4126,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </label>
                 <input
                   type="number"
-                  min={2}
+                  min={0}
                   max={100}
                   value={system.logics?.jammingThresholdCount ?? 8}
-                  onChange={(e) =>
-                    void onUpdateLogics({
-                      jammingThresholdCount: Math.max(2, Math.min(100, Number(e.target.value) || 8)),
-                    })
-                  }
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value);
+                    const next = Number.isNaN(parsed)
+                      ? 0
+                      : parsed <= 0
+                      ? 0
+                      : Math.max(2, Math.min(100, Math.round(parsed)));
+                    void onUpdateLogics({ jammingThresholdCount: next });
+                  }}
                   className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 tabular-nums"
                 />
+                <p className="text-[11px] text-slate-500 leading-snug">
+                  {t('settings.logicsSection.jammingCountHint')}
+                </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
                 <label className="block text-[11px] font-semibold text-slate-700">
@@ -4127,15 +4153,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   min={0}
                   max={100}
                   value={system.logics?.jammingThresholdPercent ?? 0}
-                  onChange={(e) =>
-                    void onUpdateLogics({
-                      jammingThresholdPercent: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                    })
-                  }
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value);
+                    const next = Number.isNaN(parsed)
+                      ? 0
+                      : Math.max(0, Math.min(100, Math.round(parsed)));
+                    void onUpdateLogics({ jammingThresholdPercent: next });
+                  }}
                   className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900 tabular-nums"
                 />
+                <p className="text-[11px] text-slate-500 leading-snug">
+                  {t('settings.logicsSection.jammingPercentHint')}
+                </p>
               </div>
             </div>
+            {(system.logics?.jammingDetectionEnabled !== false) &&
+              (system.logics?.jammingThresholdCount ?? 8) === 0 &&
+              (system.logics?.jammingThresholdPercent ?? 0) === 0 && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                  {t('settings.logicsSection.jammingBothDisabledNote')}
+                </div>
+              )}
 
             <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 flex items-start justify-between gap-3">
               <div>

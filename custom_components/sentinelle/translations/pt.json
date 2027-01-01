@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Instalar o Sentinelle",
+        "description": "Instalação direta sem necessidade de configuração inicial."
+      }
+    },
+    "abort": {
+      "already_configured": "O Sentinelle já está configurado nesta instância."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Definições e dispositivos do Sentinelle",
+        "data": {
+          "opening_sensors": "Sensores de abertura",
+          "motion_sensors": "Sensores de movimento",
+          "tamper_sensors": "Sensores de sabotagem (24/7)",
+          "technical_sensors": "Detetores técnicos 24h (Fumo, NO/CO, Gás, Inundação)",
+          "interior_sirens": "Sirenes interiores",
+          "exterior_sirens": "Sirenes exteriores",
+          "google_speakers": "Colunas Google Home / Nest (TTS)",
+          "alexa_speakers": "Serviços Alexa TTS (separados por vírgulas)",
+          "cameras": "Câmaras ligadas",
+          "home_zone": "Zona de referência de casa",
+          "zones": "Zonas do Home Assistant monitorizadas",
+          "persons": "Pessoas do Home Assistant (geolocalização)",
+          "intrusion_confirmation_enabled": "Confirmação de intrusão (>= 2 sensores)",
+          "intrusion_confirmation_delay_sec": "Atraso de confirmação de intrusão (segundos)",
+          "bypass_open_sensors": "Ignorar sensores abertos ao armar",
+          "geo_auto_arm_enabled": "Armamento automático por geolocalização",
+          "geo_reminder_distance_meters": "Distância para lembrete (metros)",
+          "geo_auto_disarm_enabled": "Desarmamento automático por geolocalização",
+          "push_enabled": "Ativar notificações Push móveis",
+          "notify_services": "Serviços Push móveis (ex.: notify.mobile_app_iphone)",
+          "rfid_badges": "UIDs de cartões RFID autorizados (separados por vírgulas)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "Pânico"
+      }
+    }
+  }
+}

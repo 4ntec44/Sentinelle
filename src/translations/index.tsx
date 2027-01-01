@@ -6,6 +6,11 @@ import it from './it.json';
 import es from './es.json';
 import zh from './zh.json';
 import ja from './ja.json';
+import pt from './pt.json';
+import de from './de.json';
+import el from './el.json';
+import tr from './tr.json';
+import ar from './ar.json';
 
 export interface LanguageOption {
   code: LanguageCode;
@@ -13,6 +18,7 @@ export interface LanguageOption {
   englishName: string;
   locale: string;
   speechLang: string;
+  dir?: 'ltr' | 'rtl';
 }
 
 export const LANGUAGES: LanguageOption[] = [
@@ -20,6 +26,11 @@ export const LANGUAGES: LanguageOption[] = [
   { code: 'en', nativeName: 'English', englishName: 'English', locale: 'en-US', speechLang: 'en-US' },
   { code: 'it', nativeName: 'Italiano', englishName: 'Italian', locale: 'it-IT', speechLang: 'it-IT' },
   { code: 'es', nativeName: 'Español', englishName: 'Spanish', locale: 'es-ES', speechLang: 'es-ES' },
+  { code: 'pt', nativeName: 'Português', englishName: 'Portuguese', locale: 'pt-PT', speechLang: 'pt-PT' },
+  { code: 'de', nativeName: 'Deutsch', englishName: 'German', locale: 'de-DE', speechLang: 'de-DE' },
+  { code: 'el', nativeName: 'Ελληνικά', englishName: 'Greek', locale: 'el-GR', speechLang: 'el-GR' },
+  { code: 'tr', nativeName: 'Türkçe', englishName: 'Turkish', locale: 'tr-TR', speechLang: 'tr-TR' },
+  { code: 'ar', nativeName: 'العربية', englishName: 'Arabic', locale: 'ar-SA', speechLang: 'ar-SA', dir: 'rtl' },
   { code: 'zh', nativeName: '中文 (简体)', englishName: 'Chinese', locale: 'zh-CN', speechLang: 'zh-CN' },
   { code: 'ja', nativeName: '日本語', englishName: 'Japanese', locale: 'ja-JP', speechLang: 'ja-JP' },
 ];
@@ -31,6 +42,11 @@ const DICTIONARIES: Record<LanguageCode, TranslationDict> = {
   en,
   it,
   es,
+  pt,
+  de,
+  el,
+  tr,
+  ar,
   zh,
   ja,
 };
@@ -38,7 +54,19 @@ const DICTIONARIES: Record<LanguageCode, TranslationDict> = {
 const STORAGE_KEY = 'sentinelle_language';
 
 function isValidLang(value: string | null | undefined): value is LanguageCode {
-  return value === 'fr' || value === 'en' || value === 'it' || value === 'es' || value === 'zh' || value === 'ja';
+  return (
+    value === 'fr' ||
+    value === 'en' ||
+    value === 'it' ||
+    value === 'es' ||
+    value === 'pt' ||
+    value === 'de' ||
+    value === 'el' ||
+    value === 'tr' ||
+    value === 'ar' ||
+    value === 'zh' ||
+    value === 'ja'
+  );
 }
 
 function resolvePath(obj: unknown, key: string): unknown {
@@ -101,8 +129,9 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = languageMeta.locale;
+      document.documentElement.dir = languageMeta.dir ?? 'ltr';
     }
-  }, [languageMeta.locale]);
+  }, [languageMeta.locale, languageMeta.dir]);
 
   const t = useCallback(
     (key: string, params?: Record<string, string | number>): string => {

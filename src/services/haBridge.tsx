@@ -284,15 +284,23 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
     }
   }
 
+  const liveScriptStates = new Map<string, (typeof hass.states)[string]>();
+  for (const st of Object.values(hass.states)) {
+    if (!st.entity_id.startsWith('script.')) continue;
+    if (st.attributes?.restored === true) continue;
+    liveScriptStates.set(st.entity_id, st);
+  }
   const scriptServicesObj = hass?.services?.script;
   if (scriptServicesObj && typeof scriptServicesObj === 'object') {
     for (const [srvName, srvMeta] of Object.entries(scriptServicesObj)) {
       if (['turn_on', 'turn_off', 'toggle', 'reload'].includes(srvName)) continue;
       const eid = `script.${srvName}`;
+      const st = liveScriptStates.get(eid);
+      const rawSt = hass?.states?.[eid];
+      if (!st && rawSt?.attributes?.restored === true) continue;
       const metaObj = srvMeta && typeof srvMeta === 'object' ? (srvMeta as Record<string, unknown>) : {};
-      const st = hass?.states?.[eid];
       const friendlyName = String(
-        metaObj.name || st?.attributes?.friendly_name || srvName.replace(/_/g, ' ')
+        st?.attributes?.friendly_name || metaObj.name || srvName.replace(/_/g, ' ')
       );
       const rawFields =
         metaObj.fields && typeof metaObj.fields === 'object'
@@ -338,12 +346,15 @@ export function readHaCatalogFromStates(hass: HassLike | null): {
     }
   }
   for (const st of Object.values(hass.states)) {
-    if (st.entity_id.startsWith('script.') && !scriptsMap.has(st.entity_id)) {
-      scriptsMap.set(st.entity_id, {
-        entityId: st.entity_id,
-        name: String(st.attributes?.friendly_name || st.entity_id),
-        fields: [],
-      });
+    if (st.entity_id.startsWith('script.')) {
+      if (st.attributes?.restored === true) continue;
+      if (!scriptsMap.has(st.entity_id)) {
+        scriptsMap.set(st.entity_id, {
+          entityId: st.entity_id,
+          name: String(st.attributes?.friendly_name || st.entity_id),
+          fields: [],
+        });
+      }
     } else if (st.entity_id.startsWith('automation.')) {
       automations.push({
         entityId: st.entity_id,

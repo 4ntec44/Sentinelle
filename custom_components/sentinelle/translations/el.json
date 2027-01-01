@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Εγκατάσταση Sentinelle",
+        "description": "Άμεση εγκατάσταση χωρίς να απαιτείται αρχική ρύθμιση."
+      }
+    },
+    "abort": {
+      "already_configured": "Το Sentinelle είναι ήδη ρυθμισμένο σε αυτήν την εγκατάσταση."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ρυθμίσεις & Συσκευές Sentinelle",
+        "data": {
+          "opening_sensors": "Αισθητήρες ανοίγματος",
+          "motion_sensors": "Αισθητήρες κίνησης",
+          "tamper_sensors": "Αισθητήρες παραβίασης (24/7)",
+          "technical_sensors": "Τεχνικοί ανιχνευτές 24ω (Καπνός, NO/CO, Αέριο, Πλημμύρα)",
+          "interior_sirens": "Εσωτερικές σειρήνες",
+          "exterior_sirens": "Εξωτερικές σειρήνες",
+          "google_speakers": "Ηχεία Google Home / Nest (TTS)",
+          "alexa_speakers": "Υπηρεσίες Alexa TTS (διαχωρισμένες με κόμμα)",
+          "cameras": "Συνδεδεμένες κάμερες",
+          "home_zone": "Ζώνη αναφοράς σπιτιού",
+          "zones": "Παρακολουθούμενες ζώνες Home Assistant",
+          "persons": "Άτομα Home Assistant (γεωεντοπισμός)",
+          "intrusion_confirmation_enabled": "Επιβεβαίωση εισβολής (>= 2 αισθητήρες)",
+          "intrusion_confirmation_delay_sec": "Καθυστέρηση επιβεβαίωσης εισβολής (δευτερόλεπτα)",
+          "bypass_open_sensors": "Παράκαμψη ανοιχτών αισθητήρων κατά την όπλιση",
+          "geo_auto_arm_enabled": "Αυτόματη όπλιση με γεωεντοπισμό",
+          "geo_reminder_distance_meters": "Απόσταση για υπενθύμιση (μέτρα)",
+          "geo_auto_disarm_enabled": "Αυτόματη αφόπλιση με γεωεντοπισμό",
+          "push_enabled": "Ενεργοποίηση ειδοποιήσεων Push για κινητά",
+          "notify_services": "Υπηρεσίες Push κινητών (π.χ. notify.mobile_app_iphone)",
+          "rfid_badges": "Εξουσιοδοτημένα UID καρτών RFID (διαχωρισμένα με κόμμα)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "panic": {
+        "name": "Πανικός"
+      }
+    }
+  }
+}

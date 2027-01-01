@@ -6609,7 +6609,8 @@ async function startServer() {
       state.logics.jammingDetectionEnabled = body.jammingDetectionEnabled;
     }
     if (typeof body.jammingThresholdCount === 'number') {
-      state.logics.jammingThresholdCount = Math.max(2, Math.min(100, Math.round(body.jammingThresholdCount)));
+      const rounded = Math.round(body.jammingThresholdCount);
+      state.logics.jammingThresholdCount = rounded <= 0 ? 0 : Math.max(2, Math.min(100, rounded));
     }
     if (typeof body.jammingThresholdPercent === 'number') {
       state.logics.jammingThresholdPercent = Math.max(0, Math.min(100, Math.round(body.jammingThresholdPercent)));
@@ -6845,6 +6846,7 @@ async function startServer() {
                   if (['turn_on', 'turn_off', 'toggle', 'reload'].includes(srvName)) continue;
                   const eid = `script.${srvName}`;
                   const stMatch = haStates.find((s) => s.entity_id === eid);
+                  if (stMatch?.attributes?.restored === true) continue;
                   const fields: HaScriptField[] = Object.entries(meta?.fields || {}).map(
                     ([fKey, fMeta]) => {
                       const sel = fMeta?.selector || {};
@@ -6882,7 +6884,7 @@ async function startServer() {
                   );
                   scriptsMap.set(eid, {
                     entityId: eid,
-                    name: String(meta?.name || stMatch?.attributes?.friendly_name || srvName),
+                    name: String(stMatch?.attributes?.friendly_name || meta?.name || srvName),
                     fields,
                   });
                 }
@@ -6892,7 +6894,7 @@ async function startServer() {
             // Ignore services fetch failure
           }
           for (const st of haStates) {
-            if (st.entity_id.startsWith('script.') && !scriptsMap.has(st.entity_id)) {
+            if (st.entity_id.startsWith('script.') && st.attributes?.restored !== true && !scriptsMap.has(st.entity_id)) {
               scriptsMap.set(st.entity_id, {
                 entityId: st.entity_id,
                 name: String(st.attributes?.friendly_name || st.entity_id),
@@ -6926,7 +6928,7 @@ async function startServer() {
 
           if (keypads.length > 0) state.availableKeypads = keypads;
           if (notifyDevices.length > 0) state.availableNotifyServices = notifyDevices;
-          if (scripts.length > 0) state.availableScripts = scripts;
+          state.availableScripts = scripts;
 
           res.json({
             ok: true,
@@ -7134,7 +7136,7 @@ async function startServer() {
   // Interface language setting
   app.post('/api/interface/language', (req: Request, res: Response) => {
     const { language } = req.body as { language?: LanguageCode };
-    const allowed: LanguageCode[] = ['fr', 'en', 'it', 'es', 'zh', 'ja'];
+    const allowed: LanguageCode[] = ['fr', 'en', 'it', 'es', 'zh', 'ja', 'pt', 'de', 'el', 'tr', 'ar'];
     if (!language || !allowed.includes(language)) {
       res.status(400).json({ error: 'Langue non prise en charge.' });
       return;

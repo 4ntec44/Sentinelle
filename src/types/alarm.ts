@@ -197,7 +197,7 @@ export interface HaConfig {
   haVersion?: string;
 }
 
-export type LanguageCode = 'fr' | 'en' | 'it' | 'es' | 'zh' | 'ja';
+export type LanguageCode = 'fr' | 'en' | 'it' | 'es' | 'zh' | 'ja' | 'pt' | 'de' | 'el' | 'tr' | 'ar';
 
 export interface HaAvailableEntity {
   entityId: string;
