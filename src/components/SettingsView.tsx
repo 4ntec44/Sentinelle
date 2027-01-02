@@ -921,11 +921,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </section>
 
-      {/* Full-Width Section Navigation Bar (10 tabs: icon-only on mobile / Companion, icons + labels on desktop) */}
+      {/* Full-Width Section Navigation Bar (10 tabs: single compact icon-only row on mobile / Companion, icons + labels on desktop) */}
       <nav
         aria-label={t('settings.navAria')}
-        className={`w-full grid gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200 ${
-          forceCompactSettingsNav ? 'grid-cols-5' : 'grid-cols-5 md:grid-cols-5 xl:grid-cols-10'
+        className={`w-full grid rounded-2xl bg-white border border-slate-200 overflow-x-auto ${
+          forceCompactSettingsNav
+            ? 'grid-cols-10 gap-0.5 p-1'
+            : 'grid-cols-10 gap-0.5 p-1 md:grid-cols-5 md:gap-1.5 md:p-1.5 xl:grid-cols-10'
         }`}
       >
         {(
@@ -949,7 +951,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             aria-label={label}
             aria-current={section === key ? 'page' : undefined}
             title={label}
-            className={`w-full min-h-[42px] md:min-h-[40px] px-2 md:px-2.5 py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`w-full min-w-0 min-h-[38px] md:min-h-[40px] ${
+              forceCompactSettingsNav ? 'px-0 py-1.5' : 'px-0 py-1.5 md:px-2.5 md:py-2'
+            } rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               section === key
                 ? 'bg-slate-900 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'

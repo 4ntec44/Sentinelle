@@ -7404,7 +7404,35 @@ async function startServer() {
     return hash.digest('hex');
   };
 
+  const bundleStampPath = path.join(__dirname, '.ha-bundle.stamp');
   let lastBuiltBundleStamp: { srcHash: string; jsHash: string } | null = null;
+
+  const readBundleStamp = (): { srcHash: string; jsHash: string } | null => {
+    if (lastBuiltBundleStamp) return lastBuiltBundleStamp;
+    try {
+      if (!fs.existsSync(bundleStampPath)) return null;
+      const parsed = JSON.parse(fs.readFileSync(bundleStampPath, 'utf-8')) as {
+        srcHash?: unknown;
+        jsHash?: unknown;
+      };
+      if (typeof parsed.srcHash === 'string' && typeof parsed.jsHash === 'string') {
+        lastBuiltBundleStamp = { srcHash: parsed.srcHash, jsHash: parsed.jsHash };
+        return lastBuiltBundleStamp;
+      }
+    } catch {
+      // Ignore corrupt stamp file
+    }
+    return null;
+  };
+
+  const writeBundleStamp = (stamp: { srcHash: string; jsHash: string }): void => {
+    lastBuiltBundleStamp = stamp;
+    try {
+      fs.writeFileSync(bundleStampPath, JSON.stringify(stamp), 'utf-8');
+    } catch {
+      // Ignore non-fatal write error
+    }
+  };
 
   const ensureValidHaFrontendBundle = (): void => {
     const cardPath = path.join(HA_CUSTOM_COMPONENTS_DIR, 'frontend', 'sentinelle-card.js');
@@ -7412,6 +7440,7 @@ async function startServer() {
       [path.join(__dirname, 'src')],
       [path.join(__dirname, 'vite.ha.config.ts')]
     );
+    const savedStamp = readBundleStamp();
     let needsBuild = !fs.existsSync(cardPath);
     if (!needsBuild) {
       try {
@@ -7421,23 +7450,17 @@ async function startServer() {
         const js = jsBuf.toString('utf-8');
         const jsHash = crypto.createHash('sha256').update(jsBuf).digest('hex');
         const matchesStamp =
-          lastBuiltBundleStamp !== null &&
-          lastBuiltBundleStamp.srcHash === srcHash &&
-          lastBuiltBundleStamp.jsHash === jsHash;
+          savedStamp !== null && savedStamp.srcHash === srcHash && savedStamp.jsHash === jsHash;
         if (
-          !matchesStamp &&
-          (latestSrcMtime > cardMtime ||
-            /\bjsxDEV\b/.test(js) ||
-            !js.includes('sentinelle-panel') ||
-            !js.includes('data-kp-role') ||
-            !js.includes('data-slc-role') ||
-            !js.includes('NumpadEnter'))
+          !matchesStamp ||
+          latestSrcMtime > cardMtime ||
+          /\bjsxDEV\b/.test(js) ||
+          !js.includes('sentinelle-panel') ||
+          !js.includes('data-kp-role') ||
+          !js.includes('data-slc-role') ||
+          !js.includes('NumpadEnter')
         ) {
           needsBuild = true;
-        } else if (lastBuiltBundleStamp && !matchesStamp) {
-          needsBuild = true;
-        } else if (!lastBuiltBundleStamp && !needsBuild) {
-          lastBuiltBundleStamp = { srcHash, jsHash };
         }
       } catch {
         needsBuild = true;
@@ -7454,7 +7477,7 @@ async function startServer() {
           .createHash('sha256')
           .update(fs.readFileSync(cardPath))
           .digest('hex');
-        lastBuiltBundleStamp = { srcHash, jsHash: rebuiltHash };
+        writeBundleStamp({ srcHash, jsHash: rebuiltHash });
       }
     }
   };
