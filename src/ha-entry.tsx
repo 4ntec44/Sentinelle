@@ -44,7 +44,7 @@ function buildShadowCss(isCard: boolean): string {
     .replace(/:root/g, ':host, :root');
   const hostBase = isCard
     ? `:host { display: block; width: 100%; font-family: var(--font-sans, system-ui, -apple-system, sans-serif); line-height: 1.5; -webkit-font-smoothing: antialiased; }`
-    : `:host { display: block; width: 100%; min-height: 100vh; background: #f8fafc; font-family: var(--font-sans, system-ui, -apple-system, sans-serif); color: #0f172a; line-height: 1.5; -webkit-font-smoothing: antialiased; }`;
+    : `:host { display: block; width: 100%; min-height: 100vh; min-height: 100dvh; background: #f8fafc; font-family: var(--font-sans, system-ui, -apple-system, sans-serif); color: #0f172a; line-height: 1.5; -webkit-font-smoothing: antialiased; }`;
   return `${hostBase}\n${scoped}`;
 }
 

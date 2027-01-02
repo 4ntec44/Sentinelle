@@ -5109,7 +5109,7 @@ class SentinelleCoordinator:
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
 
         req_headers = {
-            "User-Agent": "Sentinelle/1.4.38",
+            "User-Agent": "Sentinelle/1.4.39",
             "OCS-APIRequest": "true",
             **headers,
         }

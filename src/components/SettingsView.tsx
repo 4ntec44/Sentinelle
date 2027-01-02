@@ -903,6 +903,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const showLogics = section === 'logics';
   const showInterface = section === 'interface';
 
+  const forceCompactSettingsNav = Boolean(
+    haBridge?.isHaEmbedded && haBridge.mode === 'panel' && haBridge.narrow === true
+  );
+  const compactIconClass = forceCompactSettingsNav
+    ? 'w-4 h-4 shrink-0'
+    : 'w-4 h-4 md:w-3.5 md:h-3.5 shrink-0';
+
   return (
     <div className="space-y-6">
       {/* Settings Header */}
@@ -914,37 +921,44 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </section>
 
-      {/* Full-Width Section Navigation Bar (10 tabs) */}
+      {/* Full-Width Section Navigation Bar (10 tabs: icon-only on mobile / Companion, icons + labels on desktop) */}
       <nav
         aria-label={t('settings.navAria')}
-        className="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10 gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200"
+        className={`w-full grid gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200 ${
+          forceCompactSettingsNav ? 'grid-cols-5' : 'grid-cols-5 md:grid-cols-5 xl:grid-cols-10'
+        }`}
       >
         {(
           [
-            ['modes', t('settings.tabs.modes'), <Shield key="m" className="w-3.5 h-3.5 shrink-0" />],
-            ['sensors', t('settings.tabs.sensors'), <DoorOpen key="s" className="w-3.5 h-3.5 shrink-0" />],
-            ['cameras', t('settings.tabs.cameras'), <Camera key="c" className="w-3.5 h-3.5 shrink-0" />],
-            ['broadcasters', t('settings.tabs.broadcasters'), <Megaphone key="b" className="w-3.5 h-3.5 shrink-0" />],
-            ['storage', t('settings.tabs.storage'), <HardDrive key="st" className="w-3.5 h-3.5 shrink-0" />],
-            ['mqtt', t('settings.tabs.mqtt'), <Radio key="mq" className="w-3.5 h-3.5 shrink-0" />],
-            ['users', t('settings.tabs.users'), <Users key="u" className="w-3.5 h-3.5 shrink-0" />],
-            ['zones_persons', t('settings.tabs.zonesPersons'), <MapPin key="z" className="w-3.5 h-3.5 shrink-0" />],
-            ['logics', t('settings.tabs.logics'), <Cpu key="l" className="w-3.5 h-3.5 shrink-0" />],
-            ['interface', t('settings.tabs.interface'), <Globe key="i" className="w-3.5 h-3.5 shrink-0" />],
+            ['modes', t('settings.tabs.modes'), <Shield key="m" className={compactIconClass} />],
+            ['sensors', t('settings.tabs.sensors'), <DoorOpen key="s" className={compactIconClass} />],
+            ['cameras', t('settings.tabs.cameras'), <Camera key="c" className={compactIconClass} />],
+            ['broadcasters', t('settings.tabs.broadcasters'), <Megaphone key="b" className={compactIconClass} />],
+            ['storage', t('settings.tabs.storage'), <HardDrive key="st" className={compactIconClass} />],
+            ['mqtt', t('settings.tabs.mqtt'), <Radio key="mq" className={compactIconClass} />],
+            ['users', t('settings.tabs.users'), <Users key="u" className={compactIconClass} />],
+            ['zones_persons', t('settings.tabs.zonesPersons'), <MapPin key="z" className={compactIconClass} />],
+            ['logics', t('settings.tabs.logics'), <Cpu key="l" className={compactIconClass} />],
+            ['interface', t('settings.tabs.interface'), <Globe key="i" className={compactIconClass} />],
           ] as const
         ).map(([key, label, icon]) => (
           <button
             key={key}
             type="button"
             onClick={() => setSection(key)}
-            className={`w-full min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            aria-label={label}
+            aria-current={section === key ? 'page' : undefined}
+            title={label}
+            className={`w-full min-h-[42px] md:min-h-[40px] px-2 md:px-2.5 py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               section === key
                 ? 'bg-slate-900 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             {icon}
-            <span className="truncate">{label}</span>
+            <span className={forceCompactSettingsNav ? 'hidden' : 'hidden md:inline truncate'}>
+              {label}
+            </span>
           </button>
         ))}
       </nav>

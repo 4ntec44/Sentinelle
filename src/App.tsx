@@ -280,108 +280,150 @@ export default function App() {
   };
 
   const isHaCard = Boolean(haBridge?.isHaEmbedded && haBridge.mode === 'card');
+  const isHaPanel = Boolean(haBridge?.isHaEmbedded && haBridge.mode === 'panel');
+  const forceCompactNav = isHaPanel && haBridge?.narrow === true;
+  const mobileNavColsClass =
+    navItems.length <= 2
+      ? 'grid-cols-2'
+      : navItems.length === 3
+      ? 'grid-cols-3'
+      : navItems.length === 4
+      ? 'grid-cols-4'
+      : navItems.length === 5
+      ? 'grid-cols-5'
+      : 'grid-cols-6';
 
   return (
     <div
       className={`${
         isHaCard
           ? 'bg-slate-50 text-slate-900 flex flex-col rounded-2xl border border-slate-200 overflow-hidden'
-          : 'min-h-screen bg-slate-50 text-slate-900 flex flex-col'
+          : 'min-h-[100dvh] bg-slate-50 text-slate-900 flex flex-col'
       }`}
     >
       {/* Top Bar Contract: Brand — Nav Links — 1 Primary Action */}
-      <header
-        className={`${
-          isHaCard ? 'relative' : 'sticky top-0 z-30'
-        } h-13 md:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-8 flex items-center justify-between gap-4 md:gap-8`}
-      >
-        <div className="flex items-center gap-2 shrink-0">
-          {haBridge?.isHaEmbedded && haBridge.mode === 'panel' && haBridge.toggleMenu && (
+      <div className={isHaCard ? 'relative' : 'sticky top-0 z-30'}>
+        <header className="h-13 md:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 md:px-8 flex items-center justify-between gap-4 md:gap-8">
+          <div className="flex items-center gap-2 shrink-0">
+            {isHaPanel && haBridge?.toggleMenu && (
+              <button
+                type="button"
+                onClick={() => haBridge.toggleMenu?.()}
+                aria-label={t('nav.openMenu')}
+                title={t('nav.openMenu')}
+                className={`-ml-2 p-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer shrink-0 items-center justify-center ${
+                  haBridge.narrow === true
+                    ? 'inline-flex'
+                    : haBridge.narrow === false
+                    ? 'hidden'
+                    : 'inline-flex lg:hidden'
+                }`}
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => haBridge.toggleMenu?.()}
-              aria-label={t('nav.openMenu')}
-              title={t('nav.openMenu')}
-              className={`-ml-2 p-2 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer shrink-0 items-center justify-center ${
-                haBridge.narrow === true
-                  ? 'inline-flex'
-                  : haBridge.narrow === false
-                  ? 'hidden'
-                  : 'inline-flex lg:hidden'
-              }`}
+              onClick={() => handleNavigateTab('dashboard')}
+              className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Menu className="w-5 h-5" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => handleNavigateTab('dashboard')}
-            className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Sentinelle
-          </button>
-        </div>
-
-        <nav
-          aria-label={t('nav.ariaMain')}
-          className={`${
-            isHaCard ? 'flex overflow-x-auto' : 'hidden md:flex'
-          } items-center gap-4 md:gap-6 text-xs md:text-sm font-medium text-slate-600`}
-        >
-          {navItems.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => handleNavigateTab(item.key)}
-              className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer ${
-                activeTab === item.key
-                  ? 'text-slate-900 underline underline-offset-8 decoration-2 decoration-slate-900'
-                  : 'hover:text-slate-900'
-              }`}
-            >
-              {isHaCard ? item.shortLabel : item.label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-3 shrink-0">
-          {!haBridge?.isHaEmbedded && <PWAInstallButton />}
-        </div>
-      </header>
-
-      {/* Real-time Push Banner */}
-      {pushBanner && (
-        <div
-          role="status"
-          className="sticky top-13 md:top-16 z-20 px-4 md:px-8 pt-3"
-        >
-          <div
-            className={`w-full rounded-xl border px-4 py-3 flex items-start justify-between gap-4 shadow-sm ${
-              pushBanner.severity === 'critical'
-                ? 'bg-red-600 border-red-700 text-white'
-                : pushBanner.severity === 'warning'
-                ? 'bg-amber-50 border-amber-300 text-amber-950'
-                : 'bg-slate-900 border-slate-800 text-white'
-            }`}
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <div className="text-sm font-semibold">{pushBanner.title}</div>
-                <div className="text-xs opacity-90 mt-0.5">{pushBanner.detail}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={dismissBanner}
-              aria-label={t('nav.dismissNotification')}
-              className="p-1.5 rounded-lg hover:bg-black/10 shrink-0 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
+              Sentinelle
             </button>
           </div>
-        </div>
-      )}
+
+          <nav
+            aria-label={t('nav.ariaMain')}
+            className={`${
+              isHaCard
+                ? 'flex overflow-x-auto'
+                : forceCompactNav
+                ? 'hidden'
+                : 'hidden md:flex'
+            } items-center gap-4 md:gap-6 text-xs md:text-sm font-medium text-slate-600`}
+          >
+            {navItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => handleNavigateTab(item.key)}
+                className={`whitespace-nowrap shrink-0 py-1 transition-colors cursor-pointer ${
+                  activeTab === item.key
+                    ? 'text-slate-900 underline underline-offset-8 decoration-2 decoration-slate-900'
+                    : 'hover:text-slate-900'
+                }`}
+              >
+                {isHaCard ? item.shortLabel : item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3 shrink-0">
+            {!haBridge?.isHaEmbedded && <PWAInstallButton />}
+          </div>
+        </header>
+
+        {/* Mobile / Home Assistant Companion Navigation Strip (sticky under header, immune to fixed/safe-area clipping) */}
+        {!isHaCard && navItems.length > 1 && (
+          <nav
+            aria-label={t('nav.ariaMobile')}
+            className={`${forceCompactNav ? 'grid' : 'grid md:hidden'} ${mobileNavColsClass} w-full bg-white/95 backdrop-blur-md border-b border-slate-200`}
+          >
+            {navItems.map((item) => {
+              const active = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => handleNavigateTab(item.key)}
+                  aria-current={active ? 'page' : undefined}
+                  title={item.label}
+                  className={`min-w-0 min-h-[48px] px-0.5 py-1.5 flex flex-col items-center justify-center gap-0.5 border-b-2 cursor-pointer transition-colors ${
+                    active
+                      ? 'border-slate-900 bg-slate-50 text-slate-900 font-semibold'
+                      : 'border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50/60'
+                  }`}
+                >
+                  {renderMobileIcon(item.key)}
+                  <span className="max-w-full truncate text-[10px] leading-tight tracking-tight">
+                    {item.shortLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        {/* Real-time Push Banner */}
+        {pushBanner && (
+          <div role="status" className="px-4 md:px-8 pt-3">
+            <div
+              className={`w-full rounded-xl border px-4 py-3 flex items-start justify-between gap-4 shadow-sm ${
+                pushBanner.severity === 'critical'
+                  ? 'bg-red-600 border-red-700 text-white'
+                  : pushBanner.severity === 'warning'
+                  ? 'bg-amber-50 border-amber-300 text-amber-950'
+                  : 'bg-slate-900 border-slate-800 text-white'
+              }`}
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">{pushBanner.title}</div>
+                  <div className="text-xs opacity-90 mt-0.5">{pushBanner.detail}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={dismissBanner}
+                aria-label={t('nav.dismissNotification')}
+                className="p-1.5 rounded-lg hover:bg-black/10 shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Action Error Toast */}
       {toastError && (
@@ -403,7 +445,7 @@ export default function App() {
       )}
 
       {/* Main Viewport */}
-      <main className="flex-1 w-full px-4 md:px-8 py-6 pb-24 md:pb-10">
+      <main className="flex-1 w-full px-4 md:px-8 py-5 md:py-6 pb-10">
         {!system ? (
           haBridge?.isHaEmbedded && haBridge.haError ? (
             <div className="max-w-xl mx-auto mt-8 rounded-2xl border border-amber-200 bg-white p-6 shadow-sm space-y-3">
@@ -900,33 +942,6 @@ export default function App() {
           </>
         )}
       </main>
-
-      {/* Mobile Bottom Thumb-Zone Tab Bar (56px height) */}
-      {!isHaCard && (
-        <nav
-          aria-label={t('nav.ariaMobile')}
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-6 h-14 pb-safe"
-        >
-          {navItems.map((item) => {
-            const active = activeTab === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => handleNavigateTab(item.key)}
-                className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
-                  active ? 'text-slate-900 font-semibold' : 'text-slate-500'
-                }`}
-              >
-                {renderMobileIcon(item.key)}
-                <span className="text-[10px] tracking-tight whitespace-nowrap">
-                  {item.shortLabel}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-      )}
 
       {!haBridge?.isHaEmbedded && <OfflineIndicator />}
     </div>
